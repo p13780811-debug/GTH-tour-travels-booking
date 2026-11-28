@@ -15,8 +15,9 @@ test("registry caches only successful source-backed anonymous reads",()=>{
  assert.ok(!source.includes('.from("property_inventory")'));
 });
 test("temporary failures get one bounded retry and clear recoverable UI",()=>{
- assert.ok(source.includes('for(let attempt=0;attempt<2;attempt++)'));
- assert.ok(source.includes('AbortSignal.timeout(7_000)'));
+ assert.ok(source.includes('for(let attempt=0;attempt<2&&!signal.aborted;attempt++)'));
+ assert.ok(source.includes('const signal=AbortSignal.timeout(3000)'));
+ assert.ok(source.includes('build().abortSignal(signal)'));
  assert.ok(source.includes('"PGRST003"'));
  assert.ok(source.includes('Retry registry lookup'));
  assert.ok(source.includes('No records were invented'));
