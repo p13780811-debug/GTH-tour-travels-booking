@@ -1,4 +1,4 @@
-name: GTH PR 260 guarded production release
+name: GTH PR 271 guarded production release
 on:
   push:
     branches: [infra/cloudflare-preflight-20261125]
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: 670835953137c23fb5c8b47d616e90106a4227e5
+          ref: a1c5ae3b3d9c81ac601764fad743b35428479de6
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -51,16 +51,16 @@ jobs:
           import subprocess,json
           repo="p13780811-debug/GTH-tour-travels-booking"
           def gh(p):return json.loads(subprocess.check_output(["gh","api",p]))
-          approved="670835953137c23fb5c8b47d616e90106a4227e5"
-          staged="d2dd7b72cf6e6260f6c686b5736b5d43f6a7d7d2"
-          p=gh("repos/"+repo+"/pulls/260")
+          approved="a1c5ae3b3d9c81ac601764fad743b35428479de6"
+          staged="e9b20237b581a4007942b2b0a4467ecd096bdaeb"
+          p=gh("repos/"+repo+"/pulls/271")
           assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==approved and p["head"]["sha"]==staged
-          for i in [46139517856,46139517708,46139517852,46139517796,46139517753,46139517800,46139517816,46139517814,46139517717,46139517806,46139517684,46139517727,46139517811,46139517675,46139517697,46139517834,46139517851,46139517846,46139517771,46139517803,46139517864,46139517714,46139517821,46139517745,46139517736,46139517810,46139517665,46139514491]:
+          for i in [46191702265,46191702266,46191702276,46191702300,46191702251,46191715775]:
               r=gh("repos/"+repo+"/actions/runs/"+str(i))
               assert r["head_sha"]==staged and r["status"]=="completed" and r["conclusion"]=="success",i
           PY
-          test "$(git rev-parse HEAD)" = "670835953137c23fb5c8b47d616e90106a4227e5"
-          git fetch --depth=1 origin d2dd7b72cf6e6260f6c686b5736b5d43f6a7d7d2
+          test "$(git rev-parse HEAD)" = "a1c5ae3b3d9c81ac601764fad743b35428479de6"
+          git fetch --depth=1 origin e9b20237b581a4007942b2b0a4467ecd096bdaeb
           git diff --exit-code FETCH_HEAD HEAD
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
@@ -183,7 +183,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=670835953137c23fb5c8b47d616e90106a4227e5 node scripts/cloudflare-release-pr261.mjs
+        run: GITHUB_SHA=a1c5ae3b3d9c81ac601764fad743b35428479de6 node scripts/cloudflare-release-pr261.mjs
       - name: Live production route and booking smoke audit
         run: |
           python3 - <<'PY'
@@ -193,7 +193,7 @@ jobs:
           browser=urllib.request.build_opener(NoRedirect())
           base="https://www.gthproglobal.com"
           def get(path,origin=base):
-              request=urllib.request.Request(origin+path,headers={"User-Agent":"GTH-PR260-Live-QA/1.0"})
+              request=urllib.request.Request(origin+path,headers={"User-Agent":"GTH-PR271-Live-QA/1.0"})
               start=time.monotonic()
               try: response=browser.open(request,timeout=25)
               except urllib.error.HTTPError as error: response=error
@@ -264,7 +264,10 @@ jobs:
               root=ET.fromstring(body)
               ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
               urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
-              assert root.tag==ns+"sitemapindex" and len(set(urls))>=53 and len(urls)==len(set(urls)) and all(url.startswith(base+"/") for url in urls)
+              with open("src/lib/seo/verified-sitemap-index.json") as manifest:
+                  expected={base+path for path in json.load(manifest)}
+              assert root.tag==ns+"sitemapindex" and len(urls)==len(expected)==53 and set(urls)==expected
+              assert headers.get("X-GTH-Sitemap-Cache")=="SNAPSHOT"
               print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
           def robots():
               headers,body=ok("/robots.txt")
@@ -279,7 +282,7 @@ jobs:
           for check in (redirects,homepage,app,tender,hotels,registry,sitemap,robots):
               audit(check.__name__,check)
           assert not failures,failures
-          print("REQUESTED_PR260_PRODUCTION_CHECKS_PASSED",flush=True)
+          print("REQUESTED_PR271_PRODUCTION_CHECKS_PASSED",flush=True)
           PY
           python3 scripts/qa-transport-https.py
           python3 scripts/qa-public-pr261.py
@@ -311,7 +314,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR260 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR271 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
