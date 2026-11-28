@@ -56,3 +56,5 @@ Private staging validation of the intact application under current Cloudflare 64
 2026-11-28: Retry the protected deployment after the standalone audit occupied the shared preview queue. Deploy the reviewed Tender fallback before auditing it.
 
 2026-11-28: Verify Worker-compatible redirect handling for native public reads, shared quotas and free hotel metadata. Redirect responses remain rejected. Protected preview only.
+
+2026-11-29 IST: Audit the public-read resilience PR #271 at e9b20237b581a4007942b2b0a4467ecd096bdaeb on the protected preview.
