@@ -253,13 +253,18 @@ jobs:
                   rows=result["items"]+result["nearby"]
                   assert rows and all(item.get("id") and item.get("name") for item in rows),city
                   print("LIVE_HOTEL_PROFILES",city,len(rows),flush=True)
+          def registry():
+              _,body=ok("/api/real-estate/registry-preview?q=Mumbai")
+              rows=json.loads(body)["items"]
+              assert 0<len(rows)<=6 and all(row.get("rera_id") or row.get("reraId") for row in rows)
+              print("LIVE_REGISTRY_RECORDS",len(rows),flush=True)
           def sitemap():
               headers,body=ok("/sitemap-index.xml")
               assert "xml" in headers.get("Content-Type","")
               root=ET.fromstring(body)
               ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
               urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
-              assert root.tag==ns+"sitemapindex" and urls and all(url.startswith(base+"/") for url in urls)
+              assert root.tag==ns+"sitemapindex" and len(set(urls))>=53 and len(urls)==len(set(urls)) and all(url.startswith(base+"/") for url in urls)
               print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
           def robots():
               headers,body=ok("/robots.txt")
@@ -271,7 +276,7 @@ jobs:
               except Exception as error:
                   failures.append(name)
                   print("LIVE_CHECK_FAILED",name,type(error).__name__,flush=True)
-          for check in (redirects,homepage,app,tender,hotels,sitemap,robots):
+          for check in (redirects,homepage,app,tender,hotels,registry,sitemap,robots):
               audit(check.__name__,check)
           assert not failures,failures
           print("REQUESTED_PR260_PRODUCTION_CHECKS_PASSED",flush=True)
