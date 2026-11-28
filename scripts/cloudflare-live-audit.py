@@ -152,6 +152,10 @@ try:
         time.sleep(5)
     else:
         raise RuntimeError("Access service authentication not accepted after bounded propagation check; no application results claimed")
+    if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):
+        from runpy import run_path
+        verify_transport = run_path("scripts/cloudflare-transport-qa.py")["verify_transport"]
+        verify_transport("https://"+host, headers, os.environ["GTH_TRANSPORT_QA_OUTPUT"])
     routes=[
       "/", "/app","/hotels","/flights","/destinations/goa","/destinations/tokyo",
       "/mobility","/mobility/mumbai","/mobility/kolkata","/go/transport","/real-estate",

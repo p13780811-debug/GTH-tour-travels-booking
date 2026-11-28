@@ -1,0 +1,109 @@
+"""Exercise the protected transport preview without following affiliate handoffs."""
+import datetime
+import pathlib
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from playwright.sync_api import expect, sync_playwright
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def verify_transport(origin, headers, output):
+    opener = urllib.request.build_opener(NoRedirect())
+
+    def request(path):
+        req = urllib.request.Request(origin + path, headers=headers)
+        try:
+            with opener.open(req, timeout=25) as response:
+                return response.status, response.headers
+        except urllib.error.HTTPError as error:
+            return error.code, error.headers
+
+    for path in ("/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility"):
+        status, _ = request(path)
+        assert status == 200, (path, status)
+        print("TRANSPORT_ROUTE", path, status, flush=True)
+
+    def handoff(query, expected_hosts):
+        status, response_headers = request("/go/transport/reserve?" + urllib.parse.urlencode(query))
+        target = urllib.parse.urlparse(response_headers.get("Location", ""))
+        assert status == 303 and target.hostname in expected_hosts, (status, target.hostname)
+        assert "no-store" in response_headers.get("Cache-Control", "")
+        assert "noindex" in response_headers.get("X-Robots-Tag", "")
+        return target
+
+    date = (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=1)).isoformat()
+    query = {"mode":"train", "from":"Bangkok", "to":"Chiang Mai", "date":date, "people":"2"}
+    target = handoff(query, ("transport.gthproglobal.com", "12go.asia"))
+    assert target.path == "/en/train/bangkok/chiang-mai"
+    itinerary = urllib.parse.parse_qs(target.query)
+    assert itinerary.get("date") == [date] and itinerary.get("people") == ["2"]
+    print("TRANSPORT_HANDOFF Asia", target.hostname, flush=True)
+    target = handoff({**query, "option":"alternative"}, ("tp.media", "www.klook.com"))
+    print("TRANSPORT_HANDOFF Asia alternative", target.hostname, flush=True)
+    target = handoff({**query, "from":"London", "to":"Edinburgh"},
+                     ("tp.media", "www.klook.com", "www.omio.co.uk", "www.raileurope.com"))
+    print("TRANSPORT_HANDOFF Europe", target.hostname, flush=True)
+    for item in ("japan", "eurail", "swiss", "korail"):
+        handoff({"pass":item}, ("tp.media", "www.klook.com"))
+    print("TRANSPORT_HANDOFF rail passes 4/4", flush=True)
+    target = handoff({**query, "from":"https://example.com"}, (urllib.parse.urlparse(origin).hostname,))
+    assert target.path == "/transport" and target.query == "search=invalid"
+    print("TRANSPORT_HANDOFF invalid input rejected", flush=True)
+
+    destination = pathlib.Path(output)
+    destination.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for label, width, height in (("mobile", 390, 844), ("desktop", 1440, 1000)):
+            context = browser.new_context(viewport={"width":width, "height":height},
+                                          is_mobile=label=="mobile", has_touch=label=="mobile",
+                                          service_workers="block")
+            def intercept(route):
+                if route.request.url.startswith(origin + "/"):
+                    response = route.fetch(headers={**route.request.headers, **headers}, max_redirects=0)
+                    route.fulfill(response=response)
+                else:
+                    route.abort()
+
+            context.route("**/*", intercept)
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(type(error).__name__))
+            assert page.goto(origin + "/transport", wait_until="domcontentloaded").status == 200
+            expect(page.get_by_role("heading", name="Book your next journey.")).to_be_visible()
+            expect(page.get_by_role("button", name="Trains", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_role("button", name="Buses", exact=True).click()
+            expect(page.get_by_role("button", name="Buses", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_role("button", name="Trains", exact=True).click()
+            page.locator("input[name=from]").fill("Mumbai")
+            page.locator("input[name=to]").fill("Pune")
+            page.get_by_role("button", name="Swap origin and destination").click()
+            expect(page.locator("input[name=from]")).to_have_value("Pune")
+            page.get_by_role("button", name="Tomorrow").click()
+            expect(page.locator("input[name=date]")).to_have_value(date)
+            page.get_by_role("button", name="Add passenger").click()
+            expect(page.locator("output")).to_have_text("2")
+            page.get_by_role("button", name="Japan & Korea").click()
+            expect(page.get_by_role("heading", name="Tokyo to Kyoto")).to_be_visible()
+            page.get_by_role("button", name="Europe & UK").click()
+            expect(page.get_by_role("heading", name="London to Edinburgh")).to_be_visible()
+            page.get_by_role("button", name="Rail Passes", exact=True).click()
+            expect(page.get_by_role("link", name="Compare rail passes")).to_be_visible()
+            page.get_by_role("button", name="Trains", exact=True).click()
+            page.get_by_text("Are the displayed fares live?", exact=True).click()
+            expect(page.get_by_text("The route cards use published reference fares", exact=False)).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
+            assert not errors, (label, errors)
+            page.evaluate("document.fonts.ready")
+            page.evaluate("window.scrollTo(0, 0)")
+            page.screenshot(path=str(destination / f"gth-transport-{label}-{width}.png"),
+                            full_page=True, animations="disabled", timeout=25000)
+            print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
+            context.close()
+        browser.close()

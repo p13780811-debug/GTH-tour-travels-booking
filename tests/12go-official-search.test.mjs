@@ -26,9 +26,7 @@ test("the frozen partner iframe is gone; native first-party form provides editab
   assert.doesNotMatch(form, /<iframe|document\.createElement\("script"\)|ResizeObserver|dataset\.(width|height)|trainbusferry\.com|height: 680|height: 520|height: 440|pointer-events-none/);
   for (const mode of ["bus", "train", "ferry"]) {
     const page = source("src/app/" + mode + "/page.tsx");
-    assert.ok(page.includes('<GTHTransportSearchWidget mode="' + mode + '" />'));
-    assert.match(page, /searchFirstLayout/);
-    assert.match(page, /partners=\{\[\]\}/);
+    assert.ok(page.includes('<FlagshipTransportPage mode="' + mode + '"/>'));
     assert.doesNotMatch(page, /<TransportPlanner|TwelveGoSearchWidget|<iframe|cd.n0\.trainbusferry/i);
   }
 });
@@ -69,7 +67,7 @@ test("Ferry is a first-class GTH PRO service on nav, footer, travel landing and 
   assert.match(footer, /"Ferries","\/ferry"/);
   assert.match(sitemap, /"\/train", "\/ferry", "\/transfers"/);
   assert.match(ferry, /Worldwide Ferry and Sea Routes/);
-  assert.match(ferry, /independent operators and the connected booking provider/);
+  assert.match(ferry, /FlagshipTransportPage mode="ferry"/);
   assert.doesNotMatch(ferry, /guaranteed availability|verified price|ticket issued/i);
 });
 
