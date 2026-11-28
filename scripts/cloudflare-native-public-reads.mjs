@@ -2,7 +2,7 @@
 // The original Next API remains the fallback for errors, authentication, and
 // all methods outside these exact read contracts. All database reads use RLS.
 import {nativeTenderRead,nativeTenderInput,nativeTenderUnavailable} from "./cloudflare-native-tender.mjs";
-import {publicReadCacheKey,storePublicEdgeCache} from "../src/lib/security/public-edge-cache.ts";
+import {publicReadCacheKey,readPublicEdgeCache,storePublicEdgeCache} from "../src/lib/security/public-edge-cache.ts";
 import {MOBILITY_CITIES,mobilityCity,mobilityCityKey,mobilityText} from "../src/lib/mobility/city.ts";
 import {countryCodeForDestinationName} from "../src/lib/travel/osmCountryCodes.ts";
 import {reportsForZone,isTrafficCity} from "../src/lib/mobility/traffic.ts";
@@ -23,7 +23,7 @@ function publicDb(env){
  return async(path,params,body,options)=>{
   const endpoint=new URL("/rest/v1/"+path,url);
   if(params)endpoint.search=new URLSearchParams(params).toString();
-  const response=await fetch(endpoint,{headers:{...headers,...(body?{"Content-Type":"application/json"}:{}),...(options?.exactCount?{Prefer:"count=exact"}:{})},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,redirect:"manual",signal:AbortSignal.timeout(4500)});
+  const response=await fetch(endpoint,{headers:{...headers,...(body?{"Content-Type":"application/json"}:{}),...(options?.exactCount?{Prefer:"count=exact"}:{})},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,redirect:"manual",signal:options?.signal??AbortSignal.timeout(4500)});
   if(options?.exactCount)return response;
   if(!response.ok)throw Error("Public DB read unavailable");
   return response.json();
@@ -39,6 +39,7 @@ export async function nativePublicRead(request,env){
  }
  if(!publicReadCacheKey(request))return null;
  const url=new URL(request.url);
+ const registry=url.pathname==="/api/real-estate/registry-preview";
  if(url.hostname==="gthproglobal.com")return null;
  try{
   const db=publicDb(env);
@@ -62,16 +63,17 @@ export async function nativePublicRead(request,env){
    const reports=reportsForZone(feed.reports,"");
    return store(reply({zones:feed.zones,reports},"public, max-age=0, s-maxage=25"),Math.min(Infinity,...reports.map(report=>Date.parse(report.expiresAt))));
   }
-  if(url.pathname==="/api/real-estate/registry-preview"){
+  if(registry){
+   const signal=AbortSignal.timeout(3000);
    const parsed=parseRegistryFilters({q:url.searchParams.get("q")||""});if(!parsed.ok)return null;
    const q=parsed.filters.q;
-   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",rera_id:"not.is.null",or:"(title.ilike.%"+q+"%,rera_id.ilike.%"+q+"%,city.ilike.%"+q+"%,district.ilike.%"+q+"%)",order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)});
-   if(!Array.isArray(rows))return null;
+   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",rera_id:"not.is.null",or:"(title.ilike.%"+q+"%,rera_id.ilike.%"+q+"%,city.ilike.%"+q+"%,district.ilike.%"+q+"%)",order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal});
+   if(!Array.isArray(rows))throw Error("Registry unavailable");
    const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&/^P[0-9]{11}$/.test(row.rera_id||"")&&row.status!=="archived").slice(0,6);
    const ids=[...new Set(selected.map(row=>Number(row.id)))].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b);
    const pulses={};let cacheable=true;
    if(ids.length)try{
-    const data=await db("rpc/gth_read_infra_pulse",null,{p_property_ids:ids});
+    const data=await db("rpc/gth_read_infra_pulse",null,{p_property_ids:ids},{signal});
     if(!Array.isArray(data))throw Error();
     const checkedAt=new Date().toISOString(),now=Date.now();
     for(const row of data){
@@ -79,7 +81,11 @@ export async function nativePublicRead(request,env){
      const notices=row.notices.filter(n=>typeof n.id==="string"&&/^[a-f0-9-]{36}$/i.test(n.id)&&typeof n.title==="string"&&typeof n.authority==="string"&&typeof n.deadline==="string"&&Date.parse(n.deadline)>now&&["city","district","region"].includes(String(n.scope))&&typeof n.region==="string");
      if(notices.length)pulses[Number(row.property_id)]={count:Number(row.total_count),notices,checkedAt};
     }
-   }catch{cacheable=false;}
+   }catch{
+    const snapshot=await readPublicEdgeCache(request,true,true);
+    if(snapshot)return snapshot;
+    cacheable=false;
+   }
    const items=selected.map(({id,slug,title,rera_id,developer,builder_name,city,district})=>({id,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer||builder_name,city:city||district}));
    const response=reply({items},"no-store");
    return cacheable?store(response,Math.min(Infinity,...Object.values(pulses).flatMap(p=>p.notices.map(n=>Date.parse(n.deadline))))):response;
@@ -102,6 +108,9 @@ export async function nativePublicRead(request,env){
    }).sort((a,b)=>a.distanceKm-b.distanceKm).filter(h=>{const k=h.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5);
    return store(reply({venue:venue.name,transit:location.transit,bookingUrl:safeHotelHandoff(venue),hotels,note:"Nearest among up to 300 loaded records, not an exhaustive hotel ranking. Distances are straight-line estimates, not walking routes. OSM records are not live Nuitee inventory."},"public, s-maxage=3600"));
   }
- }catch{/* Original bounded and authenticated routes remain authoritative fallback. */}
+ }catch{
+  if(registry)return await readPublicEdgeCache(request,true,true)??Response.json({error:"Registry data service is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});
+  // The original bounded and authenticated routes remain authoritative.
+ }
  return null;
 }

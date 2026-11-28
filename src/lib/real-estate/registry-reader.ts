@@ -11,11 +11,12 @@ function registryQuery(){
   .in("source_type",["registry","rera"]).ilike("ingestion_source","%maharera%").not("rera_id","is",null);
 }
 const valid=(row:RegistryRecord)=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&/^P[0-9]{11}$/.test(row.rera_id||"")&&row.status!=="archived";
-/** Preserve the deployed bounded retry, anonymous RLS and success-only cache. */
+/** Short retries share one deadline. An expired request never starts a second database read. */
 async function publicRead(build:()=>ReturnType<typeof registryQuery>){
- for(let attempt=0;attempt<2;attempt++){
+ const signal=AbortSignal.timeout(3000);
+ for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
   try{
-   const {data,error}=await build().abortSignal(AbortSignal.timeout(7_000));
+   const {data,error}=await build().abortSignal(signal);
    if(error||!Array.isArray(data)){
     const temporary=error&&(["57014","PGRST000","PGRST001","PGRST002","PGRST003"].includes(error.code||"")||/timeout|aborted|fetch failed/i.test(error.message||""));
     if(attempt===0&&temporary)continue;

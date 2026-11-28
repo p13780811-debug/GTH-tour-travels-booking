@@ -12,7 +12,7 @@ const audience=load("src/lib/tender/native-audience.ts");
 const nativeTender=load("scripts/cloudflare-native-tender.mjs",{"../src/lib/security/rate-limit.ts":{enforceRateLimit:async()=>{}},"../src/lib/tender/native-audience.ts":audience});
 const deps={
  "./cloudflare-native-tender.mjs":nativeTender,
- "../src/lib/security/public-edge-cache.ts":{publicReadCacheKey:cache.publicReadCacheKey,storePublicEdgeCache:async(_request,response)=>response},
+ "../src/lib/security/public-edge-cache.ts":{publicReadCacheKey:cache.publicReadCacheKey,readPublicEdgeCache:async()=>null,storePublicEdgeCache:async(_request,response)=>response},
  "../src/lib/mobility/city.ts":city,
  "../src/lib/travel/osmCountryCodes.ts":load("src/lib/travel/osmCountryCodes.ts"),
  "../src/lib/mobility/traffic.ts":load("src/lib/mobility/traffic.ts"),

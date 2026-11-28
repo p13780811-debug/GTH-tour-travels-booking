@@ -1,6 +1,8 @@
+import verifiedIndexPaths from "../src/lib/seo/verified-sitemap-index.json" with {type:"json"};
+
 // Public sitemap caching only; never cache authenticated, personalized,
 // booking, RSC, error or private responses. No paid binding required.
-const BLOCKED=["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch"];
+const BLOCKED=["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch","cf-access-jwt-assertion"];
 export function sitemapCacheKey(request,env){
  if(env.GTH_CLOUDFLARE_INGRESS!=="1"||env.VERCEL_ENV!=="production"||env.GTH_PUBLIC_LAUNCH_ENABLED!=="true"||request.method!=="GET")return null;
  const u=new URL(request.url);
@@ -18,9 +20,22 @@ export function sitemapTTL(response){
  const match=cc.match(/(?:^|,)\s*s-maxage=(\d+)\s*(?:,|$)/i);
  return match?Math.min(3600,Number(match[1])):0;
 }
+// The verified master index is static. The linked shards retain their live
+// source validation, and crawlers do not fan out into exact-count DB reads.
+const INDEX_XML='<?xml version="1.0" encoding="UTF-8"?>\n'+
+ '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+ verifiedIndexPaths.map(path=>"<sitemap><loc>https://www.gthproglobal.com"+path+"</loc></sitemap>").join("")+
+ "</sitemapindex>";
 export async function publicSitemapResponse(request,env,ctx,render,cache=globalThis.caches?.default){
  const key=sitemapCacheKey(request,env);
- if(!key||!cache)return render();
+ if(!key)return render();
+ if(new URL(request.url).pathname==="/sitemap-index.xml"){
+  return new Response(INDEX_XML,{headers:{
+   "Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=0, s-maxage=3600",
+   "X-Content-Type-Options":"nosniff","X-GTH-Sitemap-Cache":"SNAPSHOT",
+  }});
+ }
+ if(!cache)return render();
  try{
   const hit=await cache.match(key);
   if(hit&&sitemapTTL(hit)>0){const headers=new Headers(hit.headers);headers.set("X-GTH-Sitemap-Cache","HIT");return new Response(hit.body,{status:200,headers});}

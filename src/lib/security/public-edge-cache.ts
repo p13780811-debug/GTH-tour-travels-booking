@@ -1,10 +1,10 @@
 // Cloudflare's included regional Cache API. No Redis commands, storage product,
 // or paid binding. Only fixed anonymous public read endpoints are eligible.
-type CachePolicy={ttl:number;clientControl:string};
+type CachePolicy={ttl:number;clientControl:string;retention?:number};
 const policies:Record<string,CachePolicy>={
  "/api/mobility/cities":{ttl:300,clientControl:"public, s-maxage=300, stale-while-revalidate=60"},
  "/api/mobility/traffic":{ttl:15,clientControl:"public, max-age=0, s-maxage=25"},
- "/api/real-estate/registry-preview":{ttl:30,clientControl:"no-store"},
+ "/api/real-estate/registry-preview":{ttl:60,clientControl:"no-store",retention:86400},
  "/api/stadiums/concierge":{ttl:300,clientControl:"public, s-maxage=3600"},
 };
 type CacheStore=Pick<Cache,"match"|"put"|"delete">;
@@ -14,7 +14,7 @@ function regionalCache(trustedIngress=process.env.GTH_CLOUDFLARE_INGRESS==="1"):
 }
 export function publicReadCacheKey(req:Request):{key:Request;policy:CachePolicy}|null{
  if(req.method!=="GET"||req.headers.has("authorization")||req.headers.has("cookie")||
- req.headers.has("range")||req.headers.has("rsc")||req.headers.has("x-middleware-prefetch"))return null;
+ ["range","rsc","x-middleware-prefetch","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","cf-access-jwt-assertion"].some(name=>req.headers.has(name)))return null;
  const url=new URL(req.url);
  const policy=Object.prototype.hasOwnProperty.call(policies,url.pathname)?policies[url.pathname]:undefined;
  if(!policy||url.search.length>600)return null;
@@ -33,20 +33,29 @@ export function publicReadCacheKey(req:Request):{key:Request;policy:CachePolicy}
  }else if(!/^[a-z0-9-]{3,70}$/.test(value))return null;
  const key=new URL(url.origin);
  // A versioned, separate namespace prevents mixing with framework/CDN caches.
- key.pathname="/__gth_public_read_v1"+url.pathname;
+ key.pathname=(policy.retention?"/__gth_public_read_snapshot_v1":"/__gth_public_read_v1")+url.pathname;
  key.searchParams.set(field,value);
  return {key:new Request(key.toString()),policy};
 }
-export async function readPublicEdgeCache(req:Request,trustedIngress?:boolean):Promise<Response|null>{
+export async function readPublicEdgeCache(req:Request,trustedIngress?:boolean,allowStale=false):Promise<Response|null>{
  try{
   const cache=regionalCache(trustedIngress),entry=publicReadCacheKey(req);
   if(!cache||!entry)return null;
   const stored=await cache.match(entry.key);
-  if(!stored)return null;
+  if(!stored||stored.status!==200||stored.headers.has("set-cookie"))return null;
+  let fresh=true;
+  if(entry.policy.retention){
+   const now=Date.now(),freshUntil=Number(stored.headers.get("X-GTH-Fresh-Until")),validUntil=Number(stored.headers.get("X-GTH-Valid-Until"));
+   if(validUntil<=now||freshUntil<=0)return null;
+   fresh=freshUntil>now;
+   if(!fresh&&!allowStale)return null;
+  }
   const headers=new Headers(stored.headers);
   headers.set("Cache-Control",entry.policy.clientControl);
   headers.set("X-Content-Type-Options","nosniff");
-  headers.set("X-GTH-Read-Cache","HIT");
+  headers.set("X-GTH-Read-Cache",fresh?"HIT":"STALE");
+  headers.delete("X-GTH-Fresh-Until");
+  headers.delete("X-GTH-Valid-Until");
   return new Response(stored.body,{status:200,headers});
  }catch{return null;}
 }
@@ -56,9 +65,14 @@ export async function storePublicEdgeCache(req:Request,response:Response,expires
  try{
   const cache=regionalCache(trustedIngress),entry=publicReadCacheKey(req);
   if(!cache||!entry||response.status!==200||response.headers.has("set-cookie"))return response;
-  const ttl=Math.min(entry.policy.ttl,Math.floor((expiresAt-Date.now())/1000)-1);
+  const now=Date.now();
+  const ttl=Math.min(entry.policy.retention??entry.policy.ttl,Math.floor((expiresAt-now)/1000)-1);
   if(!Number.isFinite(ttl)||ttl<1)return response;
   const headers=new Headers({"Content-Type":"application/json","Cache-Control":"public, max-age="+ttl,"X-Content-Type-Options":"nosniff"});
+  if(entry.policy.retention){
+   headers.set("X-GTH-Fresh-Until",String(now+Math.min(ttl,entry.policy.ttl)*1000));
+   headers.set("X-GTH-Valid-Until",String(now+ttl*1000));
+  }
   // Limit cached JSON and avoid accidentally persisting a large response.
   const body=await response.clone().text();
   if(body.length>128000)return response;

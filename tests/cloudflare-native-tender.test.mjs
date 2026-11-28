@@ -37,6 +37,14 @@ test("regional repeat cache preserves language isolation; private and failed rea
  const first=await api.nativeTenderRead(req(),env,db,{cache});assert.equal(first.status,200);
  const second=await api.nativeTenderRead(req(),env,db,{cache});assert.equal(second.headers.get("X-GTH-Read-Cache"),"HIT");assert.equal(permits,1);assert.equal(reads,1);
  const en=await api.nativeTenderRead(req("scope=world&country=IN&lang=en"),env,db,{cache});assert.equal((await en.json()).language,"en");assert.match(en.headers.get("cache-control"),/s-maxage=/);assert.equal(reads,2);
+ const snapshot=entries.get(api.nativeTenderInput(req(),env).key.url);
+ snapshot.headers.set("X-GTH-Tender-Until",String(Date.now()-1000));
+ const outage=()=>{throw Error("Connection timed out");};
+ const stale=await api.nativeTenderRead(req(),env,outage,{cache});
+ assert.equal(stale.headers.get("X-GTH-Read-Cache"),"STALE");
+ assert.equal((await stale.json()).items[0].id,row.id);
+ snapshot.headers.set("X-GTH-Tender-Valid-Until",String(Date.now()-1));
+ assert.equal((await api.nativeTenderRead(req(),env,outage,{cache})).status,503);
  assert.equal(await api.nativeTenderRead(req(undefined,{headers:{Cookie:"session=private"}}),env,db,{cache}),null);
  const failed=await api.nativeTenderRead(req("scope=world&country=JP"),env,async()=>new Response(null,{status:503}),{cache});assert.equal(failed.status,503);assert.equal(entries.size,2);
 });
