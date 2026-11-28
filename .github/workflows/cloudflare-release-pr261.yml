@@ -55,9 +55,23 @@ jobs:
           staged="e9b20237b581a4007942b2b0a4467ecd096bdaeb"
           p=gh("repos/"+repo+"/pulls/271")
           assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==approved and p["head"]["sha"]==staged
-          for i in [46191702265,46191702266,46191702276,46191702300,46191702251,46191715775]:
+          for i in [46191702265,46191702266,46191702276,46191702300,46191702251]:
               r=gh("repos/"+repo+"/actions/runs/"+str(i))
               assert r["head_sha"]==staged and r["status"]=="completed" and r["conclusion"]=="success",i
+          # The staging event runs from an orchestration commit. Its checked-out
+          # application revision is recorded separately in the pinned workflow.
+          import base64
+          staging_trigger="965d96c141805be514b9585380cb304b058645ab"
+          staging_run="46191715775"
+          run=gh("repos/"+repo+"/actions/runs/"+staging_run)
+          assert run["head_sha"]==staging_trigger and run["run_attempt"]==2 and run["status"]=="completed" and run["conclusion"]=="success"
+          file=gh("repos/"+repo+"/contents/.github/workflows/cloudflare-staging.yml?ref="+staging_trigger)
+          workflow=base64.b64decode(file["content"]).decode()
+          assert "          ref: "+staged in workflow
+          assert "GITHUB_SHA="+staged+" node scripts/cloudflare-stage.mjs" in workflow
+          steps=[step for job in gh("repos/"+repo+"/actions/runs/"+staging_run+"/attempts/2/jobs")["jobs"] for step in job["steps"]]
+          for expected in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated route audit after protected redeployment"):
+              assert any(step["name"]==expected and step["conclusion"]=="success" for step in steps),expected
           PY
           test "$(git rev-parse HEAD)" = "a1c5ae3b3d9c81ac601764fad743b35428479de6"
           git fetch --depth=1 origin e9b20237b581a4007942b2b0a4467ecd096bdaeb
