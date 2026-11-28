@@ -200,49 +200,80 @@ jobs:
               elapsed=round((time.monotonic()-start)*1000)
               with response: status,headers,body=response.status,response.headers,response.read(2_000_000)
               print("LIVE_SMOKE",path,status,"headers_ms",elapsed,flush=True)
+              if status>=500:
+                  lower=body.lower()
+                  kind=next((name for name,markers in (
+                      ("worker_resource_limit",(b"error 1102",b"exceeded resource limits",b"cpu time")),
+                      ("worker_exception",(b"error 1101",b"worker threw exception")),
+                      ("tender_catalogue_unavailable",(b"tender catalog temporarily unavailable",)),
+                      ("hotel_profiles_unavailable",(b"local hotel previews could not be checked",)),
+                  ) if any(marker in lower for marker in markers)),"unclassified")
+                  ray=headers.get("CF-Ray","")
+                  edge=headers.get("X-GTH-Edge-Read","")
+                  print("LIVE_FAILURE_CLASS",path,kind,headers.get("Content-Type","").split(";")[0] if headers.get("Content-Type","").split(";")[0] in ("text/plain","text/html","application/json") else "other",ray if re.fullmatch(r"[a-fA-F0-9]+-[A-Z]+",ray) else "",edge if edge in ("native-tender","native") else "",flush=True)
               return status,headers,body,elapsed
           def ok(path):
               status,headers,body,_=get(path)
               assert status==200,(path,status)
               assert b"application error: a server-side exception" not in body.lower(),path
               return headers,body
-          for path in ("/","/app?release_check=1"):
-              status,headers,_,_=get(path,"https://gthproglobal.com")
-              assert status==308 and headers.get("Location")==base+path,path
-          samples=[]
-          for _ in range(3):
-              status,_,body,elapsed=get("/")
-              assert status==200 and b"<html" in body.lower()
-              samples.append(elapsed)
-          print("HOMEPAGE_HEADER_LATENCY_MS",samples,"median",statistics.median(samples),flush=True)
-          _,body=ok("/app")
-          assert all(value in body for value in (b'data-app-floating-search="true"',b'href="/app/explore"',b'href="/app/board"'))
-          for _ in range(3):
-              _,body=ok("/api/tender?scope=world&country=IN")
-              result=json.loads(body)
-              items=result["items"]
-              assert result.get("country")=="IN" and len(items)==12 and len({item["id"] for item in items})==12
-              now=datetime.datetime.now(datetime.timezone.utc)
-              assert all(item["title"] and urllib.parse.urlsplit(item["source_url"]).scheme in ("http","https") and datetime.datetime.fromisoformat(item["deadline_at"].replace("Z","+00:00"))>now for item in items)
-              print("LIVE_TENDER_RECORDS",len(items),flush=True)
-              time.sleep(1)
-          for city,country in (("Mumbai","IN"),("Kolkata","IN"),("Tokyo","JP")):
-              _,body=ok("/api/hotels/discovery?"+urllib.parse.urlencode({"country":country,"city":city}))
-              result=json.loads(body)
-              assert result.get("available") is True and result["scope"]["city"]==city and result["scope"]["country"]==country
-              rows=result["items"]+result["nearby"]
-              assert rows and all(item.get("id") and item.get("name") for item in rows),city
-              print("LIVE_HOTEL_PROFILES",city,len(rows),flush=True)
-          headers,body=ok("/sitemap-index.xml")
-          assert "xml" in headers.get("Content-Type","")
-          root=ET.fromstring(body)
-          ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
-          urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
-          assert root.tag==ns+"sitemapindex" and urls and all(url.startswith(base+"/") for url in urls)
-          print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
-          headers,body=ok("/robots.txt")
-          assert headers.get("Content-Type","").startswith("text/plain")
-          assert re.search(rb"(?im)^user-agent:\s*\*\s*$",body) and b"https://www.gthproglobal.com/sitemap-index.xml" in body
+          def redirects():
+              for path in ("/","/app?release_check=1"):
+                  status,headers,_,_=get(path,"https://gthproglobal.com")
+                  assert status==308 and headers.get("Location")==base+path,path
+          def homepage():
+              samples=[]
+              for _ in range(3):
+                  status,_,body,elapsed=get("/")
+                  assert status==200 and b"<html" in body.lower()
+                  samples.append(elapsed)
+              print("HOMEPAGE_HEADER_LATENCY_MS",samples,"median",statistics.median(samples),flush=True)
+          def app():
+              _,body=ok("/app")
+              assert all(value in body for value in (b'data-app-floating-search="true"',b'href="/app/explore"',b'href="/app/board"'))
+          def tender():
+              for attempt in range(3):
+                  audit("tender-"+str(attempt+1),tender_check)
+                  time.sleep(1)
+          def tender_check():
+                  _,body=ok("/api/tender?scope=world&country=IN")
+                  result=json.loads(body)
+                  items=result["items"]
+                  assert result.get("country")=="IN" and len(items)==12 and len({item["id"] for item in items})==12
+                  now=datetime.datetime.now(datetime.timezone.utc)
+                  assert all(item["title"] and urllib.parse.urlsplit(item["source_url"]).scheme in ("http","https") and datetime.datetime.fromisoformat(item["deadline_at"].replace("Z","+00:00"))>now for item in items)
+                  print("LIVE_TENDER_RECORDS",len(items),flush=True)
+          def hotels():
+              for city,country in (("Mumbai","IN"),("Kolkata","IN"),("Tokyo","JP")):
+                  audit("hotels-"+city,lambda: hotel_check(city,country))
+          def hotel_check(city,country):
+                  _,body=ok("/api/hotels/discovery?"+urllib.parse.urlencode({"country":country,"city":city}))
+                  result=json.loads(body)
+                  assert result.get("available") is True and result["scope"]["city"]==city and result["scope"]["country"]==country
+                  rows=result["items"]+result["nearby"]
+                  assert rows and all(item.get("id") and item.get("name") for item in rows),city
+                  print("LIVE_HOTEL_PROFILES",city,len(rows),flush=True)
+          def sitemap():
+              headers,body=ok("/sitemap-index.xml")
+              assert "xml" in headers.get("Content-Type","")
+              root=ET.fromstring(body)
+              ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
+              assert root.tag==ns+"sitemapindex" and urls and all(url.startswith(base+"/") for url in urls)
+              print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
+          def robots():
+              headers,body=ok("/robots.txt")
+              assert headers.get("Content-Type","").startswith("text/plain")
+              assert re.search(rb"(?im)^user-agent:\s*\*\s*$",body) and b"https://www.gthproglobal.com/sitemap-index.xml" in body
+          failures=[]
+          def audit(name,check):
+              try: check()
+              except Exception as error:
+                  failures.append(name)
+                  print("LIVE_CHECK_FAILED",name,type(error).__name__,flush=True)
+          for check in (redirects,homepage,app,tender,hotels,sitemap,robots):
+              audit(check.__name__,check)
+          assert not failures,failures
           print("REQUESTED_PR260_PRODUCTION_CHECKS_PASSED",flush=True)
           PY
           python3 scripts/qa-transport-https.py
