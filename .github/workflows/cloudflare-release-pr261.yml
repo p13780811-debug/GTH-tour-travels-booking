@@ -97,35 +97,77 @@ jobs:
             "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
             "assets": {"directory": ".open-next/assets", "binding": "ASSETS"},
             "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
-            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
-            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache","script_name":"gth-pro-hotel-content-production"}]}
           }
           EOF
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
-      - name: Verify the live version has a rollback-compatible hotel cache
+      - name: Provision the isolated SQLite hotel cache Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
         run: |
+          set -euo pipefail
+          umask 077
           python3 - <<'PY'
-          import json,os,re,urllib.request
+          import json,os,pathlib,re,subprocess,tempfile,urllib.request
+          worker="gth-pro-hotel-content-production"
           account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
           assert re.fullmatch(r"[a-fA-F0-9]{32}",account)
-          api="https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/scripts/gth-pro-production"
+          api="https://api.cloudflare.com/client/v4"
+          base="/accounts/"+account
+          headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}
           def read(path):
-              req=urllib.request.Request(api+path,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              req=urllib.request.Request(api+path,headers=headers)
               with urllib.request.urlopen(req,timeout=25) as response: data=json.load(response)
-              assert data["success"]
+              assert data["success"] and (data.get("result_info") or {}).get("total_pages",1)<=1
               return data["result"]
-          versions=read("/deployments")["deployments"][0]["versions"]
-          assert len(versions)==1 and versions[0]["percentage"]==100
-          version=versions[0]["version_id"]
-          assert re.fullmatch(r"[a-fA-F0-9-]{36}",version)
-          settings=read("/versions/"+version)["resources"]
-          bindings=settings.get("bindings") or []
-          assert any(b.get("type")=="durable_object_namespace" and b.get("name")=="GTH_HOTEL_CONTENT" and b.get("class_name")=="HotelContentCache" for b in bindings),"Active version lacks HotelContentCache. A class migration can prevent rolling back to it. Production upload blocked."
-          print("Active production version includes the HotelContentCache binding")
+          def verify_isolated():
+              assert not any(d.get("service")==worker for d in read(base+"/workers/domains"))
+              zones=read("/zones?account.id="+account+"&per_page=50")
+              assert any(zone["name"]=="gthproglobal.com" for zone in zones)
+              for zone in zones:
+                  assert zone["account"]["id"]==account and re.fullmatch(r"[a-fA-F0-9]{32}",zone["id"])
+                  assert not any(route.get("script")==worker for route in read("/zones/"+zone["id"]+"/workers/routes"))
+          def verify_worker():
+              sub=read(base+"/workers/scripts/"+worker+"/subdomain")
+              assert sub.get("enabled") is False and sub.get("previews_enabled") is False
+              bindings=read(base+"/workers/scripts/"+worker+"/settings")["bindings"]
+              required={("GTH_HOTEL_CONTENT","durable_object_namespace"),("VERCEL_ENV","plain_text"),("NUITEE_PRODUCTION_API_KEY","secret_text")}
+              assert required<=set((b.get("name"),b.get("type")) for b in bindings)
+              assert any(b.get("name")=="GTH_HOTEL_CONTENT" and b.get("class_name")=="HotelContentCache" and b.get("script_name") in (None,worker) for b in bindings)
+              assert any(b.get("name")=="VERCEL_ENV" and b.get("text")=="production" for b in bindings)
+              verify_isolated()
+          verify_isolated()
+          if any(script.get("id")==worker for script in read(base+"/workers/scripts")):
+              verify_worker()
+              print("Existing isolated hotel cache Worker verified")
+          else:
+              with tempfile.TemporaryDirectory(prefix=".gth-hotel-deployment-",dir=".") as directory:
+                  root=pathlib.Path(directory)
+                  (root/"worker.mjs").write_text('export {HotelContentCache} from "../scripts/cloudflare-hotel-content.mjs";\nexport default {fetch(){return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});}};\n')
+                  (root/"wrangler.json").write_text(json.dumps({
+                      "name":worker,"main":"worker.mjs","minify":True,
+                      "compatibility_date":"2026-11-18","compatibility_flags":["nodejs_compat","global_fetch_strictly_public"],
+                      "workers_dev":False,"preview_urls":False,
+                      "vars":{"VERCEL_ENV":"production"},
+                      "durable_objects":{"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+                      "migrations":[{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+                  }))
+                  secret=root/"private.json"
+                  secret.write_text(json.dumps({"NUITEE_PRODUCTION_API_KEY":os.environ["NUITEE_PRODUCTION_API_KEY"]}))
+                  env={k:v for k,v in os.environ.items() if k!="NUITEE_PRODUCTION_API_KEY"}
+                  cmd=["./node_modules/.bin/wrangler","deploy","--config",str(root/"wrangler.json")]
+                  dry=subprocess.run(cmd+["--dry-run","--outdir",str(root/"dry-run")],env=env,capture_output=True,timeout=120)
+                  assert dry.returncode==0,"Hotel cache Worker dry-run build failed"
+                  deployed=subprocess.run(cmd+["--secrets-file",str(secret)],env=env,capture_output=True,timeout=180)
+                  if deployed.returncode:
+                      output=(deployed.stdout+deployed.stderr).decode("utf-8","replace")
+                      codes=sorted(set(re.findall(r"\[code:\s*(\d+)\]",output)))
+                      raise SystemExit("Hotel cache Worker upload failed. Cloudflare codes: "+",".join(codes))
+              verify_worker()
+              print("Isolated SQLite hotel cache Worker deployed and verified")
           PY
       - name: Deploy approved merged application to existing public Worker
         if: steps.gate.outputs.ready == 'true'
