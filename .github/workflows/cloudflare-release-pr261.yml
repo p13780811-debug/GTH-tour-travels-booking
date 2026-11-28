@@ -1,4 +1,4 @@
-name: GTH PR 261 guarded production release
+name: GTH PR 260 guarded production release
 on:
   push:
     branches: [infra/cloudflare-preflight-20261125]
@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
+          ref: 670835953137c23fb5c8b47d616e90106a4227e5
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -50,14 +51,17 @@ jobs:
           import subprocess,json
           repo="p13780811-debug/GTH-tour-travels-booking"
           def gh(p):return json.loads(subprocess.check_output(["gh","api",p]))
-          p=gh("repos/"+repo+"/pulls/261")
-          assert p["merged"] and p["merge_commit_sha"]=="ea5ecc1e04a04878ddbaa63382e7254206a93469" and p["head"]["sha"]=="957b514f6edec40adba418b1bd279855070fad5d"
-          for i in [45898944407,45898944364,45898944426,45898944390,45898944365]:
+          approved="670835953137c23fb5c8b47d616e90106a4227e5"
+          staged="d2dd7b72cf6e6260f6c686b5736b5d43f6a7d7d2"
+          p=gh("repos/"+repo+"/pulls/260")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==approved and p["head"]["sha"]==staged
+          for i in [46139517856,46139517708,46139517852,46139517796,46139517753,46139517800,46139517816,46139517814,46139517717,46139517806,46139517684,46139517727,46139517811,46139517675,46139517697,46139517834,46139517851,46139517846,46139517771,46139517803,46139517864,46139517714,46139517821,46139517745,46139517736,46139517810,46139517665,46139514491]:
               r=gh("repos/"+repo+"/actions/runs/"+str(i))
-              assert r["head_sha"]==p["head"]["sha"] and r["status"]=="completed" and r["conclusion"]=="success"
+              assert r["head_sha"]==staged and r["status"]=="completed" and r["conclusion"]=="success",i
           PY
-          git fetch --depth=1 origin ea5ecc1e04a04878ddbaa63382e7254206a93469
-          git diff --exit-code FETCH_HEAD HEAD -- src public tests package.json package-lock.json next.config.ts
+          test "$(git rev-parse HEAD)" = "670835953137c23fb5c8b47d616e90106a4227e5"
+          git fetch --depth=1 origin d2dd7b72cf6e6260f6c686b5736b5d43f6a7d7d2
+          git diff --exit-code FETCH_HEAD HEAD
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
@@ -92,11 +96,37 @@ jobs:
             "compatibility_date": "2026-11-18",
             "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
             "assets": {"directory": ".open-next/assets", "binding": "ASSETS"},
-            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}]
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
           }
           EOF
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Verify the live version has a rollback-compatible hotel cache
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,urllib.request
+          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          assert re.fullmatch(r"[a-fA-F0-9]{32}",account)
+          api="https://api.cloudflare.com/client/v4/accounts/"+account+"/workers/scripts/gth-pro-production"
+          def read(path):
+              req=urllib.request.Request(api+path,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=25) as response: data=json.load(response)
+              assert data["success"]
+              return data["result"]
+          versions=read("/deployments")["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100
+          version=versions[0]["version_id"]
+          assert re.fullmatch(r"[a-fA-F0-9-]{36}",version)
+          settings=read("/versions/"+version)["resources"]
+          bindings=settings.get("bindings") or []
+          assert any(b.get("type")=="durable_object_namespace" and b.get("name")=="GTH_HOTEL_CONTENT" and b.get("class_name")=="HotelContentCache" for b in bindings),"Active version lacks HotelContentCache. A class migration can prevent rolling back to it. Production upload blocked."
+          print("Active production version includes the HotelContentCache binding")
+          PY
       - name: Deploy approved merged application to existing public Worker
         if: steps.gate.outputs.ready == 'true'
         env:
@@ -111,9 +141,68 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: node scripts/cloudflare-release-pr261.mjs
+        run: GITHUB_SHA=670835953137c23fb5c8b47d616e90106a4227e5 node scripts/cloudflare-release-pr261.mjs
       - name: Live production route and booking smoke audit
         run: |
+          python3 - <<'PY'
+          import datetime,json,re,statistics,time,urllib.error,urllib.parse,urllib.request,xml.etree.ElementTree as ET
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          browser=urllib.request.build_opener(NoRedirect())
+          base="https://www.gthproglobal.com"
+          def get(path,origin=base):
+              request=urllib.request.Request(origin+path,headers={"User-Agent":"GTH-PR260-Live-QA/1.0"})
+              start=time.monotonic()
+              try: response=browser.open(request,timeout=25)
+              except urllib.error.HTTPError as error: response=error
+              elapsed=round((time.monotonic()-start)*1000)
+              with response: status,headers,body=response.status,response.headers,response.read(2_000_000)
+              print("LIVE_SMOKE",path,status,"headers_ms",elapsed,flush=True)
+              return status,headers,body,elapsed
+          def ok(path):
+              status,headers,body,_=get(path)
+              assert status==200,(path,status)
+              assert b"application error: a server-side exception" not in body.lower(),path
+              return headers,body
+          for path in ("/","/app?release_check=1"):
+              status,headers,_,_=get(path,"https://gthproglobal.com")
+              assert status==308 and headers.get("Location")==base+path,path
+          samples=[]
+          for _ in range(3):
+              status,_,body,elapsed=get("/")
+              assert status==200 and b"<html" in body.lower()
+              samples.append(elapsed)
+          print("HOMEPAGE_HEADER_LATENCY_MS",samples,"median",statistics.median(samples),flush=True)
+          _,body=ok("/app")
+          assert all(value in body for value in (b'data-app-floating-search="true"',b'href="/app/explore"',b'href="/app/board"'))
+          for _ in range(3):
+              _,body=ok("/api/tender?scope=world&country=IN")
+              result=json.loads(body)
+              items=result["items"]
+              assert result.get("country")=="IN" and len(items)==12 and len({item["id"] for item in items})==12
+              now=datetime.datetime.now(datetime.timezone.utc)
+              assert all(item["title"] and urllib.parse.urlsplit(item["source_url"]).scheme in ("http","https") and datetime.datetime.fromisoformat(item["deadline_at"].replace("Z","+00:00"))>now for item in items)
+              print("LIVE_TENDER_RECORDS",len(items),flush=True)
+              time.sleep(1)
+          for city,country in (("Mumbai","IN"),("Kolkata","IN"),("Tokyo","JP")):
+              _,body=ok("/api/hotels/discovery?"+urllib.parse.urlencode({"country":country,"city":city}))
+              result=json.loads(body)
+              assert result.get("available") is True and result["scope"]["city"]==city and result["scope"]["country"]==country
+              rows=result["items"]+result["nearby"]
+              assert rows and all(item.get("id") and item.get("name") for item in rows),city
+              print("LIVE_HOTEL_PROFILES",city,len(rows),flush=True)
+          headers,body=ok("/sitemap-index.xml")
+          assert "xml" in headers.get("Content-Type","")
+          root=ET.fromstring(body)
+          ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
+          assert root.tag==ns+"sitemapindex" and urls and all(url.startswith(base+"/") for url in urls)
+          print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
+          headers,body=ok("/robots.txt")
+          assert headers.get("Content-Type","").startswith("text/plain")
+          assert re.search(rb"(?im)^user-agent:\s*\*\s*$",body) and b"https://www.gthproglobal.com/sitemap-index.xml" in body
+          print("REQUESTED_PR260_PRODUCTION_CHECKS_PASSED",flush=True)
+          PY
           python3 scripts/qa-transport-https.py
           python3 scripts/qa-public-pr261.py
       - name: Roll back failed release to recorded prior version
@@ -144,7 +233,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR261 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR260 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
