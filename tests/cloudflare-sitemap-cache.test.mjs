@@ -31,7 +31,9 @@ test("repeated canonical sitemap reads hit cache; failures never replace valid X
  const second=await publicSitemapResponse(request,env,ctx,render,cache);
  assert.equal(renders,1);assert.equal(second.headers.get("X-GTH-Sitemap-Cache"),"HIT");
  assert.match(await second.text(),/<urlset/);
- await publicSitemapResponse(req("/sitemap-index.xml"),env,ctx,()=>xml({},503),cache);
+ const index=await publicSitemapResponse(req("/sitemap-index.xml"),env,ctx,()=>assert.fail("Master index must not read the database"),cache);
+ assert.equal(index.headers.get("X-GTH-Sitemap-Cache"),"SNAPSHOT");
+ assert.equal((await index.text()).match(/<loc>/g).length,53);
  assert.equal(data.size,1);
  await publicSitemapResponse(req("/sitemap.xml",{headers:{Cookie:"private=1"}}),env,ctx,render,cache);
  assert.equal(renders,2);

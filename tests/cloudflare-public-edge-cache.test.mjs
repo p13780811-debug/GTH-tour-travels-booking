@@ -31,6 +31,14 @@ test("edge read cache rejects errors and cookies, preserves no-store and expires
  assert.equal(hit.headers.get("Cache-Control"),"no-store");
  assert.equal(hit.headers.get("X-GTH-Read-Cache"),"HIT");
  assert.equal((await hit.json()).items[0].title,"Public record");
+ const snapshot=entries.get(api.publicReadCacheKey(req).key.url);
+ snapshot.headers.set("X-GTH-Fresh-Until",String(Date.now()-1000));
+ assert.equal(await api.readPublicEdgeCache(req),null);
+ const stale=await api.readPublicEdgeCache(req,true,true);
+ assert.equal(stale.headers.get("X-GTH-Read-Cache"),"STALE");
+ assert.equal((await stale.json()).items[0].title,"Public record");
+ snapshot.headers.set("X-GTH-Valid-Until",String(Date.now()-1));
+ assert.equal(await api.readPublicEdgeCache(req,true,true),null);
  const traffic=request("/api/mobility/traffic?city=mumbai");
  await api.storePublicEdgeCache(traffic,Response.json({zones:[],reports:[]}));
  assert.ok(await api.readPublicEdgeCache(traffic));
