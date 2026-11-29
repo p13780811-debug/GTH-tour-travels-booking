@@ -1,6 +1,7 @@
 """Exercise the protected transport preview without following affiliate handoffs."""
 import datetime
 import pathlib
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,7 +18,9 @@ def verify_transport(origin, headers, output):
     opener = urllib.request.build_opener(NoRedirect())
 
     def request(path):
-        req = urllib.request.Request(origin + path, headers=headers)
+        req = urllib.request.Request(origin + path, headers={
+            "User-Agent": "GTH-Release-Audit/1.0", "Accept": "text/html", **headers,
+        })
         try:
             with opener.open(req, timeout=25) as response:
                 return response.status, response.headers
@@ -25,8 +28,13 @@ def verify_transport(origin, headers, output):
             return error.code, error.headers
 
     for path in ("/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility", "/app/hotels", "/app/hotels?directory=1"):
-        status, _ = request(path)
-        assert status == 200, (path, status)
+        for attempt in range(4):
+            status, response_headers = request(path)
+            if status not in (401, 403):
+                break
+            time.sleep(3)
+        assert status == 200, (path, status, response_headers.get("Content-Type"),
+                               response_headers.get("cf-mitigated"), response_headers.get("cf-ray"))
         print("TRANSPORT_ROUTE", path, status, flush=True)
 
     def handoff(query, expected_hosts):
@@ -58,6 +66,10 @@ def verify_transport(origin, headers, output):
 
     destination = pathlib.Path(output)
     destination.mkdir(parents=True, exist_ok=True)
+    sdk_url = "https://components.liteapi.travel/v1.0/sdk.umd.js"
+    with opener.open(sdk_url, timeout=20) as response:
+        sdk = response.read(4_000_001)
+    assert 0 < len(sdk) <= 4_000_000, "Unexpected hotel SDK asset size"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for label, width, height in (("mobile", 390, 844), ("desktop", 1440, 1000)):
@@ -109,8 +121,8 @@ def verify_transport(origin, headers, output):
                             full_page=True, animations="disabled", timeout=25000)
             print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
             def hotel_assets(route):
-                if route.request.url == "https://components.liteapi.travel/v1.0/sdk.umd.js":
-                    route.continue_()
+                if route.request.url == sdk_url:
+                    route.fulfill(status=200, content_type="application/javascript", body=sdk)
                 else:
                     intercept(route)
 
