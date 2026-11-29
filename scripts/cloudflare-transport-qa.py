@@ -6,7 +6,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -77,14 +77,26 @@ def verify_transport(origin, headers, output):
                                           is_mobile=label=="mobile", has_touch=label=="mobile",
                                           service_workers="block")
             def intercept(route):
-                if route.request.url.startswith(origin + "/"):
-                    if headers:
-                        response = route.fetch(headers={**route.request.headers, **headers}, max_redirects=0)
+                try:
+                    url = route.request.url
+                    if url == sdk_url:
+                        route.fulfill(status=200, content_type="application/javascript", body=sdk)
+                    elif not url.startswith(origin + "/"):
+                        route.abort()
+                    elif headers:
+                        response = route.fetch(headers={**route.request.headers, **headers},
+                                               max_redirects=0, timeout=15000)
                         route.fulfill(response=response)
                     else:
                         route.continue_()
-                else:
-                    route.abort()
+                except Error as error:
+                    # Navigation can cancel prefetched images and route segments.
+                    # Surface genuine network errors without failing on canceled requests.
+                    if not any(message in str(error) for message in (
+                        "Route is already handled", "Target page, context or browser has been closed",
+                        "net::ERR_ABORTED", "Request context disposed",
+                    )):
+                        raise
 
             context.route("**/*", intercept)
             page = context.new_page()
@@ -120,14 +132,6 @@ def verify_transport(origin, headers, output):
             page.screenshot(path=str(destination / f"gth-transport-{label}-{width}.png"),
                             full_page=True, animations="disabled", timeout=25000)
             print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
-            def hotel_assets(route):
-                if route.request.url == sdk_url:
-                    route.fulfill(status=200, content_type="application/javascript", body=sdk)
-                else:
-                    intercept(route)
-
-            context.unroute_all(behavior="wait")
-            context.route("**/*", hotel_assets)
             assert page.goto(origin + "/app/hotels", wait_until="domcontentloaded").status == 200
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
             frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
