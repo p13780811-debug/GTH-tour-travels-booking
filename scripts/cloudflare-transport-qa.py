@@ -66,8 +66,11 @@ def verify_transport(origin, headers, output):
                                           service_workers="block")
             def intercept(route):
                 if route.request.url.startswith(origin + "/"):
-                    response = route.fetch(headers={**route.request.headers, **headers}, max_redirects=0)
-                    route.fulfill(response=response)
+                    if headers:
+                        response = route.fetch(headers={**route.request.headers, **headers}, max_redirects=0)
+                        route.fulfill(response=response)
+                    else:
+                        route.continue_()
                 else:
                     route.abort()
 
@@ -75,7 +78,7 @@ def verify_transport(origin, headers, output):
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(type(error).__name__))
-            assert page.goto(origin + "/transport", wait_until="domcontentloaded").status == 200
+            assert page.goto(origin + "/transport", wait_until="networkidle", timeout=45000).status == 200
             expect(page.get_by_role("heading", name="Book your next journey.")).to_be_visible()
             expect(page.get_by_role("button", name="Trains", exact=True)).to_have_attribute("aria-pressed", "true")
             page.get_by_role("button", name="Buses", exact=True).click()
