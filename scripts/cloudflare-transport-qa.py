@@ -199,6 +199,7 @@ def verify_transport(origin, headers, output):
                     assert home.goto(origin + storefront, wait_until="domcontentloaded", timeout=35000).status == 200
                     tabs = home.get_by_role("group", name="Booking categories")
                     expect(tabs).to_be_visible()
+                    home.wait_for_function("theme => document.documentElement.classList.contains('dark') === (theme === 'night')", arg=theme, timeout=12000)
                     for caption in ("Hotels", "Trains & Buses", "Flights", "Tours & Experiences", "Stadium Tickets"):
                         tab = tabs.get_by_role("button", name=caption, exact=True)
                         tab.click()

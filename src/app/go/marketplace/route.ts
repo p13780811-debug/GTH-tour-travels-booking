@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
-import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
 
 const placePattern = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'(),-]*$/u;
 const fields = new Set(["mode", "city", "from", "to", "start", "end", "people", "ground", "provider", "surface"]);
@@ -42,8 +41,8 @@ export function GET(request: Request) {
     const ground = params.get("ground");
     const provider = params.get("provider") ?? "auto";
     if (!ground || !["train", "bus", "ferry"].includes(ground) || !["auto", "bookaway", "klook"].includes(provider)) return invalid();
-    if (provider === "bookaway" && findBookawayRoute(ground, from, to)) return target("/go/transport/bookaway", { ...journey, mode: ground });
-    return target("/go/transport/reserve", { ...journey, mode: ground, ...(provider === "klook" ? { option: "alternative" } : {}) });
+    if (provider === "auto") return target("/go/transport/reserve", { ...journey, mode: ground });
+    return target("/go/transport/reserve", { ...journey, mode: ground, option: provider === "klook" ? "alternative" : "bookaway" });
   }
   const query = place("city");
   if (!query) return invalid();

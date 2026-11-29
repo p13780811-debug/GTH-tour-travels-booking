@@ -117,7 +117,8 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
             </div>
             <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto">
               <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">Find tickets <ArrowRight size={17}/></button>
-              <button type="submit" name="option" value="alternative" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Other booking option</button>
+              <button type="submit" name="option" value="alternative" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Klook alternative</button>
+              <button type="submit" name="option" value="bookaway" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Bookaway where available</button>
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Powered by 12Go for supported Asian routes. Other searches open an independent booking partner. Reconfirm dates, passengers and preferences before paying. A city can include its two-letter country code, for example London, GB.</p>

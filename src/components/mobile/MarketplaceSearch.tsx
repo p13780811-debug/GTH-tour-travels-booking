@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import localFont from "next/font/local";
+import ThemeToggle from "@/components/ThemeToggle";
 import { BedDouble, BusFront, Compass, Plane, Search, Ticket } from "lucide-react";
 
 const heading = localFont({ src: "../travel/fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
@@ -19,7 +20,10 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
 
   return <section id="marketplace-search" aria-labelledby="marketplace-search-title" className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-4 text-[var(--text)] sm:px-6">
     <div className="gth-glass rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
-      <h2 id="marketplace-search-title" className={heading.className + " text-2xl font-bold"}>Find your next trip</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="marketplace-search-title" className={heading.className + " text-2xl font-bold"}>Find your next trip</h2>
+        {surface === "web" && <ThemeToggle/>}
+      </div>
       <div role="group" aria-label="Booking categories" className="mt-3 flex gap-2 overflow-x-auto pb-2">
         {modes.map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={id === mode} onClick={() => setMode(id)}
           className={(mode === id ? "gth-btn-gold" : "gth-btn") + " inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold"}>

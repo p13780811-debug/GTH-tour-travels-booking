@@ -1,4 +1,5 @@
 import "server-only";
+import { findBookawayRoute } from "../travel/bookaway-routes";
 
 import { cleanDate, cleanPositiveInteger } from "../security/validators";
 import { isSafeProviderOutboundUrl } from "./providerRegistry";
@@ -104,10 +105,13 @@ export function resolveFlagshipGroundHandoff(
     return target ? {target} : null;
   }
   const option = single(params,"option");
-  if (option!==null && option!=="alternative") return null;
+  if (option!==null && option!=="alternative" && option!=="bookaway") return null;
   const journey = parsedJourney(params,now);
   if (!journey) return null;
   const {mode,from,to,date,people} = journey;
+  if (option === "bookaway" && findBookawayRoute(mode, from.name, to.name)) {
+    return { target: "/go/transport/bookaway?" + new URLSearchParams({ mode, from: from.name, to: to.name, date, people: String(people) }) };
+  }
   const asia = from.country && to.country && ASIA_COUNTRIES.has(from.country) && ASIA_COUNTRIES.has(to.country);
   if (asia && option!=="alternative") {
     const path = `/en/${MODE_PATHS[mode]}/${encodeURIComponent(from.slug)}/${encodeURIComponent(to.slug)}`;
