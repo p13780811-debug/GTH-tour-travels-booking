@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: 5fc68fa955f6c1d745786f71f3598812a1112037
+          ref: 0892c0b88ae3faa7e730b961e78c75a79df7faf4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -95,7 +95,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=5fc68fa955f6c1d745786f71f3598812a1112037 node scripts/cloudflare-stage.mjs
+        run: GITHUB_SHA=0892c0b88ae3faa7e730b961e78c75a79df7faf4 node scripts/cloudflare-stage.mjs
       - name: Install Chromium for transport preview verification
         if: steps.gate.outputs.ready == 'true'
         run: |
@@ -108,7 +108,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GTH_TRANSPORT_QA_OUTPUT: ${{ runner.temp }}/transport-preview
         run: python3 scripts/cloudflare-live-audit.py
-      - name: Preserve 390 px and desktop transport screenshots
+      - name: Preserve 390 px and desktop booking screenshots
         if: always() && steps.gate.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
