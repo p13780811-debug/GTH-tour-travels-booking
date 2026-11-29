@@ -79,6 +79,20 @@ def verify_transport(origin, headers, output):
     assert target.path == "/transport" and target.query == "search=invalid"
     print("TRANSPORT_HANDOFF invalid input rejected", flush=True)
 
+    later = (datetime.date.fromisoformat(date) + datetime.timedelta(days=2)).isoformat()
+    for mode, fields, expected in (
+        ("hotels", {"city":"Mumbai","start":date,"end":later}, "/app/hotels"),
+        ("ground", {"from":"Bangkok","to":"Chiang Mai","ground":"train","start":date}, "/go/transport/reserve"),
+        ("flights", {"from":"BOM","to":"CCU","start":date}, "/go/transport/search"),
+        ("tours", {"city":"Paris"}, "/tours"),
+        ("tickets", {"city":"Wankhede"}, "/tickets"),
+        ("flights", {"from":"BOM","to":"CCU","start":"2000-01-01"}, "/"),
+    ):
+        status, response_headers = request("/go/marketplace?" + urllib.parse.urlencode({"mode":mode, **fields}))
+        assert status == 303 and urllib.parse.urlparse(response_headers["Location"]).path == expected, (mode, status)
+        assert "no-store" in response_headers.get("Cache-Control", "")
+        print("MARKETPLACE_HANDOFF", mode, expected, flush=True)
+
     destination = pathlib.Path(output)
     destination.mkdir(parents=True, exist_ok=True)
     sdk_url = "https://components.liteapi.travel/v1.0/sdk.umd.js"
@@ -179,6 +193,23 @@ def verify_transport(origin, headers, output):
             home.screenshot(path=str(destination / f"gth-app-home-{label}-{width}.png"),
                             full_page=True, animations="disabled", timeout=25000)
             print("APP_HOME_BROWSER", label, width, "PASS", flush=True)
+            for theme in ("day", "night") if label == "mobile" else ("day",):
+                home.evaluate("theme => localStorage.setItem('theme-mode', theme)", theme)
+                for storefront in ("/app", "/"):
+                    assert home.goto(origin + storefront, wait_until="domcontentloaded", timeout=35000).status == 200
+                    tabs = home.get_by_role("group", name="Booking categories")
+                    expect(tabs).to_be_visible()
+                    for caption in ("Hotels", "Trains & Buses", "Flights", "Tours & Experiences", "Stadium Tickets"):
+                        tab = tabs.get_by_role("button", name=caption, exact=True)
+                        tab.click()
+                        expect(tab).to_have_attribute("aria-pressed", "true")
+                    expect(home.get_by_role("heading", name="Deals & offers")).to_be_visible()
+                    assert home.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (storefront, theme, width)
+                    if label == "mobile":
+                        dock = home.get_by_role("navigation", name="GTH PRO app navigation" if storefront == "/app" else "Marketplace shortcuts")
+                        for shortcut in ("Home", "Search", "Deals", "Tickets", "Explore"):
+                            expect(dock.get_by_role("link", name=shortcut, exact=True)).to_be_visible()
+                    print("MARKETPLACE_BROWSER", storefront, width, theme, "PASS", flush=True)
             context.unroute_all(behavior="ignoreErrors")
             context.close()
         browser.close()

@@ -4,6 +4,8 @@ import {Suspense} from "react";
 import Link from "next/link";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import MobileAppDashboard from "@/components/mobile/MobileAppDashboard";
+import MarketplaceSearch from "@/components/mobile/MarketplaceSearch";
+import MarketplaceDeals from "@/components/mobile/MarketplaceDeals";
 import AppInstall from "@/components/mobile/AppInstall";
 import AppResearchQuickAccess from "@/components/mobile/AppResearchQuickAccess";
 import EcosystemHeroCarousel from "@/app/mega-aggregator/EcosystemHeroCarousel";
@@ -32,13 +34,16 @@ export default function MobileAppHome(){
     <h1 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-soft)]">GTH PRO Home</h1>
     <p className="mt-1 max-w-2xl text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold leading-[1.12] tracking-tight text-[var(--text)]">Your world. One global marketplace.</p>
     <p className="mt-1 text-xs leading-5 text-[var(--text-soft)]">Travel, real estate, tenders and worldwide events. All connected.</p>
-    <nav aria-label="Quick marketplace access" className="mt-3 grid grid-cols-4 gap-1.5 sm:max-w-xl sm:gap-3">
+    <nav aria-label="Quick marketplace access" className="mt-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
      {[
       ["Travel","/travel"],
+      ["Flights","/app/flights"],
+      ["Hotels","/app/hotels"],
+      ["Transport","/transport"],
       ["Real estate","/app/property"],
       ["Tenders","/app/tenders"],
       ["Tickets","/app/services/tickets"],
-     ].map(([label,href])=><Link key={href} href={href} prefetch={false} className="flex min-h-11 min-w-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] px-1 text-center text-[11px] font-semibold leading-tight text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--gold)] sm:px-3 sm:text-sm">{label}</Link>)}
+     ].map(([label,href])=><Link key={href} href={href} prefetch={false} className="flex min-h-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-center text-xs font-semibold leading-tight text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--gold)] sm:px-3 sm:text-sm">{label}</Link>)}
     </nav>
    </div>
    <EcosystemHeroCarousel embedded/>
@@ -52,6 +57,8 @@ export default function MobileAppHome(){
     <Link href="/app/board" prefetch={false} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl border border-[var(--border)] px-2 py-3 text-center text-xs font-bold sm:text-sm">My Research Desk</Link>
    </nav>
   </div>
+  <MarketplaceSearch surface="app"/>
+  <MarketplaceDeals/>
   <MarketplaceServices appHome/>
   <EcosystemPillars appHome/>
   <DestinationInspirationRail/>

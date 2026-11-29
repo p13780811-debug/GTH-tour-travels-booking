@@ -73,7 +73,7 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
       <h2 id="ecosystem-pillar-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Four paths, one Home.</h2>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {pillars.map(({id,title,cta,detail}) => <AppPhotoCard key={id} title={title} label={cta}
-          subtitle={detail} href={appPillarRoutes[id]} image={appPillarImages[id]} illustrative />)}
+          subtitle={detail} href={appPillarRoutes[id]} image={appPillarImages[id]} status={id === "tender" ? "Instant Access" : "Global"} />)}
       </div>
       <Link href="/app/services/contact" prefetch={false} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
         Connect with GTH PRO <ArrowUpRight size={16} aria-hidden="true" />

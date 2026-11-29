@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 export default function AppPhotoCard({
-  title, subtitle, href, image, label, wide = false, sizes, illustrative = false,
+  title, subtitle, href, image, label, wide = false, sizes, status,
 }: {
   title: string;
   subtitle: string;
@@ -12,15 +12,15 @@ export default function AppPhotoCard({
   label?: string;
   wide?: boolean;
   sizes?: string;
-  illustrative?: boolean;
+  status?: "Live Booking" | "Global" | "Instant Access";
 }) {
   return <Link href={href} prefetch={false} aria-label={label}
     className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
     <div className={"relative overflow-hidden bg-[var(--bg-soft)] " + (wide ? "aspect-[16/9] sm:aspect-[4/3]" : "aspect-[4/3]")}>
-      <Image src={image} alt="" fill sizes={sizes ?? (wide ? "(max-width: 767px) 94vw, 480px" : "(max-width: 767px) 47vw, 310px")}
+      <Image src={image} alt="" fill loading="lazy" sizes={sizes ?? (wide ? "(max-width: 767px) 94vw, 480px" : "(max-width: 767px) 47vw, 310px")}
         unoptimized={image.endsWith(".webp")}
         className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
-      {illustrative && <span className="absolute bottom-2 left-2 rounded-md bg-[var(--card)] px-2 py-1 text-[10px] text-[var(--text-soft)]">Illustrative</span>}
+      {status && <span className="gth-glass absolute bottom-2 left-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[10px] font-semibold text-[var(--gold)]">{status}</span>}
     </div>
     <div className="flex flex-1 items-start justify-between gap-2 px-3 py-3 sm:px-4 sm:py-4">
       <div className="min-w-0">
