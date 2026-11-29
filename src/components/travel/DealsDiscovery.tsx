@@ -1,4 +1,5 @@
 "use client";
+import PartnerDeals from "@/components/travel/PartnerDeals";
 import Image from "next/image";
 import Link from "next/link";
 import {useState} from "react";
@@ -35,12 +36,13 @@ export default function DealsDiscovery({promos}:{promos:readonly ApprovedKlookPr
     <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">Explore travel deals around the world</h1>
     <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--text-soft)]">Choose a destination and discover experiences, or open the booking provider's current deals. Only the provider can confirm prices, eligible promo codes, dates and availability.</p>
     <div className="mt-6 flex flex-wrap gap-3">
-     <a href="/api/travel/klook-deals" target="_blank" rel="sponsored nofollow noopener noreferrer" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold">Explore current deals <ArrowUpRight size={18} aria-hidden="true"/></a>
+     <a href="#partner-offers" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold">Explore current deals <ArrowUpRight size={18} aria-hidden="true"/></a>
      <Link href="/activities" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-5 text-sm font-semibold"><Ticket size={17}/> Browse activities</Link>
     </div>
     <p className="mt-3 text-xs text-[var(--text-soft)]">Partner-managed offers · Opens GTH PRO's existing tracked provider-operated handoff · No discount is guaranteed.</p>
    </div>
   </section>
+  <div id="partner-offers"><PartnerDeals wall/></div>
   <section aria-labelledby="deal-regions" className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
    <h2 id="deal-regions" className="text-xl font-bold sm:text-2xl">Explore by destination</h2>
    <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">Destination cards are search shortcuts, not confirmed discounts or available tickets.</p>

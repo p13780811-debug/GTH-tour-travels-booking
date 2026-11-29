@@ -4,6 +4,7 @@ import Link from "next/link";
 import {ArrowUpRight,Bookmark,BriefcaseBusiness,Building2,LayoutGrid,Plane,Search,Sparkles,Ticket} from "lucide-react";
 import AppJourneyCards from "@/components/mobile/AppJourneyCards";
 import AppResearchQuickAccess from "@/components/mobile/AppResearchQuickAccess";
+import PartnerDeals from "@/components/travel/PartnerDeals";
 import AppPromoCarousel from "@/components/mobile/AppPromoCarousel";
 import AppInstall from "@/components/mobile/AppInstall";
 import MobileDiscoveryRail from "@/components/mobile/MobileDiscoveryRail";
@@ -95,6 +96,7 @@ export default function MobileAppDashboard({data={destinations:[],hotels:[],prop
    </section>
    {!editing&&!query&&<AppRecentServices recent={preferences.recent} onSelect={select} onClear={()=>update(value=>({...value,recent:[]}))}/>}
    {pillar!=="all"&&<AppPromoCarousel key={pillar} pillar={pillar}/>}
+   {(pillar==="all"||pillar==="travel")&&<PartnerDeals/>}
    {mode==="full"&&<>
    <div className="mx-4 mt-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:mx-6"><AppInstall /></div>
    {(pillar==="all"||pillar==="travel")&&<>
