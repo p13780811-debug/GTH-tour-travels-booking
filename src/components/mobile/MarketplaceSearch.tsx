@@ -15,6 +15,7 @@ const subscribe = () => () => {};
 
 export default function MarketplaceSearch({ surface }: { surface: "app" | "web" }) {
   const [mode, setMode] = useState<(typeof modes)[number][0]>("hotels");
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const invalid = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get("marketplace") === "invalid", () => false);
   const route = mode === "ground" || mode === "flights";
 
@@ -25,7 +26,7 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
         {surface === "web" && <ThemeToggle/>}
       </div>
       <div role="group" aria-label="Booking categories" className="mt-3 flex gap-2 overflow-x-auto pb-2">
-        {modes.map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={id === mode} onClick={() => setMode(id)}
+        {modes.map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={id === mode} disabled={!hydrated} onClick={() => setMode(id)}
           className={(mode === id ? "gth-btn-gold" : "gth-btn") + " inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold"}>
           <Icon size={17} aria-hidden="true" />{label}
         </button>)}
