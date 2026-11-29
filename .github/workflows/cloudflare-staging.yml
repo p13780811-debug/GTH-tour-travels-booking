@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: 9ecaedde920aedf946ea604479533918236c9360
+          ref: af3b65132ac4f780c481947fb9dece3db1266ef3
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -146,7 +146,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=9ecaedde920aedf946ea604479533918236c9360 node scripts/cloudflare-stage.mjs
+        run: GITHUB_SHA=af3b65132ac4f780c481947fb9dece3db1266ef3 node scripts/cloudflare-stage.mjs
       - name: Install Chromium for transport preview verification
         if: steps.gate.outputs.ready == 'true'
         run: |
