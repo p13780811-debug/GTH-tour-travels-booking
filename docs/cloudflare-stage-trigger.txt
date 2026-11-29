@@ -61,4 +61,4 @@ Private staging validation of the intact application under current Cloudflare 64
 
 2026-11-29 IST: Render and audit the transport booking console at 11f9a4a02f648088a6b0463ddd384e080fc78d25 on protected Cloudflare preview.
 
-2026-11-29 IST: Verify transport and the search-first app hotels page at 22970cb0d5a75542acfef16cf4b33268b921bbb7 on protected preview. Pin the preview runner to Ubuntu 24.04 for Chromium compatibility.
+2026-11-29 IST: Verify transport and the search-first app hotels page at 3ea5352028198328d148514a4807238b2c3715b8 on protected preview. Pin the preview runner to Ubuntu 24.04 for Chromium compatibility.
