@@ -132,8 +132,10 @@ def verify_transport(origin, headers, output):
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
             frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
             expect(frame).to_have_count(1)
+            expect(frame).to_be_visible(timeout=25000)
             expect(page.get_by_role("link", name="Browse hotel directory")).to_have_attribute("href", "/app/hotels?directory=1")
-            assert frame.bounding_box()["y"] < 260, (label, frame.bounding_box())
+            iframe_top = frame.evaluate("element => element.getBoundingClientRect().top")
+            assert 0 <= iframe_top < 260, (label, iframe_top)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
             destination_link = page.get_by_role("link", name="Mumbai India")
             expect(destination_link).to_have_attribute("href", "/app/hotels?city=Mumbai&country=IN")
