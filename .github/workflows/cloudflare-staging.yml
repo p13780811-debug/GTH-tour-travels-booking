@@ -13,7 +13,7 @@ concurrency:
 jobs:
   stage:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/infra/cloudflare-preflight-20261125'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       CI: "true"
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: 11f9a4a02f648088a6b0463ddd384e080fc78d25
+          ref: 5fc68fa955f6c1d745786f71f3598812a1112037
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -95,12 +95,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=11f9a4a02f648088a6b0463ddd384e080fc78d25 node scripts/cloudflare-stage.mjs
+        run: GITHUB_SHA=5fc68fa955f6c1d745786f71f3598812a1112037 node scripts/cloudflare-stage.mjs
       - name: Install Chromium for transport preview verification
         if: steps.gate.outputs.ready == 'true'
         run: |
           python3 -m pip install playwright==1.56.0
-          python3 -m playwright install chromium
+          python3 -m playwright install --with-deps chromium
       - name: Authenticated route audit after protected redeployment
         if: steps.gate.outputs.ready == 'true'
         env:
@@ -112,7 +112,7 @@ jobs:
         if: always() && steps.gate.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: transport-preview-screenshots
+          name: booking-preview-screenshots
           path: ${{ runner.temp }}/transport-preview/*.png
           retention-days: 14
       - name: Read aggregate preview CPU and resource outcomes (no request content)
