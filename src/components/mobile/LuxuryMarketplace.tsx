@@ -1,18 +1,24 @@
-import {LUXURY_VISUALS,MODULE_HEROES,isIllustrativeVisual} from "@/lib/destinations/visual-media";
+import {LUXURY_VISUALS,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import Image from "next/image";
-import {ArrowRight,Search,ShieldCheck} from "lucide-react";
+import {ArrowRight,Search} from "lucide-react";
 import type {ReactNode} from "react";
-const services=[
- ["Hotels & stays","/app/hotels",MODULE_HEROES.hotels.image],
- ["Global flights","/app/flights",MODULE_HEROES.flights.image],
- ["Match passes","/app/services/tickets",LUXURY_VISUALS.tickets],
- ["Travel packages","/app/packages",MODULE_HEROES.packages.image],
- ["Destinations","/app/destinations",MODULE_HEROES.destinations.image],
- ["Transport","/go/transport",MODULE_HEROES.transport.image],
- ["Real estate","/app/property",MODULE_HEROES.property.image],
- ["Tenders","/app/tenders",MODULE_HEROES.tenders.image]
-] as const;
+import AppPhotoCard from "./AppPhotoCard";
+const bookingServices = [
+ {title:"Hotels",subtitle:"Rooms and resorts",href:"/app/hotels",image:"/images/hotels/resort.jpg"},
+ {title:"Flights",subtitle:"Find your next flight",href:"/app/flights",image:"/images/mega/flights.jpg"},
+ {title:"Tours",subtitle:"Activities and guided trips",href:"/app/services/tours",image:"/images/mega/klook.jpg"},
+ {title:"Transport",subtitle:"Rail, bus and ferry",href:"/transport",image:"/images/luxury/transport.webp",illustrative:true},
+ {title:"Travel packages",subtitle:"Plan a complete trip",href:"/app/packages",image:"/images/luxury/packages.webp",illustrative:true},
+ {title:"Destinations",subtitle:"Find a place to go",href:"/app/destinations",image:"/images/cities/bali.jpg"},
+];
+const marketplaceServices = [
+ ...bookingServices,
+ {title:"Tickets & events",subtitle:"Sports and live events",href:"/app/services/tickets",image:"/images/luxury/tickets.webp",illustrative:true},
+ {title:"Real estate",subtitle:"Explore property",href:"/app/property",image:"/images/luxury/property.webp",illustrative:true},
+ {title:"Tenders",subtitle:"Find open notices",href:"/app/tenders",image:"/images/luxury/tenders.webp",illustrative:true},
+];
+
 export function MarketplaceHero({title,subtitle,image}:{title:string;subtitle:string;image:string}){
  return <section data-marketplace-hero="true" className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6" aria-label={title}>
  <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)]">
@@ -20,7 +26,15 @@ export function MarketplaceHero({title,subtitle,image}:{title:string;subtitle:st
  <div className="p-4"><p className="text-xs font-bold uppercase tracking-widest text-[var(--text-soft)]">GTH PRO Global</p><p className="mt-1 text-2xl font-bold tracking-tight">{title}</p><p className="mt-1 text-sm text-[var(--text-soft)]">{subtitle}</p></div>
  </div></section>;
 }
-export function MarketplaceServices(){return <section data-marketplace-services="true" className="mx-auto max-w-7xl px-4 py-5 sm:px-6"><h2 className="text-xl font-bold">Explore the marketplace</h2><div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">{services.map(([name,href,image])=><Link key={href} href={href} prefetch={false} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)]"><div className="relative aspect-[16/10]"><Image src={image} alt="" fill unoptimized={image.startsWith("/images/luxury/")} sizes="(max-width:768px) 50vw,25vw" className="object-cover"/></div><div className="p-3">{isIllustrativeVisual(image)&&<span className="block text-[10px] text-[var(--text-soft)]">Illustrative visual</span>}<span className="flex min-h-11 items-center justify-between gap-1 text-sm font-semibold">{name}<ArrowRight size={15} className="shrink-0"/></span></div></Link>)}</div><p className="mt-4 flex items-center gap-2 text-xs text-[var(--text-soft)]"><ShieldCheck size={18} className="shrink-0"/> Provider-operated booking handoffs · confirm prices and availability with the provider.</p></section>}
+export function MarketplaceServices({appHome=false}:{appHome?:boolean} = {}) {
+ const services = appHome ? bookingServices : marketplaceServices;
+ return <section aria-labelledby="app-book-and-explore" data-marketplace-services="true" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-9">
+  <h2 id="app-book-and-explore" className="text-2xl font-bold tracking-tight sm:text-3xl">Book &amp; explore</h2>
+  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+   {services.map(service => <AppPhotoCard key={service.href} {...service} sizes="(max-width: 639px) 47vw, 390px" />)}
+  </div>
+ </section>;
+}
 
 const hubs=[
  {name:"Melbourne (MCG)",subtitle:"Australia · cricket and events",href:"/stadiums/melbourne-cricket-ground",image:LUXURY_VISUALS.melbourne},
@@ -47,7 +61,7 @@ export function ModuleSearchLink({href,label,description}:{href:string;label:str
 export function TicketSearchPanel(){return <form action="/app/search" method="get" role="search" aria-label="Find tickets and events" className="space-y-2"><p className="font-bold text-lg">Find your next event</p><div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-1.5"><Search size={18} className="ml-2 shrink-0" aria-hidden="true"/><input type="search" name="q" required minLength={2} maxLength={80} aria-label="Search event, venue or city" placeholder="Cricket, MCG, concerts…" className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--text)]"/><input type="hidden" name="category" value="ticket"/><button className="gth-btn-gold flex size-11 shrink-0 items-center justify-center rounded-xl" aria-label="Search events"><ArrowRight size={20}/></button></div><p className="text-xs text-[var(--text-soft)]">Explore reviewed event sources, then confirm admission with the seller.</p></form>;}
 const destinations=[
  {name:"Tokyo",href:"/app/destinations/tokyo",image:"/images/cities/tokyo.jpg"},
- {name:"London",href:"/app/destinations/london",image:"/images/cities/london.jpg"},
+ {name:"Paris",href:"/app/destinations/paris",image:"/images/cities/paris.jpg"},
  {name:"Dubai",href:"/app/destinations/dubai",image:"/images/cities/dubai.jpg"},
  {name:"Singapore",href:"/app/destinations/singapore",image:"/images/cities/singapore.jpg"}
 ] as const;

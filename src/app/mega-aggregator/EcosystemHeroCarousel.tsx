@@ -7,6 +7,11 @@ import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 
 const slides=MARKETPLACE_HERO_SLIDES;
+const appJourneys = [
+  { name: "Maldives", href: "/maldives-elite-escape", image: "/maldives-bg.jpg" },
+  { name: "Seoul", href: "/app/destinations/seoul", image: "/images/cities/seoul.jpg" },
+  { name: "Cape Town", href: "/app/destinations/cape-town", image: "/images/cities/cape-town.jpg" },
+] as const;
 
 
 /** Mega Aggregator mobile-only media carousel.
@@ -14,6 +19,7 @@ const slides=MARKETPLACE_HERO_SLIDES;
  * The fixed heading is intentionally retained outside the images for legibility.
  */
 export default function EcosystemHeroCarousel({embedded=false}:{embedded?:boolean}={}){
+  const items = embedded ? appJourneys : slides;
   const [active,setActive]=useState(0);
   const [hovered,setHovered]=useState(false);
   const [focused,setFocused]=useState(false);
@@ -22,9 +28,9 @@ export default function EcosystemHeroCarousel({embedded=false}:{embedded?:boolea
 
   useEffect(()=>{
     if(hovered||focused||manualPause||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const timer=window.setInterval(()=>setActive(index=>(index+1)%slides.length),5500);
+    const timer=window.setInterval(()=>setActive(index=>(index+1)%items.length),5500);
     return ()=>window.clearInterval(timer);
-  },[hovered,focused,manualPause,active]);
+  },[hovered,focused,manualPause,active,items.length]);
 
   function swipe(end:{x:number;y:number}|null){
     const start=touchStart.current;
@@ -33,7 +39,7 @@ export default function EcosystemHeroCarousel({embedded=false}:{embedded?:boolea
     const dx=end.x-start.x,dy=end.y-start.y;
     // A vertical gesture must remain browser-owned scrolling, not a slide change.
     if(Math.abs(dx)<45||Math.abs(dx)<=Math.abs(dy)*1.25)return;
-    setActive(index=>(index+(dx<0?1:slides.length-1))%slides.length);
+    setActive(index=>(index+(dx<0?1:items.length-1))%items.length);
   }
 
   return (
@@ -50,19 +56,19 @@ export default function EcosystemHeroCarousel({embedded=false}:{embedded?:boolea
         onTouchStart={event=>{const p=event.touches[0];touchStart.current=p?{x:p.clientX,y:p.clientY}:null;}}
         onTouchEnd={event=>{const p=event.changedTouches[0];swipe(p?{x:p.clientX,y:p.clientY}:null);}}
         onTouchCancel={()=>{touchStart.current=null;}}>
-        {slides.map((slide,index)=>(
+        {items.map((slide,index)=>(
           <div key={slide.name} data-hero-slide={slide.name} aria-hidden={active!==index}
             className={"absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none "+(active===index?"opacity-100":"opacity-0")}>
-            {(index===active||index===(active+1)%slides.length||index===(active+slides.length-1)%slides.length)&&<Image src={slide.image} alt="" fill
+            {(index===active||index===(active+1)%items.length||index===(active+items.length-1)%items.length)&&<Image src={slide.image} alt="" fill
               priority={index===0} unoptimized={slide.image.endsWith(".webp")} sizes={embedded?"(max-width:640px) 100vw, 1200px":"(max-width:640px) 100vw, (max-width:1280px) 90vw, 1px"}
               className="object-cover object-center" />}
           </div>
         ))}
-        <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2"><Link data-hero-module-link="true" href={slides[active].href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)]">Open {slides[active].name} hub <span aria-hidden="true">↗</span></Link><button type="button" aria-label={manualPause?"Resume automatic hero":"Pause automatic hero"} aria-pressed={manualPause} onClick={()=>setManualPause(v=>!v)} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)]">{manualPause?"Play":"Pause"}</button></div>
-        {isIllustrativeVisual(slides[active].image)&&<span className="absolute top-14 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+        <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2"><Link data-hero-module-link="true" href={items[active].href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)]">Open {items[active].name} hub <span aria-hidden="true">↗</span></Link><button type="button" aria-label={manualPause?"Resume automatic hero":"Pause automatic hero"} aria-pressed={manualPause} onClick={()=>setManualPause(v=>!v)} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)]">{manualPause?"Play":"Pause"}</button></div>
+        {isIllustrativeVisual(items[active].image)&&<span className="absolute top-14 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
         <div role="group" aria-label="Select ecosystem hero image"
           className={"absolute left-1/2 z-10 flex max-w-full -translate-x-1/2 items-center gap-0 "+(embedded?"bottom-10":"bottom-14")}>
-          {slides.map((slide,index)=>(
+          {items.map((slide,index)=>(
             <button type="button" key={slide.name} aria-label={"Show "+slide.name+" image"}
               aria-pressed={active===index} onClick={()=>setActive(index)}
               className="flex h-9 w-6 sm:w-9 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">

@@ -52,8 +52,8 @@ export default function MobileAppHome(){
     <Link href="/app/board" prefetch={false} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl border border-[var(--border)] px-2 py-3 text-center text-xs font-bold sm:text-sm">My Research Desk</Link>
    </nav>
   </div>
+  <MarketplaceServices appHome/>
   <EcosystemPillars appHome/>
-  <MarketplaceServices/>
   <DestinationInspirationRail/>
   <AppResearchQuickAccess/>
   <div className="mx-auto max-w-7xl px-4 sm:px-6"><a href="/" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--text-soft)] underline">Website homepage</a></div>

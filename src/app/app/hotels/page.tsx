@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight, Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
+import { Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
 import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
+import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import MobileAppSection from "../[section]/page";
 
@@ -12,12 +12,22 @@ export const dynamic = "force-dynamic";
 
 type Query = Record<string, string | string[] | undefined>;
 
-const cities = [
-  { name: "Mumbai", country: "India", code: "IN", image: "/images/cities/mumbai.jpg" },
-  { name: "New Delhi", country: "India", code: "IN", image: "/images/cities/delhi.jpg" },
-  { name: "Goa", country: "India", code: "IN", image: "/images/cities/goa.jpg" },
-  { name: "Dubai", country: "United Arab Emirates", code: "AE", image: "/images/cities/dubai.jpg" },
+const collections = [
+  { title: "Beach breaks", subtitle: "Goa, India", city: "Goa", code: "IN", image: "/images/cities/goa.jpg" },
+  { title: "Hill retreats", subtitle: "Munnar, India", city: "Munnar", code: "IN", image: "/images/cities/munnar.jpg" },
+  { title: "Heritage stays", subtitle: "Jaipur, India", city: "Jaipur", code: "IN", image: "/images/cities/jaipur.jpg" },
 ] as const;
+
+const cities = [
+  { title: "Mumbai", subtitle: "India", code: "IN", image: "/images/cities/mumbai.jpg" },
+  { title: "New Delhi", subtitle: "India", code: "IN", image: "/images/cities/delhi.jpg" },
+  { title: "Dubai", subtitle: "United Arab Emirates", code: "AE", image: "/images/cities/dubai.jpg" },
+  { title: "Singapore", subtitle: "Singapore", code: "SG", image: "/images/cities/singapore.jpg" },
+] as const;
+
+function hotelCityHref(city: string, country: string) {
+  return "/app/hotels?" + new URLSearchParams({ city, country }).toString();
+}
 
 const bookingDetails = [
   { Icon: CalendarCheck, title: "Live room options", text: "See availability and total prices for your dates." },
@@ -48,26 +58,33 @@ export default async function AppHotels({ searchParams }: { searchParams: Promis
         </Suspense>
       </section>
 
-      <section aria-label="Booking information" className="grid gap-3 border-b border-[var(--border)] py-5 sm:grid-cols-3 sm:py-7">
-        {bookingDetails.map(({ Icon, title, text }) => <div key={title} className="flex items-start gap-3 px-1">
-          <Icon size={20} className="mt-0.5 shrink-0 text-[var(--gold)]" aria-hidden="true" />
-          <div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-0.5 text-xs leading-5 text-[var(--text-soft)]">{text}</p></div>
-        </div>)}
+      <section aria-labelledby="app-stay-collections" className="py-6 sm:py-9">
+        <h2 id="app-stay-collections" className="text-2xl font-bold tracking-tight sm:text-3xl">Find your kind of stay</h2>
+        <p className="mt-1 text-sm text-[var(--text-soft)]">Pick a destination to start checking rooms.</p>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          {collections.map((collection, index) => <div key={collection.city} className={index === 0 ? "col-span-2 sm:col-span-1" : undefined}>
+            <AppPhotoCard title={collection.title} subtitle={collection.subtitle} image={collection.image}
+              href={hotelCityHref(collection.city, collection.code)} wide={index === 0}
+              sizes={index === 0 ? "(max-width: 639px) 94vw, 380px" : "(max-width: 639px) 47vw, 380px"} />
+          </div>)}
+        </div>
       </section>
 
-      <section aria-labelledby="app-hotel-cities" className="py-6 sm:py-8">
-        <h2 id="app-hotel-cities" className="text-xl font-semibold tracking-tight sm:text-2xl">Popular destinations</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {cities.map(city => <Link key={city.name}
-            href={{ pathname: "/app/hotels", query: { city: city.name, country: city.code } }}
-            className="group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
-            <Image src={city.image} alt="" width={400} height={260}
-              sizes="(max-width: 639px) 44vw, 250px" className="aspect-[1.7] w-full object-cover" />
-            <div className="flex items-center justify-between gap-2 p-3">
-              <div className="min-w-0"><h3 className="text-sm font-semibold">{city.name}</h3><p className="mt-0.5 text-xs text-[var(--text-soft)]">{city.country}</p></div>
-              <ArrowUpRight size={15} className="shrink-0 text-[var(--gold)]" aria-hidden="true" />
-            </div>
-          </Link>)}
+      <section aria-labelledby="app-hotel-cities" className="border-t border-[var(--border)] py-6 sm:py-9">
+        <h2 id="app-hotel-cities" className="text-2xl font-bold tracking-tight sm:text-3xl">Popular destinations</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          {cities.map(city => <AppPhotoCard key={city.title} title={city.title} subtitle={city.subtitle}
+            image={city.image} href={hotelCityHref(city.title, city.code)} />)}
+        </div>
+      </section>
+
+      <section aria-labelledby="app-hotel-booking-details" className="border-t border-[var(--border)] py-6 sm:py-8">
+        <h2 id="app-hotel-booking-details" className="text-xl font-bold tracking-tight sm:text-2xl">Before you book</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {bookingDetails.map(({ Icon, title, text }) => <div key={title} className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+            <Icon size={21} className="mt-0.5 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+            <div><h3 className="text-sm font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-5 text-[var(--text-soft)]">{text}</p></div>
+          </div>)}
         </div>
       </section>
 

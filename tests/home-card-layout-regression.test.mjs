@@ -28,9 +28,11 @@ test("four ecosystem cards show real photos in a compact theme-aware card layout
   assert.match(pillars, /border-\[var\(--border\)\]/);
   assert.match(pillars, /text-\[var\(--text-soft\)\]/);
   assert.doesNotMatch(pillars, /from-black|via-black\/80|bg-slate-950|mt-16/);
-  assert.match(pillars, /href=\{appHome \? appPillarRoutes\[id\] : href\} prefetch=\{appHome\?false:undefined\}/);
+  assert.match(pillars, /href=\{appPillarRoutes\[id\]\}/);
   assert.doesNotMatch(pillars, /id==="travel"\?"\/app\/destinations"/);
-  assert.match(pillars, /!appHome && <nav aria-label="Popular ecosystem destinations"/);
+  assert.match(pillars, /<nav aria-label="Popular ecosystem destinations"/);
+  const appCards = pillars.slice(pillars.indexOf("if (appHome)"), pillars.indexOf("\n  return ("));
+  assert.doesNotMatch(appCards, /Popular ecosystem destinations/);
 });
 
 test("Mobile website and PWA Home have explicit single destinations without changing the flagship landing route", () => {
