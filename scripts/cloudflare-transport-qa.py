@@ -126,7 +126,7 @@ def verify_transport(origin, headers, output):
                 else:
                     intercept(route)
 
-            context.unroute("**/*", intercept)
+            context.unroute_all(behavior="wait")
             context.route("**/*", hotel_assets)
             assert page.goto(origin + "/app/hotels", wait_until="domcontentloaded").status == 200
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
@@ -147,5 +147,6 @@ def verify_transport(origin, headers, output):
                 page.screenshot(path=str(destination / f"gth-hotel-{label}-{width}.png"),
                                 full_page=True, animations="disabled", timeout=25000)
             print("HOTEL_BROWSER", label, width, "PASS", flush=True)
+            context.unroute_all(behavior="wait")
             context.close()
         browser.close()
