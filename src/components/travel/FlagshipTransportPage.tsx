@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Cinzel } from "next/font/google";
+import localFont from "next/font/local";
 import FlagshipTransportConsole from "./FlagshipTransportConsole";
 import TransportRouteDiscovery from "./TransportRouteDiscovery";
 import type { TransportConsoleMode } from "@/lib/travel/transport-console-data";
 
-const heading = Cinzel({subsets:["latin"],weight:["500","600","700"],display:"swap"});
+const heading = localFont({ src: "./fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
 const titles: Record<TransportConsoleMode,string> = {
   train:"The world by rail.",
   bus:"Better journeys by bus.",
