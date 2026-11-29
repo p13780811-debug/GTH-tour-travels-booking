@@ -111,11 +111,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
           <div aria-label="Quick dates" role="group" className="mt-3 flex flex-wrap gap-2">
             {["Today","Tomorrow","Weekend"].map(label=><button key={label} type="button" aria-pressed={Boolean(date)&&date===dateChoice(label)} onClick={()=>setDate(dateChoice(label))} className={pill(Boolean(date)&&date===dateChoice(label))}>{label}</button>)}
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-            <div role="group" aria-label="Route preferences" className="flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-col items-stretch gap-3 border-t border-[var(--border)] pt-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div role="group" aria-label="Route preferences" className="order-2 flex flex-wrap gap-2 lg:order-none">
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
-            <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+            <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto">
               <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">Find tickets <ArrowRight size={17}/></button>
               <button type="submit" name="option" value="alternative" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Other booking option</button>
             </div>

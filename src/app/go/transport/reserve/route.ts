@@ -18,11 +18,11 @@ async function routeIsAvailable(target: string) {
 
 export async function GET(request: NextRequest) {
   const handoff = resolveFlagshipGroundHandoff(request.nextUrl.searchParams,process.env);
-  let target: string | URL = new URL("/transport?search=invalid#journey-search",request.url);
+  let target = "/transport?search=invalid#journey-search";
   if (handoff) {
     target = handoff.fallback && !await routeIsAvailable(handoff.target) ? handoff.fallback : handoff.target;
   }
-  const response = NextResponse.redirect(target,303);
+  const response = new NextResponse(null,{ status:303, headers:{Location:target} });
   response.headers.set("Cache-Control","private, no-store, max-age=0");
   response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");
   response.headers.set("Referrer-Policy","no-referrer");

@@ -24,14 +24,14 @@ def verify_transport(origin, headers, output):
         except urllib.error.HTTPError as error:
             return error.code, error.headers
 
-    for path in ("/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility"):
+    for path in ("/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility", "/app/hotels", "/app/hotels?directory=1"):
         status, _ = request(path)
         assert status == 200, (path, status)
         print("TRANSPORT_ROUTE", path, status, flush=True)
 
     def handoff(query, expected_hosts):
         status, response_headers = request("/go/transport/reserve?" + urllib.parse.urlencode(query))
-        target = urllib.parse.urlparse(response_headers.get("Location", ""))
+        target = urllib.parse.urlparse(urllib.parse.urljoin(origin, response_headers.get("Location", "")))
         assert status == 303 and target.hostname in expected_hosts, (status, target.hostname)
         assert "no-store" in response_headers.get("Cache-Control", "")
         assert "noindex" in response_headers.get("X-Robots-Tag", "")
@@ -105,5 +105,32 @@ def verify_transport(origin, headers, output):
             page.screenshot(path=str(destination / f"gth-transport-{label}-{width}.png"),
                             full_page=True, animations="disabled", timeout=25000)
             print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
+            def hotel_assets(route):
+                if route.request.url == "https://components.liteapi.travel/v1.0/sdk.umd.js":
+                    route.continue_()
+                else:
+                    intercept(route)
+
+            context.unroute("**/*", intercept)
+            context.route("**/*", hotel_assets)
+            assert page.goto(origin + "/app/hotels", wait_until="domcontentloaded").status == 200
+            expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
+            frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
+            expect(frame).to_have_count(1)
+            expect(page.get_by_role("link", name="Browse hotel directory")).to_have_attribute("href", "/app/hotels?directory=1")
+            assert frame.bounding_box()["y"] < 260, (label, frame.bounding_box())
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
+            destination_link = page.get_by_role("link", name="Mumbai India")
+            expect(destination_link).to_have_attribute("href", "/app/hotels?city=Mumbai&country=IN")
+            page.get_by_text("How do I know if a room is refundable?", exact=True).click()
+            expect(page.get_by_text("Check the selected rate’s cancellation deadline", exact=False)).to_be_visible()
+            page.evaluate("window.scrollTo(0, 0)")
+            try:
+                expect(frame.content_frame.get_by_role("button", name="Find rooms", exact=True)).to_be_visible(timeout=25000)
+                print("HOTEL_SEARCH_SDK", label, width, "PASS", flush=True)
+            finally:
+                page.screenshot(path=str(destination / f"gth-hotel-{label}-{width}.png"),
+                                full_page=True, animations="disabled", timeout=25000)
+            print("HOTEL_BROWSER", label, width, "PASS", flush=True)
             context.close()
         browser.close()

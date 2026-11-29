@@ -17,7 +17,8 @@ const OMIO_ROUTES: Readonly<Record<string,string>> = {
   "bus:brussels:paris":"https://www.omio.com/buses/brussels/paris",
 };
 const RAIL_EUROPE_ROUTES: Readonly<Record<string,string>> = {
-  "train:london:edinburgh":"https://www.raileurope.com/en/destinations/london-edinburgh-train",
+  "train:paris:london":"https://www.raileurope.com/en-us/destinations/paris-london-train",
+  "train:london:paris":"https://www.raileurope.com/en-us/destinations/london-paris-train",
 };
 
 function single(params: URLSearchParams, key: string) {
