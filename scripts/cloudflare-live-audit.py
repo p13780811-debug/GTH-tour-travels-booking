@@ -153,9 +153,22 @@ try:
     else:
         raise RuntimeError("Access service authentication not accepted after bounded propagation check; no application results claimed")
     if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):
+        from multiprocessing import get_context
         from runpy import run_path
         verify_transport = run_path("scripts/cloudflare-transport-qa.py")["verify_transport"]
-        verify_transport("https://"+host, headers, os.environ["GTH_TRANSPORT_QA_OUTPUT"])
+        # Keep the existing cleanup in this parent even if Chromium stalls.
+        audit = get_context("fork").Process(
+            target=verify_transport,
+            args=("https://"+host, headers, os.environ["GTH_TRANSPORT_QA_OUTPUT"]),
+        )
+        audit.start()
+        audit.join(220)
+        if audit.is_alive():
+            audit.kill()
+            audit.join(5)
+            raise RuntimeError("Protected browser audit exceeded 220 seconds")
+        if audit.exitcode != 0:
+            raise RuntimeError("Protected browser audit failed")
     routes=[
       "/", "/app","/hotels","/flights","/destinations/goa","/destinations/tokyo",
       "/mobility","/mobility/mumbai","/mobility/kolkata","/go/transport","/real-estate",

@@ -1,4 +1,4 @@
-"""Exercise the protected transport preview without following affiliate handoffs."""
+"""Exercise the protected transport preview and app booking screens without following affiliate handoffs."""
 import datetime
 import pathlib
 import time
@@ -14,6 +14,21 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def verify_photo_cards(page, selector, count):
+    photos = page.locator(selector)
+    expect(photos).to_have_count(count)
+    photos.evaluate_all("(images) => images.forEach(img => { img.loading = 'eager'; })")
+    page.wait_for_function(
+        "selector => [...document.querySelectorAll(selector)].every(img => img.complete && img.naturalWidth > 0)",
+        arg=selector, timeout=25000,
+    )
+    sources = photos.evaluate_all("""(images) => images.map(img => {
+        const url = new URL(img.currentSrc);
+        return url.searchParams.get('url') || url.pathname;
+    })""")
+    assert len(set(sources)) == count, sources
+
+
 def verify_transport(origin, headers, output):
     opener = urllib.request.build_opener(NoRedirect())
 
@@ -27,7 +42,7 @@ def verify_transport(origin, headers, output):
         except urllib.error.HTTPError as error:
             return error.code, error.headers
 
-    for path in ("/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility", "/app/hotels", "/app/hotels?directory=1"):
+    for path in ("/app", "/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility", "/app/hotels", "/app/hotels?directory=1"):
         for attempt in range(4):
             status, response_headers = request(path)
             if status not in (401, 403):
@@ -127,7 +142,6 @@ def verify_transport(origin, headers, output):
             expect(page.get_by_text("The route cards use published reference fares", exact=False)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
             assert not errors, (label, errors)
-            page.evaluate("document.fonts.ready")
             page.evaluate("window.scrollTo(0, 0)")
             page.screenshot(path=str(destination / f"gth-transport-{label}-{width}.png"),
                             full_page=True, animations="disabled", timeout=25000)
@@ -148,11 +162,23 @@ def verify_transport(origin, headers, output):
             page.evaluate("window.scrollTo(0, 0)")
             try:
                 expect(frame.content_frame.get_by_role("button", name="Find rooms", exact=True)).to_be_visible(timeout=25000)
+                expect(page.get_by_role("link", name="Beach breaks Goa, India")).to_have_attribute(
+                    "href", "/app/hotels?city=Goa&country=IN")
+                verify_photo_cards(page, '[aria-labelledby="app-stay-collections"] img, [aria-labelledby="app-hotel-cities"] img', 7)
                 print("HOTEL_SEARCH_SDK", label, width, "PASS", flush=True)
             finally:
                 page.screenshot(path=str(destination / f"gth-hotel-{label}-{width}.png"),
                                 full_page=True, animations="disabled", timeout=25000)
             print("HOTEL_BROWSER", label, width, "PASS", flush=True)
-            context.unroute_all(behavior="wait")
+            home = context.new_page()
+            assert home.goto(origin + "/app", wait_until="domcontentloaded", timeout=35000).status == 200
+            expect(home.get_by_role("heading", name="Book & explore")).to_be_visible()
+            expect(home.locator('[data-marketplace-services] a[href="/transport"]')).to_have_count(1)
+            verify_photo_cards(home, "[data-marketplace-services] img, #ecosystem-pillars img", 10)
+            assert home.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), label
+            home.screenshot(path=str(destination / f"gth-app-home-{label}-{width}.png"),
+                            full_page=True, animations="disabled", timeout=25000)
+            print("APP_HOME_BROWSER", label, width, "PASS", flush=True)
+            context.unroute_all(behavior="ignoreErrors")
             context.close()
         browser.close()
