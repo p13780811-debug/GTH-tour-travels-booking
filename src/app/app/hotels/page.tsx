@@ -13,16 +13,16 @@ export const dynamic = "force-dynamic";
 type Query = Record<string, string | string[] | undefined>;
 
 const collections = [
-  { title: "Beach breaks", subtitle: "Goa, India", city: "Goa", code: "IN", image: "/images/cities/goa.jpg" },
+  { title: "Beach breaks", subtitle: "Goa, India", city: "Goa", code: "IN", image: "/images/app/goa.webp" },
   { title: "Hill retreats", subtitle: "Munnar, India", city: "Munnar", code: "IN", image: "/images/cities/munnar.jpg" },
-  { title: "Heritage stays", subtitle: "Jaipur, India", city: "Jaipur", code: "IN", image: "/images/cities/jaipur.jpg" },
+  { title: "Heritage stays", subtitle: "Jaipur, India", city: "Jaipur", code: "IN", image: "/images/app/jaipur.webp" },
 ] as const;
 
 const cities = [
   { title: "Mumbai", subtitle: "India", code: "IN", image: "/images/cities/mumbai.jpg" },
   { title: "New Delhi", subtitle: "India", code: "IN", image: "/images/cities/delhi.jpg" },
-  { title: "Dubai", subtitle: "United Arab Emirates", code: "AE", image: "/images/cities/dubai.jpg" },
-  { title: "Singapore", subtitle: "Singapore", code: "SG", image: "/images/cities/singapore.jpg" },
+  { title: "Dubai", subtitle: "United Arab Emirates", code: "AE", image: "/images/app/dubai.webp" },
+  { title: "Singapore", subtitle: "Singapore", code: "SG", image: "/images/app/singapore.webp" },
 ] as const;
 
 function hotelCityHref(city: string, country: string) {

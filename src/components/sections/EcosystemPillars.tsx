@@ -43,6 +43,13 @@ const pillars = [
   {id:"tickets",number:"04",title:"Tickets & Events",eyebrow:"Worldwide stadium and event sources",description:"Discover independent official ticket sources, sports venues and event guides. Suppliers confirm admission, availability and prices.",href:"/tickets",cta:"Explore Worldwide Tickets",image:"/images/editorial/sports.svg",Icon:Ticket,detail:"Sports · Concerts · Theatre · Stadiums"},
 ] as const;
 
+const appPillarImages: Record<typeof pillars[number]["id"], string> = {
+  travel: "/images/app/travel.webp",
+  "real-estate": "/images/app/property.webp",
+  tender: "/images/app/tenders.webp",
+  tickets: "/images/luxury/tickets.webp",
+};
+
 const appPillarRoutes: Record<typeof pillars[number]["id"], string> = {
   travel: "/app/destinations",
   "real-estate": "/app/property",
@@ -65,8 +72,8 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
     return <section id="ecosystem-pillars" aria-labelledby="ecosystem-pillar-heading" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-9">
       <h2 id="ecosystem-pillar-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Four paths, one Home.</h2>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {pillars.map(({id,title,cta,image,detail}) => <AppPhotoCard key={id} title={title} label={cta}
-          subtitle={detail} href={appPillarRoutes[id]} image={id === "tickets" ? "/images/luxury/tickets.webp" : image} illustrative />)}
+        {pillars.map(({id,title,cta,detail}) => <AppPhotoCard key={id} title={title} label={cta}
+          subtitle={detail} href={appPillarRoutes[id]} image={appPillarImages[id]} illustrative />)}
       </div>
       <Link href="/app/services/contact" prefetch={false} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
         Connect with GTH PRO <ArrowUpRight size={16} aria-hidden="true" />

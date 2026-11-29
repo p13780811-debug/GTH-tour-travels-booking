@@ -5,12 +5,12 @@ import {ArrowRight,Search} from "lucide-react";
 import type {ReactNode} from "react";
 import AppPhotoCard from "./AppPhotoCard";
 const bookingServices = [
- {title:"Hotels",subtitle:"Rooms and resorts",href:"/app/hotels",image:"/images/hotels/resort.jpg"},
+ {title:"Hotels",subtitle:"Rooms and resorts",href:"/app/hotels",image:"/images/app/resort.webp"},
  {title:"Flights",subtitle:"Find your next flight",href:"/app/flights",image:"/images/mega/flights.jpg"},
- {title:"Tours",subtitle:"Activities and guided trips",href:"/app/services/tours",image:"/images/mega/klook.jpg"},
+ {title:"Tours",subtitle:"Activities and guided trips",href:"/app/services/tours",image:"/images/app/tours.webp"},
  {title:"Transport",subtitle:"Rail, bus and ferry",href:"/transport",image:"/images/luxury/transport.webp",illustrative:true},
  {title:"Travel packages",subtitle:"Plan a complete trip",href:"/app/packages",image:"/images/luxury/packages.webp",illustrative:true},
- {title:"Destinations",subtitle:"Find a place to go",href:"/app/destinations",image:"/images/cities/bali.jpg"},
+ {title:"Destinations",subtitle:"Find a place to go",href:"/app/destinations",image:"/images/app/bali.webp"},
 ];
 const marketplaceServices = [
  ...bookingServices,
@@ -60,9 +60,9 @@ export function ModuleHomeHero({module,title,subtitle,image,links=[],children,he
 export function ModuleSearchLink({href,label,description}:{href:string;label:string;description:string}){return <div className="flex min-w-0 items-center gap-3"><Search className="shrink-0" size={21} aria-hidden="true"/><div className="min-w-0 flex-1"><p className="font-bold">{label}</p><p className="mt-1 text-xs text-[var(--text-soft)]">{description}</p></div><Link href={href} prefetch={false} aria-label={label} className="gth-btn-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><ArrowRight size={19} aria-hidden="true"/></Link></div>;}
 export function TicketSearchPanel(){return <form action="/app/search" method="get" role="search" aria-label="Find tickets and events" className="space-y-2"><p className="font-bold text-lg">Find your next event</p><div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-1.5"><Search size={18} className="ml-2 shrink-0" aria-hidden="true"/><input type="search" name="q" required minLength={2} maxLength={80} aria-label="Search event, venue or city" placeholder="Cricket, MCG, concerts…" className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--text)]"/><input type="hidden" name="category" value="ticket"/><button className="gth-btn-gold flex size-11 shrink-0 items-center justify-center rounded-xl" aria-label="Search events"><ArrowRight size={20}/></button></div><p className="text-xs text-[var(--text-soft)]">Explore reviewed event sources, then confirm admission with the seller.</p></form>;}
 const destinations=[
- {name:"Tokyo",href:"/app/destinations/tokyo",image:"/images/cities/tokyo.jpg"},
- {name:"Paris",href:"/app/destinations/paris",image:"/images/cities/paris.jpg"},
- {name:"Dubai",href:"/app/destinations/dubai",image:"/images/cities/dubai.jpg"},
- {name:"Singapore",href:"/app/destinations/singapore",image:"/images/cities/singapore.jpg"}
+ {name:"Tokyo",href:"/app/destinations/tokyo",image:"/images/app/tokyo.webp"},
+ {name:"Paris",href:"/app/destinations/paris",image:"/images/app/paris.webp"},
+ {name:"Dubai",href:"/app/destinations/dubai",image:"/images/app/dubai.webp"},
+ {name:"Singapore",href:"/app/destinations/singapore",image:"/images/app/singapore.webp"}
 ] as const;
-export function DestinationInspirationRail(){return <section data-marketplace-destinations="true" className="mx-auto max-w-7xl px-4 py-5 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Discover the world</h2><Link prefetch={false} href="/app/destinations" className="text-xs font-semibold underline">Worldwide destination directory</Link></div><div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-4">{destinations.map(d=><Link prefetch={false} key={d.href} href={d.href} className="w-[55vw] max-w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-auto sm:max-w-none"><div className="relative aspect-[4/3]"><Image src={d.image} alt="" fill unoptimized={d.image.startsWith("/images/luxury/")} sizes="(max-width:640px) 55vw,25vw" className="object-cover"/>{isIllustrativeVisual(d.image)&&<span className="absolute top-2 right-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px]">Illustrative visual</span>}</div><div className="flex items-center justify-between gap-2 p-3 font-semibold">{d.name}<ArrowRight size={16}/></div></Link>)}</div></section>;}
+export function DestinationInspirationRail(){return <section data-marketplace-destinations="true" className="mx-auto max-w-7xl px-4 py-5 sm:px-6"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Discover the world</h2><Link prefetch={false} href="/app/destinations" className="text-xs font-semibold underline">Worldwide destination directory</Link></div><div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-4">{destinations.map(d=><Link prefetch={false} key={d.href} href={d.href} className="w-[55vw] max-w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-auto sm:max-w-none"><div className="relative aspect-[4/3]"><Image src={d.image} alt="" fill unoptimized={d.image.endsWith(".webp")} sizes="(max-width:640px) 55vw,25vw" className="object-cover"/>{isIllustrativeVisual(d.image)&&<span className="absolute top-2 right-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px]">Illustrative visual</span>}</div><div className="flex items-center justify-between gap-2 p-3 font-semibold">{d.name}<ArrowRight size={16}/></div></Link>)}</div></section>;}
