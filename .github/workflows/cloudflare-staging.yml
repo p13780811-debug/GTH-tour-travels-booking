@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: 37c3443fc68bf86ce1e5cb42753dfc11ed1e4849
+          ref: fe12c1e4d57f80f510c7de8751e3309a82406273
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -82,6 +82,57 @@ jobs:
           EOF
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Remove expired credentials from canceled preview audit
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, urllib.request
+
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          root = "https://api.cloudflare.com/client/v4/accounts/" + account
+          headers = {"Authorization":"Bearer " + os.environ["CLOUDFLARE_API_TOKEN"]}
+
+          def api(path, method="GET"):
+              with urllib.request.urlopen(urllib.request.Request(root + path, headers=headers, method=method), timeout=20) as response:
+                  payload = json.load(response)
+              if not payload.get("success"):
+                  raise RuntimeError("Cloudflare rejected preview credential cleanup")
+              return payload["result"]
+
+          worker_name = "gth-pro-preview-20261126"
+          worker = api("/workers/workers/" + worker_name)
+          assert worker.get("name") == worker_name and worker.get("id")
+          apps = [
+              app for app in api("/access/apps?per_page=100")
+              if app.get("name") == "GTH PRO private preview 20261126"
+              and any(item.get("worker_id") == worker.get("id") and item.get("type") == "worker"
+                      for item in app.get("destinations", []))
+          ]
+          assert len(apps) == 1
+          policy_path = "/access/apps/" + apps[0]["id"] + "/policies"
+          policies = api(policy_path)
+          owner = [p for p in policies if p.get("decision") == "allow" and len(p.get("include", [])) == 1
+                   and p["include"][0].get("email")]
+          assert len(owner) == 1
+          temporary = [p for p in policies if p.get("name") == "Temporary isolated QA 46217603005"]
+          assert len(temporary) <= 1 and len(policies) == len(owner) + len(temporary)
+          tokens = [t for t in api("/access/service_tokens?per_page=100") if t.get("name") == "GTH preview QA 46217603005"]
+          assert len(tokens) <= 1
+          if temporary:
+              policy = temporary[0]
+              assert policy.get("decision") == "non_identity" and len(policy.get("include", [])) == 1
+              token_id = policy["include"][0].get("service_token", {}).get("token_id")
+              assert token_id and (not tokens or tokens[0].get("id") == token_id)
+              api(policy_path + "/" + policy["id"], "DELETE")
+          if tokens:
+              api("/access/service_tokens/" + tokens[0]["id"], "DELETE")
+          final = api(policy_path)
+          assert len(final) == 1 and final[0].get("id") == owner[0].get("id")
+          print("Owner-only preview access verified")
+          PYCODE
       - name: Redeploy verified owner-protected preview Worker (never production)
         if: steps.gate.outputs.ready == 'true'
         env:
@@ -95,7 +146,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=37c3443fc68bf86ce1e5cb42753dfc11ed1e4849 node scripts/cloudflare-stage.mjs
+        run: GITHUB_SHA=fe12c1e4d57f80f510c7de8751e3309a82406273 node scripts/cloudflare-stage.mjs
       - name: Install Chromium for transport preview verification
         if: steps.gate.outputs.ready == 'true'
         run: |
