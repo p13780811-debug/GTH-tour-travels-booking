@@ -64,3 +64,5 @@ Private staging validation of the intact application under current Cloudflare 64
 2026-11-29 IST: Verify transport and the search-first app hotels page at 37c3443fc68bf86ce1e5cb42753dfc11ed1e4849 on protected preview. Pin the preview runner to Ubuntu 24.04 for Chromium compatibility.
 
 2026-11-29 IST: Verify the photo-led app and Hotels booking journey at 08b2b20d726ecdc87d763999cccb44120e01719f on the owner-protected preview.
+
+2026-11-30 IST: Verify shared storefront search, affiliate offers and photo cards on owner-protected staging.
