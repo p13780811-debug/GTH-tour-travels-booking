@@ -33,7 +33,8 @@ const faqs = [
 
 export default async function AppHotels({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
-  if (query.directory === "1" || query.view === "directory") {
+  const directory=query.directory==="1"||query.view==="directory";
+  if (directory) {
     return <MobileAppSection params={Promise.resolve({ section: "hotels" })} searchParams={Promise.resolve(query)} />;
   }
 

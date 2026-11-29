@@ -21,7 +21,9 @@ test("city/hotel URLs default to Nuitee booking, local directory only explicitly
  assert.match(app,/const directory=query\.directory==="1"\|\|query\.view==="directory";/);
  assert.doesNotMatch(app,/\["q","category","country","destination","page"\]/);
  assert.match(app,/HotelBookingExperience searchPath="\/app\/hotels"/);
- assert.match(app,/supplier.*city suggestion/);
+ const booking=read("src/components/hotel/HotelBookingExperience.tsx");
+ assert.match(booking,/Choose the destination in the genuine worldwide hotel search below/);
+ assert.match(app,/HotelBookingExperience searchPath="\/app\/hotels" compact/);
  assert.match(app,/\/app\/hotels\?directory=1/);
 });
 test("global and mobile search never confuse public OSM listings with live Nuitee room rates",()=>{
