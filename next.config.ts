@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Workers cannot load Next's native sharp image optimizer. The trusted
+    // OpenNext build flag selects direct delivery without changing Vercel or
+    // local builds, media uploads, PDF generation, or adding paid bindings.
+    ...(process.env.GTH_CLOUDFLARE_EXTERNALS_PROBE === "1" ? { unoptimized: true } : {}),
     remotePatterns: [
       {
         protocol: "https",
