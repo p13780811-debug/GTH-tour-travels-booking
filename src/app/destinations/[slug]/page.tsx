@@ -2,6 +2,7 @@ import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-
 import CityMobility from "@/components/mobility/CityMobility";
 import {mobilityCity} from "@/lib/mobility/city";
 import DestinationTravelSearch from "@/components/destination/DestinationTravelSearch";
+import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {Suspense} from "react";
@@ -178,6 +179,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   const links=destinationServices({slug,name:destination.name,country:destination.country,countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});
   const mappedAttractions = links.find(item => item.key === "attractions");
   const hotelsHref="#destination-hotels-tab";
+  const tripHotels=tripDestinationHotelHref(slug,destinationCountryCode(destination.country,destination.countryCode));
   const toursHref="#destination-tours";
   const flightsHref="#destination-transport-tab";
   const morePlaces = destinations.filter((item) => item.slug !== slug)
@@ -231,6 +233,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       <DestinationTravelSearch key={slug + ":" + destination.country} city={destination.name} country={destination.country}
         countryCode={destination.countryCode ?? countryCodeForDestinationName(destination.country)}/>
       <div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><Link prefetch={false} href={links.find(item=>item.key==="packages")?.href??"/travel/packages"} className="gth-btn-gold inline-flex min-h-12 items-center gap-2 px-5">Build your {destination.name} travel plan <ArrowRight size={17}/></Link></div>
+      {tripHotels&&<div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><a href={tripHotels} target="_blank" rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center gap-2 px-4" data-trip-destination-hotel="true"><Hotel size={17}/> Compare stays in {destination.name} on Trip.com</a><p className="mt-2 text-xs text-[var(--text-soft)]">Affiliate link to destination hotel listings. Select dates and confirm availability with the booking provider.</p></div>}
       <TravelSectionNav />
       <Suspense fallback={<p role="status" className="mx-auto max-w-7xl px-4 py-6 text-sm text-[var(--text-soft)]">Loading city-matched supplier options…</p>}>
         <DestinationSupplierPicks city={destination.name} country={destination.country} countryCode={destination.countryCode}/>
