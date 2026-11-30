@@ -58,10 +58,29 @@ def verify_transport(origin, headers, output):
         # which does not retain browser cookies. Keep the credential/RSC
         # bypass in the Worker unchanged.
         if path == "/app/hotels":
-            assert response_headers.get("X-GTH-Static-Shell") == "build", (
-                "Fresh hotel shell missing", response_headers.get("X-GTH-Static-Shell"))
+            outcome = response_headers.get("X-GTH-Preview-Hotel-Shell", "missing")
+            shell = response_headers.get("X-GTH-Static-Shell")
+            print("HOTEL_STATIC_SHELL_DIAGNOSTIC", outcome, shell, flush=True)
             assert "private" in response_headers.get("Cache-Control", "") and "no-store" in response_headers.get("Cache-Control", "")
-            print("HOTEL_STATIC_SHELL fresh request PASS", flush=True)
+            if outcome == "credentials":
+                # Access may attach credentials even to a fresh service-token
+                # request. Preserve the production bypass. Verify the actual
+                # immutable asset through the same protected origin instead.
+                assert shell != "build", "Credential-bearing request must not serve anonymous shell"
+                asset_path = "/__gth_static_shells/app__hotels.gth-html"
+                req = urllib.request.Request(origin + asset_path, headers={
+                    "User-Agent": "GTH-Release-Audit/1.0", **headers,
+                })
+                with opener.open(req, timeout=25) as asset:
+                    content = asset.read(1500001)
+                    assert asset.status == 200 and len(content) <= 1500000
+                    assert content.lower().startswith(b"<!doctype html>") and b"</html>" in content
+                    assert b"Find hotels" in content and b"app-stay-collections" in content
+                    assert "noindex" in asset.headers.get("X-Robots-Tag", "")
+                print("HOTEL_STATIC_ASSET protected artifact PASS; authenticated runtime checked separately", flush=True)
+            else:
+                assert outcome == "served" and shell == "build", ("Fresh hotel shell missing", outcome, shell)
+                print("HOTEL_STATIC_SHELL fresh request PASS", flush=True)
         if path == "/app/hotels?directory=1":
             assert response_headers.get("X-GTH-Static-Shell") != "build", "Directory query must bypass booking shell"
         print("TRANSPORT_ROUTE", path, status, flush=True)

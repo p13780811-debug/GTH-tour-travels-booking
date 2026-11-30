@@ -36,3 +36,16 @@ test("anonymous app hotel booking shell is private/no-store and never intercepts
  const response=await serveStaticShell(req("/app/hotels"),{fetch:async()=>new Response("<html>booking shell</html>")},map);
  assert.equal(response.headers.get("cache-control"),"private, no-store");
 });
+
+test("hotel shell diagnostics distinguish credential bypass, missing assets and genuine delivery",async()=>{
+ const map={"/app/hotels":{path:"/__gth_static_shells/app__hotels.gth-html",expiresAt:null}};
+ let outcome,reads=0;
+ const report=value=>{outcome=value;};
+ const assets={fetch:async()=>{reads++;return new Response("<html>booking</html>");}};
+ assert.equal(await serveStaticShell(req("/app/hotels",{headers:{cookie:"session=private"}}),assets,map,report),null);
+ assert.equal(outcome,"credentials");assert.equal(reads,0);
+ assert.equal(await serveStaticShell(req("/app/hotels"),null,map,report),null);assert.equal(outcome,"binding-missing");
+ assert.equal(await serveStaticShell(req("/app/hotels"),{fetch:async()=>new Response(null,{status:404})},map,report),null);assert.equal(outcome,"asset-404");
+ const response=await serveStaticShell(req("/app/hotels"),assets,map,report);
+ assert.equal(outcome,"served");assert.equal(response.headers.get("x-gth-static-shell"),"build");
+});

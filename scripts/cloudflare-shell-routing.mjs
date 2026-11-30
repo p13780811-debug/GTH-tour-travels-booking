@@ -23,13 +23,17 @@ export function publicSecurityHeaders(response){
  headers.set("Strict-Transport-Security","max-age=31536000; includeSubDomains");
  return headers;
 }
-export async function serveStaticShell(request,assets,shells){
+export async function serveStaticShell(request,assets,shells,report=()=>{}){
  const path=selectStaticShell(request,shells);
- if(!path||!assets)return null;
+ if(!path){
+  report(request.headers.has("authorization")||request.headers.has("cookie")?"credentials":Object.hasOwn(shells,new URL(request.url).pathname)?"ineligible":"manifest-missing");
+  return null;
+ }
+ if(!assets){report("binding-missing");return null;}
  try{
   const url=new URL(path,request.url);
   const asset=await assets.fetch(new Request(url));
-  if(asset.status!==200||!asset.body)return null;
+  if(asset.status!==200||!asset.body){report("asset-"+asset.status);return null;}
   const headers=publicSecurityHeaders(asset);
   headers.set("Content-Type","text/html; charset=utf-8");
   headers.set("Cache-Control","private, no-store");
@@ -38,8 +42,9 @@ export async function serveStaticShell(request,assets,shells){
   headers.set("X-GTH-Shell-Expires",shell.expiresAt===null?"never":String(shell.expiresAt));
   headers.delete("X-Robots-Tag"); // actual page metadata (preview/production) is in the built HTML
   headers.delete("Content-Disposition");
+  report("served");
   return new Response(asset.body,{status:200,headers});
- }catch{return null;}
+ }catch{report("asset-exception");return null;}
 }
 
 // Mirror the existing first Next canonical-host redirect on safe read methods.

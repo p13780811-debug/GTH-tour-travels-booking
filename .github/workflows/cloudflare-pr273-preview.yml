@@ -73,7 +73,7 @@ jobs:
             "routes": [],
             "compatibility_date": "2026-11-18",
             "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-            "assets": {"directory": ".open-next/assets", "binding": "ASSETS"},
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
             "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-preview-20261126"}],
             "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
             "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]

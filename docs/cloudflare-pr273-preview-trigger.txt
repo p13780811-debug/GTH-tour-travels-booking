@@ -15,3 +15,5 @@ App hotel card parity: reuse existing client-side approximate-area discovery; pr
 Final app hotel verification: explicit static rendering, no duplicate generic SSG path, assert real Nuitee hotel-ID path and city booking query.
 
 Separate cookie-free static-shell verification from authenticated Chromium booking UI; preserve all security and browser gates.
+
+Diagnose protected hotel shell eligibility and binding result; enforce route-specific Worker-first preview routing, preserve all credential bypasses and UI checks.

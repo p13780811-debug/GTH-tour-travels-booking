@@ -20,10 +20,12 @@ export default {
   if(canonical)return canonical;
   const robots=nativeRobots(request,env);
   if(robots)return new Response(robots.body,{status:robots.status,headers:publicSecurityHeaders(robots)});
+  const previewHotelAudit=new URL(request.url).hostname==="gth-pro-preview-20261126.p13780811.workers.dev"&&new URL(request.url).pathname==="/app/hotels"&&request.method==="GET";
+  let shellOutcome="not-invoked";
   const render=async(request)=>{
   const url=new URL(request.url);
   if(url.hostname!=="gthproglobal.com"){
-   const shell=await serveStaticShell(request,env.ASSETS,shells);
+   const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined);
    if(shell)return shell;
    if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
     const response=await readPublicEdgeCache(request,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(request,env);
@@ -33,6 +35,12 @@ export default {
   return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):request,env,ctx);
   };
   const response=await publicSitemapResponse(request,env,ctx,()=>publicHtmlResponse(request,env,ctx,buildVersion,render));
+  if(previewHotelAudit){
+   const headers=new Headers(response.headers);
+   headers.set("X-GTH-Preview-Hotel-Shell",shellOutcome);
+   headers.set("Cache-Control","private, no-store");
+   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   // Protected preview only: report fixed eligibility flags, never credentials,
   // cookie values, user identity, request headers or private bindings.
   const auditUrl=new URL(request.url);
