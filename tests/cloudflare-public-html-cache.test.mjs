@@ -116,3 +116,8 @@ test("Access-only preview regional cache is isolated, anonymous internally and n
  for(const h of [{Cookie:headers.Cookie},{...headers,Cookie:headers.Cookie+"; session=private"},{...headers,Authorization:"Bearer private"},{...headers,RSC:"1"}])assert.equal(htmlCacheEntry(make("/real-estate",h),previewEnv,version),null);
  assert.equal(htmlCacheEntry(request,env,version),null);
 });
+
+test("protected preview dynamic catalogues cannot bypass readiness markers through s-maxage",()=>{
+ const e={path:"/tours",preview:true};
+ assert.equal(staticHtmlTTL(html("incomplete",{"Cache-Control":"public, s-maxage=120","X-Robots-Tag":"noindex"}),e),0);
+});

@@ -5,6 +5,7 @@ export {HotelContentCache} from "./cloudflare-hotel-content.mjs";
 export * from "../.open-next/worker.js";
 import shells,{buildVersion} from "../.open-next/gth-shell-manifest.mjs";
 import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cloudflare-shell-routing.mjs";
+import {previewAnonymousRead} from "./cloudflare-preview-public.mjs";
 import {nativeBookingRedirect} from "./cloudflare-native-redirects.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
@@ -31,8 +32,21 @@ export default {
    const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined,env);
    if(shell)return shell;
    if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
-    const response=await readPublicEdgeCache(request,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(request,env);
-    if(response)return new Response(response.body,{status:response.status,headers:publicSecurityHeaders(response)});
+    // Access's sole cookie previously disabled both native/cache paths for these public APIs.
+    // The sanitized request is scoped to the anonymous RLS reader and the preview-origin cache key.
+    // Preserve the original request for every framework fallback, and never CDN-cache preview responses.
+    const previewRead=previewAnonymousRead(request,env),readRequest=previewRead??request;
+    const response=await readPublicEdgeCache(readRequest,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(readRequest,env);
+    if(response){
+     const headers=publicSecurityHeaders(response);
+     if(previewRead){
+      headers.set("Cache-Control","private, no-store");
+      headers.set("CDN-Cache-Control","no-store");
+      headers.set("Cloudflare-CDN-Cache-Control","no-store");
+      headers.set("X-Robots-Tag","noindex, nofollow");
+     }
+     return new Response(response.body,{status:response.status,headers});
+    }
    }
   }
   return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):request,env,ctx);

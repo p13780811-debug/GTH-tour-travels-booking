@@ -48,7 +48,9 @@ function safeHtml(response,preview=false){
 }
 
 export function staticHtmlTTL(response,entry){
- if(!(STATIC.has(entry.path)||STABLE_SHELL.has(entry.path)||entry.preview)||!safeHtml(response,entry.preview))return 0;
+ if(!safeHtml(response,entry.preview))return 0;
+ // Preview never skips catalogue completeness checks for dynamic supplier pages.
+ if(!(STATIC.has(entry.path)||STABLE_SHELL.has(entry.path)||entry.preview&&response.headers.get("x-gth-static-shell")==="build"))return 0;
  if((response.headers.get("vary")||"").toLowerCase().includes("accept-language"))return 0;
  // Built shells have no personalized data and hard expiry from the build.
  if(response.headers.get("x-gth-static-shell")==="build"){

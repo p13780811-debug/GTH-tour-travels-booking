@@ -18,3 +18,19 @@ export function previewAnonymousPage(request,env,{cacheOnly=false}={}){
  }
  return new Request(request.url,{headers});
 }
+
+const READ_APIS=new Set(["/api/mobility/cities","/api/mobility/traffic","/api/real-estate/registry-preview","/api/stadiums/concierge"]);
+export function previewAnonymousRead(request,env){
+ const url=new URL(request.url);
+ if(!READ_APIS.has(url.pathname)||url.search.length>600||env?.GTH_CLOUDFLARE_INGRESS!=="1"||env.VERCEL_ENV!=="preview"||url.origin!==ORIGIN||request.method!=="GET")return null;
+ const assertion=request.headers.get("cf-access-jwt-assertion"),cookie=request.headers.get("cookie");
+ if(!assertion||!cookie||assertion.length>8192||cookie.length>8192)return null;
+ const parts=cookie.split(";").map(v=>v.trim()).filter(Boolean);
+ if(parts.length!==1||parts[0]!=="CF_Authorization="+assertion)return null;
+ for(const name of ["authorization","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch","if-none-match","if-modified-since","if-match","if-unmodified-since","if-range"])if(request.headers.has(name))return null;
+ const headers=new Headers();
+ for(const name of ["accept","accept-language","cache-control","pragma"]){
+  const value=request.headers.get(name);if(value!==null)headers.set(name,value);
+ }
+ return new Request(url,{headers});
+}

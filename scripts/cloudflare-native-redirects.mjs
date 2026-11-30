@@ -5,7 +5,9 @@ import {publicSecurityHeaders} from "./cloudflare-shell-routing.mjs";
 const hotelFields=["hotelId","placeId","city","destination","q","checkin","checkout","adults","rooms","occupancies","currency","country"];
 function reply(body,status,headers={}){
  const response=new Response(body,{status,headers:{"Cache-Control":"private, no-store, max-age=0",...headers}});
- return new Response(response.body,{status,headers:publicSecurityHeaders(response)});
+ const secured=publicSecurityHeaders(response);
+ if(headers["Referrer-Policy"]==="no-referrer")secured.set("Referrer-Policy","no-referrer");
+ return new Response(response.body,{status,headers:secured});
 }
 function hotelRedirect(params){
  for(const key of hotelFields)if(params.getAll(key).length>1)return reply("Ambiguous hotel booking parameters.",400);
