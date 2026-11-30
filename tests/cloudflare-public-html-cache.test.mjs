@@ -92,6 +92,8 @@ test("flight and destination HTML caches require complete approved anonymous con
  assert.equal(catalogueHTMLTTL(wrap('<main data-gth-flight-page="true"><section id="journey-search"></section></main>'),"/flights"),300);
  assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-destination-ready="1"><div data-gth-public-destination-suppliers-ready="1"></div></main>'),"/destinations/goa"),120);
  assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-destination-ready="1"></main>'),"/destinations/goa"),0);
- const entry=htmlCacheEntry(req("/real-estate/tools"),env,version);
- assert.equal(staticHtmlTTL(html("",{"X-GTH-Static-Shell":"build","X-GTH-Static-Shell-Expires":"never"}),entry),86400);
+ for(const path of ["/travel","/real-estate/tools"]){
+  const entry=htmlCacheEntry(req(path),env,version);
+  assert.equal(staticHtmlTTL(html("",{"X-GTH-Static-Shell":"build","X-GTH-Shell-Expires":"never"}),entry),86400);
+ }
 });

@@ -4,8 +4,11 @@ import { hotelSupplierPathRedirect } from "@/lib/travel/hotel-whitelabel";
 import { publicMumbaiMapResponse } from "@/lib/mobility/public-map-snapshot";
 import { readPublicEdgeCache } from "@/lib/security/public-edge-cache";
 
+import {isVulnerabilityProbe,probeNotFound} from "@/lib/security/probe-path";
+
 export async function middleware(_request: NextRequest) {
   const pathname = _request.nextUrl.pathname;
+  if(isVulnerabilityProbe(pathname))return probeNotFound(_request.method);
   // Recover supplier hotel IDs before the local city-guide router treats them as slugs.
   const hotelDestination = pathname.startsWith("/hotels/") ? hotelSupplierPathRedirect(pathname, _request.nextUrl.searchParams) : null;
   if (hotelDestination) {

@@ -12,8 +12,10 @@ import {hotelGeoRequest} from "./cloudflare-hotel-geo.mjs";
 import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
 import {nativeTenderInput} from "./cloudflare-native-tender.mjs";
 import {readPublicEdgeCache} from "../src/lib/security/public-edge-cache.ts";
+import {isVulnerabilityProbe,probeNotFound} from "../src/lib/security/probe-path.ts";
 export default {
  async fetch(request,env,ctx){
+  if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
   const robots=nativeRobots(request,env);

@@ -12,7 +12,7 @@ const preferences = ["Fastest","Cheapest","Direct","Sleeper/VIP"] as const;
 type Preference = typeof preferences[number];
 const field = "block h-12 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]";
 const outline = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]";
-const panel = "gth-glass rounded-3xl border border-[var(--border)] bg-[var(--card)]";
+const panel = "rounded-3xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)]";
 const trust = [
   {Icon:Ticket,title:"Instant Digital E-Tickets",detail:"On eligible departures"},
   {Icon:Globe2,title:"100+ Countries",detail:"Across the 12Go network"},
@@ -115,10 +115,8 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
             <div role="group" aria-label="Route preferences" className="order-2 flex flex-wrap gap-2 lg:order-none">
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
-            <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto">
+            <div className="grid w-full gap-2 lg:w-auto">
               <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
-              <button type="submit" name="option" value="alternative" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Klook alternative</button>
-              <button type="submit" name="option" value="bookaway" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Bookaway where available</button>
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Powered by 12Go for supported Asian routes. Other searches open an independent booking partner. Reconfirm dates, passengers and preferences before paying. A city can include its two-letter country code, for example London, GB.</p>

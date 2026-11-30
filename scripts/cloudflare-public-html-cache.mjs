@@ -43,7 +43,7 @@ function safeHtml(response){
 }
 
 export function staticHtmlTTL(response,entry){
- if(!STATIC.has(entry.path)||!safeHtml(response))return 0;
+ if(!(STATIC.has(entry.path)||STABLE_SHELL.has(entry.path))||!safeHtml(response))return 0;
  if((response.headers.get("vary")||"").toLowerCase().includes("accept-language"))return 0;
  // Built shells have no personalized data and hard expiry from the build.
  if(response.headers.get("x-gth-static-shell")==="build"){
