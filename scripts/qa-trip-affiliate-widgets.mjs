@@ -38,6 +38,21 @@ try{
   assert.equal(await gateway.locator("#providers a[rel~=sponsored]").count(),5);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.screenshot({path:folder+"/ecosystem-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  // Explicit test fixture: validates rendering and handoff, not live supplier inventory.
+  let nearbyRequests=0;
+  await page.route("**/api/hotels/discovery",route=>{
+   nearbyRequests++;
+   return route.fulfill({json:{scope:{country:"IN",city:"Kolkata",page:1},countries:[{code:"IN",name:"India"}],nearby:[{id:"lp12345",name:"Fixture local hotel",city:"Kolkata",country:"IN",address:"Fixture address",image:null,stars:3,latitude:22.57,longitude:88.36}],items:[],hasMore:false,available:true}});
+  });
+  await page.goto(base+"/app/hotels",{waitUntil:"domcontentloaded",timeout:60000});
+  const nearby=page.locator('section[aria-labelledby="hotel-local-title"]');
+  await nearby.getByRole("heading",{name:"Fixture local hotel",exact:true}).waitFor({timeout:30000});
+  assert.equal(await nearby.getByRole("heading",{name:"Around Kolkata",exact:true}).count(),1);
+  const booking=new URL(await nearby.getByRole("link",{name:"See rooms & availability"}).getAttribute("href"));
+  assert.equal(booking.hostname,"hotel.gthproglobal.com");
+  assert.equal(booking.searchParams.get("hotelId"),"lp12345");
+  assert.ok(nearbyRequests>=1,"App must call automatic discovery without a hardcoded city");
+  await page.unroute("**/api/hotels/discovery");
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
   await page.getByRole("group",{name:"Transport mode"}).getByRole("button",{name:"Transfers",exact:true}).click();
   await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();

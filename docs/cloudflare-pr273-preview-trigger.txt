@@ -9,3 +9,5 @@ Reverify exact branded taxi handoff, hydration-safe transport selection and exis
 Final scope freeze: central theme only; verify the exact head in both viewports and themes.
 
 Recovery: static anonymous app hotel booking shell; existing directory query remains dynamic and private/no-store. No homepage edits.
+
+App hotel card parity: reuse existing client-side approximate-area discovery; preserve static booking shell and private geo responses.

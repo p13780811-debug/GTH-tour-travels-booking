@@ -5,6 +5,7 @@ import { Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
 import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
 import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import AppNearbyHotels from "./AppNearbyHotels";
 
 export const metadata: Metadata = { title: "Hotels | GTH PRO App" };
 // Static booking shell: URL booking intent is already read by the existing
@@ -50,6 +51,10 @@ export default function AppHotels() {
           <HotelBookingExperience searchPath="/app/hotels" compact />
         </Suspense>
       </section>
+
+      <Suspense fallback={<p role="status" className="py-4 text-sm text-[var(--text-soft)]">Finding hotels for your area…</p>}>
+        <AppNearbyHotels />
+      </Suspense>
 
       <section aria-labelledby="app-stay-collections" className="py-6 sm:py-9">
         <h2 id="app-stay-collections" className="text-2xl font-bold tracking-tight sm:text-3xl">Find your kind of stay</h2>
