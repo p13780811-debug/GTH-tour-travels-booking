@@ -25,5 +25,5 @@ export function normalizeSupplierProduct(value:unknown,city:SupplierCity):Suppli
  return {provider:"wegotrip",id:row.id,title,city,image,href,price:typeof row.price==="number"&&Number.isFinite(row.price)&&row.price>0?row.price:null,currency,kind:row.type===1?"audio-tour":"attraction-ticket",admissionOnly:row.type===2};
 }
 export function uniqueSupplierProducts(rows:SupplierProduct[]):SupplierProduct[]{
- const ids=new Set<number>(),names=new Set<string>();return rows.filter(row=>{const key=`${row.city.id}:${row.title.normalize("NFKC").toLocaleLowerCase()}`;if(ids.has(row.id)||names.has(key))return false;ids.add(row.id);names.add(key);return true;});
+ const ids=new Set<number>(),names=new Set<string>();return (Array.isArray(rows)?rows:[]).filter(row=>{if(!row||!supplierId(row.id)||!row.city||!supplierId(row.city.id)||typeof row.title!=="string"||!row.title.trim())return false;const key=`${row.city.id}:${row.title.normalize("NFKC").toLocaleLowerCase()}`;if(ids.has(row.id)||names.has(key))return false;ids.add(row.id);names.add(key);return true;});
 }
