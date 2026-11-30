@@ -74,7 +74,7 @@ export default async function FlightsPage({ searchParams }: Props) {
           <ShareFeedbackActions title={destination?("Flight research "+origin+" to "+destination):"Flight search"} path={"/flights"+(destination?"?"+new URLSearchParams({origin,destination}).toString():"")}/>
           {destination&&<LocalWatchButton kind="flight" id={origin+"-"+destination} title={"Flight route "+origin+" to "+destination} path={"/flights?"+new URLSearchParams({origin,destination}).toString()}/>}
         </div>
-        {!useAlternative && <section aria-label="Primary flight route search" className="scroll-mt-24 px-4 sm:px-6">
+        {!useAlternative && <section id="journey-search" aria-label="Primary flight route search" className="scroll-mt-24 px-4 sm:px-6">
           <GTHTransportSearchWidget mode="flight" flightOnly />
           <p className="mb-5 text-sm leading-6 text-[var(--text-soft)]">
             If the first booking network has no matching flight, choose the alternative search.
