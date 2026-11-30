@@ -3,6 +3,7 @@ import type {Metadata} from "next";
 import {Suspense} from "react";
 import Link from "next/link";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import EcosystemFooter from "@/components/sections/EcosystemFooter";
 import MobileAppDashboard from "@/components/mobile/MobileAppDashboard";
 import MarketplaceSearch from "@/components/mobile/MarketplaceSearch";
 import MarketplaceDeals from "@/components/mobile/MarketplaceDeals";
@@ -75,5 +76,6 @@ export default function MobileAppHome(){
   <section aria-label="Personal favourites and app tools" className="mx-auto max-w-7xl">
    <MobileAppDashboard mode="tools" compactHome/>
   </section>
+  <EcosystemFooter/>
  </main>;
 }
