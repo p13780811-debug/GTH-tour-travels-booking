@@ -25,7 +25,7 @@ export default function TripAffiliateWidgets({tools=false}:{tools?:boolean}){
  },[]);
  const active=selected&&tripWidgetFits(selected,width)?selected:defaultTripWidget(width);
  const widget=active?tripWidgets[active]:null;
- return <section aria-labelledby={id} data-trip-affiliate="true" className="mx-auto w-full max-w-7xl min-w-0 px-4 py-4 text-[var(--text)] sm:px-6">
+ return <section aria-labelledby={id} data-trip-affiliate="true" className="mt-4 w-full min-w-0 text-[var(--text)]">
   <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
    <div className="flex flex-wrap items-center justify-between gap-2">
     <h2 id={id} className="text-sm font-semibold text-[var(--gold)]">Trip.com · Partner offers</h2>
