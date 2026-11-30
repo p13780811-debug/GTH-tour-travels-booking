@@ -8,7 +8,8 @@ test("customer booking copy stays concise with clear attribution and unchanged a
  assert.match(widget,/Powered by 12Go/);
  assert.match(widget,/GTH PRO may earn a commission on eligible bookings/);
  assert.match(widget,/href="\/affiliate-disclosure"/);
- assert.match(widget,/activeMode === "flight" \? "Find flights" : "Find tickets"/);
+ assert.match(widget,/action="\/go\/marketplace"/);
+ assert.match(widget,/Find flights <ArrowRight/);
  assert.match(widget,/action="\/go\/transport\/search"/);
  assert.match(widget,/formAction="\/go\/transport\/bookaway"/);
  const transport=read("src/components/travel/FlagshipTransportConsole.tsx");

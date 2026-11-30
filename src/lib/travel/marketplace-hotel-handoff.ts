@@ -1,5 +1,4 @@
 import {cleanHotelDestination,resolveHotelRoute} from "./hotel-routing";
-import {configuredProviderUrl,isHopeGooCountry} from "../router/providerRegistry";
 import {tripDestinationHotelHref} from "./trip-direct-affiliate";
 import {trackedHotelCityHref,localHotelAlternativeHref} from "./klook-hotel-search";
 
@@ -22,8 +21,6 @@ export function marketplaceHotelHandoff(city:string,start:string,end:string,peop
  if(alternative)return alternative;
  const mapped=countryCode?tripDestinationHotelHref(key.replace(/\s+/g,"-"),countryCode):null;
  if(mapped)return mapped;
- // Regional partner is a last-resort hosted search, never labeled exact results.
- if(isHopeGooCountry(countryCode)){const regional=configuredProviderUrl("hopegoo");if(regional)return regional;}
  if((!countryCode||countryCode==="IN")&&Object.hasOwn(tripCityListings,key)){
   const url=new URL(tripCityListings[key]);
   url.searchParams.set("Allianceid","11527727");url.searchParams.set("SID","337245420");

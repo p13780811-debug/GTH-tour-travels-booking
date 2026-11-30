@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {usePathname} from "next/navigation";
 import { ArrowRight, BusFront, Ship, TrainFront, PlaneTakeoff } from "lucide-react";
 import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
 import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
@@ -25,6 +26,7 @@ const modes = [
 ];
 
 export default function GTHTransportSearchWidget({ mode, flightOnly = false, initialDestination = "" }: { mode: TransportMode; flightOnly?: boolean; initialDestination?: string }) {
+  const pathname=usePathname();
   const [activeMode, setActiveMode] = useState<TransportMode>(mode);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState(initialDestination);
@@ -61,7 +63,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
       </div>
       {invalidJourney && <p role="alert" className="mt-3 text-sm text-[var(--text)]">Check your journey details, choose a valid future date, and try again.</p>}
       {activeMode==="flight"?<form method="GET" action="/go/marketplace" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <input type="hidden" name="mode" value="flights"/><input type="hidden" name="surface" value="app"/>
+        <input type="hidden" name="mode" value="flights"/><input type="hidden" name="surface" value={pathname?.startsWith("/app")?"app":"web"}/>
         <MarketplacePlaceField name="from" label="From" airport field={field} placeholder="City or airport"/>
         <MarketplacePlaceField name="to" label="To" airport field={field} placeholder={initialDestination||"Destination city or airport"}/>
         <label className="text-sm font-semibold">Departure date<input name="start" type="date" min={today} required className={field}/></label>
@@ -72,13 +74,13 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
         <label className="block min-w-0 text-sm font-semibold">
           From
           <input className={field} type="text" name="from" minLength={2} maxLength={80}
-            placeholder={activeMode === "ferry" ? "e.g. Phuket" : activeMode === "train" || activeMode === "flight" ? "e.g. Bangkok" : "e.g. Mumbai"}
+            placeholder={activeMode === "ferry" ? "e.g. Phuket" : activeMode === "train" ? "e.g. Bangkok" : "e.g. Mumbai"}
             autoComplete="address-level2" value={from} onChange={(event) => setFrom(event.target.value)} required />
         </label>
         <label className="block min-w-0 text-sm font-semibold">
           To
           <input className={field} type="text" name="to" minLength={2} maxLength={80}
-            placeholder={activeMode === "ferry" ? "e.g. Koh Phi Phi" : activeMode === "train" || activeMode === "flight" ? "e.g. Chiang Mai" : "e.g. Goa"}
+            placeholder={activeMode === "ferry" ? "e.g. Koh Phi Phi" : activeMode === "train" ? "e.g. Chiang Mai" : "e.g. Goa"}
             autoComplete="off" value={to} onChange={(event) => setTo(event.target.value)} required />
         </label>
         <label className="block min-w-0 text-sm font-semibold">
@@ -96,7 +98,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
           <button type="submit"
             className="gth-btn-gold inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold sm:w-auto sm:min-w-64">
-            {activeMode === "flight" ? "Find flights" : "Find tickets"} <ArrowRight size={18} aria-hidden="true" />
+            Find tickets <ArrowRight size={18} aria-hidden="true" />
           </button>
           {bookawayRoute && (
             <button type="submit" formAction="/go/transport/bookaway"

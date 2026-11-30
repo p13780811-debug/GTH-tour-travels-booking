@@ -4,6 +4,7 @@ import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Compass, PlaneTakeoff } from "lucide-react";
+import {tripDirectHref} from "@/lib/travel/trip-direct-affiliate";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
 import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
 import FlightJourneyServices from "@/components/flights/FlightJourneyServices";

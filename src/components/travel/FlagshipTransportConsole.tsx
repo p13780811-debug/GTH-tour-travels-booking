@@ -46,7 +46,7 @@ function regionFor(mode: TransportConsoleMode): TransportRegion {
 }
 
 function pill(selected: boolean) {
-  return selected ? "gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" : outline;
+  return selected ? "gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" : outline;
 }
 
 export default function FlagshipTransportConsole({initialMode,headingClass}:{initialMode:TransportConsoleMode;headingClass:string}) {
@@ -83,7 +83,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
         })}
       </div>
       {invalid&&<p role="alert" className="mt-4 text-sm text-[var(--text)]">Check the cities, travel date and passenger count, then try again.</p>}
-      {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold [background:var(--gold)]! text-black! mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
+      {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
         <form action="/go/transport/reserve" method="GET" className="mt-5">
           <input type="hidden" name="mode" value={mode}/>
           <input type="hidden" name="people" value={people}/>
@@ -118,7 +118,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
-              <button type="submit" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
+              <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>
@@ -152,7 +152,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
                 <p className="mt-1 text-xl font-semibold tabular-nums">{new Intl.NumberFormat("en-IN",{style:"currency",currency:route.currency,maximumFractionDigits:0}).format(route.fare)}</p>
                 <a className="text-xs text-[var(--text-soft)] underline underline-offset-4" href={route.source} target="_blank" rel="noopener noreferrer">Fare reference</a>
               </div>
-              <button type="button" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>{
+              <button type="button" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>{
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
                 window.location.assign("/go/transport/reserve?"+params.toString());
               }}>Check Live Seats <ArrowRight size={16}/></button>

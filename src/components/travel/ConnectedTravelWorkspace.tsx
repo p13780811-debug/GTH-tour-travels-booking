@@ -40,7 +40,7 @@ export default function ConnectedTravelWorkspace({trip,initialMode,countries,exp
  // Existing 12Go route is preferred; Aviasales remains the fallback when
  // route mapping is unavailable, and an explicit alternative after handoff.
  const aviaHref=flightTrip?connectedFlightHref(flightTrip):null;
- const readyFlight=(!oneWay&&!draft.end)||!flightTrip?.origin||!flightTrip?.destination||!flightTrip?.start?null:"/go/marketplace?"+new URLSearchParams({mode:"flights",surface:"web",from:flightTrip.origin,to:flightTrip.destination,start:flightTrip.start,people:String(flightTrip.adults),...(flightTrip.end?{end:flightTrip.end}:{})});
+ const readyFlight=(!oneWay&&!draft.end)||!flightTrip?.origin||!flightTrip?.destination||!flightTrip?.start?null:"/go/marketplace?"+new URLSearchParams({mode:"flights",surface:"web",from:flightTrip.origin,to:flightTrip.destination,start:flightTrip.start,people:"1",...(flightTrip.end?{end:flightTrip.end}:{})});
  const alternateFlightHref=aviaHref||"/flights";
  const stayQuery=connectedHotelStay(trip),countryName=countries.find(item=>item.code===trip.country)?.name;
  const directHotelHref=parsed.ok?connectedHotelBookingHref(parsed.trip):null;
