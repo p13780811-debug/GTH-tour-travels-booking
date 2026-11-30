@@ -1,8 +1,10 @@
 // Access remains the ingress boundary. This helper grants no authorization.
 const ORIGIN="https://gth-pro-preview-20261126.p13780811.workers.dev";
 const EXACT=new Set(["/","/travel","/hotels","/app/hotels","/transport","/mobility","/destinations","/real-estate","/real-estate/tools","/real-estate/registry","/tender","/stadiums","/tickets","/tickets/sports","/flights","/tours","/activities"]);
-export function previewAnonymousPage(request,env){
+export function previewAnonymousPage(request,env,{cacheOnly=false}={}){
  const url=new URL(request.url),path=url.pathname;
+ // The app booking shell is private/no-store even on protected preview.
+ if(cacheOnly&&path==="/app/hotels")return null;
  if(env?.GTH_CLOUDFLARE_INGRESS!=="1"||env.VERCEL_ENV!=="preview"||url.origin!==ORIGIN||request.method!=="GET"||url.search)return null;
  if(!EXACT.has(path)&&!(path.length<=154&&/^\/(?:mobility|destinations|stadiums)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)))return null;
  const assertion=request.headers.get("cf-access-jwt-assertion"),cookie=request.headers.get("cookie");

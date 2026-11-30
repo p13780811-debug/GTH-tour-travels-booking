@@ -10,7 +10,7 @@ const VARY=new Set(["accept-encoding","rsc","next-router-state-tree","next-route
 const LIMIT=1_500_000;
 
 export function htmlCacheEntry(request,env,version){
- const previewRequest=previewAnonymousPage(request,env),preview=Boolean(previewRequest);
+ const previewRequest=previewAnonymousPage(request,env,{cacheOnly:true}),preview=Boolean(previewRequest);
  if(env.GTH_CLOUDFLARE_INGRESS!=="1"||! /^[a-zA-Z0-9_-]{1,100}$/.test(version||"")||request.method!=="GET")return null;
  if(!preview&&(env.VERCEL_ENV!=="production"||env.GTH_PUBLIC_LAUNCH_ENABLED!=="true"))return null;
  const countryHint=request.cf?.country;
@@ -20,8 +20,7 @@ export function htmlCacheEntry(request,env,version){
  const accept=request.headers.get("accept")||"*/*";
  if(!accept.includes("text/html")&&!accept.includes("*/*"))return null;
  if(/(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")||"")||/no-cache/i.test(request.headers.get("pragma")||""))return null;
- if(!preview&&!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path))return null;
- if(path==="/app/hotels")return null;
+ if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path)&&!preview)return null;
  const key=new URL(url.origin);
  key.pathname=(preview?"/__gth_preview_public_html_v1/":"/__gth_public_html_v2/")+version+path;
  if(path==="/tender"){
