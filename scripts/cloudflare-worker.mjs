@@ -6,6 +6,7 @@ export * from "../.open-next/worker.js";
 import shells,{buildVersion} from "../.open-next/gth-shell-manifest.mjs";
 import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cloudflare-shell-routing.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
+import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
 import {hotelGeoRequest} from "./cloudflare-hotel-geo.mjs";
 import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
@@ -15,6 +16,8 @@ export default {
  async fetch(request,env,ctx){
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
+  const robots=nativeRobots(request,env);
+  if(robots)return new Response(robots.body,{status:robots.status,headers:publicSecurityHeaders(robots)});
   const render=async(request)=>{
   const url=new URL(request.url);
   if(url.hostname!=="gthproglobal.com"){
