@@ -5,10 +5,10 @@ export default function MarketplacePlaceField({name,label,airport=false,ground=f
  const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
  const items=mergeMarketplacePlaces(localMarketplacePlaces(text,airport),remote);
  useEffect(()=>{
-  setRemote([]);if(airport||picked||!open||text.trim().length<2)return;
+  setRemote([]);if(picked||!open||text.trim().length<2)return;
   const controller=new AbortController();
   const timer=setTimeout(async()=>{const deadline=setTimeout(()=>controller.abort(),2500);try{
-    const response=await fetch("/api/marketplace/places?"+new URLSearchParams({q:text.trim()}),{signal:controller.signal});
+    const response=await fetch("/api/marketplace/places?"+new URLSearchParams({q:text.trim(),...(airport?{kind:"airport"}:{})}),{signal:controller.signal});
     if(response.ok){const value:unknown=await response.json();if(!controller.signal.aborted)setRemote(mergeMarketplacePlaces([],value));}
    }catch{}finally{clearTimeout(deadline);}},300);
   return()=>{clearTimeout(timer);controller.abort();};

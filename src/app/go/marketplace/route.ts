@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
-import {airportIndex} from "@/lib/travel/nuiteeAirportIndex";
+import {worldwideFlightHandoff} from "@/lib/travel/worldwide-flight-handoff";
 import { marketplaceHotelHandoff } from "@/lib/travel/marketplace-hotel-handoff";
 
 const placePattern = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'(),-]*$/u;
@@ -23,7 +23,7 @@ export function GET(request: Request) {
   const start = cleanDate(params.get("start"));
   const end = cleanDate(params.get("end"));
   const today = new Date().toISOString().slice(0, 10);
-  const limit = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+  const limit = new Date(Date.now() + 364 * 86_400_000).toISOString().slice(0, 10);
   const place = (key: string) => cleanString(params.get(key)?.normalize("NFKC"), { min: 2, max: 75, pattern: placePattern });
   const people = params.get("people") ?? "2";
   if (!/^[1-8]$/.test(people) ||
@@ -43,14 +43,12 @@ export function GET(request: Request) {
     if (!from || !to || from.toLowerCase() === to.toLowerCase() || !start) return invalid();
     const journey = { from, to, date: start, people };
     if(mode==="flights"){
-      const a=airportIndex.find(item=>item.code===from),b=airportIndex.find(item=>item.code===to);
-      if(!a||!b)return invalid();
-      const supported=new Set(["IN","TH","MY","SG","VN","ID","PH","JP","KH","LA","LK","NP","AE"]);
-      if(supported.has(a.countryCode)&&supported.has(b.countryCode)&&a.city.toLowerCase()!==b.city.toLowerCase())
-        return target("/go/transport/search",{from:a.city,to:b.city,date:start,people,mode:"flight"});
-      // The existing worldwide flight widget does not guarantee query prefill.
-      // Retain the selected itinerary, never generate a guessed global route slug.
-      return target(surface==="/app"?"/app/flights":"/flights",{engine:"alternative",origin:from,destination:to,departDate:start,people});
+      const marker=process.env.TRAVELPAYOUTS_MARKER||process.env.AVIASALES_PARTNER_ID;
+      const worldwide=worldwideFlightHandoff(from,to,start,people,marker,end??undefined);
+      if(worldwide)return redirect(worldwide);
+      // A known tracked Trip.com flight entry is available on the alternative
+      // screen; do not pretend it is a date-prefilled result.
+      return target(surface==="/app"?"/app/flights":"/flights",{engine:"alternative",origin:from,destination:to,departDate:start,people,...(end?{returnDate:end}:{})});
     }
     const ground = params.get("ground");
     const provider = params.get("provider") ?? "auto";

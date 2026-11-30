@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BusFront, Ship, TrainFront, PlaneTakeoff } from "lucide-react";
 import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
 import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
+import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 
 /**
  * First-party GTH PRO transport search.
@@ -59,7 +60,14 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
         </nav>}
       </div>
       {invalidJourney && <p role="alert" className="mt-3 text-sm text-[var(--text)]">Check your journey details, choose a valid future date, and try again.</p>}
-      <form method="GET" action="/go/transport/search" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" autoComplete="on">
+      {activeMode==="flight"?<form method="GET" action="/go/marketplace" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input type="hidden" name="mode" value="flights"/><input type="hidden" name="surface" value="app"/>
+        <MarketplacePlaceField name="from" label="From" airport field={field} placeholder="City or airport"/>
+        <MarketplacePlaceField name="to" label="To" airport field={field} placeholder={initialDestination||"Destination city or airport"}/>
+        <label className="text-sm font-semibold">Departure date<input name="start" type="date" min={today} required className={field}/></label>
+        <label className="text-sm font-semibold">Travelers<select name="people" defaultValue="1" className={field}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+        <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-bold">Find flights <ArrowRight size={18}/></button>
+      </form>:<form method="GET" action="/go/transport/search" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" autoComplete="on">
         <input type="hidden" name="mode" value={activeMode} />
         <label className="block min-w-0 text-sm font-semibold">
           From
@@ -97,13 +105,13 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
             </button>
           )}
         </div>
-      </form>
-      <p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
+      </form>}
+      {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
         Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
         {" "}<span>Powered by 12Go.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
         <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
-      </p>
-      {bookawayRoute && (
+      </p>}
+      {activeMode!=="flight"&&bookawayRoute && (
         <p className="mt-1 text-xs leading-6 text-[var(--text-soft)]">
           An additional booking option is available. Confirm the journey details and final fare before paying.
         </p>
