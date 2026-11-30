@@ -21,3 +21,13 @@ test("legacy app destinations use stored rather than inferred country in web lin
  const s=readFileSync(new URL("../src/lib/mobile/destination-catalog.ts",import.meta.url),"utf8");
  assert.match(s,/fullSite:storedDestinationHref\(id,row.country\)/);
 });
+
+test("shared legacy URL fallback applies across every slug, not Cape Town only",()=>{
+ const s=readFileSync(new URL("../src/lib/destinations/country-identity.ts",import.meta.url),"utf8");
+ assert.match(s,/validatedCountry\(storedCountry\)\|\|null/);assert.doesNotMatch(s,/cape-town|South Africa/);
+});
+test("new dropdown and tab styles do not bypass central theme or embed server credentials",()=>{
+ for(const path of ["src/components/mobile/MarketplacePlaceField.tsx","src/components/mobile/MarketplaceSearch.tsx","src/lib/ui/booking-tab-style.ts","src/components/sections/EcosystemFooter.tsx"]){
+ const s=readFileSync(new URL("../"+path,import.meta.url),"utf8");assert.doesNotMatch(s,/style=\{|(?:bg|text|border)-\[#[0-9a-f]+\]|TRAVELPAYOUTS_API_TOKEN|SERVICE_ROLE_KEY|NUITEE_PRODUCTION_API_KEY/i);
+ }
+});

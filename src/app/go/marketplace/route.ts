@@ -18,9 +18,13 @@ export function GET(request: Request) {
   const target = (path: string, values: Record<string, string>) => redirect(path + "?" + new URLSearchParams(values));
   if (params.toString().length > 1000 || [...params.keys()].some(key => !fields.has(key) || params.getAll(key).length !== 1)) return invalid();
 
+  if(params.has("surface")&&!["app","web"].includes(params.get("surface")||""))return invalid();
   const mode = params.get("mode");
   const country=params.get("country")||undefined;
   if(country&&!/^[A-Z]{2}$/.test(country))return invalid();
+  const common=["mode","surface","people","start","end"];
+  const scoped=mode==="hotels"?["city","country"]:mode==="flights"?["from","to"]:mode==="ground"?["from","to","ground","provider"]:mode==="tours"?["city","country"]:mode==="tickets"?["city"]:[];
+  if([...params.keys()].some(key=>!common.includes(key)&&!scoped.includes(key)))return invalid();
   const start = cleanDate(params.get("start"));
   const end = cleanDate(params.get("end"));
   const today = new Date().toISOString().slice(0, 10);
