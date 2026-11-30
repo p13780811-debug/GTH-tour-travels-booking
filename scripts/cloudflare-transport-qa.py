@@ -152,7 +152,7 @@ def verify_transport(origin, headers, output):
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(type(error).__name__))
-            assert page.goto(origin + "/transport", wait_until="networkidle", timeout=45000).status == 200
+            assert page.goto(origin + "/transport", wait_until="domcontentloaded", timeout=45000).status == 200
             expect(page.get_by_role("heading", name="Book your next journey.")).to_be_visible()
             expect(page.get_by_role("button", name="Trains", exact=True)).to_have_attribute("aria-pressed", "true")
             page.get_by_role("button", name="Buses", exact=True).click()
@@ -184,7 +184,9 @@ def verify_transport(origin, headers, output):
             page.screenshot(path=str(destination / f"gth-transport-{label}-{width}.png"),
                             full_page=True, animations="disabled", timeout=25000)
             print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
-            assert page.goto(origin + "/app/hotels", wait_until="domcontentloaded").status == 200
+            hotel_response=page.goto(origin + "/app/hotels", wait_until="domcontentloaded",timeout=45000)
+            assert hotel_response and hotel_response.status==200, ("app hotels",hotel_response.status if hotel_response else None)
+            assert hotel_response.headers.get("x-gth-static-shell")=="build", "Expected protected build-time hotel shell"
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
             frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
             expect(frame).to_have_count(1)

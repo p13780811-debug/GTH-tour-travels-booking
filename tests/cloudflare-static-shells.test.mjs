@@ -28,3 +28,11 @@ test("canonical redirect preserves exact path and query, fixed host, original me
  assert.equal(canonicalReadRedirect(new Request("https://www.gthproglobal.com/hotels")),null);
  assert.equal(canonicalReadRedirect(new Request("https://preview.example.com/")),null);
 });
+
+test("anonymous app hotel booking shell is private/no-store and never intercepts query, credentials or RSC",async()=>{
+ const map={"/app/hotels":{path:"/__gth_static_shells/app__hotels.gth-html",expiresAt:null}};
+ assert.equal(selectStaticShell(req("/app/hotels"),map),map["/app/hotels"].path);
+ for(const r of [req("/app/hotels?directory=1"),req("/app/hotels?view=directory"),req("/app/hotels?city=Tokyo&country=JP"),req("/app/hotels",{headers:{cookie:"session=test"}}),req("/app/hotels",{headers:{rsc:"1"}})])assert.equal(selectStaticShell(r,map),null);
+ const response=await serveStaticShell(req("/app/hotels"),{fetch:async()=>new Response("<html>booking shell</html>")},map);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+});

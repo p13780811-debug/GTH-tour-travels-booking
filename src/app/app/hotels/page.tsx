@@ -5,12 +5,11 @@ import { Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
 import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
 import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
-import MobileAppSection from "../[section]/page";
 
 export const metadata: Metadata = { title: "Hotels | GTH PRO App" };
-export const dynamic = "force-dynamic";
-
-type Query = Record<string, string | string[] | undefined>;
+// Static booking shell: URL booking intent is already read by the existing
+// HotelBookingExperience client component inside Suspense. Directory queries
+// are rewritten to the separate dynamic directory route by middleware.
 
 const collections = [
   { title: "Beach breaks", subtitle: "Goa, India", city: "Goa", code: "IN", image: "/images/app/goa.webp" },
@@ -41,13 +40,7 @@ const faqs = [
   ["Can I browse hotels without dates?", "Yes. The hotel directory helps you explore places to stay. Add dates and guests in hotel search to check live rooms and rates."],
 ] as const;
 
-export default async function AppHotels({ searchParams }: { searchParams: Promise<Query> }) {
-  const query = await searchParams;
-  const directory=query.directory==="1"||query.view==="directory";
-  if (directory) {
-    return <MobileAppSection params={Promise.resolve({ section: "hotels" })} searchParams={Promise.resolve(query)} />;
-  }
-
+export default function AppHotels() {
   return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
     <MobileAppHeader />
     <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pt-8">

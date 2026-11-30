@@ -18,7 +18,9 @@ test("city/hotel URLs default to Nuitee booking, local directory only explicitly
  assert.match(hotel,/hotelMode === "booking" &&/);
  assert.match(hotel,/<HotelBookingExperience key=\{currency\}/);
  assert.match(hotel,/HotelBookingExperience key=\{currency\}/);
- assert.match(app,/const directory=query\.directory==="1"\|\|query\.view==="directory";/);
+ assert.match(read("src/middleware.ts"),/isAppHotelDirectory\(pathname,_request.nextUrl.searchParams\)/);
+ assert.match(read("src/lib/travel/app-hotel-directory.ts"),/directory\[0\]==="1".*view\[0\]==="directory"/);
+ assert.doesNotMatch(app,/MobileAppSection|force-dynamic/);
  assert.doesNotMatch(app,/\["q","category","country","destination","page"\]/);
  assert.match(app,/HotelBookingExperience searchPath="\/app\/hotels"/);
  const booking=read("src/components/hotel/HotelBookingExperience.tsx");
