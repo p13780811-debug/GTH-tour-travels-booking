@@ -65,7 +65,7 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
           <Search size={17} aria-hidden="true" />{mode === "hotels" ? "Find rooms" : mode === "tickets" ? "Find tickets" : "Search"}
         </button>
       </form>
-      <p className="mt-2 text-xs text-[var(--text-soft)]">Confirm dates, availability and final prices with the booking provider.</p>
+      <p className="mt-2 text-xs text-[var(--text-soft)]">Confirm dates, availability and final prices with the booking provider. {mode === "hotels" && "Some destination listing partners require you to confirm dates and guests on their site."}</p>
     </div>
   </section>;
 }

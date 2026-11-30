@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
+import { marketplaceHotelHandoff } from "@/lib/travel/marketplace-hotel-handoff";
 
 const placePattern = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'(),-]*$/u;
 const fields = new Set(["mode", "city", "from", "to", "start", "end", "people", "ground", "provider", "surface"]);
@@ -28,9 +29,10 @@ export function GET(request: Request) {
 
   if (mode === "hotels") {
     const city = place("city");
-    return city && start && end
-      ? target("/app/hotels", { view: "booking", city, checkin: start, checkout: end, adults: people, rooms: "1" })
-      : invalid();
+    if (!city || !start || !end) return invalid();
+    const handoff = marketplaceHotelHandoff(city, start, end, people);
+    if (!handoff) return invalid();
+    return redirect(handoff);
   }
   if (mode === "ground" || mode === "flights") {
     const from = mode === "flights" ? cleanIata(params.get("from")) : place("from");

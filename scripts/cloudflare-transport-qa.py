@@ -81,7 +81,9 @@ def verify_transport(origin, headers, output):
 
     later = (datetime.date.fromisoformat(date) + datetime.timedelta(days=2)).isoformat()
     for mode, fields, expected in (
-        ("hotels", {"city":"Mumbai","start":date,"end":later}, "/app/hotels"),
+        ("hotels", {"city":"Mumbai","start":date,"end":later}, "/hotels"),
+        ("hotels", {"city":"Goa","start":date,"end":later}, "/r"),
+        ("hotels", {"city":"Gwalior","start":date,"end":later}, "/hotels/gwalior-hotels-list-60089/"),
         ("ground", {"from":"Bangkok","to":"Chiang Mai","ground":"train","start":date}, "/go/transport/reserve"),
         ("flights", {"from":"BOM","to":"CCU","start":date}, "/go/transport/search"),
         ("tours", {"city":"Paris"}, "/tours"),
@@ -91,6 +93,18 @@ def verify_transport(origin, headers, output):
         status, response_headers = request("/go/marketplace?" + urllib.parse.urlencode({"mode":mode, **fields}))
         assert status == 303 and urllib.parse.urlparse(response_headers["Location"]).path == expected, (mode, status)
         assert "no-store" in response_headers.get("Cache-Control", "")
+        if mode == "hotels":
+            target = urllib.parse.urlparse(response_headers["Location"])
+            params = urllib.parse.parse_qs(target.query)
+            if fields["city"] == "Mumbai":
+                assert target.hostname == "hotel.gthproglobal.com"
+                assert params["checkin"] == [date] and params["checkout"] == [later]
+                assert params["currency"] == ["INR"] and "placeId" in params
+            elif fields["city"] == "Goa":
+                assert target.hostname == "tp.media"
+                assert params["u"] == ["https://www.klook.com/destination/c178-goa/3-hotel/"]
+            elif fields["city"] == "Gwalior":
+                assert target.hostname == "www.trip.com" and params["Allianceid"] == ["11527727"]
         print("MARKETPLACE_HANDOFF", mode, expected, flush=True)
 
     destination = pathlib.Path(output)
