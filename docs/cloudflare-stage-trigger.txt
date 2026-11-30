@@ -68,3 +68,5 @@ Private staging validation of the intact application under current Cloudflare 64
 2026-11-30 IST: Verify shared storefront search, affiliate offers and photo cards on owner-protected staging.
 
 2026-11-30 IST: Recheck dark-gold and light storefronts, verified Bookaway routes, and hydrated booking tabs.
+
+2026-11-30 IST: Owner rejected the inserted marketplace sections on the cinematic public homepage. Redeploy PR #272 corrected commit 23cb81410cfd25abda9e1b749254d160ae30668e on existing protected preview only; verify original flagship, app marketplace retained, no production or DNS changes.
