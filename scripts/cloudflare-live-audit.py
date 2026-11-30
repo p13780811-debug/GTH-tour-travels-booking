@@ -170,7 +170,7 @@ try:
         if audit.exitcode != 0:
             raise RuntimeError("Protected browser audit failed")
     routes=[
-      "/", "/app","/hotels","/flights","/destinations/goa","/destinations/tokyo",
+      "/", "/app","/hotels","/flights","/travel","/tours","/activities","/destinations","/destinations/goa","/destinations/tokyo","/maldives-elite-escape","/robots.txt","/transport",
       "/mobility","/mobility/mumbai","/mobility/kolkata","/go/transport","/real-estate",
       "/real-estate/registry","/real-estate/tools","/tender","/tender/assistant",
       "/stadiums","/stadiums/wankhede-stadium","/tickets","/tickets/sports",
