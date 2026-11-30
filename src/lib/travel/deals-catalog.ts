@@ -1,3 +1,4 @@
+import {tripDirectHref,tripCampaigns,type TripProduct} from "./trip-direct-affiliate";
 import {flightPartnerPrograms} from "../flights/partners";
 import {trackKlookDestination} from "./partner-search";
 
@@ -15,6 +16,14 @@ export function fallbackDeals():DealCard[]{
  const hotel=trackKlookDestination(new URL("https://www.klook.com/destination/c178-goa/3-hotel/"),"gth_hotels_goa");
  if(hotel)cards.push({id:"klook-stays",partner:"Klook",category:"Hotels",title:"Goa hotels",description:"Browse the reviewed Goa hotel category; check prices and availability with the provider.",href:hotel,image:images.Hotels,kind:"partner_search",tracking:"approved_link"});
  cards.push({id:"12go",partner:"12Go",category:"Trains & buses",title:"12Go transport",description:"Search trains, buses and ferries through the existing independent affiliate handoff.",href:"/go/transport",image:images["Trains & buses"],kind:"partner_search",tracking:"approved_link"});
+ const products:readonly [TripProduct,DealCategory,string][]=[
+  ["home","Travel essentials","Trip.com travel"],["hotels","Hotels","Trip.com hotels"],["flights","Flights","Trip.com flights"],["trains","Trains & buses","Trip.com trains"],["experiences","Tours & experiences","Trip.com attractions and tours"],
+ ];
+ for(const [product,category,title] of products){
+  const href=tripDirectHref(product);
+  if(href)cards.push({id:"trip-"+product,partner:"Trip.com",category,title,description:"Explore supplier search and check current terms, prices and availability.",href,image:images[category],kind:"partner_search",tracking:"approved_link"});
+ }
+ for(const campaign of tripCampaigns)cards.push({...campaign,partner:"Trip.com",description:"Publisher-supplied campaign link. Check current eligibility and terms with Trip.com.",image:images[campaign.category],kind:"partner_search",tracking:"approved_link"});
  return cards;
 }
 export function interleaveDeals(cards:readonly DealCard[]):DealCard[]{

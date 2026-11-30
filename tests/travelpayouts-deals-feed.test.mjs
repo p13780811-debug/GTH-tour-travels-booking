@@ -20,7 +20,7 @@ test("static fallback spans all requested verticals, no fabricated codes, no net
  const {loadDeals}=load("src/lib/travel/deals-feed.ts");
  const {payload,ttl}=await loadDeals();
  assert.equal(payload.source,"approved_config");assert.equal(payload.apiLinks,0);assert.equal(ttl,300);
- assert.equal(payload.offers.length,19);
+ assert.equal(payload.offers.length,28);
  for(const category of ["Flights","Hotels","Trains & buses","Tours & experiences","Transfers"])assert.ok(payload.offers.some(x=>x.category===category));
  assert.ok(payload.offers.every(x=>x.kind==="partner_search"&&!x.code));
 });
@@ -42,11 +42,28 @@ test("complete link refresh uses 12h TTL; upstream errors preserve same fallback
  const ok=await loadDeals(Date.now(),async(url,init)=>Response.json({code:"success",result:{marker:123,trs:456,links:JSON.parse(init.body).links.map(x=>({url:x.url,code:"success",partner_url:"https://tpo.lv/abc123"}))}}));
  assert.equal(ok.ttl,43200);assert.equal(ok.payload.apiLinks,18);
  const failed=await loadDeals(Date.now(),async()=>{throw Error("offline");});
- assert.equal(failed.payload.source,"approved_config");assert.equal(failed.payload.offers.length,19);
+ assert.equal(failed.payload.source,"approved_config");assert.equal(failed.payload.offers.length,28);
 });
 test("fixed cache key rejects arbitrary parameters and private request headers",()=>{
  const {publicReadCacheKey}=load("src/lib/security/public-edge-cache.ts");
  assert.equal(publicReadCacheKey(new Request("https://example.com/api/deals")).policy.ttl,43200);
  assert.equal(publicReadCacheKey(new Request("https://example.com/api/deals?url=evil")),null);
  assert.equal(publicReadCacheKey(new Request("https://example.com/api/deals",{headers:{cookie:"test"}})),null);
+});
+
+test("direct Trip.com links retain owner-supplied attribution and remain distinct from Travelpayouts",async()=>{
+ const {loadDeals}=load("src/lib/travel/deals-feed.ts");
+ const {payload}=await loadDeals();
+ const cards=payload.offers.filter(x=>x.partner==="Trip.com");
+ assert.equal(cards.length,9);
+ for(const card of cards){
+  const url=new URL(card.href);
+  assert.ok(["www.trip.com","uk.trip.com"].includes(url.hostname));
+  assert.equal(url.searchParams.get("Allianceid"),"11527727");
+  assert.equal(url.searchParams.get("SID"),"337245420");
+  assert.equal(card.tracking,"approved_link");
+  assert.equal(card.kind,"partner_search");
+  if(card.id==="trip-flights")assert.equal(url.searchParams.get("trip_sub3"),"D21684518");
+  else if(!card.id.startsWith("trip-campaign")&&!["trip-uk-rail","trip-swiss-pass"].includes(card.id))assert.equal(url.searchParams.get("trip_sub3"),"D21684595");
+ }
 });
