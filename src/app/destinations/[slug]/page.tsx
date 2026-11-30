@@ -5,7 +5,7 @@ import DestinationTravelSearch from "@/components/destination/DestinationTravelS
 import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
-import {Suspense} from "react";
+import {Suspense,cache} from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,20 +46,20 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
-    const client = createClient(url, key);
+    const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const lookup = client.from("destinations")
       .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
       .eq("slug", slug)
       .eq("is_active", true);
     // A city slug may exist in multiple countries. Never choose an arbitrary match.
     const { data, error } = await (countryFilter ? lookup.eq("country", countryFilter) : lookup)
-      .abortSignal(AbortSignal.timeout(5_000)).maybeSingle();
+      .limit(2).abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000)).maybeSingle();
 
     if (error || !data) throw new Error("Destination could not be read");
     return data;
 }, ["gth-destination-public-metadata-v2"], { revalidate: 3600 });
 
-async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
+const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
   // Public city identity pages are independent of the opt-in unified booking router.
   // Supplier-side city-spine behavior remains feature-gated below.
@@ -101,7 +101,7 @@ async function getDestination(slug: string, countryFilter = ""): Promise<Destina
   } catch {
     return editorial;
   }
-}
+});
 
 export function generateStaticParams() {
   return destinations.map(({ slug }) => ({ slug }));
@@ -188,7 +188,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   const suggestedGuides = blogs.filter((blog) => blog.category === "Planning" || blog.category === "Safety").slice(0, 3);
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved?"1":undefined}>
       <JsonLd data={breadcrumbData}/>
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
         <Image src={visual} alt="" fill priority unoptimized={isIllustrativeVisual(visual)} sizes="100vw"
