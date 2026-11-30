@@ -140,7 +140,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
           <div role="region" tabIndex={0} aria-label={section.title+" horizontal cards"}
             className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
             {section.items.map((item,index)=><article key={item.id}
-              className="flex h-64 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+              className="flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
               <div className="relative flex aspect-[16/9] w-full shrink-0 items-center justify-center overflow-hidden bg-[var(--bg)]">
                 <DiscoveryCardPhoto source={distinctPickImage(item.image,seenPhotos)} fallback={destinationPickFallback(section.id,index)} title={item.title}/>
               </div>

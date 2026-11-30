@@ -22,3 +22,9 @@ test("destination service rail avoids duplicate category art and retains real as
  const paths=keys.map(m.destinationServicePhoto);assert.equal(new Set(paths).size,keys.length);for(const path of paths)assert.ok(existsSync("public"+path),path);
  for(const path of ["src/components/destination/DestinationCard.tsx","src/components/destination/DestinationEcosystem.tsx","src/components/destination/DestinationSupplierPicks.tsx","src/components/destination/DestinationExplorerResults.tsx"])assert.match(read(path),/aspect-\[16\/9\]/);
 });
+
+test("directory fallback composition depends on destination identity and retains exact local photography",()=>{
+ const source=read("src/components/destination/DestinationDirectoryVisual.tsx");assert.match(source,/seedFor\(identity\)/);assert.match(source,/if\(!isIllustrativeVisual\(visual\)\)return <Image/);assert.doesNotMatch(source,/fetch\(|Math\.random|dangerouslySetInnerHTML/);
+ for(const path of ["src/components/destination/DestinationCard.tsx","src/components/destination/DestinationExplorerResults.tsx"])assert.match(read(path),/<DestinationDirectoryVisual visual=\{visual\} identity=/);
+ const seen=new Set();assert.equal(m.distinctPickImage("/images/hotels/agra-1.jpg",seen),"/images/hotels/agra-1.jpg");assert.equal(m.distinctPickImage("/images/hotels/not-a-file.jpg",seen),null);
+});
