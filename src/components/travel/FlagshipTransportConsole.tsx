@@ -15,7 +15,7 @@ const outline = "inline-flex min-h-11 items-center justify-center gap-2 rounded-
 const panel = "rounded-3xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)]";
 const trust = [
   {Icon:Ticket,title:"Instant Digital E-Tickets",detail:"On eligible departures"},
-  {Icon:Globe2,title:"100+ Countries",detail:"Across the 12Go network"},
+  {Icon:Globe2,title:"100+ Countries",detail:"Transport network coverage"},
   {Icon:ShieldCheck,title:"Verified Operators",detail:"Review operator details at checkout"},
   {Icon:Headphones,title:"24/7 Support",detail:"Where offered by your booking provider"},
 ];
@@ -121,7 +121,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
               <button type="submit" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
             </div>
           </div>
-          <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Powered by 12Go for supported Asian routes. Other searches open an independent booking partner. Reconfirm dates, passengers and preferences before paying. A city can include its two-letter country code, for example London, GB.</p>
+          <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>
         </form>}
     </section>
 

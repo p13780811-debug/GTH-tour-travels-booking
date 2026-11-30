@@ -46,7 +46,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
             {activeMode === "bus" ? "Search bus journeys" : activeMode === "train" ? "Search global train journeys" : activeMode === "flight" ? "Search flights" : "Search ferry journeys"}
           </h2>
         </div>
-        {!flightOnly && <nav aria-label="Choose 12Go transport type" className="grid w-full min-w-0 grid-cols-4 gap-1 sm:w-auto sm:gap-2">
+        {!flightOnly && <nav aria-label="Choose transport type" className="grid w-full min-w-0 grid-cols-4 gap-1 sm:w-auto sm:gap-2">
           {modes.map(({ mode: item, label, Icon }) => (
             <button key={item} type="button" onClick={() => setActiveMode(item)}
               aria-current={activeMode === item ? "true" : undefined}
@@ -89,7 +89,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
           <button type="submit"
             className="gth-btn-gold inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold sm:w-auto sm:min-w-64">
-            Find tickets <ArrowRight size={18} aria-hidden="true" />
+            {activeMode === "flight" ? "Find flights" : "Find tickets"} <ArrowRight size={18} aria-hidden="true" />
           </button>
           {bookawayRoute && (
             <button type="submit" formAction="/go/transport/bookaway"
@@ -100,15 +100,13 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
         </div>
       </form>
       <p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
-        Search opens a route-specific 12Go partner page with your itinerary and public affiliate tracking.
-        Exact stations or airports, schedules, date and passenger selection depend on route coverage; reconfirm on 12Go before payment.
-        Powered by 12Go. GTH PRO may receive a referral commission.
+        Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
+        {" "}<span>Powered by 12Go.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
+        <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
       </p>
       {bookawayRoute && (
         <p className="mt-1 text-xs leading-6 text-[var(--text-soft)]">
-          Another booking option is available for this mapped route. This is not a live
-          availability comparison: reconfirm the departure date, traveler count, exact
-          stations and final fare with that booking provider before paying.
+          An additional booking option is available. Confirm the journey details and final fare before paying.
         </p>
       )}
     </section>
