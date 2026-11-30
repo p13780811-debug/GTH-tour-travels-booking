@@ -48,13 +48,15 @@ def get(path, accept):
         return err.code, err.headers, b"", round((time.monotonic()-started)*1000)
 
 def exact_canonical(value, path):
+    if not value:
+        return False
     parsed = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN + path, value))
     return (parsed.scheme == "https" and parsed.netloc == "www.gthproglobal.com"
             and (parsed.path.rstrip("/") or "/") == (path.rstrip("/") or "/")
             and not parsed.query and not parsed.fragment)
 
 def noindex(headers, meta):
-    return any("noindex" in v.lower() or "none" in v.lower().split(",")
+    return any("noindex" in v.lower() or "none" in [token.strip() for token in v.lower().split(",")]
                for v in [headers.get("X-Robots-Tag", ""), *meta.robots])
 
 def audit():
@@ -99,6 +101,19 @@ def audit():
                             "cf_cache": h.get("CF-Cache-Status"),
                             "gth_cache": h.get("X-GTH-Sitemap-Cache")})
         except (OSError, ValueError, ET.ParseError) as err:
+            failures.append(path + ": " + type(err).__name__)
+    for path in PRIVATE:
+        try:
+            status, h, body, ms = get(path, "text/html")
+            meta = Metadata()
+            meta.feed(body.decode("utf-8", errors="replace"))
+            excluded = noindex(h, meta)
+            if status == 200 and not excluded:
+                failures.append("private page missing noindex: " + path)
+            elif status not in (200, 301, 302, 303, 307, 308, 401, 403, 404, 410):
+                failures.append("private HTTP status: " + path)
+            results.append({"private": path, "status": status, "noindex": excluded, "ms": ms})
+        except (OSError, ValueError) as err:
             failures.append(path + ": " + type(err).__name__)
     # One repeat of each reviewed public shell: diagnostic only, not a zone-wide hit rate.
     for path in ("/", "/travel", "/hotels", "/real-estate", "/stadiums", "/tickets"):
