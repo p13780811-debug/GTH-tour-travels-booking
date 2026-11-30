@@ -2,6 +2,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
 import HomeCapabilityProof from "./HomeCapabilityProof";
+import ThemeToggle from "@/components/ThemeToggle";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
@@ -114,6 +115,7 @@ function BrandGlobe() {
 export default function FlagshipHome() {
   return (
     <main className={`${styles.site} gth-master-home`} id="main-content">
+      <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
       <section className={styles.hero} aria-labelledby="flagship-heading">
         <div className={styles.earth} aria-hidden="true" />

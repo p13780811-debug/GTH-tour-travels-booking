@@ -3,7 +3,7 @@
 import { Sun, Moon } from "lucide-react"
 import { useEffect, useState } from "react"
 
-export default function ThemeToggle() {
+export default function ThemeToggle({syncOnly=false}:{syncOnly?:boolean}={}) {
 
     const [dark, setDark] = useState(true)
 
@@ -40,6 +40,9 @@ export default function ThemeToggle() {
             next ? "night" : "day"
         )
     }
+
+    // A route without a visible theme button can still use the existing saved mode.
+    if (syncOnly) return null
 
     return (
 
