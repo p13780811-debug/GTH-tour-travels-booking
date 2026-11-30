@@ -115,7 +115,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     {id:"destination-stadiums",title:"Stadiums in "+city,hint:"Up to 3 host-city venue guides with official schedule references; not live seats",
       empty:"No verified stadium guide mapped to this exact city.",href:"/stadiums",cta:"Browse stadium guide directory",items:venueCards},
   ];
-  return <section id="destination-supplier-picks" aria-label={"City-matched travel supplier picks for "+city}
+  return <section id="destination-supplier-picks" data-gth-public-destination-suppliers-ready={hotelCards.length>0&&(toursCards.length>0||activitiesCards.length>0)?"1":undefined} aria-label={"City-matched travel supplier picks for "+city}
      className="border-y border-[var(--border)] bg-[var(--bg-soft)] py-10 text-[var(--text)] sm:py-14">
     <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6">
       <header>
