@@ -97,3 +97,27 @@ test("flight and destination HTML caches require complete approved anonymous con
   assert.equal(staticHtmlTTL(html("",{"X-GTH-Static-Shell":"build","X-GTH-Shell-Expires":"never"}),entry),86400);
  }
 });
+
+test("Access-only preview regional cache is isolated, anonymous internally and no-store outward",async()=>{
+ const previewEnv={GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"preview"};
+ const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
+ const headers={"CF-Access-Jwt-Assertion":"fixture.jwt.value",Cookie:"CF_Authorization=fixture.jwt.value","CF-Access-Client-Secret":"fixture-secret"};
+ const make=(path,h=headers)=>new Request(origin+path,{headers:h});
+ const request=make("/real-estate"),entry=htmlCacheEntry(request,previewEnv,version);
+ assert.ok(entry?.preview);assert.match(entry.key.url,/__gth_preview_public_html_v1/);
+ assert.equal(entry.request.headers.has("cookie"),false);assert.equal(entry.request.headers.has("cf-access-client-secret"),false);
+ const m=memory();let calls=0;
+ const render=r=>{calls++;assert.equal(r.headers.has("cookie"),false);return html("public build",{"X-GTH-Static-Shell":"build","X-GTH-Shell-Expires":"never","X-Robots-Tag":"noindex"});};
+ const first=await publicHtmlResponse(request,previewEnv,m.ctx,version,render,m.cache);await Promise.all(m.tasks);
+ const second=await publicHtmlResponse(request,previewEnv,m.ctx,version,render,m.cache);
+ assert.equal(calls,1);assert.equal(first.headers.get("X-GTH-HTML-Cache"),"MISS");assert.equal(second.headers.get("X-GTH-HTML-Cache"),"HIT");
+ for(const r of [first,second]){assert.equal(r.headers.get("Cache-Control"),"private, no-store");assert.equal(r.headers.get("CDN-Cache-Control"),"no-store");assert.match(r.headers.get("X-Robots-Tag"),/noindex/);}
+ for(const path of ["/admin","/owners","/api/admin","/real-estate/workspace","/app/hotels","/tickets?q=test"])assert.equal(htmlCacheEntry(make(path),previewEnv,version),null);
+ for(const h of [{Cookie:headers.Cookie},{...headers,Cookie:headers.Cookie+"; session=private"},{...headers,Authorization:"Bearer private"},{...headers,RSC:"1"}])assert.equal(htmlCacheEntry(make("/real-estate",h),previewEnv,version),null);
+ assert.equal(htmlCacheEntry(request,env,version),null);
+});
+
+test("protected preview dynamic catalogues cannot bypass readiness markers through s-maxage",()=>{
+ const e={path:"/tours",preview:true};
+ assert.equal(staticHtmlTTL(html("incomplete",{"Cache-Control":"public, s-maxage=120","X-Robots-Tag":"noindex"}),e),0);
+});

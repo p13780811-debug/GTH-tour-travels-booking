@@ -36,3 +36,45 @@ test("anonymous app hotel booking shell is private/no-store and never intercepts
  const response=await serveStaticShell(req("/app/hotels"),{fetch:async()=>new Response("<html>booking shell</html>")},map);
  assert.equal(response.headers.get("cache-control"),"private, no-store");
 });
+
+test("hotel shell diagnostics distinguish credential bypass, missing assets and genuine delivery",async()=>{
+ const map={"/app/hotels":{path:"/__gth_static_shells/app__hotels.gth-html",expiresAt:null}};
+ let outcome,reads=0;
+ const report=value=>{outcome=value;};
+ const assets={fetch:async()=>{reads++;return new Response("<html>booking</html>");}};
+ assert.equal(await serveStaticShell(req("/app/hotels",{headers:{cookie:"session=private"}}),assets,map,report),null);
+ assert.equal(outcome,"credentials");assert.equal(reads,0);
+ assert.equal(await serveStaticShell(req("/app/hotels"),null,map,report),null);assert.equal(outcome,"binding-missing");
+ assert.equal(await serveStaticShell(req("/app/hotels"),{fetch:async()=>new Response(null,{status:404})},map,report),null);assert.equal(outcome,"asset-404");
+ const response=await serveStaticShell(req("/app/hotels"),assets,map,report);
+ assert.equal(outcome,"served");assert.equal(response.headers.get("x-gth-static-shell"),"build");
+});
+
+test("Access-only staging can serve reviewed build shells, but mixed credentials and private paths bypass",async()=>{
+ const env={GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"preview"};
+ const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
+ const headers={"CF-Access-Jwt-Assertion":"fixture.jwt.value",Cookie:"CF_Authorization=fixture.jwt.value"};
+ const make=(path,h=headers)=>new Request(origin+path,{headers:h});
+ assert.equal(selectStaticShell(make("/tickets"),shells,now,env),shells["/tickets"].path);
+ const response=await serveStaticShell(make("/tickets"),{fetch:async r=>{assert.equal(r.headers.has("cookie"),false);assert.equal(r.headers.has("cf-access-jwt-assertion"),false);return new Response("<html>preview</html>");}},shells,()=>{},env);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+ for(const h of [{Cookie:headers.Cookie},{...headers,Cookie:headers.Cookie+"; session=private"},{...headers,Authorization:"Bearer private"},{...headers,RSC:"1"},{...headers,Cookie:"CF_Authorization=mismatch"}])assert.equal(selectStaticShell(make("/tickets",h),shells,now,env),null);
+ for(const path of ["/admin","/owners","/api/admin","/real-estate/workspace","/tickets?q=Mumbai"])assert.equal(selectStaticShell(make(path),{...shells,[path]:shells["/tickets"]},now,env),null);
+});
+
+test("Access-only public API fast path never strips mixed app credentials or private paths",async()=>{
+ const {previewAnonymousRead}=await import("../scripts/cloudflare-preview-public.mjs");
+ const env={GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"preview"};
+ const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
+ const headers={"CF-Access-Jwt-Assertion":"fixture.jwt.value",Cookie:"CF_Authorization=fixture.jwt.value","CF-Access-Client-Secret":"fixture-only"};
+ const make=(path,h=headers)=>new Request(origin+path,{headers:h});
+ for(const path of ["/api/real-estate/registry-preview?q=Mumbai","/api/stadiums/concierge?venue=wankhede-stadium","/api/mobility/cities?q=Mumbai","/api/mobility/traffic?city=mumbai"]){
+  const r=previewAnonymousRead(make(path),env);assert.ok(r);assert.equal(r.url,origin+path);
+  assert.equal(r.headers.has("cookie"),false);assert.equal(r.headers.has("cf-access-jwt-assertion"),false);assert.equal(r.headers.has("cf-access-client-secret"),false);
+ }
+ for(const path of ["/api/tender?scope=world&country=IN","/api/admin","/api/real-estate/workspace","/api/hotels/booking","/api/deals"])assert.equal(previewAnonymousRead(make(path),env),null);
+ const path="/api/real-estate/registry-preview?q=Mumbai";
+ for(const h of [{Cookie:headers.Cookie},{...headers,Cookie:headers.Cookie+"; session=private"},{...headers,Cookie:"CF_Authorization=mismatch"},{...headers,Authorization:"Bearer private"},{...headers,RSC:"1"},{...headers,Range:"bytes=0-10"}])assert.equal(previewAnonymousRead(make(path,h),env),null);
+ assert.equal(previewAnonymousRead(make(path),{...env,VERCEL_ENV:"production"}),null);
+ assert.equal(previewAnonymousRead(new Request("https://www.gthproglobal.com"+path,{headers}),env),null);
+});

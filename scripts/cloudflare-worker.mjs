@@ -5,6 +5,8 @@ export {HotelContentCache} from "./cloudflare-hotel-content.mjs";
 export * from "../.open-next/worker.js";
 import shells,{buildVersion} from "../.open-next/gth-shell-manifest.mjs";
 import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cloudflare-shell-routing.mjs";
+import {previewAnonymousRead} from "./cloudflare-preview-public.mjs";
+import {nativeBookingRedirect} from "./cloudflare-native-redirects.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
@@ -17,25 +19,48 @@ import {isVulnerabilityProbe,probeNotFound} from "../src/lib/security/probe-path
 export default {
  async fetch(request,env,ctx){
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
-  const geo=marketplaceGeoResponse(request);
-  if(geo)return geo;
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
+  const geo=marketplaceGeoResponse(request);
+  if(geo)return geo;
+  const booking=nativeBookingRedirect(request);
+  if(booking)return await booking;
   const robots=nativeRobots(request,env);
   if(robots)return new Response(robots.body,{status:robots.status,headers:publicSecurityHeaders(robots)});
+  const previewHotelAudit=new URL(request.url).hostname==="gth-pro-preview-20261126.p13780811.workers.dev"&&new URL(request.url).pathname==="/app/hotels"&&request.method==="GET";
+  let shellOutcome="not-invoked";
   const render=async(request)=>{
   const url=new URL(request.url);
   if(url.hostname!=="gthproglobal.com"){
-   const shell=await serveStaticShell(request,env.ASSETS,shells);
+   const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined,env);
    if(shell)return shell;
    if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
-    const response=await readPublicEdgeCache(request,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(request,env);
-    if(response)return new Response(response.body,{status:response.status,headers:publicSecurityHeaders(response)});
+    // Access's sole cookie previously disabled both native/cache paths for these public APIs.
+    // The sanitized request is scoped to the anonymous RLS reader and the preview-origin cache key.
+    // Preserve the original request for every framework fallback, and never CDN-cache preview responses.
+    const previewRead=previewAnonymousRead(request,env),readRequest=previewRead??request;
+    const response=await readPublicEdgeCache(readRequest,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(readRequest,env);
+    if(response){
+     const headers=publicSecurityHeaders(response);
+     if(previewRead){
+      headers.set("Cache-Control","private, no-store");
+      headers.set("CDN-Cache-Control","no-store");
+      headers.set("Cloudflare-CDN-Cache-Control","no-store");
+      headers.set("X-Robots-Tag","noindex, nofollow");
+     }
+     return new Response(response.body,{status:response.status,headers});
+    }
    }
   }
   return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):request,env,ctx);
   };
   const response=await publicSitemapResponse(request,env,ctx,()=>publicHtmlResponse(request,env,ctx,buildVersion,render));
+  if(previewHotelAudit){
+   const headers=new Headers(response.headers);
+   headers.set("X-GTH-Preview-Hotel-Shell",shellOutcome);
+   headers.set("Cache-Control","private, no-store");
+   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   // Protected preview only: report fixed eligibility flags, never credentials,
   // cookie values, user identity, request headers or private bindings.
   const auditUrl=new URL(request.url);

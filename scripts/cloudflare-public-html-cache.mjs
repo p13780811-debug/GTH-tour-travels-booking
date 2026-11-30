@@ -1,5 +1,6 @@
 // Reviewed anonymous HTML only. Regional Cache API, no paid resources.
 // Never enable blanket HTML caching or override personalized Next responses.
+import {previewAnonymousPage} from "./cloudflare-preview-public.mjs";
 const STATIC=new Set(["/","/travel","/hotels","/real-estate","/real-estate/tools","/stadiums","/tickets","/tickets/sports"]);
 const TOURS=new Set(["/tours","/activities"]);
 const STABLE_SHELL=new Set(["/travel","/real-estate/tools"]);
@@ -9,19 +10,23 @@ const VARY=new Set(["accept-encoding","rsc","next-router-state-tree","next-route
 const LIMIT=1_500_000;
 
 export function htmlCacheEntry(request,env,version){
- if(env.GTH_CLOUDFLARE_INGRESS!=="1"||env.VERCEL_ENV!=="production"||env.GTH_PUBLIC_LAUNCH_ENABLED!=="true"||! /^[a-zA-Z0-9_-]{1,100}$/.test(version||"")||request.method!=="GET")return null;
+ const previewRequest=previewAnonymousPage(request,env,{cacheOnly:true}),preview=Boolean(previewRequest);
+ if(env.GTH_CLOUDFLARE_INGRESS!=="1"||! /^[a-zA-Z0-9_-]{1,100}$/.test(version||"")||request.method!=="GET")return null;
+ if(!preview&&(env.VERCEL_ENV!=="production"||env.GTH_PUBLIC_LAUNCH_ENABLED!=="true"))return null;
+ const countryHint=request.cf?.country;
+ if(previewRequest)request=previewRequest;
  const url=new URL(request.url),path=url.pathname;
- if(url.origin!=="https://www.gthproglobal.com"||url.search||BLOCKED.some(h=>request.headers.has(h)))return null;
+ if((!preview&&url.origin!=="https://www.gthproglobal.com")||url.search||BLOCKED.some(h=>request.headers.has(h)))return null;
  const accept=request.headers.get("accept")||"*/*";
  if(!accept.includes("text/html")&&!accept.includes("*/*"))return null;
  if(/(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")||"")||/no-cache/i.test(request.headers.get("pragma")||""))return null;
- if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path))return null;
+ if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path)&&!preview)return null;
  const key=new URL(url.origin);
- key.pathname="/__gth_public_html_v2/"+version+path;
+ key.pathname=(preview?"/__gth_preview_public_html_v1/":"/__gth_public_html_v2/")+version+path;
  if(path==="/tender"){
   // Server-side tender localization uses country and Accept-Language.
   // Use trusted Cloudflare country, never an arbitrary visitor geo header.
-  const country=typeof request.cf?.country==="string"&&/^[A-Z]{2}$/.test(request.cf.country)?request.cf.country:"";
+  const country=typeof countryHint==="string"&&/^[A-Z]{2}$/.test(countryHint)?countryHint:"";
   const lang=request.headers.get("accept-language")||"";
   if(lang.length>128||!/^[a-zA-Z0-9,;= ._*-]*$/.test(lang))return null;
   const headers=new Headers(request.headers);
@@ -29,21 +34,23 @@ export function htmlCacheEntry(request,env,version){
   if(country)headers.set("x-vercel-ip-country",country);
   key.searchParams.set("country",country);
   key.searchParams.set("lang",lang);
-  return {key:new Request(key),path,request:new Request(request,{headers}),localized:true};
+  return {key:new Request(key),path,request:new Request(request,{headers}),localized:true,preview};
  }
- return {key:new Request(key),path,request,localized:false};
+ return {key:new Request(key),path,request,localized:false,preview};
 }
 
-function safeHtml(response){
+function safeHtml(response,preview=false){
  if(response.status!==200||!response.body||response.headers.has("set-cookie")||response.headers.has("www-authenticate")||response.headers.has("content-range")||!/^(?:text\/html)(?:;|$)/i.test(response.headers.get("content-type")||""))return false;
- if(/noindex|none/i.test(response.headers.get("x-robots-tag")||""))return false;
+ if(!preview&&/noindex|none/i.test(response.headers.get("x-robots-tag")||""))return false;
  if(response.headers.get("content-encoding")&&!/^identity$/i.test(response.headers.get("content-encoding")))return false;
  if(response.headers.get("content-security-policy")?.includes("'nonce-"))return false;
  return !(response.headers.get("vary")||"").split(",").some(x=>x.trim()&&!VARY.has(x.trim().toLowerCase())&&x.trim().toLowerCase()!=="accept-language");
 }
 
 export function staticHtmlTTL(response,entry){
- if(!(STATIC.has(entry.path)||STABLE_SHELL.has(entry.path))||!safeHtml(response))return 0;
+ if(!safeHtml(response,entry.preview))return 0;
+ // Preview never skips catalogue completeness checks for dynamic supplier pages.
+ if(!(STATIC.has(entry.path)||STABLE_SHELL.has(entry.path)||entry.preview&&response.headers.get("x-gth-static-shell")==="build"))return 0;
  if((response.headers.get("vary")||"").toLowerCase().includes("accept-language"))return 0;
  // Built shells have no personalized data and hard expiry from the build.
  if(response.headers.get("x-gth-static-shell")==="build"){
@@ -79,8 +86,8 @@ async function boundedHTML(response,signal){
  }catch{return null;}finally{signal.removeEventListener("abort",cancel);if(cancelled)await cancelled;reader.releaseLock();}
 }
 
-export function catalogueHTMLTTL(html,path,now=Date.now()){
- if(typeof html!=="string"||!/^<!doctype html>/i.test(html)||!/<\/html>/i.test(html)||/NEXT_HTTP_ERROR_FALLBACK|BAILOUT_TO_CLIENT_SIDE_RENDERING|Application error: a server-side exception|data-dgst=|<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html))return 0;
+export function catalogueHTMLTTL(html,path,now=Date.now(),preview=false){
+ if(typeof html!=="string"||!/^<!doctype html>/i.test(html)||!/<\/html>/i.test(html)||/NEXT_HTTP_ERROR_FALLBACK|BAILOUT_TO_CLIENT_SIDE_RENDERING|Application error: a server-side exception|data-dgst=/i.test(html)||!preview&&/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html))return 0;
  if(TOURS.has(path)){
   if(!html.includes('data-gth-public-supplier-ready="1"')||!html.includes('data-gth-public-directory-ready="1"'))return 0;
   return 120;
@@ -98,6 +105,10 @@ function outward(response,entry,ttl,hit){
  const headers=new Headers(response.headers);
  headers.delete("x-gth-html-cache-until");headers.delete("x-gth-shell-expires");
  headers.set("X-GTH-HTML-Cache",hit?"HIT":"MISS");
+ if(entry.preview){
+  headers.set("Cache-Control","private, no-store");headers.set("CDN-Cache-Control","no-store");headers.set("Cloudflare-CDN-Cache-Control","no-store");headers.set("X-Robots-Tag","noindex, nofollow");
+  return new Response(response.body,{status:200,headers});
+ }
  headers.set("Vary","Accept, Accept-Encoding, Cookie, Authorization, RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch"+(entry.localized?", Accept-Language":""));
  // Tender is cached only under its internal country/language variant, not
  // advertised as a shared URL-cache response to browsers or external CDNs.
@@ -123,14 +134,14 @@ async function store(cache,entry,response,ttl,signal){
 
 export async function publicHtmlResponse(request,env,ctx,version,render,cache=globalThis.caches?.default){
  const entry=htmlCacheEntry(request,env,version);
- if(!entry||!cache)return render(entry?.request??request);
+ if(!entry||!cache)return render(entry?.preview?request:entry?.request??request);
  try{
   const hit=await cache.match(entry.key);
   const remaining=hit?Math.floor((Number(hit.headers.get("x-gth-html-cache-until"))-Date.now())/1000):0;
-  if(hit&&safeHtml(hit)&&remaining>0)return outward(hit,entry,remaining,true);
+  if(hit&&safeHtml(hit,entry.preview)&&remaining>0)return outward(hit,entry,remaining,true);
  }catch{/* Cache failures never prevent original rendering. */}
  const response=await render(entry.request);
- if(!safeHtml(response)||(!entry.localized&&(response.headers.get("vary")||"").toLowerCase().includes("accept-language")))return response;
+ if(!safeHtml(response,entry.preview)||(!entry.localized&&(response.headers.get("vary")||"").toLowerCase().includes("accept-language")))return response;
  const ttl=staticHtmlTTL(response,entry);
  if(ttl>0){
   try{const copy=response.clone();cacheBackground(ctx,signal=>store(cache,entry,copy,ttl,signal));}catch{}
@@ -142,7 +153,7 @@ export async function publicHtmlResponse(request,env,ctx,version,render,cache=gl
  try{
   const copy=response.clone();
   cacheBackground(ctx,async signal=>{
-   const html=await boundedHTML(copy,signal),seconds=catalogueHTMLTTL(html,entry.path);
+   const html=await boundedHTML(copy,signal),seconds=catalogueHTMLTTL(html,entry.path,Date.now(),entry.preview);
    if(seconds>0&&!signal.aborted)await store(cache,entry,new Response(html,{status:200,headers:copy.headers}),seconds,signal);
   });
  }catch{}

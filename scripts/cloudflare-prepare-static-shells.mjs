@@ -6,11 +6,11 @@ const directory=join(root,"assets","__gth_static_shells");
 mkdirSync(directory,{recursive:true});
 // Export only existing prerendered public pages. Dynamic routes, queries,
 // authentication and expired ISR continue through the original Next handler.
-const exact=new Set(["/","/hotels","/real-estate","/travel","/real-estate/tools","/stadiums","/tender/assistant","/tickets","/tickets/sports","/app/hotels"]);
+const exact=new Set(["/","/hotels","/real-estate","/travel","/real-estate/tools","/stadiums","/tender/assistant","/tickets","/tickets/sports","/app/hotels","/transport","/mobility"]);
 const shells={};
 const builtAt=Date.now();
 for(const [route,entry] of Object.entries(manifest.routes||{})){
- if(!exact.has(route)&&!/^\/stadiums\/[a-z0-9-]{1,70}$/.test(route))continue;
+ if(!exact.has(route)&&!/^\/(?:stadiums|mobility)\/[a-z0-9-]{1,70}$/.test(route))continue;
  const ttl=entry.initialRevalidateSeconds;
  if(ttl!==false&&(!Number.isSafeInteger(ttl)||ttl<1))continue;
  if(entry.initialStatus&&entry.initialStatus!==200)continue;

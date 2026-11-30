@@ -1,3 +1,4 @@
+# Retain existing check identity. PR273 must verify its own protected candidate.
 name: Public production recovery audit
 on:
   pull_request:
@@ -5,19 +6,49 @@ on:
     paths:
       - 'scripts/audit-production-recovery.py'
       - '.github/workflows/production-recovery-audit.yml'
-  workflow_dispatch:
+      - '.github/workflows/cloudflare-pr273-preview.yml'
+      - 'scripts/cloudflare-*.mjs'
+      - 'scripts/cloudflare-*.py'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: production-recovery-audit
+  group: production-recovery-audit-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   public-baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
+      - name: Require exact SHA protected candidate deployment and full browser and route audit
+        if: github.event.pull_request.number == 273 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'staging/travelpayouts-deals-20261129'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, time
+          sha = os.environ["PR_HEAD"]
+          assert re.fullmatch(r"[0-9a-f]{40}", sha)
+          repo = os.environ["GITHUB_REPOSITORY"]
+          for attempt in range(80):
+              data = json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/actions/workflows/cloudflare-pr273-preview.yml/runs?head_sha="+sha+"&event=push&per_page=30"]))
+              runs = [r for r in data["workflow_runs"] if r["head_sha"] == sha and r["head_branch"] == "staging/travelpayouts-deals-20261129" and r["event"] == "push"]
+              if runs:
+                  run = max(runs,key=lambda r:(r["run_number"],r["run_attempt"]))
+                  print("CANDIDATE",sha,run["id"],run["status"],run.get("conclusion"),flush=True)
+                  if run["status"] == "completed":
+                      if run["conclusion"] != "success":
+                          raise SystemExit("Protected candidate verification failed; no merge")
+                      break
+              time.sleep(30)
+          else:
+              raise SystemExit("Exact-SHA protected candidate audit was not verified; no merge")
+          PY
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.event.pull_request.number != 273 || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'staging/travelpayouts-deals-20261129'
         with:
           persist-credentials: false
-      - name: Audit current production (not candidate)
+      - name: Preserve existing audit for unrelated PRs
+        if: github.event.pull_request.number != 273 || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'staging/travelpayouts-deals-20261129'
         run: python3 scripts/audit-production-recovery.py
