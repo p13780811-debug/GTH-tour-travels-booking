@@ -32,5 +32,7 @@ test("five existing external programmes remain tracked",()=>{
  for(const tracking of ["partner_id=DF3NBKA","klook.tpo.lv/IKb6eSUe","tpo.lv/GFuzmgYk","airhelp.tpo.lv/W9baN8JY","ektatraveling.tpo.lv/zRNsrOPf"])
   assert.ok(page.includes(tracking),tracking);
  assert.match(page,/GTHNetwork partners=\{partners\} discoveryOnly gateway/);
- assert.match(read("src/app/mega-aggregator/Gateway.module.css"),/\.gateway :global\(\.gth-btn-gold\)/);
+ const gatewayCss=read("src/app/mega-aggregator/Gateway.module.css");
+ assert.doesNotMatch(gatewayCss, /:global\(\.gth-btn(?:-gold)?\)|#[0-9a-f]{3,8}\b|--btn-(?:bg|text)\s*:/i);
+ assert.match(page,/gth-btn-gold/);
 });
