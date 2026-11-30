@@ -116,7 +116,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto">
-              <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">Find tickets <ArrowRight size={17}/></button>
+              <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
               <button type="submit" name="option" value="alternative" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Klook alternative</button>
               <button type="submit" name="option" value="bookaway" className="gth-btn inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-semibold">Bookaway where available</button>
             </div>
