@@ -1,4 +1,4 @@
-import type {HotelContentPage,HotelProfile} from "./nuitee-hotel-content-core";
+import type {HotelProfile} from "./nuitee-free-hotels";
 /** Dated supplier metadata returned by the connected Nuitee data/hotels
  * Kolkata query on 2026-11-30. No room prices, availability or inferred IDs.
  * Temporary cache-only preview bridge; not a replacement for worldwide feeds.
@@ -11,7 +11,7 @@ const records:readonly HotelProfile[]=[
  {id:"lp20ec95",name:"ITC Royal Bengal, a Luxury Collection Hotel, Kolkata",city:"Kolkata",country:"IN",address:"1 JBS Haldane Avenue",image:"https://static.cupid.travel/hotels/463617226.jpg",stars:5,latitude:22.546072,longitude:88.397336},
  {id:"lp993f9",name:"Holiday Inn Kolkata Airport by IHG",city:"Kolkata",country:"IN",address:"Biswa Bangla Sarani, Near City Centre 2",image:"https://static.cupid.travel/hotels/411170657.jpg",stars:5,latitude:22.623187,longitude:88.443379},
 ];
-export function previewHotelSnapshot(scope:{country:string;city:string;page:number},now=Date.now()):HotelContentPage|null{
+export function previewHotelSnapshot(scope:{country:string;city:string;page:number},now=Date.now()):{items:HotelProfile[];hasMore:boolean;stale:boolean}|null{
  if(scope.country!=="IN"||scope.city.toLowerCase()!=="kolkata"||scope.page!==1||!Number.isFinite(now)||now<CHECKED_AT||now-CHECKED_AT>=MAX_AGE)return null;
  return {items:records.map(row=>({...row})),hasMore:false,stale:true};
 }

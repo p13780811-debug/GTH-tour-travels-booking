@@ -67,7 +67,7 @@ try{
   assert.ok(await page.getByRole("link",{name:"Open my Research Desk"}).isVisible());
   assert.ok(await page.getByRole("link",{name:"Search all GTH PRO ecosystems"}).isVisible());
   assert.ok(await page.getByRole("searchbox",{name:"What would you like to find?"}).isVisible());
-  assert.ok(await page.getByRole("heading",{name:"Tours & activities"}).isVisible());
+  await page.getByRole("heading",{name:"Tours & activities",exact:true}).waitFor({state:"visible",timeout:30000});
   assert.equal(await page.getByRole("navigation",{name:"GTH PRO app navigation"}).count(),1);
   assert.equal(await page.getByRole("tablist",{name:"GTH PRO service categories"}).count(),0);
   assert.equal(await page.getByRole("navigation",{name:"Popular ecosystem destinations"}).count(),0);

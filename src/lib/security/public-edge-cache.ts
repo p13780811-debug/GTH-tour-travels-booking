@@ -2,6 +2,7 @@
 // or paid binding. Only fixed anonymous public read endpoints are eligible.
 type CachePolicy={ttl:number;clientControl:string;retention?:number};
 const policies:Record<string,CachePolicy>={
+ "/api/deals":{ttl:43200,clientControl:"no-store"},
  "/api/mobility/cities":{ttl:300,clientControl:"public, s-maxage=300, stale-while-revalidate=60"},
  "/api/mobility/traffic":{ttl:15,clientControl:"public, max-age=0, s-maxage=25"},
  "/api/real-estate/registry-preview":{ttl:60,clientControl:"no-store",retention:86400},
@@ -18,6 +19,10 @@ export function publicReadCacheKey(req:Request):{key:Request;policy:CachePolicy}
  const url=new URL(req.url);
  const policy=Object.prototype.hasOwnProperty.call(policies,url.pathname)?policies[url.pathname]:undefined;
  if(!policy||url.search.length>600)return null;
+ if(url.pathname==="/api/deals"){
+  if(url.search)return null;
+  return {key:new Request(url.origin+"/__gth_public_read_v1/api/deals"),policy};
+ }
  const field=url.pathname.endsWith("/traffic")?"city":url.pathname.endsWith("/concierge")?"venue":"q";
  if([...url.searchParams.keys()].some(k=>k!==field)||url.searchParams.getAll(field).length!==1)return null;
  const raw=url.searchParams.get(field)||"";

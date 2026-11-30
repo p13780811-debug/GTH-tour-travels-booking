@@ -93,6 +93,8 @@ jobs:
         run: node scripts/qa-growth-bundle.mjs
       - name: Real mobile browser viral-growth acceptance — poster, readiness PDF and trip share
         run: node scripts/qa-viral-growth-tools.mjs
+      - name: Trip.com partner embeds — 390px and 1440px, day and night (isolated iframe fixtures)
+        run: node scripts/qa-trip-affiliate-widgets.mjs
       - name: Capture QA screenshots
         if: always()
         uses: actions/upload-artifact@v4

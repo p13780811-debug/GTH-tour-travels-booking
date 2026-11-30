@@ -9,5 +9,5 @@ export const metadata:Metadata={
  alternates:{canonical:"/travel/deals"}
 };
 export default function TravelDealsPage(){
- return <main><TravelSectionNav/><MarketplaceDeals wall/><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
+ return <main><TravelSectionNav/><div id="partner-offers"><MarketplaceDeals wall/></div><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
 }

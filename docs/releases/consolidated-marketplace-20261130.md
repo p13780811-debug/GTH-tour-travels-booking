@@ -1,0 +1,2 @@
+# Consolidated staging candidate
+Both PR heads are commit parents. Preserve PR #272 app visual layout, all 14 WebPs, direct hotel routing, approved homepage, transport handoffs. Use PR #273 shared deals API with approved config promos and Trip.com embeds in the existing app deals UI, no duplicate wall. Fix isolated cache unit test dependency and await streamed tour section. No production merge, DB writes, global CSS edits, paid supplier calls or credential changes. Live provider attribution and full protected preview audit remain mandatory.
