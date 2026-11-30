@@ -23,7 +23,7 @@ test("four ecosystem cards show real photos in a compact theme-aware card layout
   }
   assert.match(pillars, /gth-master-pillar group relative flex min-w-0 flex-col/);
   assert.match(pillars, /className="relative h-40 shrink-0 overflow-hidden bg-\[var\(--bg-soft\)\]/);
-  assert.match(pillars, /<Image src=\{image\} alt="" fill sizes=/);
+  assert.match(pillars, /<Image src=\{gateway\?appPillarImages\[id\]:image\} alt="" fill unoptimized=\{gateway\} sizes=/);
   assert.match(pillars, /bg-\[var\(--card\)\]/);
   assert.match(pillars, /border-\[var\(--border\)\]/);
   assert.match(pillars, /text-\[var\(--text-soft\)\]/);
@@ -37,6 +37,6 @@ test("four ecosystem cards show real photos in a compact theme-aware card layout
 
 test("Mobile website and PWA Home have explicit single destinations without changing the flagship landing route", () => {
   assert.match(homepage, /return <FlagshipHome \/>/);
-  assert.match(mega, /<EcosystemPillars \/>/);
+  assert.match(mega, /<EcosystemPillars gateway \/>/);
   assert.match(mobileNav, /href: "\/app", appHref: "\/app", name: "Home"/);
 });

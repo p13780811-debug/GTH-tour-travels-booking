@@ -69,7 +69,7 @@ test("Public brand uses GTH PRO Global Gateway while old URL remains stable", ()
   assert.match(header, /name: "Ecosystem", href: "\/mega-aggregator"/); // protected shared Navbar unchanged
   assert.match(flagship, /Open GTH PRO App Home/);
   assert.doesNotMatch(flagship + gateway, /Open Super App/);
-  assert.match(gateway, /<EcosystemHub \/>/); // Website services remain unchanged
+  assert.match(gateway, /<EcosystemHub gateway \/>/); // Website services remain unchanged
 });
 
 test("No new global theme or provider configuration, preview safe by default", () => {

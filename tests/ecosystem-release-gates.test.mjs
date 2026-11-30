@@ -10,7 +10,8 @@ test("shared design shell keeps dedicated Real Estate view and central footer on
  assert.match(shell,/<ChatBot \/>/);
  assert.doesNotMatch(shell,/<Footer \/>/);
  const mega=source("src/app/mega-aggregator/page.tsx");
- assert.match(mega,/<HeroSlider \/>/);
+ assert.doesNotMatch(mega, /<HeroSlider \/>/);
+  assert.equal((mega.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
  assert.match(source("src/app/mega-aggregator/EcosystemHub.tsx"),/href: "\/partners\/apply"/);
  assert.doesNotMatch(mega,/<EcosystemFooter \/>/);
 });

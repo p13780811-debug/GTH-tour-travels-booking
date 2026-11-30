@@ -12,9 +12,10 @@ const pillars=load("src/components/sections/EcosystemPillars.tsx");
 const footer=load("src/components/sections/EcosystemFooter.tsx");
 const tender=load("src/app/tender/page.tsx");
 
-test("ecosystem homepage retains the exact hero slider component and introduces 4 pillars",()=>{
-  assert.match(mega, /<HeroSlider \/>/);
-  assert.match(mega, /<EcosystemPillars \/>/);
+test("ecosystem homepage uses one responsive hero and preserves four pillars",()=>{
+  assert.doesNotMatch(mega, /<HeroSlider \/>/);
+  assert.equal((mega.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
+  assert.match(mega, /<EcosystemPillars gateway \/>/);
   assert.doesNotMatch(mega, /<EcosystemFooter \/>/);
   assert.match(mega, /canonical: "\/mega-aggregator"/);
   for(const name of ["Tours & Travels","Real Estate","Tenders","Tickets & Events"])assert.ok(pillars.includes(name));
@@ -63,7 +64,7 @@ test("flagship homepage is separate from the working ecosystem gateway",()=>{
   assert.ok(homepage.includes('canonical: "/"'));
   assert.ok(!homepage.includes("GTHHomeV13"));
   assert.ok(!homepage.includes("<MegaAggregator />"));
-  assert.ok(mega.includes('<HeroSlider />'));
+  assert.ok(mega.includes('<EcosystemHeroCarousel gateway />'));
   assert.ok(mobile.includes('href: "/app", appHref: "/app"'));
   assert.match(load("src/app/app/ecosystem/page.tsx"),/redirect\("\/app"\)/);
   assert.ok(footer.includes('href="/"'));

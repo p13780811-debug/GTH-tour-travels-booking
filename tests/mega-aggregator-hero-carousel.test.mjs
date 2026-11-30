@@ -25,9 +25,9 @@ test("autoplay plus swipe plus reduced motion, not a static single image",()=>{
  assert.match(hero,/aria-pressed/);
  assert.match(hero,/transition-opacity/);
 });
-test("floating first-party search overlaps the shorter mobile carousel",()=>{
- assert.match(page,/<EcosystemHeroCarousel \/>/);
- assert.match(page,/mx-auto -mt-10 w-full/);
+test("first-party search follows the responsive carousel",()=>{
+ assert.match(page,/<EcosystemHeroCarousel gateway \/>/);
+ assert.match(page,/mx-auto mt-5 w-full/);
  assert.match(hero,/aspect-\[2\/1\]/);
  assert.match(search,/action=\{appHome\?"\/app\/search":"\/search"\} method="get"/);
  assert.match(page,/<EcosystemUnifiedSearch \/>/);
@@ -38,5 +38,6 @@ test("no custom backgrounds or duplicated intro/hero panels",()=>{
  assert.doesNotMatch(page,/gth-master-intro|src="\/images\/mega\/tours.jpg"/);
  assert.match(page,/className="w-full transition-colors duration-300"/);
  assert.doesNotMatch(page,/className="gth-master-home/);
- assert.match(page,/<HeroSlider \/>/); // desktop remains unchanged
+ assert.doesNotMatch(page, /<HeroSlider \/>/);
+  assert.equal((page.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
 });

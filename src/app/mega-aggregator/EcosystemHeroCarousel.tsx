@@ -12,6 +12,7 @@ const gatewaySlides = [
  {name:"Hotels",href:"/hotels",image:"/images/luxury/hotels.webp"},
  {name:"Flights",href:"/flights",image:"/images/luxury/flights.webp"},
  {name:"Tours",href:"/tours",image:"/images/app/tours.webp"},
+ {name:"Packages",href:"/travel/packages",image:"/images/luxury/packages.webp"},
  {name:"Sports & events",href:"/tickets",image:"/images/luxury/tickets.webp"},
  {name:"Real estate",href:"/real-estate",image:"/images/app/property.webp"},
  {name:"Tenders",href:"/tender",image:"/images/app/tenders.webp"},
