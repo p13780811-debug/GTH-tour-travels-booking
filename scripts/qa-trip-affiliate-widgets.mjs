@@ -17,6 +17,14 @@ try{
   await page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:60000});
   assert.equal(await page.locator("[data-trip-affiliate]").count(),0,"Public flagship must not contain app affiliate widgets");
   assert.equal(await page.locator("#pillars").count(),1);
+  for(const flightPath of ["/flights","/app/flights"]){
+   await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
+   assert.equal(await page.locator('form[action="/go/transport/search"]').count(),1,"one primary flight form");
+   assert.equal(await page.locator("#tpwl-search").count(),0,"alternative widget not mounted");
+   await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
+   assert.equal(await page.locator('form[action="/go/transport/search"]').count(),0,"primary hidden in alternative mode");
+   assert.equal(await page.locator("#tpwl-search").count(),1,"one alternative widget");
+  }
   for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});
    const widget=page.locator("[data-trip-affiliate]");

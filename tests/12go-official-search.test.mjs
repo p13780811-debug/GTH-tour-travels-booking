@@ -168,3 +168,7 @@ test("12Go tabs follow central day/night color tokens and keep rectangular mobil
   assert.match(widget, /<button type="submit"[\s\S]*?className="gth-btn-gold/);
   assert.doesNotMatch(widget, /style=\{|bg-\[#|text-\[#|\.module\.css/);
 });
+
+test("flight pages mount exactly one search engine for each explicit selection",()=>{
+ for(const path of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx"]){const page=source(path);assert.match(page,/!useAlternative &&/);assert.match(page,/useAlternative &&/);assert.match(page,/engine=alternative#flight-search/);assert.match(page,/Compare another flight option/);}
+});
