@@ -97,7 +97,8 @@ def request(url,headers=None):
             ))
     return result
 print("PREVIEW_ANONYMOUS",json.dumps(request("https://"+host+"/")),flush=True)
-print("PRODUCTION_CURRENT",json.dumps(request("https://gthproglobal.com/")),flush=True)
+if os.environ.get("GTH_PR273_CANDIDATE")!="1":
+    print("PRODUCTION_CURRENT",json.dumps(request("https://gthproglobal.com/")),flush=True)
 for name in ("gthproglobal.com","www.gthproglobal.com","hotel.gthproglobal.com"):
     for kind in ("NS","A","CNAME"):
         p=subprocess.run(["dig","+short","+time=3","+tries=1",name,kind],capture_output=True,text=True)

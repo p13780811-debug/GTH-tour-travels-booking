@@ -2,10 +2,9 @@ name: PR273 protected Cloudflare recovery verification
 on:
   push:
     branches: [staging/travelpayouts-deals-20261129]
-    paths:
-      - 'docs/cloudflare-pr273-preview-trigger.txt'
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
   group: gth-cloudflare-protected-preview-operations
   cancel-in-progress: false
@@ -35,6 +34,15 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify exact PR273 head before using preview credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/273 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/273 --jq '.state')" = open
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
         with:
@@ -105,8 +113,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GTH_PR273_CANDIDATE: '1'
           GTH_TRANSPORT_QA_OUTPUT: ${{ runner.temp }}/gth-pr273-preview
         run: python3 scripts/cloudflare-live-audit.py
+      - name: Confirm audited candidate is still the exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/273 --jq '.head.sha')" = "$GITHUB_SHA"
       - name: Read aggregate preview CPU and resource outcomes (no request content)
         if: always() && steps.gate.outputs.ready == 'true'
         env:
