@@ -1,7 +1,9 @@
 import type {Metadata} from "next";
 import {notFound,permanentRedirect} from "next/navigation";
 import MobilityView from "@/components/mobility/MobilityView";
-import {getMobilityCity} from "@/lib/mobility/catalog";
+import {getMobilityLookup} from "@/lib/mobility/catalog";
+import {unstable_noStore as noStore} from "next/cache";
+import Link from "next/link";
 import {mobilityHref} from "@/lib/mobility/city";
 import {isPublicLaunch,safeStructuredData,siteUrl} from "@/lib/seo/site";
 
@@ -10,7 +12,8 @@ export function generateStaticParams(){return []; }
 type Props={params:Promise<{city:string}>};
 
 export async function generateMetadata({params}:Props):Promise<Metadata>{
-  const city=await getMobilityCity((await params).city);
+  const {city,unavailable}=await getMobilityLookup((await params).city);
+  if(!city&&unavailable){noStore();return {title:"Mobility temporarily unavailable | GTH PRO",robots:{index:false,follow:true}};}
   if(!city)return {title:"City not found",robots:{index:false,follow:true}};
   const place=[city.name,city.country].filter(Boolean).join(", ");
   const title=place+" Mobility · Traffic, Transit & Driver Tools";
@@ -22,7 +25,8 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 
 export default async function CityMobilityPage({params}:Props){
   const {city:slug}=await params;
-  const city=await getMobilityCity(slug);
+  const {city,unavailable}=await getMobilityLookup(slug);
+  if(!city&&unavailable){noStore();return <main className="gth-container py-12 text-[var(--text)]"><h1>Mobility temporarily unavailable</h1><p className="mt-3 text-[var(--text-soft)]" role="status">City information could not be refreshed. Browse the available city guides or retry shortly.</p><Link href="/mobility" className="gth-btn-gold mt-5 inline-flex min-h-11 items-center px-4">Explore mobility</Link></main>;}
   if(!city)notFound();
   if(city.slug!==slug)permanentRedirect(mobilityHref(city));
   const schema={"@context":"https://schema.org","@type":"WebApplication",name:city.name+" Mobility",
