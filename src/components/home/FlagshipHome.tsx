@@ -1,8 +1,4 @@
 import { SITE_CONFIG } from "@/lib/site-config";
-import MarketplaceSearch from "@/components/mobile/MarketplaceSearch";
-import MarketplaceDeals from "@/components/mobile/MarketplaceDeals";
-import MarketplaceDock from "@/components/mobile/MarketplaceDock";
-import { MarketplaceServices } from "@/components/mobile/LuxuryMarketplace";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
 import HomeCapabilityProof from "./HomeCapabilityProof";
@@ -117,7 +113,7 @@ function BrandGlobe() {
 
 export default function FlagshipHome() {
   return (
-    <main className={styles.site + " pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0"} id="main-content">
+    <main className={styles.site} id="main-content">
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
       <section className={styles.hero} aria-labelledby="flagship-heading">
         <div className={styles.earth} aria-hidden="true" />
@@ -189,12 +185,6 @@ export default function FlagshipHome() {
         </div>
       </section>
 
-      <div className="bg-[var(--bg)] text-[var(--text)]">
-        <MarketplaceSearch surface="web"/>
-        <MarketplaceDeals/>
-        <MarketplaceServices appHome/>
-      </div>
-      <MarketplaceDock app={false}/>
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
           <article key={id} className={styles.pillar}>

@@ -197,9 +197,19 @@ def verify_transport(origin, headers, output):
                 home.evaluate("theme => localStorage.setItem('theme-mode', theme)", theme)
                 for storefront in ("/app", "/"):
                     assert home.goto(origin + storefront, wait_until="domcontentloaded", timeout=35000).status == 200
-                    tabs = home.get_by_role("group", name="Booking categories")
-                    expect(tabs).to_be_visible()
                     home.wait_for_function("theme => document.documentElement.classList.contains('dark') === (theme === 'night')", arg=theme, timeout=12000)
+                    tabs = home.get_by_role("group", name="Booking categories")
+                    if storefront == "/":
+                        expect(tabs).to_have_count(0)
+                        expect(home.locator("[data-marketplace-services]")).to_have_count(0)
+                        expect(home.get_by_role("heading", name="Deals & offers")).to_have_count(0)
+                        expect(home.get_by_role("navigation", name="Marketplace shortcuts")).to_have_count(0)
+                        expect(home.locator("#pillars")).to_be_visible()
+                        expect(home.get_by_role("region", name="GTH PRO app and Research Desk shortcuts")).to_be_visible()
+                        assert home.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (storefront, theme, width)
+                        print("FLAGSHIP_HOME_BROWSER", width, theme, "PASS", flush=True)
+                        continue
+                    expect(tabs).to_be_visible()
                     for caption in ("Hotels", "Trains & Buses", "Flights", "Tours & Experiences", "Stadium Tickets"):
                         tab = tabs.get_by_role("button", name=caption, exact=True)
                         tab.click()
