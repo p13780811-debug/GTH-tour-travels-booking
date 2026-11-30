@@ -88,3 +88,11 @@ test("four fixed Trip.com widget sources preserve exact attribution and avoid cl
  assert.ok(ui.includes('loading="lazy"'));
  assert.ok(!ui.includes("dangerouslySetInnerHTML"));
 });
+
+test("public cinematic homepage remains isolated from partner deals and widgets",()=>{
+ const home=fs.readFileSync("src/components/home/FlagshipHome.tsx","utf8");
+ assert.doesNotMatch(home,/PartnerDeals|TripAffiliateWidgets|MarketplaceSearch|MarketplaceDeals|MarketplaceServices/);
+ assert.match(home,/id="pillars"/);
+ assert.match(fs.readFileSync("src/components/mobile/MobileAppDashboard.tsx","utf8"),/<PartnerDeals/);
+ assert.match(fs.readFileSync("src/components/travel/DealsDiscovery.tsx","utf8"),/<PartnerDeals wall\/>/);
+});

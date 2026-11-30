@@ -1,4 +1,3 @@
-import PartnerDeals from "@/components/travel/PartnerDeals";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
@@ -207,7 +206,6 @@ export default function FlagshipHome() {
         ))}
       </section>
 
-      <div className="bg-[var(--bg)]"><PartnerDeals /></div>
       <HomeCapabilityProof />
 
       <section className={styles.capabilities} aria-label="GTH PRO technology values">

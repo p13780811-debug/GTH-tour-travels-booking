@@ -14,7 +14,10 @@ try{
    requests.push(route.request().url());
    return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Trip.com fixture</title><p>Supplier embed fixture — no live offer or booking</p>"});
   });
-  for(const path of ["/","/app","/travel/deals"]){
+  await page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:60000});
+  assert.equal(await page.locator("[data-trip-affiliate]").count(),0,"Public flagship must not contain app affiliate widgets");
+  assert.equal(await page.locator("#pillars").count(),1);
+  for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});
    const widget=page.locator("[data-trip-affiliate]");
    await widget.scrollIntoViewIfNeeded({timeout:30000});
@@ -41,9 +44,9 @@ try{
    }
    await widget.screenshot({path:folder+"/trip-widget-"+(path==="/"?"home":path.replaceAll("/","-"))+"-"+width+"-"+theme+".png",timeout:20000});
   }
-  assert.ok(requests.length>=3,"fixture received supplier frame requests");
+  assert.ok(requests.length>=2,"fixture received supplier frame requests");
   assert.deepEqual(errors,[],"No page errors");
   await page.close();
  }
- console.log("PASS: Trip.com widget fixtures, 390/1440, day/night, homepage/app/deals, exact tracking and single frame.");
+ console.log("PASS: Trip.com widget fixtures, 390/1440, day/night, clean flagship, app/deals, exact tracking and single frame.");
 }finally{await browser.close();}
