@@ -14,5 +14,5 @@ export default function DiscoveryCardPhoto({source,fallback,title}:{source:strin
   const node=imageRef.current;
   if(source&&!failed&&node?.complete&&node.naturalWidth===0)setFailedSource(source);
  },[source,failed]);
- return <><img ref={imageRef} src={image} alt={source&&!failed&&!isIllustrativeVisual(image)?title:""} loading="lazy" width={480} height={224} className="absolute inset-0 h-full w-full object-cover" onError={()=>{if(source&&!failed)setFailedSource(source);}}/>{(!source||failed||isIllustrativeVisual(image))&&<span className="absolute bottom-1 left-1 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}</>;
+ return <><img ref={imageRef} src={image} alt={source&&!failed&&!isIllustrativeVisual(image)?title:""} loading="lazy" width={960} height={540} className="absolute inset-0 h-full w-full object-cover" onError={()=>{if(source&&!failed)setFailedSource(source);}}/>{(!source||failed||isIllustrativeVisual(image))&&<span className="absolute bottom-1 left-1 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}</>;
 }

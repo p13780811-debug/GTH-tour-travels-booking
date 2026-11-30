@@ -12,8 +12,7 @@ test("all five tour partners and six experiences have compact image-backed cards
   }
   assert.match(source, /w-\[188px\]/);
   assert.match(source, /sm:w-\[206px\]/);
-  assert.match(source, /h-\[112px\]/);
-  assert.match(source, /sm:h-\[122px\]/);
+  assert.match(source, /aspect-\[16\/9\]/);
   assert.match(source, /snap-start/);
   assert.match(source, /className="object-cover object-center/);
   assert.match(source, /sizes="\(max-width: 640px\) 188px, 206px"/);
@@ -25,6 +24,7 @@ test("all illustrative card images are existing high-byte-size local source file
   const source = read("src/components/tours/TourAffiliateMarketplace.tsx");
   const images = [...source.matchAll(/image: "(\/images\/[^"]+\.jpg)"/g)].map((match) => match[1]);
   assert.equal(images.length, 11);
+  assert.equal(new Set(images).size,11,"Each partner/category card must have its own image");
   for (const path of images) {
     const file = new URL("../public" + path, import.meta.url);
     assert.ok(statSync(file).size >= 500_000, "Use a sharp existing source asset: " + path);

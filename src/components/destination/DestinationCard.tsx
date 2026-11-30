@@ -14,7 +14,7 @@ export default function DestinationCard({destination}: {destination:DestinationC
  const visual=destinationVisual(destination.slug,destinationCountryCode(destination.country,destination.countryCode),destination.image);
  return <Link href={destinationDetailHref(destination)}
    className="group flex h-64 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]">
-   <div className="relative h-32 w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
+   <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
     <Image src={visual} alt={isIllustrativeVisual(visual)?"":destination.title+" destination"}
       fill unoptimized={isIllustrativeVisual(visual)} loading="lazy" sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
     {isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
