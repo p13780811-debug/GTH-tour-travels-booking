@@ -1,3 +1,5 @@
 PR 273 consolidated recovery candidate. Protected preview only; no production route changes. Verify CPU, runtime stability, mobility fallback, mobile and desktop Chromium before merge.
 
 2026-11-30: Recheck hardened ingress, bounded readers, brand-token UI and direct Mumbai Pune route. Use supported Chromium runner.
+
+Reverify exact branded taxi handoff, hydration-safe transport selection and existing flagship contrast contract.

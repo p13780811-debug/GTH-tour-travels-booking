@@ -122,9 +122,10 @@ export function resolveFlagshipGroundHandoff(
       url.searchParams.set("people",String(people));
     }
     direct.searchParams.set("z","17380992");
+    // The exact branded taxi route is allowed. Its public 12go.asia fallback is not
+    // in the existing provider path allowlist, so do not require that unrelated check.
+    if(mode==="transfer"&&from.slug==="mumbai"&&to.slug==="pune"&&from.country==="IN"&&to.country==="IN"&&isSafeProviderOutboundUrl("12go",primary.href))return {target:primary.href};
     if (isSafeProviderOutboundUrl("12go",primary.href) && isSafeProviderOutboundUrl("12go",direct.href)) {
-      // Reviewed Mumbai–Pune taxi route: use the branded handoff directly, without a duplicate upstream probe.
-      if(mode==="transfer"&&from.slug==="mumbai"&&to.slug==="pune"&&from.country==="IN"&&to.country==="IN")return {target:primary.href};
       return {target:primary.href,fallback:direct.href};
     }
   }

@@ -4,6 +4,7 @@
   --flag-navy: #020e22;
   --flag-silver: #e4e6e4;
   /* Global nav spans inherit --text; keep white labels on this dark flagship only. */
+  --text: #f8f9fe;
   position: relative;
   isolation: isolate;
   min-width: 0;

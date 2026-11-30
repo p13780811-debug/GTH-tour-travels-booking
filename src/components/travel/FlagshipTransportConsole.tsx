@@ -50,6 +50,8 @@ function pill(selected: boolean) {
 }
 
 export default function FlagshipTransportConsole({initialMode,headingClass}:{initialMode:TransportConsoleMode;headingClass:string}) {
+  // Prevent pre-hydration clicks being lost when the interactive console mounts.
+  const ready = useSyncExternalStore(subscribeToLocation,()=>true,()=>false);
   const [mode,setMode] = useState(initialMode);
   const [from,setFrom] = useState("");
   const [to,setTo] = useState("");
@@ -77,7 +79,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
       <div role="group" aria-label="Transport mode" className="flex flex-wrap gap-2">
         {transportModes.map(([value,label])=>{
           const Icon=icons[value];
-          return <button type="button" key={value} aria-pressed={mode===value} className={pill(mode===value)} onClick={()=>selectMode(value)}><Icon size={16} aria-hidden="true"/>{label}</button>;
+          return <button type="button" key={value} disabled={!ready} aria-pressed={mode===value} className={pill(mode===value)} onClick={()=>selectMode(value)}><Icon size={16} aria-hidden="true"/>{label}</button>;
         })}
       </div>
       {invalid&&<p role="alert" className="mt-4 text-sm text-[var(--text)]">Check the cities, travel date and passenger count, then try again.</p>}
