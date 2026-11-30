@@ -9,7 +9,7 @@ const html=(body="",headers={},status=200)=>new Response("<!DOCTYPE html><html><
 const ready='<section data-gth-public-supplier-ready="1">Products</section><div data-gth-public-directory-ready="1">Directory</div>';
 function memory(){
  const entries=new Map(),tasks=[];
- return {entries,tasks,cache:{async match(key){return entries.get(key.url)?.clone();},async put(key,value){entries.set(key.url,value.clone());}},ctx:{waitUntil(p){tasks.push(p);}}};
+ return {entries,tasks,cache:{async match(key){return entries.get(key.url)?.clone();},async put(key,value){entries.set(key.url,new Response(await value.arrayBuffer(),{status:value.status,headers:value.headers}));}},ctx:{waitUntil(p){tasks.push(p);}}};
 }
 test("only canonical anonymous GET HTML routes are eligible; preview, private and RSC bypass",()=>{
  for(const path of ["/","/travel","/hotels","/real-estate","/real-estate/tools","/stadiums","/tickets","/tickets/sports","/tours","/activities","/tender"])assert.ok(htmlCacheEntry(req(path),env,version));
@@ -83,4 +83,15 @@ test("tender variants isolate trusted country and language, never advertise shar
  const hit=await publicHtmlResponse(indian,env,m.ctx,version,render,m.cache);
  assert.equal(hit.headers.get("X-GTH-HTML-Cache"),"HIT");assert.equal(hit.headers.get("CDN-Cache-Control"),"no-store");assert.equal(hit.headers.get("Cache-Control"),"private, no-store");
  await publicHtmlResponse(japanese,env,m.ctx,version,render,m.cache);assert.equal(calls,2);
+});
+
+test("flight and destination HTML caches require complete approved anonymous content",()=>{
+ const wrap=s=>"<!doctype html><html><body>"+s+"</body></html>";
+ for(const path of ["/flights","/destinations/goa"])assert.ok(htmlCacheEntry(req(path),env,version));
+ for(const path of ["/flights?engine=alternative","/destinations/goa?date=2026-12-01","/destinations/goa/private"])assert.equal(htmlCacheEntry(req(path),env,version),null);
+ assert.equal(catalogueHTMLTTL(wrap('<main data-gth-flight-page="true"><section id="journey-search"></section></main>'),"/flights"),300);
+ assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-destination-ready="1"><div data-gth-public-destination-suppliers-ready="1"></div></main>'),"/destinations/goa"),120);
+ assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-destination-ready="1"></main>'),"/destinations/goa"),0);
+ const entry=htmlCacheEntry(req("/real-estate/tools"),env,version);
+ assert.equal(staticHtmlTTL(html("",{"X-GTH-Static-Shell":"build","X-GTH-Static-Shell-Expires":"never"}),entry),86400);
 });
