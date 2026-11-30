@@ -20,8 +20,9 @@ type Props={city:string;country:string|null;countryCode:string|null};
 type Pick=Readonly<{id:string;title:string;detail:string;href:string;image:string|null;external:boolean}>;
 type Section=Readonly<{id:string;title:string;hint:string;empty:string;href:string;cta:string;alternateHref?:string|null;items:readonly Pick[]}>;
 
-const cityName=(value:string)=>value.normalize("NFKC").trim().toLocaleLowerCase("en");
-const countryName=(value:string)=>value.normalize("NFKC").trim().toLocaleLowerCase("en");
+const cityName=(value:unknown)=>typeof value==="string"?value.normalize("NFKC").trim().toLocaleLowerCase("en"):"";
+const rows=<T,>(value:readonly T[]|null|undefined):readonly T[]=>Array.isArray(value)?value:[];
+const countryName=cityName;
 const internal=(href:string)=>href.startsWith("/")&&!href.startsWith("//");
 const safeHotelId=(id:string)=>/^[A-Za-z0-9_-]{1,100}$/.test(id);
 
@@ -50,15 +51,15 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     destinationPartnerCatalog(city,country),
     code && validIdentity ? listPlaces({country:code,...(isGoa?{region:"goa"}:{city}),limit:8}) : Promise.resolve({items:[]}),
   ] as const);
-  const tours=tourResult.status==="fulfilled"?tourResult.value.items:[];
-  const activities=activityResult.status==="fulfilled"?activityResult.value.items:[];
-  const attractions=attractionResult.status==="fulfilled"?attractionResult.value:[];
-  const hotels=hotelResult.status==="fulfilled"?hotelResult.value.items:[];
+  const tours=tourResult.status==="fulfilled"?rows(tourResult.value?.items):[];
+  const activities=activityResult.status==="fulfilled"?rows(activityResult.value?.items):[];
+  const attractions=attractionResult.status==="fulfilled"?rows(attractionResult.value):[];
+  const hotels=hotelResult.status==="fulfilled"?rows(hotelResult.value?.items):[];
   // Recheck identity even when an upstream response is already scoped.
   const matching=(value:{city:{name:string;country:string}})=>
-    !!country&&cityName(value.city.name)===cityName(city)&&countryName(value.city.country)===countryName(country);
-  const catalog = partnerResult.status === "fulfilled" ? partnerResult.value : {tours:[],activities:[]};
-  const mapped = mappedResult.status === "fulfilled" ? mappedResult.value.items : [];
+    !!country&&!!value?.city&&cityName(value.city.name)===cityName(city)&&countryName(value.city.country)===countryName(country);
+  const catalog = partnerResult.status === "fulfilled" && partnerResult.value ? partnerResult.value : {tours:[],activities:[]};
+  const mapped = mappedResult.status === "fulfilled" ? rows(mappedResult.value?.items) : [];
   const toursCards:Pick[]=tours.filter(matching).slice(0,3).map(p=>({
     id:"tour-"+p.id,title:p.title,detail:supplierPrice(p.price,p.currency) ?? "Check price and dates on the booking page",
     href:p.href,image:p.image,external:true,
@@ -71,7 +72,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     id:"attraction-"+p.id,title:p.name,detail:"Supplier attraction reference; browse the matching city collection",
     href:p.href,image:p.image,external:true,
   }));
-  const hotelCards:Pick[]=hotels.filter(p=>cityName(p.city)===cityName(city)&&p.country===code&&safeHotelId(p.id)).slice(0,3).map(p=>{
+  const hotelCards:Pick[]=hotels.filter(p=>p&&typeof p.id==="string"&&cityName(p.city)===cityName(city)&&p.country===code&&safeHotelId(p.id)).slice(0,3).map(p=>{
     const url=new URL("/hotels/"+encodeURIComponent(p.id),HOTEL_BOOKING_ORIGIN);
     url.searchParams.set("language","en");url.searchParams.set("currency","INR");
     return {id:"hotel-"+p.id,title:p.name,detail:"Supplier hotel profile · room availability and prices require dates",
@@ -88,7 +89,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   const tourLinks = destinationExperienceLinks(city,country,"tours");
   const activityLinks = destinationExperienceLinks(city,country,"activities");
   const attractionQuery = new URLSearchParams(code ? {country:code,...(isGoa?{region:"goa"}:{city})} : {});
-  const mappedCards:Pick[]=mapped.filter(place => validOsmPlace(place) && place.country_code===code
+  const mappedCards:Pick[]=mapped.filter(place => place&&validOsmPlace(place) && place.country_code===code
     && (isGoa ? place.region_scope==="goa" : place.city && cityName(place.city)===cityName(city))).flatMap(place=>{
     const href=osmPlacePath(place.source_id);
     return href ? [{id:place.source_id,title:place.name,detail:"Mapped attraction",href,image:null,external:false}] : [];
@@ -98,12 +99,12 @@ export default async function DestinationSupplierPicks({city,country,countryCode
       empty:"Check local tours on the booking network.",href:tourLinks.klook || tourLinks.guide,
       alternateHref:tourLinks.klook ? tourLinks.guide : null,
       cta:"Browse tours in "+city,
-      items:[...toursCards,...catalog.tours.map(item=>({...item,external:true}))].slice(0,3)},
+      items:[...toursCards,...rows(catalog.tours).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))].slice(0,3)},
     {id:"destination-activities",title:"Activities in "+city,hint:"Tickets and experiences",
       empty:"Check local activities on the booking network.",href:activityLinks.klook || activityLinks.guide,
       alternateHref:activityLinks.klook ? activityLinks.guide : null,
       cta:"Browse activities in "+city,
-      items:[...activitiesCards,...catalog.activities.map(item=>({...item,external:true}))].slice(0,3)},
+      items:[...activitiesCards,...rows(catalog.activities).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))].slice(0,3)},
     {id:"destination-attractions",title:"Attractions in "+city,hint:"Sights and visitor guides",
       empty:"Explore local attractions and visitor information.",href:"/attractions"+(attractionQuery.size?"?"+attractionQuery:""),
       cta:"Explore attractions",items:[...attractionCards,...mappedCards].slice(0,3)},
