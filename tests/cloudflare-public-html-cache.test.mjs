@@ -12,8 +12,8 @@ function memory(){
  return {entries,tasks,cache:{async match(key){return entries.get(key.url)?.clone();},async put(key,value){entries.set(key.url,value.clone());}},ctx:{waitUntil(p){tasks.push(p);}}};
 }
 test("only canonical anonymous GET HTML routes are eligible; preview, private and RSC bypass",()=>{
- for(const path of ["/","/hotels","/real-estate","/tours","/activities","/tender"])assert.ok(htmlCacheEntry(req(path),env,version));
- for(const path of ["/hotels?city=Kolkata","/tender?country=IN","/real-estate/workspace","/api/hotels/discovery","/go/transport","/admin","/tours/1"])assert.equal(htmlCacheEntry(req(path),env,version),null);
+ for(const path of ["/","/travel","/hotels","/real-estate","/real-estate/tools","/stadiums","/tickets","/tickets/sports","/tours","/activities","/tender"])assert.ok(htmlCacheEntry(req(path),env,version));
+ for(const path of ["/travel?city=Kolkata","/tickets?q=Mumbai","/tender/assistant","/hotels?city=Kolkata","/tender?country=IN","/real-estate/workspace","/api/hotels/discovery","/go/transport","/admin","/tours/1"])assert.equal(htmlCacheEntry(req(path),env,version),null);
  for(const name of ["Cookie","Authorization","RSC","Range","Next-Router-Prefetch","CF-Access-JWT-Assertion","If-None-Match"])assert.equal(htmlCacheEntry(req("/hotels",{headers:{[name]:"test"}}),env,version),null);
  assert.equal(htmlCacheEntry(req("/hotels",{method:"POST"}),env,version),null);
  assert.equal(htmlCacheEntry(req("/hotels",{headers:{Accept:"application/json"}}),env,version),null);

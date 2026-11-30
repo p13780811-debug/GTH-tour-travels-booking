@@ -34,7 +34,8 @@ test("static shell allowlist and crawler rules keep private property workspace e
  const robots=readFileSync("src/app/robots.ts","utf8");
  assert.match(shell,/const exact=new Set\(\["\/","\/hotels","\/real-estate"/);
  assert.doesNotMatch(shell,/["']\/real-estate\/workspace["']/);
- assert.match(robots,/"\/real-estate\/workspace"/);
+ assert.match(robots,/private-crawl-routes\.json/);
+ assert.ok(JSON.parse(readFileSync("src/lib/seo/private-crawl-routes.json","utf8")).includes("/real-estate/workspace"));
  assert.match(robots,/userAgent: "\*"/);
  assert.match(robots,/sitemap-index\.xml/);
 });

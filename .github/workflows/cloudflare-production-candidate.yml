@@ -76,7 +76,26 @@ jobs:
             "assets": {"directory": ".open-next/assets", "binding": "ASSETS"},
             "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
             "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
-            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+            "observability": {
+              "enabled": true,
+              "head_sampling_rate": 1,
+              "redact_query_string": false,
+              "logs": {
+                "enabled": true,
+                "head_sampling_rate": 1,
+                "invocation_logs": true,
+                "persist": true
+              },
+              "traces": {
+                "enabled": false,
+                "head_sampling_rate": 1,
+                "persist": true
+              },
+              "issues": {
+                "enabled": true
+              }
+            }
           }
           EOF
           test ! -e open-next.config.ts
