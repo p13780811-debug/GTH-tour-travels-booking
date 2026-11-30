@@ -42,6 +42,10 @@ def verify_transport(origin, headers, output):
         except urllib.error.HTTPError as error:
             return error.code, error.headers
 
+    for probe in ("/.env","/.git/config","/secret-files","/debug-endpoints","/source-control"):
+        status, response_headers = request(probe)
+        assert status == 404 and "no-store" in response_headers.get("Cache-Control", ""), (probe,status)
+    print("PROBE_FILTER 5/5 PASS",flush=True)
     for path in ("/app", "/transport", "/train", "/bus", "/ferry", "/transfers", "/mobility", "/app/hotels", "/app/hotels?directory=1"):
         for attempt in range(4):
             status, response_headers = request(path)
@@ -67,6 +71,9 @@ def verify_transport(origin, headers, output):
     itinerary = urllib.parse.parse_qs(target.query)
     assert itinerary.get("date") == [date] and itinerary.get("people") == ["2"]
     print("TRANSPORT_HANDOFF Asia", target.hostname, flush=True)
+    transfer=handoff({**query,"mode":"transfer","from":"Mumbai","to":"Pune"},("transport.gthproglobal.com",))
+    assert transfer.path=="/en/taxi/mumbai/pune" and urllib.parse.parse_qs(transfer.query)=={"date":[date],"people":["2"]}
+    print("TRANSPORT_HANDOFF Mumbai Pune branded prefill PASS",flush=True)
     target = handoff({**query, "option":"alternative"}, ("tp.media", "www.klook.com"))
     print("TRANSPORT_HANDOFF Asia alternative", target.hostname, flush=True)
     target = handoff({**query, "from":"London", "to":"Edinburgh"},
@@ -150,6 +157,9 @@ def verify_transport(origin, headers, output):
             expect(page.get_by_role("button", name="Trains", exact=True)).to_have_attribute("aria-pressed", "true")
             page.get_by_role("button", name="Buses", exact=True).click()
             expect(page.get_by_role("button", name="Buses", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_role("button", name="Transfers", exact=True).click()
+            expect(page.get_by_role("button", name="Find Transfers", exact=True)).to_be_visible()
+            expect(page.locator('form[action="/go/transport/reserve"] button[type=submit]')).to_have_count(1)
             page.get_by_role("button", name="Trains", exact=True).click()
             page.locator("input[name=from]").fill("Mumbai")
             page.locator("input[name=to]").fill("Pune")

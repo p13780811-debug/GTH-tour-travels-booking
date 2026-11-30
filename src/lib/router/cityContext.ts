@@ -170,7 +170,7 @@ export async function resolveCityContext(
     query = id ? query.eq("id", id) : query.eq("slug", slug!);
     if (code) query = query.eq("country_code", code);
     const { data, error } = await query.limit(1)
-      .abortSignal(AbortSignal.timeout(4_000)).maybeSingle();
+      .abortSignal(AbortSignal.timeout(2500)).maybeSingle();
     if (error) return { status: "unavailable" };
     if (!data) return { status: "not_found" };
 
