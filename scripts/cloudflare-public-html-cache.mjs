@@ -1,6 +1,6 @@
 // Reviewed anonymous HTML only. Regional Cache API, no paid resources.
 // Never enable blanket HTML caching or override personalized Next responses.
-const STATIC=new Set(["/","/hotels","/real-estate"]);
+const STATIC=new Set(["/","/travel","/hotels","/real-estate","/real-estate/tools","/stadiums","/tickets","/tickets/sports"]);
 const TOURS=new Set(["/tours","/activities"]);
 const BLOCKED=["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch","cf-access-jwt-assertion","if-none-match","if-modified-since","if-match","if-unmodified-since","if-range"];
 const VARY=new Set(["accept-encoding","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch"]);
