@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useId,useState} from "react";
 import {localMarketplacePlaces,mergeMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
-export default function MarketplacePlaceField({name,label,airport=false,ground=false,field}:{name:string;label:string;airport?:boolean;ground?:boolean;field:string}){
- const id=useId(),[text,setText]=useState(""),[picked,setPicked]=useState<MarketplacePlace|null>(null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
+export default function MarketplacePlaceField({name,label,airport=false,ground=false,field,placeholder,initialPlace}:{name:string;label:string;airport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace}){
+ const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
  const items=mergeMarketplacePlaces(localMarketplacePlaces(text,airport),remote);
  useEffect(()=>{
   setRemote([]);if(airport||picked||!open||text.trim().length<2)return;
@@ -17,11 +17,12 @@ export default function MarketplacePlaceField({name,label,airport=false,ground=f
  return <div className="relative min-w-0">
   <label htmlFor={id} className="block text-xs font-semibold">{label}</label>
   <input id={id} role="combobox" aria-autocomplete="list" aria-expanded={open&&items.length>0} aria-controls={id+"-options"} aria-activedescendant={open&&items[active]?id+"-"+active:undefined}
-   className={field} value={text} maxLength={100} autoComplete="off" required placeholder={airport?"City or airport":"Search city"} onFocus={()=>{if(!picked)setOpen(true);}} onBlur={()=>setOpen(false)}
+   className={field} value={text} maxLength={100} autoComplete="off" required placeholder={placeholder??(airport?"City or airport":"Search city")} aria-describedby={id+"-hint"} onFocus={()=>{if(!picked)setOpen(true);}} onBlur={()=>setOpen(false)}
    onChange={e=>{setText(e.target.value);setPicked(null);setRemote([]);setOpen(true);setActive(-1);}}
    onKeyDown={e=>{if(e.key==="Escape"){setOpen(false);return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();setOpen(true);setActive(i=>items.length?(i<0?(e.key==="ArrowDown"?0:items.length-1):(i+(e.key==="ArrowDown"?1:items.length-1))%items.length):-1);}if(e.key==="Enter"&&open&&items[active]){e.preventDefault();select(items[active]);}}}
    onInvalid={e=>{if(!picked)e.currentTarget.setCustomValidity("Choose a location from the suggestions.");}}
    ref={node=>{if(node)node.setCustomValidity(picked?"":"Choose a location from the suggestions.");}}/>
+  <p id={id+"-hint"} className="mt-1 text-xs text-[var(--text-soft)]">{picked?("Selected: "+picked.name+(picked.detail?" · "+picked.detail:"")):airport?"Choose an airport from suggestions.":"Choose a city and country from suggestions."}</p>
   <input type="hidden" name={name} value={picked?(airport?picked.code:ground?picked.name+", "+picked.countryCode:picked.name)||"":""}/>
   {name==="city"&&<input type="hidden" name="country" value={picked?.countryCode||""}/>}
   <div id={id+"-options"} role="listbox" aria-label={label+" suggestions"} hidden={!open||!items.length} className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg">

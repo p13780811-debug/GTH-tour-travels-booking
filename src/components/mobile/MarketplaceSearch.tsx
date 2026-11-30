@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import localFont from "next/font/local";
 import ThemeToggle from "@/components/ThemeToggle";
 import MarketplacePlaceField from "./MarketplacePlaceField";
+import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
 import { BedDouble, BusFront, Compass, Plane, Search, Ticket } from "lucide-react";
 
 const heading = localFont({ src: "../travel/fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
@@ -28,15 +29,16 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
       </div>
       <div role="group" aria-label="Booking categories" className="mt-3 flex gap-2 overflow-x-auto pb-2">
         {modes.map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={id === mode} disabled={!hydrated} onClick={() => setMode(id)}
-          className={(mode === id ? "gth-btn-gold" : "gth-btn") + " inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold"}>
+          className={bookingTabStyle(mode===id)}>
           <Icon size={17} aria-hidden="true" />{label}
         </button>)}
       </div>
+      <p id="marketplace-mode-caption" className="mt-2 text-sm leading-5 text-[var(--text-soft)]">{mode==="hotels"?"Choose a city, stay dates and guests.":mode==="flights"?"Search by city, airport name or IATA code.":mode==="ground"?"Select your departure city, destination and transport type.":mode==="tours"?"Choose a city to explore tours and experiences.":"Enter an event, stadium or city."}</p>
       {invalid && <p role="alert" className="mt-2 text-sm">Check the destination, dates and traveller count, then try again.</p>}
-      <form key={mode} action="/go/marketplace" method="get" aria-label="Travel booking search" className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+      <form key={mode} action="/go/marketplace" method="get" aria-label="Travel booking search" aria-describedby="marketplace-mode-caption" className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
         <input type="hidden" name="mode" value={mode} />
         <input type="hidden" name="surface" value={surface} />
-        {route ? (["from","to"] as const).map((name,index)=><MarketplacePlaceField key={name} name={name} label={index===0?"From":"To"} airport={mode==="flights"} ground={mode==="ground"} field={field}/>) : mode==="tickets" ? <label className="col-span-2 text-xs font-semibold">Event, venue or city<input name="city" className={field} required minLength={2} maxLength={75}/></label> : <div className="col-span-2"><MarketplacePlaceField name="city" label="Destination" field={field}/></div>}
+        {route ? (["from","to"] as const).map((name,index)=><MarketplacePlaceField key={name} name={name} label={index===0?"From":"To"} placeholder={mode==="flights"?(index?"e.g. Kolkata or CCU":"e.g. Mumbai or BOM"):(index?"Destination city":"Departure city")} airport={mode==="flights"} ground={mode==="ground"} field={field}/>) : mode==="tickets" ? <label className="col-span-2 text-xs font-semibold">Event, venue or city<input name="city" className={field} required minLength={2} maxLength={75} placeholder="Event, stadium or city"/></label> : <div className="col-span-2"><MarketplacePlaceField name="city" label="Destination" field={field}/></div>}
         {(route || mode === "hotels") && <label className="text-xs font-semibold">{mode === "hotels" ? "Check-in" : "Departure"}
           <input name="start" type="date" className={field} required />
         </label>}
