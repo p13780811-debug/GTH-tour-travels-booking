@@ -49,3 +49,15 @@ test("hotel shell diagnostics distinguish credential bypass, missing assets and 
  const response=await serveStaticShell(req("/app/hotels"),assets,map,report);
  assert.equal(outcome,"served");assert.equal(response.headers.get("x-gth-static-shell"),"build");
 });
+
+test("Access-only staging can serve reviewed build shells, but mixed credentials and private paths bypass",async()=>{
+ const env={GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"preview"};
+ const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
+ const headers={"CF-Access-Jwt-Assertion":"fixture.jwt.value",Cookie:"CF_Authorization=fixture.jwt.value"};
+ const make=(path,h=headers)=>new Request(origin+path,{headers:h});
+ assert.equal(selectStaticShell(make("/tickets"),shells,now,env),shells["/tickets"].path);
+ const response=await serveStaticShell(make("/tickets"),{fetch:async r=>{assert.equal(r.headers.has("cookie"),false);assert.equal(r.headers.has("cf-access-jwt-assertion"),false);return new Response("<html>preview</html>");}},shells,()=>{},env);
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+ for(const h of [{Cookie:headers.Cookie},{...headers,Cookie:headers.Cookie+"; session=private"},{...headers,Authorization:"Bearer private"},{...headers,RSC:"1"},{...headers,Cookie:"CF_Authorization=mismatch"}])assert.equal(selectStaticShell(make("/tickets",h),shells,now,env),null);
+ for(const path of ["/admin","/owners","/api/admin","/real-estate/workspace","/tickets?q=Mumbai"])assert.equal(selectStaticShell(make(path),{...shells,[path]:shells["/tickets"]},now,env),null);
+});

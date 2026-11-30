@@ -1,9 +1,12 @@
 // No framework, SDK, private data or user-specific HTML on the static fast path.
-export function selectStaticShell(request,shells,now=Date.now()){
+import {previewAnonymousPage} from "./cloudflare-preview-public.mjs";
+export function selectStaticShell(request,shells,now=Date.now(),env){
+ const preview=previewAnonymousPage(request,env);
+ if(preview)request=preview;
  if(request.method!=="GET")return null;
  const url=new URL(request.url);
  if(url.hostname==="gthproglobal.com")return null; // existing canonical redirect stays authoritative
- for(const name of ["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch"])if(request.headers.has(name))return null;
+ for(const name of ["authorization","cookie","cf-access-jwt-assertion","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch"])if(request.headers.has(name))return null;
  const accept=request.headers.get("accept")||"*/*";
  if(!accept.includes("text/html")&&!accept.includes("*/*"))return null;
  const shell=Object.prototype.hasOwnProperty.call(shells,url.pathname)?shells[url.pathname]:null;
@@ -23,8 +26,8 @@ export function publicSecurityHeaders(response){
  headers.set("Strict-Transport-Security","max-age=31536000; includeSubDomains");
  return headers;
 }
-export async function serveStaticShell(request,assets,shells,report=()=>{}){
- const path=selectStaticShell(request,shells);
+export async function serveStaticShell(request,assets,shells,report=()=>{},env){
+ const path=selectStaticShell(request,shells,Date.now(),env);
  if(!path){
   report(request.headers.has("authorization")||request.headers.has("cookie")?"credentials":Object.hasOwn(shells,new URL(request.url).pathname)?"ineligible":"manifest-missing");
   return null;
@@ -35,6 +38,7 @@ export async function serveStaticShell(request,assets,shells,report=()=>{}){
   const asset=await assets.fetch(new Request(url));
   if(asset.status!==200||!asset.body){report("asset-"+asset.status);return null;}
   const headers=publicSecurityHeaders(asset);
+  if(/^\/mobility(?:\/[a-z0-9-]+)?$/.test(new URL(request.url).pathname))headers.set("Permissions-Policy","camera=(), microphone=(self), geolocation=(), payment=()");
   headers.set("Content-Type","text/html; charset=utf-8");
   headers.set("Cache-Control","private, no-store");
   headers.set("X-GTH-Static-Shell","build");

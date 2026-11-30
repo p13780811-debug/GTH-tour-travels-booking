@@ -5,6 +5,7 @@ export {HotelContentCache} from "./cloudflare-hotel-content.mjs";
 export * from "../.open-next/worker.js";
 import shells,{buildVersion} from "../.open-next/gth-shell-manifest.mjs";
 import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cloudflare-shell-routing.mjs";
+import {nativeBookingRedirect} from "./cloudflare-native-redirects.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
@@ -18,6 +19,8 @@ export default {
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
+  const booking=nativeBookingRedirect(request);
+  if(booking)return await booking;
   const robots=nativeRobots(request,env);
   if(robots)return new Response(robots.body,{status:robots.status,headers:publicSecurityHeaders(robots)});
   const previewHotelAudit=new URL(request.url).hostname==="gth-pro-preview-20261126.p13780811.workers.dev"&&new URL(request.url).pathname==="/app/hotels"&&request.method==="GET";
@@ -25,7 +28,7 @@ export default {
   const render=async(request)=>{
   const url=new URL(request.url);
   if(url.hostname!=="gthproglobal.com"){
-   const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined);
+   const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined,env);
    if(shell)return shell;
    if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
     const response=await readPublicEdgeCache(request,env.GTH_CLOUDFLARE_INGRESS==="1")??await nativePublicRead(request,env);
