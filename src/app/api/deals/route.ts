@@ -12,7 +12,8 @@ export async function GET(request:Request){
  const publicRequest=new Request(url.origin+"/api/deals");
  const cached=await readPublicEdgeCache(publicRequest);
  if(cached)return cached;
- const job=pending??(pending=loadDeals());
+ // An I/O promise belongs to the Worker request that created it.
+ const job=process.env.GTH_CLOUDFLARE_INGRESS==="1"?loadDeals():pending??(pending=loadDeals());
  try{
   const {payload,ttl}=await job;
   const response=Response.json(payload,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
