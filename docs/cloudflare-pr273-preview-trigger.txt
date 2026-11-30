@@ -13,3 +13,5 @@ Recovery: static anonymous app hotel booking shell; existing directory query rem
 App hotel card parity: reuse existing client-side approximate-area discovery; preserve static booking shell and private geo responses.
 
 Final app hotel verification: explicit static rendering, no duplicate generic SSG path, assert real Nuitee hotel-ID path and city booking query.
+
+Separate cookie-free static-shell verification from authenticated Chromium booking UI; preserve all security and browser gates.

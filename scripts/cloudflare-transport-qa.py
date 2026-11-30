@@ -54,6 +54,16 @@ def verify_transport(origin, headers, output):
             time.sleep(3)
         assert status == 200, (path, status, response_headers.get("Content-Type"),
                                response_headers.get("cf-mitigated"), response_headers.get("cf-ray"))
+        # Test the immutable shell with a fresh service-token HTTP request,
+        # which does not retain browser cookies. Keep the credential/RSC
+        # bypass in the Worker unchanged.
+        if path == "/app/hotels":
+            assert response_headers.get("X-GTH-Static-Shell") == "build", (
+                "Fresh hotel shell missing", response_headers.get("X-GTH-Static-Shell"))
+            assert "private" in response_headers.get("Cache-Control", "") and "no-store" in response_headers.get("Cache-Control", "")
+            print("HOTEL_STATIC_SHELL fresh request PASS", flush=True)
+        if path == "/app/hotels?directory=1":
+            assert response_headers.get("X-GTH-Static-Shell") != "build", "Directory query must bypass booking shell"
         print("TRANSPORT_ROUTE", path, status, flush=True)
 
     def handoff(query, expected_hosts):
@@ -186,7 +196,10 @@ def verify_transport(origin, headers, output):
             print("TRANSPORT_BROWSER", label, width, "PASS", flush=True)
             hotel_response=page.goto(origin + "/app/hotels", wait_until="domcontentloaded",timeout=45000)
             assert hotel_response and hotel_response.status==200, ("app hotels",hotel_response.status if hotel_response else None)
-            assert hotel_response.headers.get("x-gth-static-shell")=="build", "Expected protected build-time hotel shell"
+            # An existing Chromium context can carry authentication/session
+            # cookies. The Worker deliberately bypasses the static shell for
+            # these requests. Require actual booking UI below, not a cache hit.
+            print("HOTEL_BROWSER_RENDER", label, "build" if hotel_response.headers.get("x-gth-static-shell")=="build" else "framework", flush=True)
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
             frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
             expect(frame).to_have_count(1)
