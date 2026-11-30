@@ -11,3 +11,5 @@ Final scope freeze: central theme only; verify the exact head in both viewports 
 Recovery: static anonymous app hotel booking shell; existing directory query remains dynamic and private/no-store. No homepage edits.
 
 App hotel card parity: reuse existing client-side approximate-area discovery; preserve static booking shell and private geo responses.
+
+Final app hotel verification: explicit static rendering, no duplicate generic SSG path, assert real Nuitee hotel-ID path and city booking query.

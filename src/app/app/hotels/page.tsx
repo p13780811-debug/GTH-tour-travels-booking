@@ -8,6 +8,7 @@ import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import AppNearbyHotels from "./AppNearbyHotels";
 
 export const metadata: Metadata = { title: "Hotels | GTH PRO App" };
+export const dynamic = "force-static";
 // Static booking shell: URL booking intent is already read by the existing
 // HotelBookingExperience client component inside Suspense. Directory queries
 // are rewritten to the separate dynamic directory route by middleware.

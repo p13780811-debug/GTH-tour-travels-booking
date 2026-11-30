@@ -50,9 +50,16 @@ try{
   assert.equal(await nearby.getByRole("heading",{name:"Around Kolkata",exact:true}).count(),1);
   const booking=new URL(await nearby.getByRole("link",{name:"See rooms & availability"}).getAttribute("href"));
   assert.equal(booking.hostname,"hotel.gthproglobal.com");
-  assert.equal(booking.searchParams.get("hotelId"),"lp12345");
+  assert.equal(booking.pathname,"/hotels/lp12345");
+  assert.ok(booking.searchParams.get("checkin")&&booking.searchParams.get("checkout")&&booking.searchParams.get("occupancies"));
   assert.ok(nearbyRequests>=1,"App must call automatic discovery without a hardcoded city");
   await page.unroute("**/api/hotels/discovery");
+  // The static app shell must still read the actual browser booking query.
+  await page.route("**/api/hotels/booking?*",route=>route.fulfill({status:200,contentType:"text/plain",body:"Booking handoff fixture"}));
+  const cityHandoff=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/hotels/booking"&&new URL(request.url()).searchParams.get("city")==="Tokyo");
+  await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
+  await cityHandoff;
+  await page.unroute("**/api/hotels/booking?*");
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
   await page.getByRole("group",{name:"Transport mode"}).getByRole("button",{name:"Transfers",exact:true}).click();
   await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();

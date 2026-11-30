@@ -24,7 +24,7 @@ const sections={
  tenders:{name:"Open tenders",subtitle:"Official public procurement notices",Icon:FileSearch},
  destinations:{name:"Destinations",subtitle:"Explore world cities and travel guides",Icon:Globe2}
 } as const;
-export function generateStaticParams(){return MOBILE_SECTIONS.map(section=>({section}));}
+export function generateStaticParams(){return MOBILE_SECTIONS.filter(section=>section!=="hotels").map(section=>({section}));}
 type Props={params:Promise<{section:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>};
 export default async function MobileAppSection({params,searchParams}:Props){
  const {section}=await params;
