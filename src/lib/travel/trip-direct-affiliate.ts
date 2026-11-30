@@ -19,6 +19,29 @@ export function tripDirectHref(product:TripProduct):string|null{
  url.searchParams.set("trip_sub3",product==="flights"?"D21684518":"D21684595");
  return url.href;
 }
+// Supplier-published city/region landing paths, matched by country and slug.
+// These are hotel discovery pages, not a verified date-prefilled search or fare.
+const destinationHotelPaths:Readonly<Record<string,string>>=Object.freeze({
+ "IN:gwalior":"/hotels/gwalior-hotels-list-60089/",
+ "IN:goa":"/hotels/province/in-goa.html",
+ "IN:mumbai":"/hotels/mumbai-hotels-list-724/",
+ "IN:kolkata":"/hotels/kolkata-hotels-list-756/",
+ "US:new-york":"/hotels/new-york-hotels-list-633/",
+ "US:los-angeles":"/hotels/los-angeles-hotels-list-347/",
+ "GB:london":"/hotels/london-hotels-list-338/",
+ "JP:tokyo":"/hotels/tokyo-hotels-list-228/",
+ "AE:dubai":"/hotels/dubai-hotels-list-220/",
+});
+export function tripDestinationHotelHref(slug:string,countryCode:string|null):string|null{
+ if(typeof slug!=="string"||typeof countryCode!=="string"||! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||! /^[A-Z]{2}$/.test(countryCode)||slug.length>140)return null;
+ const key=countryCode+":"+slug;
+ if(!Object.hasOwn(destinationHotelPaths,key))return null;
+ const tracked=tripDirectHref("hotels");
+ if(!tracked)return null;
+ const url=new URL(tracked);
+ url.pathname=destinationHotelPaths[key];
+ return url.href;
+}
 export const tripCampaigns=[
  {id:"trip-campaign-1582",title:"Trip.com campaign",category:"Travel essentials",href:"https://www.trip.com/web-contents/awake/growth/0/1582/1793677770430/?locale=en-xx&currency=USD&isHideNavBar=YES&transparentbar=1&wkp=1&Allianceid=11527727&SID=337245420&trip_sub1=&trip_sub3=P21694556"},
  {id:"trip-uk-rail",title:"UK train tickets",category:"Trains & buses",href:"https://uk.trip.com/trains/uk?Allianceid=11527727&SID=337245420&trip_sub1=&trip_sub3=P21694598"},
