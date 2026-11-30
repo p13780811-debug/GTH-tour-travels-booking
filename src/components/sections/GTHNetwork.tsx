@@ -13,10 +13,11 @@ type Partner = {
 
 export default function GTHNetwork({
     partners = [],
-    discoveryOnly = false,
+    discoveryOnly = false, gateway=false,
 }: {
     partners?: Partner[];
     discoveryOnly?: boolean;
+    gateway?: boolean;
 }) {
     const sliderRef = useRef<HTMLDivElement | null>(null);
 
@@ -188,7 +189,7 @@ export default function GTHNetwork({
 
                         <Link
                             key={`${partner.name}-${index}`}
-                            href={partner.link || "#"}
+                            href={partner.link || "#"} prefetch={gateway?false:undefined}
                             target="_blank"
                             rel="noopener noreferrer sponsored"
                             className="group relative min-w-[240px] snap-start md:min-w-[300px] xl:min-w-[340px]"
@@ -219,7 +220,7 @@ export default function GTHNetwork({
 
                                 {/* CONTENT */}
 
-                                <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
+                                <div className={gateway?"p-3":"absolute inset-x-0 bottom-0 p-5 md:p-6"}>
 
                                     <div className="rounded-[24px] border border-[var(--border)] p-4 gth-glass">
 

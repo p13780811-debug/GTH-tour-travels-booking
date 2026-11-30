@@ -67,7 +67,7 @@ const quickLinks = [
   { title: "Worldwide Tickets", href: "/tickets", Icon: Ticket },
 ] as const;
 
-export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) {
+export default function EcosystemPillars({appHome=false,gateway=false}:{appHome?:boolean;gateway?:boolean}={}) {
   if (appHome) {
     return <section id="ecosystem-pillars" aria-labelledby="ecosystem-pillar-heading" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-9">
       <h2 id="ecosystem-pillar-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Four paths, one Home.</h2>
@@ -87,9 +87,9 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
         <div className="mb-9 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold)]"><Globe2 size={16} aria-hidden="true" /> GTH PRO · Global Technical Hub</p>
-            <h1 id="ecosystem-pillar-heading" className="gth-master-heading mt-4 text-3xl font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-4xl md:text-5xl">
+            <h2 id="ecosystem-pillar-heading" className="gth-master-heading mt-4 text-3xl font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-4xl md:text-5xl">
               GTH Global Gateway. <span className="gold-text">Four defining pillars.</span>
-            </h1>
+            </h2>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--text-soft)] md:text-base">
               From journeys and property discovery to procurement research and worldwide tickets—navigate the entire GTH PRO world from one central gateway.
             </p>
@@ -104,7 +104,7 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
             return <article key={id} className="gth-master-pillar group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition-[transform,border-color] duration-300 motion-safe:hover:-translate-y-1 hover:border-[var(--gold)] focus-within:ring-2 focus-within:ring-[var(--gold)]" >
               {/* Keep the source photo visible instead of hiding it beneath a full-card black gradient. */}
               <div className="relative h-40 shrink-0 overflow-hidden bg-[var(--bg-soft)] sm:h-44 md:h-48">
-                <Image src={image} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+                <Image src={gateway?appPillarImages[id]:image} alt="" fill unoptimized={gateway} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4" aria-hidden="true">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-strong)] text-[var(--text)] backdrop-blur-sm"><Icon size={20} /></span>
                   <span className="rounded-full border border-[var(--border)] bg-[var(--card-strong)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[var(--text)] backdrop-blur-sm">PILLAR {number}</span>
@@ -114,9 +114,10 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--gold)]">{eyebrow}</p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text)] md:text-3xl">{title}</h2>
                 <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{description}</p>
+                {gateway&&<span className="mt-2 text-xs text-[var(--text-soft)]">Illustrative visual</span>}
                 <div className="mt-auto pt-5">
                   <p className="border-t border-[var(--border)] pt-3 text-xs font-medium text-[var(--text-soft)]">{detail}</p>
-                  <Link href={href} aria-label={cta} className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
+                  <Link href={href} prefetch={gateway?false:undefined} aria-label={cta} className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
                     {cta} <ArrowRight size={17} aria-hidden="true" />
                   </Link>
                 </div>
@@ -128,7 +129,7 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
         <nav aria-label="Popular ecosystem destinations" className="mt-8 flex flex-wrap items-center gap-2">
           <span className="mr-2 text-xs font-semibold uppercase tracking-[0.15em] text-[var(--text-soft)]">Quick access</span>
           {quickLinks.map(({title,href,Icon})=>(
-            <Link key={href} href={href} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
+            <Link key={href} href={href} prefetch={gateway?false:undefined} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
               <Icon size={15} aria-hidden="true" /> {title}
             </Link>
           ))}
