@@ -1,9 +1,10 @@
 "use client";
 import {useEffect,useId,useState} from "react";
 import {localMarketplacePlaces,mergeMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
-export default function MarketplacePlaceField({name,label,airport=false,ground=false,field,placeholder,initialPlace}:{name:string;label:string;airport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace}){
+export default function MarketplacePlaceField({name,label,airport=false,ground=false,field,placeholder,initialPlace,suggestedLocation}:{name:string;label:string;airport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null}){
  const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
  const items=mergeMarketplacePlaces(localMarketplacePlaces(text,airport),remote);
+ const suggested=suggestedLocation?localMarketplacePlaces(suggestedLocation.city,airport).filter(p=>p.countryCode===suggestedLocation.country&&p.name.toLowerCase()===suggestedLocation.city.toLowerCase()):[];
  useEffect(()=>{
   setRemote([]);if(picked||!open||text.trim().length<2)return;
   const controller=new AbortController();
@@ -23,6 +24,7 @@ export default function MarketplacePlaceField({name,label,airport=false,ground=f
    onInvalid={e=>{if(!picked)e.currentTarget.setCustomValidity("Choose a location from the suggestions.");}}
    ref={node=>{if(node)node.setCustomValidity(picked?"":"Choose a location from the suggestions.");}}/>
   <p id={id+"-hint"} className="mt-1 text-xs text-[var(--text-soft)]">{picked?("Selected: "+picked.name+(picked.detail?" · "+picked.detail:"")):airport?"Choose an airport from suggestions.":"Choose a city and country from suggestions."}</p>
+  {!picked&&!text&&suggestedLocation&&<button type="button" className="mt-1 text-xs text-[var(--text)] underline" onClick={()=>{if(suggested.length===1)select(suggested[0]);else if(!airport)select({name:suggestedLocation.city,countryCode:suggestedLocation.country});else{setText(suggestedLocation.city);setOpen(true);setActive(-1);}}}>Near {suggestedLocation.city} · choose {airport?"airport":"city"}</button>}
   <input type="hidden" name={name} value={picked?(airport?picked.code:ground?picked.name+", "+picked.countryCode:picked.name)||"":""}/>
   {name==="city"&&<input type="hidden" name="country" value={picked?.countryCode||""}/>}
   <div id={id+"-options"} role="listbox" aria-label={label+" suggestions"} hidden={!open||!items.length} className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg">

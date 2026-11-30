@@ -1,6 +1,7 @@
 import "server-only";
 import {createClient} from "@supabase/supabase-js";
 import {unstable_cache} from "next/cache";
+import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import {destinations,destinationImageForSlug} from "@/data/destinations";
@@ -17,7 +18,7 @@ function identity(row:Row){
  const countryCode=destinationCountryCode(geography.country,row.country_code);
  const editorial=destinations.find(d=>d.slug===row.slug);
  const sameCountry=editorial&&geography.country===destinationGeography(row.slug).country;
- return {country:geography.country,countryCode,image:editorial?(sameCountry?editorial.image_url:"/images/default-city.jpg"):destinationImageForSlug(row.slug)};
+ return {country:geography.country,countryCode,image:editorial?(sameCountry?editorial.image_url:"/images/default-city.jpg"):destinationImageForSlug(row.slug.replace(new RegExp("-"+(countryCode||"ZZ").toLowerCase()+"$"),""))};
 }
 async function queryPage(page:number,q:string,country:string,destination:string,signal?:AbortSignal){
  let list=db().from("destinations").select("slug,name,country,country_code",{count:"exact"}).is("is_active",true);
@@ -53,6 +54,6 @@ export async function readMobileDestinationDetail(id:string):Promise<AppDetail|n
   const row=await cachedDetail(id);if(!nameOk(row.name)||row.slug!==id)return null;
   const v=identity(row),city=row.name.trim();
   const hotel="/app/hotels?"+new URLSearchParams({view:"booking",city,...(v.countryCode?{country:v.countryCode}:{})});
-  return {title:city,subtitle:v.country??"Destination directory",summary:"Explore local travel options and confirm dates and availability with the selected provider.",kind:"destination",image:v.image,countryCode:v.countryCode,facts:[["Destination",city],["Country",v.country??"Not recorded"]],source:null,website:null,fullSite:"/destinations/"+id+(v.country?"?"+new URLSearchParams({country:v.country}):""),related:hotel};
+  return {title:city,subtitle:v.country??"Destination directory",summary:"Explore local travel options and confirm dates and availability with the selected provider.",kind:"destination",image:v.image,countryCode:v.countryCode,facts:[["Destination",city],["Country",v.country??"Not recorded"]],source:null,website:null,fullSite:storedDestinationHref(id,row.country),related:hotel};
  }catch{return null;}
 }

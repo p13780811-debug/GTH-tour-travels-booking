@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import localFont from "next/font/local";
 import ThemeToggle from "@/components/ThemeToggle";
 import MarketplacePlaceField from "./MarketplacePlaceField";
@@ -20,6 +20,8 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const invalid = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get("marketplace") === "invalid", () => false);
   const route = mode === "ground" || mode === "flights";
+  const [geo,setGeo]=useState<{city:string;country:string}|null>(null);
+  useEffect(()=>{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),2500);fetch("/api/marketplace/geo",{signal:controller.signal,cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!controller.signal.aborted&&v&&typeof v.city==="string"&&v.city.length>=2&&v.city.length<=75&&/^[A-Z]{2}$/.test(v.country))setGeo({city:v.city,country:v.country});}).catch(()=>{}).finally(()=>clearTimeout(timeout));return()=>{clearTimeout(timeout);controller.abort();};},[]);
 
   return <section id="marketplace-search" aria-labelledby="marketplace-search-title" className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-4 text-[var(--text)] sm:px-6">
     <div className="gth-glass rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
@@ -38,7 +40,7 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
       <form key={mode} action="/go/marketplace" method="get" aria-label="Travel booking search" aria-describedby="marketplace-mode-caption" className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
         <input type="hidden" name="mode" value={mode} />
         <input type="hidden" name="surface" value={surface} />
-        {route ? (["from","to"] as const).map((name,index)=><MarketplacePlaceField key={name} name={name} label={index===0?"From":"To"} placeholder={mode==="flights"?(index?"e.g. Kolkata or CCU":"e.g. Mumbai or BOM"):(index?"Destination city":"Departure city")} airport={mode==="flights"} ground={mode==="ground"} field={field}/>) : mode==="tickets" ? <label className="col-span-2 text-xs font-semibold">Event, venue or city<input name="city" className={field} required minLength={2} maxLength={75} placeholder="Event, stadium or city"/></label> : <div className="col-span-2"><MarketplacePlaceField name="city" label="Destination" field={field}/></div>}
+        {route ? (["from","to"] as const).map((name,index)=><MarketplacePlaceField key={name} name={name} label={index===0?"From":"To"} placeholder={mode==="flights"?(index?"e.g. Kolkata or CCU":"e.g. Mumbai or BOM"):(index?"Destination city":"Departure city")} airport={mode==="flights"} ground={mode==="ground"} suggestedLocation={index===0?geo:undefined} field={field}/>) : mode==="tickets" ? <label className="col-span-2 text-xs font-semibold">Event, venue or city<input name="city" className={field} required minLength={2} maxLength={75} placeholder="Event, stadium or city"/></label> : <div className="col-span-2"><MarketplacePlaceField name="city" label="Destination" suggestedLocation={mode==="hotels"?geo:undefined} field={field}/></div>}
         {(route || mode === "hotels") && <label className="text-xs font-semibold">{mode === "hotels" ? "Check-in" : "Departure"}
           <input name="start" type="date" className={field} required />
         </label>}

@@ -41,7 +41,7 @@ export const MARKETPLACE_HERO_SLIDES=[MODULE_HEROES.travel,MODULE_HEROES.hotels,
 export const REGIONAL_EDITORIAL_PHOTOS={
  southasia:"/images/cities/munnar.jpg",southeastasia:"/images/cities/bali.jpg",
  eastasia:"/images/cities/seoul.jpg",westasia:"/images/cities/dubai.jpg",
- europe:"/images/cities/paris.jpg",africa:"/images/cities/cape-town.jpg",
+ europe:"/images/cities/paris.jpg",africa:LUXURY_VISUALS.africa,
  northamerica:"/images/cities/vancouver.jpg",latinamerica:LUXURY_VISUALS.latinamerica,
  oceania:LUXURY_VISUALS.oceania
 } as const;
@@ -82,6 +82,7 @@ export function regionVisual(countryCode?:string|null):string{
  return key?REGIONAL_EDITORIAL_PHOTOS[key]:GLOBAL_EDITORIAL_FALLBACK;
 }
 const flagship:Readonly<Record<string,{country:string;image:string}>>={
+ "cape-town":{country:"ZA",image:LUXURY_VISUALS.africa},
  tokyo:{country:"JP",image:"/images/cities/tokyo.jpg"},london:{country:"GB",image:"/images/cities/london.jpg"},
  mumbai:{country:"IN",image:"/images/cities/mumbai.jpg"}
 };
@@ -89,6 +90,7 @@ export function destinationVisual(slug:string,countryCode?:string|null,source?:s
  const key=slug.replace(/-[a-z]{2}$/,"");
  const candidate=Object.prototype.hasOwnProperty.call(flagship,key)?flagship[key]:undefined;
  if(candidate&&candidate.country===countryCode&&(slug===key||slug===key+"-"+candidate.country.toLowerCase()))return candidate.image;
+ if(source==="/images/cities/cape-town.jpg")return regionVisual(countryCode||"ZA");
  if(source&&!source.startsWith("/images/luxury/")&&!source.startsWith("/images/regions/")&&source!==GLOBAL_EDITORIAL_FALLBACK&&!["/images/default-city.jpg","/images/cities/default.jpg","/images/cities/hotel.jpg"].includes(source)&&/^\/images\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/.test(source))return source;
  return regionVisual(countryCode);
 }

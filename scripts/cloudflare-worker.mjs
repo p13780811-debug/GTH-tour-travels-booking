@@ -8,6 +8,7 @@ import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cl
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
+import {marketplaceGeoResponse} from "./cloudflare-marketplace-geo.mjs";
 import {hotelGeoRequest} from "./cloudflare-hotel-geo.mjs";
 import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
 import {nativeTenderInput} from "./cloudflare-native-tender.mjs";
@@ -16,6 +17,8 @@ import {isVulnerabilityProbe,probeNotFound} from "../src/lib/security/probe-path
 export default {
  async fetch(request,env,ctx){
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
+  const geo=marketplaceGeoResponse(request);
+  if(geo)return geo;
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
   const robots=nativeRobots(request,env);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
+import {tripFlightSearchHref} from "@/lib/travel/trip-direct-affiliate";
 import {worldwideFlightHandoff} from "@/lib/travel/worldwide-flight-handoff";
 import { marketplaceHotelHandoff } from "@/lib/travel/marketplace-hotel-handoff";
 
@@ -46,6 +47,8 @@ export function GET(request: Request) {
       const marker=process.env.TRAVELPAYOUTS_MARKER||process.env.AVIASALES_PARTNER_ID;
       const worldwide=worldwideFlightHandoff(from,to,start,people,marker,end??undefined);
       if(worldwide)return redirect(worldwide);
+      const trip=!end?tripFlightSearchHref(from,to,start,people):null;
+      if(trip)return redirect(trip);
       // A known tracked Trip.com flight entry is available on the alternative
       // screen; do not pretend it is a date-prefilled result.
       return target(surface==="/app"?"/app/flights":"/flights",{engine:"alternative",origin:from,destination:to,departDate:start,people,...(end?{returnDate:end}:{})});
@@ -58,7 +61,7 @@ export function GET(request: Request) {
   }
   const query = place("city");
   if (!query) return invalid();
-  if (mode === "tours") return target("/tours", { city: query });
+  if (mode === "tours") return target("/tours", { city: query,...(country?{country}:{}) });
   if (mode === "tickets") return target("/tickets", { q: query });
   return invalid();
 }

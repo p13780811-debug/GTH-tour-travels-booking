@@ -13,7 +13,8 @@ const tripCityListings:Readonly<Record<string,string>>={
 export function marketplaceHotelHandoff(city:string,start:string,end:string,people:string,countryCode?:string):string|null{
  const destination=cleanHotelDestination(city);
  if(!destination||! /^[1-8]$/.test(people))return null;
- const route=resolveHotelRoute({destination,countryCode,checkIn:start,checkOut:end,adults:people,rooms:"1",currency:"INR"});
+ const currency=countryCode==="GB"?"GBP":countryCode==="JP"?"JPY":countryCode==="AU"?"AUD":countryCode==="CA"?"CAD":countryCode==="SG"?"SGD":countryCode==="AE"?"AED":countryCode&&["FR","DE","IT","ES","NL","BE","PT","AT","IE","FI","GR","LU","SK","SI","HR","CY","MT","EE","LV","LT"].includes(countryCode)?"EUR":countryCode&&countryCode!=="IN"?"USD":"INR";
+ const route=resolveHotelRoute({destination,countryCode,checkIn:start,checkOut:end,adults:people,rooms:"1",currency});
  if(route.status==="invalid")return null;
  if(route.status==="ready")return route.url;
  const key=destination.toLocaleLowerCase("en");
@@ -29,5 +30,5 @@ export function marketplaceHotelHandoff(city:string,start:string,end:string,peop
  }
  // No arbitrary city ID guessing. Unknown destinations still need the official
  // selector. Preserve the supplied city, dates and guests in the GTH route.
- return "/app/hotels?"+new URLSearchParams({view:"booking",city:destination,...(countryCode?{country:countryCode}:{}),checkin:start,checkout:end,adults:people,rooms:"1"});
+ return "/app/hotels?"+new URLSearchParams({view:"booking",city:destination,...(countryCode?{country:countryCode}:{}),checkin:start,checkout:end,adults:people,rooms:"1",currency});
 }

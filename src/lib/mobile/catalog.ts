@@ -2,6 +2,7 @@ import "server-only";
 import {createClient} from "@supabase/supabase-js";
 import {destinations} from "@/data/destinations";
 import {readMobileDestinations,readMobileDestinationDetail} from "./destination-catalog";
+import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import type {MobileDiscoveryItem} from "./discovery";
@@ -167,7 +168,7 @@ export async function loadAppDetail(section:MobileSection,id:string):Promise<App
   const countryCode=destinationCountryCode(destinationGeography(dest.slug).country);
   return {title:dest.name,subtitle:"Destination guide",summary:dest.description,
    kind:"destination",image:localImage(dest.image_url),countryCode,facts:[["Destination",dest.name]],
-   source:null,website:null,fullSite:"/destinations/"+id,related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
+   source:null,website:null,fullSite:storedDestinationHref(id,null),related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
  }
  const db=publicDb();if(!db)return null;
  try{
