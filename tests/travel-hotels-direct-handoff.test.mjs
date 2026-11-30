@@ -80,3 +80,18 @@ test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales 
  assert.match(src,/{item==="experiences"&&<>/);
  assert.doesNotMatch(src,/LiteAPI\.SearchBar\.create|HOTEL_WIDGET_SCRIPT|SUPABASE_SERVICE_ROLE_KEY|api\.liteapi\.travel/);
 });
+
+const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"./hotel-routing":routing,"./klook-hotel-search":klook});
+test("marketplace sends mapped destinations directly to supplier listings",()=>{
+ const call=city=>new URL(marketplace.marketplaceHotelHandoff(city,base.start,base.end,"2"));
+ const m=call("Mumbai");assert.equal(m.hostname,"hotel.gthproglobal.com");assert.equal(m.searchParams.get("checkin"),base.start);assert.equal(m.searchParams.get("checkout"),base.end);
+ assert.equal(JSON.parse(atob(m.searchParams.get("occupancies")))[0].adults,2);
+ const g=call("goa");assert.equal(g.hostname,"tp.media");assert.equal(g.searchParams.get("u"),"https://www.klook.com/destination/c178-goa/3-hotel/");
+ const k=call("Kolkata");assert.equal(k.searchParams.get("u"),"https://www.klook.com/destination/c271-kolkata/3-hotel/");
+ const w=call("Gwalior");assert.equal(w.hostname,"www.trip.com");assert.equal(w.pathname,"/hotels/gwalior-hotels-list-60089/");assert.equal(w.searchParams.get("trip_sub3"),"D21684595");
+ assert.equal(marketplace.marketplaceHotelHandoff("Goa",base.end,base.start,"2"),null);
+ assert.equal(marketplace.marketplaceHotelHandoff("https://evil.example",base.start,base.end,"2"),null);
+ const unknown=new URL(marketplace.marketplaceHotelHandoff("Unmapped City",base.start,base.end,"2"),"https://gthproglobal.com");
+ assert.equal(unknown.pathname,"/app/hotels");assert.equal(unknown.searchParams.get("city"),"Unmapped City");assert.equal(unknown.searchParams.get("checkin"),base.start);
+ assert.match(read("src/app/go/marketplace/route.ts"),/return redirect\(handoff\)/);
+});

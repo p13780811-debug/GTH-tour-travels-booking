@@ -18,8 +18,9 @@ const required = [
 ];
 const optional = [
   "OPENAI_API_KEY", "NEXT_PUBLIC_SUPPORT_EMAIL", "NEXT_PUBLIC_TICKETNETWORK_AFFILIATE_URL",
-  "TRAVELPAYOUTS_TOKEN", "GTH_HOPEGOO_AFFILIATE_URL", "GTH_KLOOK_AFFILIATE_URL",
-  "GTH_GETYOURGUIDE_AFFILIATE_URL", "GTH_WEGOTRIP_AFFILIATE_URL",
+  "TRAVELPAYOUTS_TOKEN", "GTH_HOPEGOO_AFFILIATE_URL",
+  "GTH_KLOOK_AFFILIATE_URL", "GTH_OMIO_AFFILIATE_URL", "GTH_RAIL_EUROPE_AFFILIATE_URL",
+  "GTH_APPROVED_PARTNER_OFFERS_JSON", "GTH_GETYOURGUIDE_AFFILIATE_URL", "GTH_WEGOTRIP_AFFILIATE_URL",
   "GTH_KKDAY_AFFILIATE_URL", "GTH_GOCITY_AFFILIATE_URL",
   "GTH_WELCOME_PICKUPS_AFFILIATE_URL", "GTH_GETTRANSFER_AFFILIATE_URL",
   "GTH_BUSINESS_WHATSAPP_NUMBER", "NEXT_PUBLIC_HOME_LOAN_AFFILIATE_URL",
@@ -47,7 +48,7 @@ for (const name of Object.keys(base)) {
 let dir;
 async function main() {
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
-      process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" ||
+      (process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
       !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");

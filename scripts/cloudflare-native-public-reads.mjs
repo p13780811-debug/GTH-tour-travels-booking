@@ -23,7 +23,7 @@ function publicDb(env){
  return async(path,params,body,options)=>{
   const endpoint=new URL("/rest/v1/"+path,url);
   if(params)endpoint.search=new URLSearchParams(params).toString();
-  const response=await fetch(endpoint,{headers:{...headers,...(body?{"Content-Type":"application/json"}:{}),...(options?.exactCount?{Prefer:"count=exact"}:{})},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,redirect:"manual",signal:options?.signal??AbortSignal.timeout(4500)});
+  const response=await fetch(endpoint,{headers:{...headers,...(body?{"Content-Type":"application/json"}:{}),...(options?.exactCount?{Prefer:"count=exact"}:{})},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,redirect:"manual",signal:options?.signal??AbortSignal.timeout(2500)});
   if(options?.exactCount)return response;
   if(!response.ok)throw Error("Public DB read unavailable");
   return response.json();
@@ -53,7 +53,7 @@ export async function nativePublicRead(request,env){
    if(!Array.isArray(rows))return null;
    const matches=new Map();
    for(const city of MOBILITY_CITIES)if(city.name.toLocaleLowerCase("en").startsWith(prefix))matches.set(mobilityCityKey(city),city);
-   for(const row of rows){const city=mobilityCity({name:row.name,slug:row.slug,country:row.country,countryCode:row.country_code??countryCodeForDestinationName(row.country)});if(city)matches.set(mobilityCityKey(city),city);}
+   for(const row of rows.slice(0,15)){if(!row||typeof row!=="object")continue;const city=mobilityCity({name:row.name,slug:row.slug,country:row.country,countryCode:row.country_code??countryCodeForDestinationName(row.country)});if(city)matches.set(mobilityCityKey(city),city);}
    return store(reply({cities:[...matches.values()].slice(0,12),degraded:false},"public, s-maxage=300, stale-while-revalidate=60"));
   }
   if(url.pathname==="/api/mobility/traffic"){
@@ -64,7 +64,7 @@ export async function nativePublicRead(request,env){
    return store(reply({zones:feed.zones,reports},"public, max-age=0, s-maxage=25"),Math.min(Infinity,...reports.map(report=>Date.parse(report.expiresAt))));
   }
   if(registry){
-   const signal=AbortSignal.timeout(3000);
+   const signal=AbortSignal.timeout(2500);
    const parsed=parseRegistryFilters({q:url.searchParams.get("q")||""});if(!parsed.ok)return null;
    const q=parsed.filters.q;
    const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",rera_id:"not.is.null",or:"(title.ilike.%"+q+"%,rera_id.ilike.%"+q+"%,city.ilike.%"+q+"%,district.ilike.%"+q+"%)",order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal});

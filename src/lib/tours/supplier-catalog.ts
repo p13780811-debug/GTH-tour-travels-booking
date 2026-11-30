@@ -3,9 +3,23 @@ import {unstable_cache} from "next/cache";
 import {parseTourFilters,type ExperiencePath,type TourFilters} from "./discovery";
 import {WEGOTRIP_API,normalizeSupplierProduct,object,supplierCity,supplierId,supplierImage,uniqueSupplierProducts,type SupplierCity,type SupplierProduct} from "./supplier-products";
 const MAX_BYTES=1_500_000;
+const workerRuntime=()=>typeof process!=="undefined"&&process.env.GTH_CLOUDFLARE_INGRESS==="1";
+// Only compact, fulfilled public payloads are shared between Worker requests.
+// No pending I/O promise or background Next cache regeneration is retained.
+const snapshots=new Map<string,{data:Record<string,unknown>;fetchedAt:number}>();
+const cooldown=new Map<string,number>();
+function compactSupplierData(data:Record<string,unknown>,path:string){
+ if(!Array.isArray(data.results))throw Error("Invalid supplier results");
+ return {results:data.results.slice(0,100).map(value=>{
+  const r=object(value);
+  if(path==="/products/popular/")return {id:r.id,slug:r.slug,title:r.title,preview:r.preview,city:{id:object(r.city).id,slug:object(r.city).slug},tags:{available:object(r.tags).available},locale:r.locale,type:r.type,currencyCode:r.currencyCode,price:r.price};
+  if(path==="/attractions/")return {id:r.id,name:r.name,itemsCount:r.itemsCount,city:{id:object(r.city).id},preview:r.preview,cover:r.cover};
+  return {id:r.id,name:r.name,slug:r.slug,country:typeof r.country==="string"?r.country:{name:object(r.country).name},type:r.type,available:r.available,itemsCount:r.itemsCount};
+ })};
+}
 async function fetchSupplier(path:string,params:Record<string,string>):Promise<Record<string,unknown>>{
  const url=new URL(WEGOTRIP_API+path);for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
- const response=await fetch(url,{headers:{Accept:"application/json","Accept-Language":"en"},redirect:"manual",signal:AbortSignal.timeout(8000),cache:"no-store"});
+ const response=await fetch(url,{headers:{Accept:"application/json","Accept-Language":"en"},redirect:"manual",signal:AbortSignal.timeout(workerRuntime()?2500:8000),cache:"no-store"});
  if(!response.ok||!response.headers.get("content-type")?.includes("application/json")||Number(response.headers.get("content-length"))>MAX_BYTES||!response.body)throw Error("Supplier unavailable");
  const reader=response.body.getReader();let size=0;const chunks:Uint8Array[]=[];
  try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>MAX_BYTES)throw Error("Supplier response too large");chunks.push(part.value);}}finally{await reader.cancel();}
@@ -13,6 +27,17 @@ async function fetchSupplier(path:string,params:Record<string,string>):Promise<R
  return object(object(JSON.parse(new TextDecoder().decode(bytes))).data);
 }
 async function readSupplier(path:string,params:Record<string,string>,ttl:number):Promise<Record<string,unknown>>{
+ if(workerRuntime()){
+  const key=path+":"+JSON.stringify(params),now=Date.now(),old=snapshots.get(key);
+  if(old&&now-old.fetchedAt<ttl*1000)return old.data;
+  const usable=old&&now-old.fetchedAt<=Math.max(ttl*2000,86400000);
+  if((cooldown.get(key)||0)>now){if(usable)return old.data;throw Error("Supplier refresh unavailable");}
+  try{
+   const data=compactSupplierData(await fetchSupplier(path,params),path);
+   if(snapshots.size>=32&&!snapshots.has(key)){const oldest=snapshots.keys().next().value;if(oldest!==undefined)snapshots.delete(oldest);}
+   snapshots.set(key,{data,fetchedAt:Date.now()});cooldown.delete(key);return data;
+  }catch(error){if(cooldown.size>=64)cooldown.clear();cooldown.set(key,Date.now()+60000);if(usable)return old.data;throw error;}
+ }
  const read=unstable_cache(async()=>({data:await fetchSupplier(path,params),fetchedAt:Date.now()}),["wegotrip-public-v1",path,JSON.stringify(params)],{revalidate:ttl});
  const cached=await read();
  // Keep an outage from turning an old supplier selection into permanent inventory.

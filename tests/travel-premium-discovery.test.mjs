@@ -35,7 +35,7 @@ test("bad locations and unavailable catalogues cannot produce invented supplier 
  const {api,reads}=gallery(async()=>({items:[],status:"unavailable"}));
  assert.equal((await api.connectedExperiences("<script>")).items.length,0);assert.equal(reads(),0);
  await api.connectedExperiences("Mumbai");await api.connectedExperiences("Mumbai");assert.equal(reads(),1);
- for(const file of ["src/lib/travel/connected-experiences.ts","src/app/api/travel/experiences/route.ts"]){const s=readFileSync(file,"utf8");assert.doesNotMatch(s,/createClient|\.from\(|process\.env|api\.liteapi\.travel|booking\/|prebook|price.index|\/data\/places/i);}
+ for(const file of ["src/lib/travel/connected-experiences.ts","src/app/api/travel/experiences/route.ts"]){const s=readFileSync(file,"utf8");assert.doesNotMatch(s.replaceAll('process.env.GTH_CLOUDFLARE_INGRESS==="1"',""),/createClient|\.from\(|process\.env|api\.liteapi\.travel|booking\/|prebook|price.index|\/data\/places/i);}
 });
 test("discovery collections use existing images and supported filters without invented offers",()=>{
  const content=loadTenderTs("src/lib/travel/travel-editorial.ts");

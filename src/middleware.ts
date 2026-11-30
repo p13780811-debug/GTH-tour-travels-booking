@@ -4,8 +4,12 @@ import { hotelSupplierPathRedirect } from "@/lib/travel/hotel-whitelabel";
 import { publicMumbaiMapResponse } from "@/lib/mobility/public-map-snapshot";
 import { readPublicEdgeCache } from "@/lib/security/public-edge-cache";
 
+import {isAppHotelDirectory} from "@/lib/travel/app-hotel-directory";
+import {isVulnerabilityProbe,probeNotFound} from "@/lib/security/probe-path";
+
 export async function middleware(_request: NextRequest) {
   const pathname = _request.nextUrl.pathname;
+  if(isVulnerabilityProbe(pathname))return probeNotFound(_request.method);
   // Recover supplier hotel IDs before the local city-guide router treats them as slugs.
   const hotelDestination = pathname.startsWith("/hotels/") ? hotelSupplierPathRedirect(pathname, _request.nextUrl.searchParams) : null;
   if (hotelDestination) {
@@ -33,12 +37,16 @@ export async function middleware(_request: NextRequest) {
 
   // The dated public Mumbai extract needs no Next server, database or provider call.
   // All refreshes, expired snapshots, other cities and methods continue to the API.
-  const response = pathname === "/api/mobility/map"
+  const directory = (_request.method==="GET"||_request.method==="HEAD")&&isAppHotelDirectory(pathname,_request.nextUrl.searchParams);
+  const response = directory
+    ? NextResponse.rewrite(new URL("/app/hotels/directory"+_request.nextUrl.search,_request.url))
+    : pathname === "/api/mobility/map"
     ? publicMumbaiMapResponse(_request) ?? NextResponse.next()
     : (pathname.startsWith("/api/mobility/") || pathname === "/api/real-estate/registry-preview" || pathname === "/api/stadiums/concierge")
       ? await readPublicEdgeCache(_request) ?? NextResponse.next()
       : NextResponse.next();
 
+  if(directory)response.headers.set("Cache-Control","private, no-store");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");

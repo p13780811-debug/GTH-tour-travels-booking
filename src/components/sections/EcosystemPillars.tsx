@@ -1,5 +1,5 @@
-import {MODULE_HEROES,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Image from "next/image";
+import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Building2, Globe2, Plane, BriefcaseBusiness, Compass, ShieldCheck, MapPin, TrainFront, Ticket } from "lucide-react";
 
@@ -43,6 +43,13 @@ const pillars = [
   {id:"tickets",number:"04",title:"Tickets & Events",eyebrow:"Worldwide stadium and event sources",description:"Discover independent official ticket sources, sports venues and event guides. Suppliers confirm admission, availability and prices.",href:"/tickets",cta:"Explore Worldwide Tickets",image:"/images/editorial/sports.svg",Icon:Ticket,detail:"Sports · Concerts · Theatre · Stadiums"},
 ] as const;
 
+const appPillarImages: Record<typeof pillars[number]["id"], string> = {
+  travel: "/images/app/travel.webp",
+  "real-estate": "/images/app/property.webp",
+  tender: "/images/app/tenders.webp",
+  tickets: "/images/luxury/tickets.webp",
+};
+
 const appPillarRoutes: Record<typeof pillars[number]["id"], string> = {
   travel: "/app/destinations",
   "real-estate": "/app/property",
@@ -60,34 +67,44 @@ const quickLinks = [
   { title: "Worldwide Tickets", href: "/tickets", Icon: Ticket },
 ] as const;
 
-export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) {
+export default function EcosystemPillars({appHome=false,gateway=false}:{appHome?:boolean;gateway?:boolean}={}) {
+  if (appHome) {
+    return <section id="ecosystem-pillars" aria-labelledby="ecosystem-pillar-heading" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 sm:py-9">
+      <h2 id="ecosystem-pillar-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Four paths, one Home.</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {pillars.map(({id,title,cta,detail}) => <AppPhotoCard key={id} title={title} label={cta}
+          subtitle={detail} href={appPillarRoutes[id]} image={appPillarImages[id]} status={id === "tender" ? "Instant Access" : "Global"} />)}
+      </div>
+      <Link href="/app/services/contact" prefetch={false} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+        Connect with GTH PRO <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+    </section>;
+  }
   return (
-    <section id="ecosystem-pillars" aria-labelledby="ecosystem-pillar-heading" className={"relative scroll-mt-20 overflow-hidden bg-[var(--bg)] "+(appHome?"py-8 md:py-12":"py-14 md:py-20")}>
+    <section id="ecosystem-pillars" aria-labelledby="ecosystem-pillar-heading" className="relative scroll-mt-20 overflow-hidden bg-[var(--bg)] py-14 md:py-20">
       <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[70%] -translate-x-1/2 rounded-full bg-[var(--gold)]/5 blur-3xl" aria-hidden="true" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-9 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gold)]"><Globe2 size={16} aria-hidden="true" /> GTH PRO · Global Technical Hub</p>
-            <h1 id="ecosystem-pillar-heading" className="gth-master-heading mt-4 text-3xl font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-4xl md:text-5xl">
-              {appHome?"Your world.":"GTH Global Gateway."} <span className="gold-text">{appHome?"Four paths, one Home.":"Four defining pillars."}</span>
-            </h1>
+            <h2 id="ecosystem-pillar-heading" className="gth-master-heading mt-4 text-3xl font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-4xl md:text-5xl">
+              GTH Global Gateway. <span className="gold-text">Four defining pillars.</span>
+            </h2>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--text-soft)] md:text-base">
               From journeys and property discovery to procurement research and worldwide tickets—navigate the entire GTH PRO world from one central gateway.
             </p>
           </div>
-          <Link href={appHome ? "/app/services/contact" : "/contact"} className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
+          <Link href="/contact" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
             Connect with GTH PRO <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
 
-        <div className={appHome?"flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto touch-auto pb-4 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible xl:grid-cols-4":"grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"}>
-          {pillars.map(({id,number,title,eyebrow,description,href,cta,image:originalImage,Icon,detail}) => {
-            const image=appHome?(id==="travel"?MODULE_HEROES.travel.image:id==="real-estate"?MODULE_HEROES.property.image:id==="tender"?MODULE_HEROES.tenders.image:MODULE_HEROES.tickets.image):originalImage;
-            return <article key={id} className={"gth-master-pillar group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition-[transform,border-color] duration-300 motion-safe:hover:-translate-y-1 hover:border-[var(--gold)] focus-within:ring-2 focus-within:ring-[var(--gold)] "+(appHome?"w-[76vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink":"")} >
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {pillars.map(({id,number,title,eyebrow,description,href,cta,image,Icon,detail}) => {
+            return <article key={id} className="gth-master-pillar group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition-[transform,border-color] duration-300 motion-safe:hover:-translate-y-1 hover:border-[var(--gold)] focus-within:ring-2 focus-within:ring-[var(--gold)]" >
               {/* Keep the source photo visible instead of hiding it beneath a full-card black gradient. */}
               <div className="relative h-40 shrink-0 overflow-hidden bg-[var(--bg-soft)] sm:h-44 md:h-48">
-                <Image src={image} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
-                {appHome&&isIllustrativeVisual(image)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+                <Image src={gateway?appPillarImages[id]:image} alt="" fill unoptimized={gateway} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4" aria-hidden="true">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-strong)] text-[var(--text)] backdrop-blur-sm"><Icon size={20} /></span>
                   <span className="rounded-full border border-[var(--border)] bg-[var(--card-strong)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[var(--text)] backdrop-blur-sm">PILLAR {number}</span>
@@ -97,9 +114,10 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--gold)]">{eyebrow}</p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text)] md:text-3xl">{title}</h2>
                 <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{description}</p>
+                {gateway&&<span className="mt-2 text-xs text-[var(--text-soft)]">Illustrative visual</span>}
                 <div className="mt-auto pt-5">
                   <p className="border-t border-[var(--border)] pt-3 text-xs font-medium text-[var(--text-soft)]">{detail}</p>
-                  <Link href={appHome ? appPillarRoutes[id] : href} prefetch={appHome?false:undefined} aria-label={cta} className={"mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] "+(appHome?"after:absolute after:inset-0 after:content-[\'\'] after:z-10":"")}>
+                  <Link href={href} prefetch={gateway?false:undefined} aria-label={cta} className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
                     {cta} <ArrowRight size={17} aria-hidden="true" />
                   </Link>
                 </div>
@@ -108,14 +126,14 @@ export default function EcosystemPillars({appHome=false}:{appHome?:boolean}={}) 
           })}
         </div>
 
-        {!appHome && <nav aria-label="Popular ecosystem destinations" className="mt-8 flex flex-wrap items-center gap-2">
+        <nav aria-label="Popular ecosystem destinations" className="mt-8 flex flex-wrap items-center gap-2">
           <span className="mr-2 text-xs font-semibold uppercase tracking-[0.15em] text-[var(--text-soft)]">Quick access</span>
           {quickLinks.map(({title,href,Icon})=>(
-            <Link key={href} href={href} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
+            <Link key={href} href={href} prefetch={gateway?false:undefined} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--gold)]">
               <Icon size={15} aria-hidden="true" /> {title}
             </Link>
           ))}
-        </nav>}
+        </nav>
       </div>
     </section>
   );

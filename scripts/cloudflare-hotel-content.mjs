@@ -1,4 +1,5 @@
 import {DurableObject} from "cloudflare:workers";
+import {previewHotelSnapshot} from "../src/lib/travel/hotel-preview-snapshot.ts";
 import {hotelContentScope,readHotelContent} from "../src/lib/travel/nuitee-hotel-content-core.ts";
 
 // One named object for the whole deployment. Persistent atomic reservations
@@ -29,7 +30,11 @@ export class HotelContentCache extends DurableObject {
     let cached;try{cached=await this.store.get(cacheKey);}catch{return unavailable();}
     const age=cached?Date.now()-cached.checkedAt:Infinity;
     if(age>=0&&age<FRESH)return ok(cached.page);
-    const stale=()=>age>=0&&age<STALE?ok(cached.page,true):unavailable();
+    const stale=()=>{
+      if(age>=0&&age<STALE)return ok(cached.page,true);
+      const snapshot=this.runtime.VERCEL_ENV==="preview"?previewHotelSnapshot(scope):null;
+      return snapshot?ok(snapshot,true):unavailable();
+    };
     if((this.failures.get(cacheKey)||0)>Date.now())return stale();
     let work=this.fills.get(cacheKey);
     if(!work){

@@ -32,7 +32,7 @@ test("PWA launches the ecosystem-and-dashboard unified Home without provider dup
  assert.match(manifest,/scope: "\/app"/);
  assert.match(manifest,/start_url: "\/app"/);
  assert.match(approved,/<EcosystemUnifiedSearch \/>/);
- assert.match(approved,/<EcosystemHub \/>/);
+ assert.match(approved,/<EcosystemHub gateway \/>/);
  assert.doesNotMatch(alias,/fetch\(|createClient|API_KEY|SERVICE_ROLE|process\.env/);
  assert.doesNotMatch(page,/createClient|SUPABASE_SERVICE_ROLE_KEY/);
  assert.equal(existsSync(new URL("../src/app/app/page.tsx",import.meta.url)),true);

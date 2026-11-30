@@ -20,16 +20,15 @@ test("ground transport guides are original substantial content with unique SEO s
 });
 
 test("bus/train provide exactly one embedded checkout search and keep the travel guides", () => {
+  const shell = load("src/components/travel/FlagshipTransportPage.tsx");
+  const console = load("src/components/travel/FlagshipTransportConsole.tsx");
   for (const mode of ["bus", "train"]) {
-    const file = load("src/app/" + mode + "/page.tsx");
-    assert.match(file, /GTHTransportSearchWidget/);
-    assert.match(file, /TransportRouteDiscovery/);
-    assert.match(file, /partners=\{\[\]\}/);
-    assert.doesNotMatch(file, /TransportPlanner|TwelveGoSearchWidget|<iframe|cdn0\.trainbusferry\.com/);
-    assert.match(file, /searchFirstLayout/);
-    assert.doesNotMatch(file, /verifiedRouteValue/);
-    assert.match(file, /noLiveDataNotice=/);
+    assert.ok(load("src/app/" + mode + "/page.tsx").includes('<FlagshipTransportPage mode="' + mode + '"/>'));
   }
+  assert.match(shell, /TransportRouteDiscovery mode=/);
+  assert.equal((console.match(/<form /g) ?? []).length, 1);
+  assert.match(console, /action="\/go\/transport\/reserve"/);
+  assert.doesNotMatch(console, /TransportPlanner|TwelveGoSearchWidget|<iframe|cdn0\.trainbusferry\.com/);
   assert.match(load("src/app/train/page.tsx"), /Global Train & Rail Journey Planning/);
 });
 

@@ -1,0 +1,45 @@
+import Link from "next/link";
+import localFont from "next/font/local";
+import FlagshipTransportConsole from "./FlagshipTransportConsole";
+import TransportRouteDiscovery from "./TransportRouteDiscovery";
+import type { TransportConsoleMode } from "@/lib/travel/transport-console-data";
+
+const heading = localFont({ src: "./fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
+const titles: Record<TransportConsoleMode,string> = {
+  train:"The world by rail.",
+  bus:"Better journeys by bus.",
+  ferry:"Find your next crossing.",
+  transfer:"Private transfers, planned.",
+  pass:"Go further by rail.",
+};
+
+export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:TransportConsoleMode;title?:string}) {
+  return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-16 sm:px-6">
+      <nav aria-label="Transport page navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)] py-3 text-sm">
+        <Link href="/travel" className="inline-flex min-h-10 items-center text-[var(--text-soft)] hover:underline">Travel</Link>
+        <Link href="/transport" className="inline-flex min-h-10 items-center font-semibold text-[var(--text)] hover:underline">Transport</Link>
+        <Link href="/mobility" className="inline-flex min-h-10 items-center text-[var(--text-soft)] hover:underline">Local mobility</Link>
+        <Link href="/transfers" className="inline-flex min-h-10 items-center text-[var(--text-soft)] hover:underline">Airport pickups</Link>
+      </nav>
+      <header className="grid items-center gap-4 py-6 sm:py-9 lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">GTH PRO Transport</p>
+          <h1 className={heading.className+" max-w-2xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl"}>{title}</h1>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner.</p>
+        </div>
+        <figure className="relative hidden aspect-[2.45/1] overflow-hidden rounded-3xl border border-[var(--border)] sm:block">
+          {/* The local WebP is already optimized and keeps the hero free of inline styles. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/luxury/transport.webp" alt="Illustrative train at a covered station platform" fetchPriority="high" className="size-full object-cover object-center"/>
+        </figure>
+      </header>
+      <FlagshipTransportConsole initialMode={mode} headingClass={heading.className}/>
+      {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+        <summary className="cursor-pointer font-semibold">Route planning guides</summary>
+        <div className="mt-5"><TransportRouteDiscovery mode={mode}/></div>
+        {mode==="train"&&<p className="text-sm text-[var(--text-soft)]">For official railway PNR services and train-running enquiries, use the railway authority.</p>}
+      </details>}
+    </div>
+  </main>;
+}

@@ -20,7 +20,9 @@ test("Installed GTH Home displays one service grid and one global bottom bar", (
   assert.match(app, /<EcosystemUnifiedSearch appHome\/>/);
   assert.doesNotMatch(app, /<EcosystemHub appHome\/>|Super App quick access/);
   assert.match(dashboard, /!compactHome && <div role="tablist"/);
-  assert.match(pillars, /!appHome && <nav aria-label="Popular ecosystem destinations"/);
+  assert.match(pillars, /<nav aria-label="Popular ecosystem destinations"/);
+  const appCards = pillars.slice(pillars.indexOf("if (appHome)"), pillars.indexOf("\n  return ("));
+  assert.doesNotMatch(appCards, /Popular ecosystem destinations/);
   assert.match(shell, /\{!isRealEstate && !isFlagship && <MobileNav \/>/);
   assert.match(mobileNav, /aria-label=\{isApp \? "GTH PRO app navigation" : "GTH PRO mobile navigation"\}/);
   assert.doesNotMatch(app, /<MobileNav|<BottomNav/);
@@ -40,9 +42,9 @@ test("Travel, Real Estate, Tenders and Tickets open full dedicated platform page
   for (const link of ['href: "/travel"', 'href: "/real-estate"', 'href: "/tender"', 'href:"/tickets"']) {
     assert.ok(pillars.includes(link), "Missing dedicated pillar route " + link);
   }
-  assert.match(pillars, /<Link href=\{appHome \? appPillarRoutes\[id\] : href\} prefetch=\{appHome\?false:undefined\} aria-label=\{cta\}/);
+  assert.match(pillars, /href=\{appPillarRoutes\[id\]\}/);
   assert.doesNotMatch(pillars, /id==="travel"\?"\/app\/destinations"/);
-  assert.match(pillars, /after:absolute after:inset-0/);
+  assert.match(read("src/components/mobile/AppPhotoCard.tsx"), /<Link href=\{href\} prefetch=\{false\}/);
 });
 
 test("App home has one accessible first-party search, no false platform-filter buttons", () => {
@@ -67,7 +69,7 @@ test("Public brand uses GTH PRO Global Gateway while old URL remains stable", ()
   assert.match(header, /name: "Ecosystem", href: "\/mega-aggregator"/); // protected shared Navbar unchanged
   assert.match(flagship, /Open GTH PRO App Home/);
   assert.doesNotMatch(flagship + gateway, /Open Super App/);
-  assert.match(gateway, /<EcosystemHub \/>/); // Website services remain unchanged
+  assert.match(gateway, /<EcosystemHub gateway \/>/); // Website services remain unchanged
 });
 
 test("No new global theme or provider configuration, preview safe by default", () => {

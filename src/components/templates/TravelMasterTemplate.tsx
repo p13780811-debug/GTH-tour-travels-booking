@@ -1,14 +1,12 @@
-import dynamic from "next/dynamic"
-import HeroSlider from "../HeroSlider"
 import DestinationScroll from "../sections/DestinationScroll"
 import GlassMenu from "../sections/GlassMenu"
 import HeroSearch from "../sections/HeroSearch"
 
-const HotelScroll = dynamic(() => import("../sections/HotelScroll"))
-const ActivitiesGrid = dynamic(() => import("../sections/ActivitiesGrid"))
-const TransfersSection = dynamic(() => import("../sections/TransfersSection"))
-const GuidesScroll = dynamic(() => import("../sections/GuidesScroll"))
-const AffiliateDeals = dynamic(() => import("../sections/AffiliateDeals"))
+import HotelScroll from "../sections/HotelScroll"
+import ActivitiesGrid from "../sections/ActivitiesGrid"
+import TransfersSection from "../sections/TransfersSection"
+import GuidesScroll from "../sections/GuidesScroll"
+import AffiliateDeals from "../sections/AffiliateDeals"
 
 export default function TravelMasterTemplate() {
     return (

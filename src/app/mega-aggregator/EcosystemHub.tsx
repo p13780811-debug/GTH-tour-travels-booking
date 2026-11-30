@@ -89,7 +89,7 @@ const primaryServiceHrefs = new Set<string>([
   "/real-estate", "/tender", "/tickets", "/partners",
 ]);
 
-export default function EcosystemHub({appHome=false}:{appHome?:boolean}={}) {
+export default function EcosystemHub({appHome=false,gateway=false}:{appHome?:boolean;gateway?:boolean}={}) {
   const [active, setActive] = useState<Selection>("all");
   const [serviceQuery, setServiceQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -147,7 +147,7 @@ export default function EcosystemHub({appHome=false}:{appHome?:boolean}={}) {
             {visibleServices.map(service => {
               const Icon = service.Icon;
               return (
-                <Link key={service.href} href={appHome?mobileAppHref(service.href):service.href}
+                <Link key={service.href} href={appHome?mobileAppHref(service.href):service.href} prefetch={gateway?false:undefined}
                   className="group flex min-h-28 min-w-0 flex-col items-center justify-start rounded-2xl border border-[var(--border)] bg-[var(--card)] px-1 py-3 text-center transition-colors hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] sm:min-h-32 sm:px-2 sm:py-4">
                   <span className="mb-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--gold)] transition-transform group-hover:-translate-y-0.5 sm:h-12 sm:w-12">
                     <Icon size={25} strokeWidth={1.8} aria-hidden="true" />

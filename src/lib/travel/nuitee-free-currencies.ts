@@ -29,23 +29,30 @@ export function parseNuiteeCurrencies(input:unknown):HotelCurrencyCatalog{
   if(!names.size)throw Error("No supported currencies returned");
   return {items:HOTEL_CURRENCY_OPTIONS.map(item=>({code:item.code,name:names.get(item.code)||item.name})),source:"nuitee"};
 }
-const cached=unstable_cache(async():Promise<HotelCurrencyCatalog>=>{
+const readCurrencies=async():Promise<HotelCurrencyCatalog>=>{
   const key=process.env.NUITEE_PRODUCTION_API_KEY;
   if(!key)throw Error("Currency metadata not configured");
   await reserveNuiteeRefresh();
   const response=await fetch(CURRENCIES_URL,{
     method:"GET",headers:{accept:"application/json","X-API-Key":key},
-    redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(5000),cache:"no-store",
+    redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5000),cache:"no-store",
   });
   if(!response.ok)throw Error("Currency metadata unavailable");
   if(Number(response.headers.get("content-length")||0)>128000)throw Error("Currency metadata too large");
   const text=await response.text();if(text.length>128000)throw Error("Currency metadata too large");
   return parseNuiteeCurrencies(JSON.parse(text));
-},["gth-free-nuitee-currencies-v1"],{revalidate:TTL});
+};
+const cached=unstable_cache(readCurrencies,["gth-free-nuitee-currencies-v1"],{revalidate:TTL});
+let workerSnapshot:{data:HotelCurrencyCatalog;until:number}|undefined;
 
 export async function getHotelCurrencyCatalog():Promise<HotelCurrencyCatalog>{
   if(!process.env.NUITEE_PRODUCTION_API_KEY)return local;
   if(Date.now()<retryAfter)return local;
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+    if(workerSnapshot&&workerSnapshot.until>Date.now())return workerSnapshot.data;
+    try{const data=await readCurrencies();workerSnapshot={data,until:Date.now()+TTL*1000};return data;}
+    catch{retryAfter=Date.now()+300000;return local;}
+  }
   if(inFlight)return inFlight;
   const pending=cached().catch(()=>{retryAfter=Date.now()+300000;return local;});
   inFlight=pending;

@@ -97,7 +97,8 @@ def request(url,headers=None):
             ))
     return result
 print("PREVIEW_ANONYMOUS",json.dumps(request("https://"+host+"/")),flush=True)
-print("PRODUCTION_CURRENT",json.dumps(request("https://gthproglobal.com/")),flush=True)
+if os.environ.get("GTH_PR273_CANDIDATE")!="1":
+    print("PRODUCTION_CURRENT",json.dumps(request("https://gthproglobal.com/")),flush=True)
 for name in ("gthproglobal.com","www.gthproglobal.com","hotel.gthproglobal.com"):
     for kind in ("NS","A","CNAME"):
         p=subprocess.run(["dig","+short","+time=3","+tries=1",name,kind],capture_output=True,text=True)
@@ -152,8 +153,25 @@ try:
         time.sleep(5)
     else:
         raise RuntimeError("Access service authentication not accepted after bounded propagation check; no application results claimed")
+    if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):
+        from multiprocessing import get_context
+        from runpy import run_path
+        verify_transport = run_path("scripts/cloudflare-transport-qa.py")["verify_transport"]
+        # Keep the existing cleanup in this parent even if Chromium stalls.
+        audit = get_context("fork").Process(
+            target=verify_transport,
+            args=("https://"+host, headers, os.environ["GTH_TRANSPORT_QA_OUTPUT"]),
+        )
+        audit.start()
+        audit.join(220)
+        if audit.is_alive():
+            audit.kill()
+            audit.join(5)
+            raise RuntimeError("Protected browser audit exceeded 220 seconds")
+        if audit.exitcode != 0:
+            raise RuntimeError("Protected browser audit failed")
     routes=[
-      "/", "/app","/hotels","/flights","/destinations/goa","/destinations/tokyo",
+      "/", "/mega-aggregator","/app","/app/hotels","/hotels","/flights","/travel","/tours","/activities","/destinations","/destinations/goa","/destinations/tokyo","/maldives-elite-escape","/robots.txt","/transport",
       "/mobility","/mobility/mumbai","/mobility/kolkata","/go/transport","/real-estate",
       "/real-estate/registry","/real-estate/tools","/tender","/tender/assistant",
       "/stadiums","/stadiums/wankhede-stadium","/tickets","/tickets/sports",
@@ -162,6 +180,9 @@ try:
       "/api/tender?scope=world&country=IN","/api/stadiums/concierge?venue=wankhede-stadium",
       "/api/hotels/booking?city=Tokyo&country=JP","/api/hotels/booking?city=Mumbai&country=IN"
     ]
+    warmup=request("https://"+host+"/",headers)
+    print("ROUTE_WARMUP",json.dumps({"status":warmup["status"]}),flush=True)
+    time.sleep(0.3)
     for path in routes:
         first=request("https://"+host+path,headers)
         time.sleep(1.5)
@@ -171,7 +192,7 @@ try:
             time.sleep(5)
             retry=request("https://"+host+path,headers)
             print("ROUTE_RETRY",json.dumps({"path":path,"result":retry}),flush=True)
-        time.sleep(1)
+        time.sleep(1.3) # existing pacing plus 300 ms; strict checks unchanged
         print("ROUTE",json.dumps({"path":path,"first":first,"repeat":second}),flush=True)
         if path=="/app" and any(x["status"]!=200 or not x.get("app_redesign") for x in observations):
             failed=True

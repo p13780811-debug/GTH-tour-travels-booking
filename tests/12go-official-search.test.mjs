@@ -26,9 +26,7 @@ test("the frozen partner iframe is gone; native first-party form provides editab
   assert.doesNotMatch(form, /<iframe|document\.createElement\("script"\)|ResizeObserver|dataset\.(width|height)|trainbusferry\.com|height: 680|height: 520|height: 440|pointer-events-none/);
   for (const mode of ["bus", "train", "ferry"]) {
     const page = source("src/app/" + mode + "/page.tsx");
-    assert.ok(page.includes('<GTHTransportSearchWidget mode="' + mode + '" />'));
-    assert.match(page, /searchFirstLayout/);
-    assert.match(page, /partners=\{\[\]\}/);
+    assert.ok(page.includes('<FlagshipTransportPage mode="' + mode + '"/>'));
     assert.doesNotMatch(page, /<TransportPlanner|TwelveGoSearchWidget|<iframe|cd.n0\.trainbusferry/i);
   }
 });
@@ -69,7 +67,7 @@ test("Ferry is a first-class GTH PRO service on nav, footer, travel landing and 
   assert.match(footer, /"Ferries","\/ferry"/);
   assert.match(sitemap, /"\/train", "\/ferry", "\/transfers"/);
   assert.match(ferry, /Worldwide Ferry and Sea Routes/);
-  assert.match(ferry, /independent operators and the connected booking provider/);
+  assert.match(ferry, /FlagshipTransportPage mode="ferry"/);
   assert.doesNotMatch(ferry, /guaranteed availability|verified price|ticket issued/i);
 });
 
@@ -169,4 +167,8 @@ test("12Go tabs follow central day/night color tokens and keep rectangular mobil
   assert.equal((widget.match(/gth-btn-gold/g)||[]).length,1);
   assert.match(widget, /<button type="submit"[\s\S]*?className="gth-btn-gold/);
   assert.doesNotMatch(widget, /style=\{|bg-\[#|text-\[#|\.module\.css/);
+});
+
+test("flight pages mount exactly one search engine for each explicit selection",()=>{
+ for(const path of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx"]){const page=source(path);assert.match(page,/!useAlternative &&/);assert.match(page,/useAlternative &&/);assert.match(page,/engine=alternative#flight-search/);assert.match(page,/Compare another flight option/);}
 });

@@ -10,7 +10,7 @@ type SourceRow={
  source_verified:boolean;image_verified:boolean;available:boolean;last_verified_at:string;
 };
 function toCard(row:SourceRow):SupplierProduct|null{
- if(row.provider!=="wegotrip" || !/^[1-9]\d{0,17}$/.test(row.provider_product_id) ||
+ if(!row||typeof row!=="object"||row.provider!=="wegotrip" || !/^[1-9]\d{0,17}$/.test(row.provider_product_id) ||
  ![1,2,3].includes(row.product_type) || row.source_verified!==true ||
  row.image_verified!==true || row.available!==true || !supplierImage(row.image_url) ||
  !/^[A-Z]{3}$/.test(row.currency) || !/^[A-Z]{2}$/.test(row.country_code) ||
@@ -54,8 +54,8 @@ export async function loadPersistedSupplierProducts(search:TourSearch,mode:Exper
   if(search.city)request=request.ilike("city_name",search.city);
   if(expectedCountry)request=request.eq("country_name",expectedCountry);
   const {data,error}=await request.order("last_verified_at",{ascending:false}).limit(96)
-   .abortSignal(AbortSignal.timeout(4_000));
-  if(error || !data)return [];
+   .abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:4_000));
+  if(error || !Array.isArray(data))return [];
   const results=(data as SourceRow[]).map(toCard).filter((r):r is SupplierProduct=>r!==null);
   // Same-city strings in multiple countries must never be silently conflated.
   if(search.city&&new Set(results.map(r=>r.city.country)).size>1)return [];

@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-function harness(){
+function harness(worker=false){
  const timers=new Map();let next=0;
  const supplierModule={exports:{}};
  const supplierSource=readFileSync(new URL("../src/lib/tours/supplier-products.ts",import.meta.url),"utf8");
@@ -14,7 +14,7 @@ function harness(){
  const mod={exports:{}};
  const source=readFileSync(new URL("../src/lib/tours/catalog-selection.ts",import.meta.url),"utf8");
  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
-  module:mod,exports:mod.exports,
+  module:mod,exports:mod.exports,process:{env:worker?{GTH_CLOUDFLARE_INGRESS:"1"}:{}},
   require:name=>{if(name==="./supplier-products")return supplierModule.exports;throw Error("Unexpected import "+name);},
   setTimeout:(callback,ms)=>{const id=++next;timers.set(id,{callback,ms});return id;},
   clearTimeout:id=>timers.delete(id),
@@ -93,4 +93,12 @@ test("empty catalogs remain empty and rejected sources return an unavailable sta
  const failed=await h.select(Promise.reject(Error("private API")),Promise.reject(Error("private DB")));
  assert.equal(failed.status,"unavailable");
  assert.doesNotMatch(JSON.stringify(failed),/private/);
+});
+
+test("Worker awaits settled sources without retaining timers and rejects malformed arrays",async()=>{
+ const h=harness(true);
+ const recovered=await h.select(Promise.resolve({status:"ready",items:undefined}),Promise.resolve([null,mumbai]));
+ assert.equal(recovered.status,"ready");assert.deepEqual(Array.from(recovered.items,item=>item.id),[26568]);
+ const empty=await h.select(Promise.resolve(null),Promise.resolve(null));
+ assert.equal(empty.status,"unavailable");assert.equal(empty.items.length,0);assert.equal(h.timers.size,0);
 });

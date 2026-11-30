@@ -12,9 +12,10 @@ interface City {
 }
 
 export default function FeaturedDestinationsSlider({
-    cities,
+    cities, gateway=false,
 }: {
     cities: City[]
+    gateway?: boolean
 }) {
 
     const sliderRef = useRef<HTMLDivElement>(null)
@@ -36,7 +37,7 @@ export default function FeaturedDestinationsSlider({
 
     }
 
-    if (!cities?.length) return null
+    if (!Array.isArray(cities)||!cities.length) return null
 
     return (
 
@@ -122,7 +123,7 @@ export default function FeaturedDestinationsSlider({
 
                         <Link
                             key={city.slug}
-                            href={`/destinations/${city.slug}`}
+                            href={`/destinations/${city.slug}`} prefetch={gateway?false:undefined}
                             className="group relative w-[72vw] flex-shrink-0 overflow-hidden rounded-[26px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] transition-all duration-500 hover:z-20 hover:-translate-y-1 hover:shadow-[var(--shadow-hover)] sm:w-[340px] lg:w-[360px]"
                         >
 
@@ -136,7 +137,8 @@ export default function FeaturedDestinationsSlider({
                                     }
                                     alt={city.name}
                                     fill
-                                    priority={index < 2}
+                                    priority={!gateway&&index < 2}
+                                    unoptimized={gateway}
                                     sizes="(max-width:768px) 72vw, 360px"
                                     className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
                                 />

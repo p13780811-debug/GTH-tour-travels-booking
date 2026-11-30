@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import MarketplaceDock from "./mobile/MarketplaceDock";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Building2, Home, Hotel, Plane, Ticket } from "lucide-react";
+import { BriefcaseBusiness, Building2, Home, Hotel, Plane, Ticket, TrainFront } from "lucide-react";
 
-/** One reusable six-tab app bar, scoped to small screens. Real Estate keeps its approved own navigation. */
+/** Specialist navigation and the five-action mobile app home dock. */
 const items = [
   { href: "/app", appHref: "/app", name: "Home", Icon: Home, matches: ["/app"] },
   { href: "/flights", appHref: "/app/flights", name: "Flights", Icon: Plane, matches: ["/flights", "/travel"] },
   { href: "/hotels", appHref: "/app/hotels", name: "Hotels", Icon: Hotel, matches: ["/hotels"] },
+  { href: "/transport", appHref: "/transport", name: "Transport", Icon: TrainFront, matches: ["/transport", "/train", "/bus", "/ferry"] },
   { href: "/real-estate", appHref: "/app/property", name: "Property", Icon: Building2, matches: ["/real-estate"] },
   { href: "/tender", appHref: "/app/tenders", name: "Tenders", Icon: BriefcaseBusiness, matches: ["/tender"] },
   { href: "/tickets", appHref: "/app/services/tickets", name: "Tickets", Icon: Ticket, matches: ["/tickets", "/stadiums"] },
@@ -18,10 +20,11 @@ export default function MobileNav() {
   const pathname = usePathname() || "/";
   const isApp = pathname === "/app" || pathname.startsWith("/app/");
   return (
+    <>{pathname === "/app" && <MarketplaceDock app/>}
     <nav aria-label={isApp ? "GTH PRO app navigation" : "GTH PRO mobile navigation"}
-      className={`fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] backdrop-blur-xl ${isApp ? "" : "md:hidden"}`}
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-      <div className="mx-auto grid max-w-lg grid-cols-6 px-1">
+      className={`fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom,0px)] shadow-[var(--shadow)] backdrop-blur-xl ${pathname === "/app" ? "hidden md:block" : isApp ? "" : "md:hidden"}`}
+      >
+      <div className="mx-auto grid max-w-lg grid-cols-7 px-1">
         {items.map(({href,appHref,name,Icon,matches}) => {
           const target = isApp ? appHref : href;
           const active = isApp ? (pathname === appHref || (appHref !== "/app" && pathname.startsWith(appHref + "/"))) : matches.some(route => route === "/" ? pathname === "/" : pathname === route || pathname.startsWith(route + "/"));
@@ -35,6 +38,6 @@ export default function MobileNav() {
           );
         })}
       </div>
-    </nav>
+    </nav></>
   );
 }
