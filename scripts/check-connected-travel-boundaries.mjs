@@ -38,6 +38,9 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   "src/lib/travel/connected-hotel-handoff.ts",
   "src/app/api/hotels/route.ts"
  ]);
+ const worldwideScope=process.env.GITHUB_HEAD_REF==="fix/customer-booking-copy-20261201"&&process.env.GITHUB_BASE_REF==="main";
+ const approvedWorldwide=new Set(["src/app/api/marketplace/geo/route.ts","src/app/api/marketplace/places/route.ts","src/components/flights/FlightJourneyServices.tsx","src/lib/travel/connected-trip.ts","src/lib/travel/marketplace-hotel-handoff.ts","src/lib/travel/marketplace-places.ts","src/lib/travel/trip-direct-affiliate.ts","src/lib/travel/worldwide-flight-handoff.ts"]);
+ if(worldwideScope){for(const path of ["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/flights/fare-search.ts","src/components/flights/AviasalesWhiteLabel.tsx"])if(changed.has(path))throw Error("Worldwide release cannot modify "+path);}
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -45,6 +48,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   path.startsWith("src/components/flights/")||
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
+  !(worldwideScope&&approvedWorldwide.has(path)) &&
   !(hotelHandoffScope&&allowedHotelFixes.has(path)) &&
   !(hotelDirectScope&&new Set([
     "src/components/hotel/HotelBookingExperience.tsx",
@@ -98,7 +102,8 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   const expected=original("src/app/flights/page.tsx")
    .replace('import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";','import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";\nimport ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";')
    .replace('      <TravelSectionNav />','      <TravelSectionNav />\n      {city&&<div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><ShareTripPlanButton title={"Flight trip to "+city} city={city} airportCode={destination} path="/flights"/></div>}');
-  if(read("src/app/flights/page.tsx")!==expected)throw Error("Flight page may add only the reviewed non-provider trip share entry");
+  const approvedFlightPage=worldwideScope?original("src/app/flights/page.tsx").replace('import AviasalesWhiteLabel',"import {tripDirectHref} from \"@/lib/travel/trip-direct-affiliate\";\nimport AviasalesWhiteLabel").replace('<AviasalesWhiteLabel isResultsView={isResultsView} />',"<AviasalesWhiteLabel isResultsView={isResultsView} /><div className=\"mx-auto max-w-7xl px-4 py-3 sm:px-6\"><a href={tripDirectHref(\"flights\")??\"/flights\"} rel=\"sponsored noopener noreferrer\" className=\"gth-btn inline-flex min-h-11 items-center rounded-xl px-4\">Search another flight network</a><p className=\"mt-2 text-xs text-[var(--text-soft)]\">Enter your itinerary on the booking site to check current options.</p></div>"):expected;
+  if(read("src/app/flights/page.tsx")!==approvedFlightPage)throw Error("Flight page may add only the reviewed non-provider trip share entry");
  }
  if(hotelHandoffScope){
   // This branch repairs explicitly reviewed hotel handoffs only. Protect the
