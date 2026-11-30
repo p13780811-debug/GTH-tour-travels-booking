@@ -161,8 +161,9 @@ test("12Go tabs follow central day/night color tokens and keep rectangular mobil
   assert.match(widget, /bookingTabStyle\(activeMode===item\)/);
   assert.match(widget, /bg-\[var\(--card\)\]/);
   assert.doesNotMatch(widget, /<span>\{label\}<\/span>|min-w-0 flex-col items-center/);
-  // Only the full-width Find Tickets CTA uses the existing pill-shaped global class.
-  assert.equal((widget.match(/gth-btn-gold/g)||[]).length,1);
+  // Mutually exclusive flight and ground forms have one primary CTA each.
+  assert.equal((widget.match(/gth-btn-gold/g)||[]).length,2);
+  assert.match(widget,/activeMode==="flight"\?<form method="GET" action="\/go\/marketplace"/);
   assert.match(widget, /<button type="submit"[\s\S]*?className="gth-btn-gold/);
   assert.doesNotMatch(widget, /style=\{|bg-\[#|text-\[#|\.module\.css/);
 });

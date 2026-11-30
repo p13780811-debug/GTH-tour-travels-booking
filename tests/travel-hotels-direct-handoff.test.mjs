@@ -74,14 +74,15 @@ test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales 
  assert.match(sdk,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
  assert.match(sdk,/if \(directHandoff \|\| !window\.matchMedia\(embeddedResultsMedia\)\.matches\)/);
  assert.match(sdk,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
- assert.match(src,/connectedTwelveGoFlightHref/);
+ assert.match(src,/\/go\/marketplace\?/);
  assert.match(src,/connectedFlightHref/);
  assert.match(src,/{item==="flights"&&<>/);
  assert.match(src,/{item==="experiences"&&<>/);
  assert.doesNotMatch(src,/LiteAPI\.SearchBar\.create|HOTEL_WIDGET_SCRIPT|SUPABASE_SERVICE_ROLE_KEY|api\.liteapi\.travel/);
 });
 
-const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"./hotel-routing":routing,"./klook-hotel-search":klook});
+const tripAffiliate=load("src/lib/travel/trip-direct-affiliate.ts");
+const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"./hotel-routing":routing,"./klook-hotel-search":klook,"./trip-direct-affiliate":tripAffiliate});
 test("marketplace sends mapped destinations directly to supplier listings",()=>{
  const call=city=>new URL(marketplace.marketplaceHotelHandoff(city,base.start,base.end,"2"));
  const m=call("Mumbai");assert.equal(m.hostname,"hotel.gthproglobal.com");assert.equal(m.searchParams.get("checkin"),base.start);assert.equal(m.searchParams.get("checkout"),base.end);
