@@ -17,6 +17,27 @@ try{
   await page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:60000});
   assert.equal(await page.locator("[data-trip-affiliate]").count(),0,"Public flagship must not contain app affiliate widgets");
   assert.equal(await page.locator("#pillars").count(),1);
+  assert.equal(await page.getByRole("group",{name:"Booking categories"}).count(),0,"No mid-page booking tabs on flagship");
+  await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
+  await page.getByRole("group",{name:"Transport mode"}).getByRole("button",{name:"Transfers",exact:true}).click();
+  await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();
+  assert.equal(await page.locator('form[action="/go/transport/reserve"] input[name="mode"]').inputValue(),"transfer");
+  await page.waitForFunction(mode=>document.documentElement.classList.contains("dark")===(mode==="night"),theme);
+  const card=page.locator("#route-explorer article").first();
+  await card.waitFor();
+  const colors=await card.evaluate(el=>{
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=1;const ctx=canvas.getContext("2d");
+    function rgba(c){ctx.clearRect(0,0,1,1);ctx.fillStyle=c;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];}
+    function composite(f,b){const a=f[3]/255;return [0,1,2].map(i=>f[i]*a+b[i]*(1-a)).concat(255);}
+    let bg=[255,255,255,255],ancestors=[];for(let n=el;n;n=n.parentElement)ancestors.unshift(n);
+    for(const n of ancestors)bg=composite(rgba(getComputedStyle(n).backgroundColor),bg);
+    const fg=composite(rgba(getComputedStyle(el.querySelector("h3")).color),bg);
+    function lum(c){return c.slice(0,3).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[0.2126,0.7152,0.0722][i],0);}
+    const a=lum(fg),b=lum(bg);return {contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),background:b};
+  });
+  assert.ok(colors.contrast>=3,"Route heading must remain readable: "+JSON.stringify(colors));
+  if(theme==="night")assert.ok(colors.background<0.5,"Night card must not be white");
+  await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
   for(const flightPath of ["/flights","/app/flights"]){
    await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
    assert.equal(await page.locator('form[action="/go/transport/search"]').count(),1,"one primary flight form");
