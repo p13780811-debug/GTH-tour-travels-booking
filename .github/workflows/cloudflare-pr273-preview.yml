@@ -12,7 +12,7 @@ concurrency:
 jobs:
   stage:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/staging/travelpayouts-deals-20261129'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       CI: "true"

@@ -123,6 +123,8 @@ export function resolveFlagshipGroundHandoff(
     }
     direct.searchParams.set("z","17380992");
     if (isSafeProviderOutboundUrl("12go",primary.href) && isSafeProviderOutboundUrl("12go",direct.href)) {
+      // Reviewed Mumbai–Pune taxi route: use the branded handoff directly, without a duplicate upstream probe.
+      if(mode==="transfer"&&from.slug==="mumbai"&&to.slug==="pune"&&from.country==="IN"&&to.country==="IN")return {target:primary.href};
       return {target:primary.href,fallback:direct.href};
     }
   }

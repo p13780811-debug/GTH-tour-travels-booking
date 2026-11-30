@@ -17,12 +17,23 @@ try{
   await page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:60000});
   assert.equal(await page.locator("[data-trip-affiliate]").count(),0,"Public flagship must not contain app affiliate widgets");
   assert.equal(await page.locator("#pillars").count(),1);
+  assert.equal(await page.locator("#pillars > article").count(),4);
+  await page.screenshot({path:folder+"/home-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
   assert.equal(await page.getByRole("group",{name:"Booking categories"}).count(),0,"No mid-page booking tabs on flagship");
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
   await page.getByRole("group",{name:"Transport mode"}).getByRole("button",{name:"Transfers",exact:true}).click();
   await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();
   assert.equal(await page.locator('form[action="/go/transport/reserve"] input[name="mode"]').inputValue(),"transfer");
   await page.waitForFunction(mode=>document.documentElement.classList.contains("dark")===(mode==="night"),theme);
+  assert.equal(await page.locator('form[action="/go/transport/reserve"] button[type="submit"]').count(),1);
+  await page.locator('input[name="from"]').fill("Mumbai");await page.locator('input[name="to"]').fill("Pune");
+  await page.getByRole("button",{name:"Tomorrow",exact:true}).click();
+  const departure=await page.locator('input[name="date"]').inputValue();
+  const handoff=await page.request.get(base+"/go/transport/reserve?"+new URLSearchParams({mode:"transfer",from:"Mumbai",to:"Pune",date:departure,people:"1"}),{maxRedirects:0});
+  assert.equal(handoff.status(),303);
+  const target=new URL(handoff.headers().location);
+  assert.equal(target.origin,"https://transport.gthproglobal.com");assert.equal(target.pathname,"/en/taxi/mumbai/pune");assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"1");
+  const jr=await page.request.get(base+"/go/transport/reserve?pass=japan",{maxRedirects:0});assert.equal(jr.status(),303);assert.ok(["tp.media","www.klook.com"].includes(new URL(jr.headers().location).hostname));
   const card=page.locator("#route-explorer article").first();
   await card.waitFor();
   const colors=await card.evaluate(el=>{

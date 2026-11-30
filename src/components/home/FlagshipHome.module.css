@@ -4,14 +4,13 @@
   --flag-navy: #020e22;
   --flag-silver: #e4e6e4;
   /* Global nav spans inherit --text; keep white labels on this dark flagship only. */
-  --text: #f8f9fe;
   position: relative;
   isolation: isolate;
   min-width: 0;
   width: 100%;
   overflow: clip;
-  background: #020e22;
-  color: #f8f9fe;
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-geist-sans, "Arial", sans-serif);
   -webkit-font-smoothing: antialiased;
 }
@@ -217,7 +216,7 @@
   isolation:isolate;
   overflow:hidden;
   min-height:clamp(490px,49vw,730px);
-  background:linear-gradient(130deg,#223754,#11263b);
+  background:var(--card);
   border-top:1px solid rgba(255,224,122,.33);
   color:#fff;
 }
@@ -743,7 +742,7 @@
   min-height: 65px;
   border: 1px solid rgba(255, 223, 140, .62);
   border-radius: 18px;
-  background: rgba(3, 15, 32, .91);
+  background: var(--card-strong);
   box-shadow: 0 15px 40px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 244, 209, .14);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -767,7 +766,7 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #f8fbff;
+  color: var(--text);
   font: inherit;
   font-size: clamp(12px, 1.08vw, 15px);
   font-weight: 550;
@@ -783,7 +782,7 @@
   border: 1px solid rgba(236, 203, 130, .3);
   border-radius: 10px;
   outline: 0;
-  background-color: #0a1e36;
+  background-color: var(--card);
   color: #f5e4b6;
   font-family: inherit;
   font-size: clamp(11px, .95vw, 13px);
