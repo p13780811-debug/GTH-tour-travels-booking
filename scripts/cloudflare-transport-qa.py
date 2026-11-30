@@ -262,8 +262,21 @@ def verify_transport(origin, headers, output):
                         expect(gateway.locator('#ecosystem-search form[role="search"]')).to_have_count(1)
                         expect(gateway.locator('#ecosystem-pillars article')).to_have_count(4)
                         home.wait_for_function("() => {const i=document.querySelector('[data-gateway-hero] img');return i&&i.complete&&i.naturalWidth>0;}")
-                        gateway.get_by_role("button", name="Show Flights image", exact=True).click()
-                        expect(gateway.get_by_role("link", name="Open Flights hub")).to_have_attribute("href", "/flights")
+                        # The actual carousel link depends on its selected slide.
+                        # Pause autoplay through the real control after hydration,
+                        # then require a successful user selection and visible link.
+                        hero = gateway.locator('[data-gateway-hero="true"]')
+                        pause = hero.get_by_role("button", name="Pause automatic hero", exact=True)
+                        expect(pause).to_be_enabled(timeout=25000)
+                        pause.click()
+                        expect(hero.get_by_role("button", name="Resume automatic hero", exact=True)).to_have_attribute("aria-pressed", "true")
+                        flights = hero.get_by_role("button", name="Show Flights image", exact=True)
+                        flights.click()
+                        expect(flights).to_have_attribute("aria-pressed", "true")
+                        expect(hero.locator('[data-hero-slide="Flights"]')).to_have_attribute("aria-hidden", "false")
+                        link = hero.get_by_role("link", name="Open Flights hub", exact=True)
+                        expect(link).to_be_visible()
+                        expect(link).to_have_attribute("href", "/flights")
                         expect(gateway.locator('#providers a[rel~=sponsored]')).to_have_count(5)
                         assert home.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (storefront, theme, width)
                         home.screenshot(path=str(destination / f"gth-ecosystem-{width}-{theme}.png"), full_page=True, animations="disabled", timeout=25000)

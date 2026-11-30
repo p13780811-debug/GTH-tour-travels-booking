@@ -19,3 +19,5 @@ Separate cookie-free static-shell verification from authenticated Chromium booki
 Diagnose protected hotel shell eligibility and binding result; enforce route-specific Worker-first preview routing, preserve all credential bypasses and UI checks.
 
 Set exact-path asset handling required by pinned OpenNext adapter for Worker-first routing; retain authenticated QA diagnostics.
+
+Verify gateway Flights link after hydration and explicit autoplay pause; preserve exact link, visuals, supplier and security checks.

@@ -4,7 +4,11 @@ import {MARKETPLACE_HERO_SLIDES,isIllustrativeVisual} from "@/lib/destinations/v
 
 import Image from "next/image";
 import Link from "next/link";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
+
+const subscribeToHydration=()=>()=>{};
+const clientReady=()=>true;
+const serverReady=()=>false;
 
 const slides=MARKETPLACE_HERO_SLIDES;
 const gatewaySlides = [
@@ -32,6 +36,8 @@ const appJourneys = [
  */
 export default function EcosystemHeroCarousel({embedded=false,gateway=false}:{embedded?:boolean;gateway?:boolean}={}){
   const items = gateway ? gatewaySlides : embedded ? appJourneys : slides;
+  // Do not accept a gateway control click before the client can handle it.
+  const hydrated=useSyncExternalStore(subscribeToHydration,clientReady,serverReady);
   const [active,setActive]=useState(0);
   const [hovered,setHovered]=useState(false);
   const [focused,setFocused]=useState(false);
@@ -77,13 +83,13 @@ export default function EcosystemHeroCarousel({embedded=false,gateway=false}:{em
               className="object-cover object-center" />}
           </div>
         ))}
-        <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2"><Link data-hero-module-link="true" href={items[active].href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)]">Open {items[active].name} hub <span aria-hidden="true">↗</span></Link><button type="button" aria-label={manualPause?"Resume automatic hero":"Pause automatic hero"} aria-pressed={manualPause} onClick={()=>setManualPause(v=>!v)} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)]">{manualPause?"Play":"Pause"}</button></div>
+        <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2"><Link data-hero-module-link="true" href={items[active].href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)]">Open {items[active].name} hub <span aria-hidden="true">↗</span></Link><button type="button" aria-label={manualPause?"Resume automatic hero":"Pause automatic hero"} aria-pressed={manualPause} disabled={gateway&&!hydrated} onClick={()=>setManualPause(v=>!v)} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)]">{manualPause?"Play":"Pause"}</button></div>
         {(gateway||isIllustrativeVisual(items[active].image))&&<span className="absolute top-14 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
         <div role="group" aria-label="Select ecosystem hero image"
           className={"absolute left-1/2 z-10 flex max-w-full -translate-x-1/2 items-center gap-0 "+(embedded?"bottom-10":"bottom-14")}>
           {items.map((slide,index)=>(
             <button type="button" key={slide.name} aria-label={"Show "+slide.name+" image"}
-              aria-pressed={active===index} onClick={()=>setActive(index)}
+              aria-pressed={active===index} disabled={gateway&&!hydrated} onClick={()=>setActive(index)}
               className="flex h-9 w-6 sm:w-9 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
               <span className={"h-2.5 w-2.5 rounded-full border border-[var(--border)] "+(active===index?"bg-[var(--gold)]":"bg-[var(--card)]")} aria-hidden="true"/>
             </button>

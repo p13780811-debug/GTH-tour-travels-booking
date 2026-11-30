@@ -41,3 +41,14 @@ test("no custom backgrounds or duplicated intro/hero panels",()=>{
  assert.doesNotMatch(page, /<HeroSlider \/>/);
   assert.equal((page.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
 });
+
+test("gateway controls wait for hydration and preserve the exact Flights link",()=>{
+ assert.match(hero,/useSyncExternalStore\(subscribeToHydration,clientReady,serverReady\)/);
+ assert.equal((hero.match(/disabled=\{gateway&&!hydrated\}/g)||[]).length,2);
+ assert.match(hero,/name:"Flights",href:"\/flights"/);
+ assert.match(hero,/data-hero-module-link="true" href=\{items\[active\].href\}/);
+ const qa=read("scripts/cloudflare-transport-qa.py");
+ assert.match(qa,/expect\(flights\).to_have_attribute\("aria-pressed", "true"\)/);
+ assert.match(qa,/expect\(link\).to_have_attribute\("href", "\/flights"\)/);
+ assert.match(qa,/expect\(link\).to_be_visible\(\)/);
+});
