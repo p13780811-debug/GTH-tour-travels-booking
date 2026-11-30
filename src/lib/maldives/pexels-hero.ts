@@ -14,6 +14,10 @@ export const MALDIVES_PEXELS_FALLBACK =
   "https://images.pexels.com/photos/28843928/pexels-photo-28843928.jpeg?auto=compress&cs=tinysrgb&w=2000";
 
 export async function maldivesPexelsHero():Promise<string> {
+  // The reviewed Pexels image is already CDN-hosted. Avoid a search API call
+  // and JSON/photo filtering on every budget-constrained Cloudflare render.
+  // Other environments keep the existing optional live editorial refresh.
+  if (process.env.GTH_CLOUDFLARE_INGRESS === "1") return MALDIVES_PEXELS_FALLBACK;
   const key=process.env.PEXELS_API_KEY;
   if (!key) return MALDIVES_PEXELS_FALLBACK;
   const params=new URLSearchParams({
