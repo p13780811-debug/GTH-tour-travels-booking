@@ -2,6 +2,8 @@
 // Never enable blanket HTML caching or override personalized Next responses.
 const STATIC=new Set(["/","/travel","/hotels","/real-estate","/real-estate/tools","/stadiums","/tickets","/tickets/sports"]);
 const TOURS=new Set(["/tours","/activities"]);
+const STABLE_SHELL=new Set(["/travel","/real-estate/tools"]);
+const destinationDetail=path=>/^\/destinations\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=154;
 const BLOCKED=["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch","cf-access-jwt-assertion","if-none-match","if-modified-since","if-match","if-unmodified-since","if-range"];
 const VARY=new Set(["accept-encoding","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch"]);
 const LIMIT=1_500_000;
@@ -13,7 +15,7 @@ export function htmlCacheEntry(request,env,version){
  const accept=request.headers.get("accept")||"*/*";
  if(!accept.includes("text/html")&&!accept.includes("*/*"))return null;
  if(/(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")||"")||/no-cache/i.test(request.headers.get("pragma")||""))return null;
- if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender")return null;
+ if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path))return null;
  const key=new URL(url.origin);
  key.pathname="/__gth_public_html_v2/"+version+path;
  if(path==="/tender"){
@@ -46,7 +48,7 @@ export function staticHtmlTTL(response,entry){
  // Built shells have no personalized data and hard expiry from the build.
  if(response.headers.get("x-gth-static-shell")==="build"){
   const end=response.headers.get("x-gth-shell-expires");
-  return end==="never"?900:Math.max(0,Math.min(900,Math.floor((Number(end)-Date.now())/1000)-1));
+  return end==="never"?(STABLE_SHELL.has(entry.path)?86400:900):Math.max(0,Math.min(900,Math.floor((Number(end)-Date.now())/1000)-1));
  }
  const cc=response.headers.get("cache-control")||"";
  if(/\b(?:private|no-store|no-cache)\b/i.test(cc))return 0;
@@ -54,17 +56,27 @@ export function staticHtmlTTL(response,entry){
  return m?Math.min(900,Number(m[1])):0;
 }
 
-async function boundedHTML(response){
- if(Number(response.headers.get("content-length"))>LIMIT)return null;
- const reader=response.body.getReader(),decoder=new TextDecoder();let bytes=0,html="";
+// The original response is never delayed for catalogue cache validation.
+// Keep all cache work in the originating request lifetime and cancel the
+// duplicate stream at the 2.5s deadline. Cache API has no separate I/O signal.
+function cacheBackground(ctx,task){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),2500);
+ ctx.waitUntil(Promise.resolve().then(()=>task(controller.signal)).catch(()=>{}).finally(()=>clearTimeout(timer)));
+}
+async function boundedHTML(response,signal){
+ const reader=response.body.getReader(),decoder=new TextDecoder();let bytes=0,html="",cancelled;
+ const cancel=()=>{cancelled??=reader.cancel().catch(()=>{});};
+ signal.addEventListener("abort",cancel,{once:true});
  try{
+  if(signal.aborted||Number(response.headers.get("content-length"))>LIMIT){cancel();return null;}
   for(;;){
-   const {done,value}=await reader.read();if(done)break;
-   bytes+=value.byteLength;if(bytes>LIMIT){await reader.cancel();return null;}
+   const {done,value}=await reader.read();if(signal.aborted)return null;if(done)break;
+   bytes+=value.byteLength;if(bytes>LIMIT){cancel();return null;}
    html+=decoder.decode(value,{stream:true});
   }
   return html+decoder.decode();
- }catch{return null;}finally{reader.releaseLock();}
+ }catch{return null;}finally{signal.removeEventListener("abort",cancel);if(cancelled)await cancelled;reader.releaseLock();}
 }
 
 export function catalogueHTMLTTL(html,path,now=Date.now()){
@@ -73,6 +85,8 @@ export function catalogueHTMLTTL(html,path,now=Date.now()){
   if(!html.includes('data-gth-public-supplier-ready="1"')||!html.includes('data-gth-public-directory-ready="1"'))return 0;
   return 120;
  }
+ if(path==="/flights")return html.includes('data-gth-flight-page="true"')&&html.includes('id="journey-search"')?300:0;
+ if(destinationDetail(path))return html.includes('data-gth-public-destination-ready="1"')&&html.includes('data-gth-public-destination-suppliers-ready="1"')?120:0;
  if(path==="/tender"){
   const m=html.match(/<main\b[^>]*\bdata-gth-public-tender-until="([0-9]{13})"/);
   return m?Math.max(0,Math.min(60,Math.floor((Number(m[1])-now)/1000)-1)):0;
@@ -88,19 +102,23 @@ function outward(response,entry,ttl,hit){
  // Tender is cached only under its internal country/language variant, not
  // advertised as a shared URL-cache response to browsers or external CDNs.
  headers.set("Cache-Control",entry.localized?"private, no-store":"public, max-age=0, must-revalidate");
- const edge=entry.localized?"no-store":"public, s-maxage="+ttl;
+ // The 24h build-versioned regional shell key cannot outlive its build.
+ // External unversioned HTML stays short-lived to avoid stale chunk URLs
+ // after deploy. Never advertise stale inventory or seven-day old tenders.
+ const edge=entry.localized?"no-store":"public, s-maxage="+Math.min(ttl,900);
  headers.set("CDN-Cache-Control",edge);headers.set("Cloudflare-CDN-Cache-Control",edge);
  return new Response(response.body,{status:200,headers});
 }
 
-async function store(cache,entry,response,ttl){
- if(!Number.isFinite(ttl)||ttl<1)return;
+async function store(cache,entry,response,ttl,signal){
+ if(signal.aborted||!Number.isFinite(ttl)||ttl<1)return;
  const h=new Headers(response.headers);
  h.delete("content-length");h.delete("etag");h.delete("content-encoding");
  h.delete("CDN-Cache-Control");h.delete("Cloudflare-CDN-Cache-Control");
  h.delete("vary");h.set("cache-control","public, max-age="+ttl);
  h.set("x-gth-html-cache-until",String(Date.now()+ttl*1000));
- await cache.put(entry.key,new Response(response.body,{status:200,headers:h}));
+ const body=response.body?.pipeThrough(new TransformStream(),{signal});
+ await cache.put(entry.key,new Response(body,{status:200,headers:h}));
 }
 
 export async function publicHtmlResponse(request,env,ctx,version,render,cache=globalThis.caches?.default){
@@ -115,7 +133,7 @@ export async function publicHtmlResponse(request,env,ctx,version,render,cache=gl
  if(!safeHtml(response)||(!entry.localized&&(response.headers.get("vary")||"").toLowerCase().includes("accept-language")))return response;
  const ttl=staticHtmlTTL(response,entry);
  if(ttl>0){
-  try{ctx.waitUntil(store(cache,entry,response.clone(),ttl).catch(()=>{}));}catch{}
+  try{const copy=response.clone();cacheBackground(ctx,signal=>store(cache,entry,copy,ttl,signal));}catch{}
   return outward(response,entry,ttl,false);
  }
  if(STATIC.has(entry.path))return response;
@@ -123,10 +141,10 @@ export async function publicHtmlResponse(request,env,ctx,version,render,cache=gl
  // rendering; incomplete/degraded catalogues cannot populate shared cache.
  try{
   const copy=response.clone();
-  ctx.waitUntil((async()=>{
-   const html=await boundedHTML(copy),seconds=catalogueHTMLTTL(html,entry.path);
-   if(seconds>0)await store(cache,entry,new Response(html,{status:200,headers:copy.headers}),seconds);
-  })().catch(()=>{}));
+  cacheBackground(ctx,async signal=>{
+   const html=await boundedHTML(copy,signal),seconds=catalogueHTMLTTL(html,entry.path);
+   if(seconds>0&&!signal.aborted)await store(cache,entry,new Response(html,{status:200,headers:copy.headers}),seconds,signal);
+  });
  }catch{}
  return response;
 }
