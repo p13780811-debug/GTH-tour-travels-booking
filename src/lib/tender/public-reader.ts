@@ -18,6 +18,7 @@ function normalized(filters:TenderFilters):TenderFilters|null{
 // visitor after a quiet period waits for one fresh read, not an avoidable 503.
 const filling=new Map<string,Promise<unknown>>();
 function singleFill<T>(key:string,work:()=>Promise<T>):Promise<T>{
+ if(process.env.GTH_CLOUDFLARE_INGRESS==="1")return work();
  const active=filling.get(key);if(active)return active as Promise<T>;
  const pending=Promise.resolve().then(work).finally(()=>filling.delete(key));filling.set(key,pending);return pending;
 }
@@ -60,7 +61,7 @@ export async function searchCachedPublicTenders(filters:TenderFilters):Promise<T
     }
   }
   return {...snapshot.result,
-    items:snapshot.result.items.filter(row=>Date.parse(row.deadline_at)>Date.now()),
+    items:(Array.isArray(snapshot.result.items)?snapshot.result.items:[]).filter(row=>row&&Date.parse(row.deadline_at)>Date.now()),
     snapshotStale:!usable(snapshot.readAt),
     snapshotCheckedAt:new Date(snapshot.readAt).toISOString()};
  }catch(error){return failure(error);}
