@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {ArrowUpRight} from "lucide-react";
+import TripAffiliateWidgets from "@/components/travel/TripAffiliateWidgets";
 import PortalCarousel from "@/components/real-estate/PortalCarousel";
 import {dealCategories,fallbackDeals,interleaveDeals,type DealCard,type DealCategory} from "@/lib/travel/deals-catalog";
 
@@ -37,5 +38,6 @@ export default function PartnerDeals({wall=false}:{wall?:boolean}){
   <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">Affiliate referrals and supplier searches. Discount codes appear only when authorised; final price and availability are confirmed by the provider.</p>
   {wall&&<div role="group" aria-label="Filter partner offers" className="my-4 flex gap-2 overflow-x-auto pb-2">{(["All",...dealCategories] as const).map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)} className={"min-h-11 shrink-0 rounded-full border px-4 text-xs font-semibold "+(category===c?"border-[var(--gold)] bg-[var(--card)]":"border-[var(--border)]")}>{c}</button>)}</div>}
   <div className="mt-4">{wall?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visible.map(offer=><DealTile key={offer.id} offer={offer}/>)}</div>:<PortalCarousel label="Partner offers" slides={visible.map(offer=>({id:offer.id,label:offer.title,content:<DealTile offer={offer}/>}))}/>}</div>
+  <TripAffiliateWidgets tools={wall}/>
  </section>;
 }

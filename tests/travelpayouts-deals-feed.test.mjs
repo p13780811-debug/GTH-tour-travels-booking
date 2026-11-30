@@ -67,3 +67,24 @@ test("direct Trip.com links retain owner-supplied attribution and remain distinc
   else if(!card.id.startsWith("trip-campaign")&&!["trip-uk-rail","trip-swiss-pass"].includes(card.id))assert.equal(url.searchParams.get("trip_sub3"),"D21684595");
  }
 });
+
+test("four fixed Trip.com widget sources preserve exact attribution and avoid clipping",()=>{
+ const {tripWidgets,defaultTripWidget,tripWidgetFits}=load("src/lib/travel/trip-affiliate-widgets.ts");
+ const dimensions={DB21695102:[728,90],S21695214:[900,200],SB21695284:[300,250],HS21695543:[1200,1200]};
+ assert.equal(Object.keys(tripWidgets).length,4);
+ for(const w of Object.values(tripWidgets)){
+  assert.deepEqual([w.width,w.height],dimensions[w.id]);
+  assert.equal(w.src,"https://www.trip.com/partners/ad/"+w.id+"?Allianceid=11527727&SID=337245420&trip_sub1=");
+ }
+ assert.equal(defaultTripWidget(299),null);
+ assert.equal(defaultTripWidget(330),"compact");
+ assert.equal(defaultTripWidget(728),"banner");
+ assert.equal(defaultTripWidget(1200),"banner");
+ assert.equal(tripWidgetFits("large",1199),false);
+ assert.equal(tripWidgetFits("large",1200),true);
+ assert.equal(tripWidgetFits("unknown",1440),false);
+ const ui=fs.readFileSync("src/components/travel/TripAffiliateWidgets.tsx","utf8");
+ assert.ok(ui.includes("src={widget.src}"));
+ assert.ok(ui.includes('loading="lazy"'));
+ assert.ok(!ui.includes("dangerouslySetInnerHTML"));
+});
