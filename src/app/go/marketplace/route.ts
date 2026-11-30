@@ -55,7 +55,7 @@ export function GET(request: Request) {
     }
     const ground = params.get("ground");
     const provider = params.get("provider") ?? "auto";
-    if (!ground || !["train", "bus", "ferry"].includes(ground) || !["auto", "bookaway", "klook"].includes(provider)) return invalid();
+    if (!ground || !["train", "bus", "ferry", "transfer"].includes(ground) || !["auto", "bookaway", "klook"].includes(provider)) return invalid();
     if (provider === "auto") return target("/go/transport/reserve", { ...journey, mode: ground });
     return target("/go/transport/reserve", { ...journey, mode: ground, option: provider === "klook" ? "alternative" : "bookaway" });
   }

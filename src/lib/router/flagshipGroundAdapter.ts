@@ -110,7 +110,7 @@ export function resolveFlagshipGroundHandoff(
   const journey = parsedJourney(params,now);
   if (!journey) return null;
   const {mode,from,to,date,people} = journey;
-  if ((option === "bookaway"||option===null) && findBookawayRoute(mode, from.name, to.name)) {
+  if (option === "bookaway" && findBookawayRoute(mode, from.name, to.name)) {
     return { target: "/go/transport/bookaway?" + new URLSearchParams({ mode, from: from.name, to: to.name, date, people: String(people) }) };
   }
   const asia = from.country && to.country && ASIA_COUNTRIES.has(from.country) && ASIA_COUNTRIES.has(to.country);
@@ -130,6 +130,7 @@ export function resolveFlagshipGroundHandoff(
       return {target:primary.href,fallback:direct.href};
     }
   }
+  if(option===null&&findBookawayRoute(mode,from.name,to.name))return {target:"/go/transport/bookaway?"+new URLSearchParams({mode,from:from.name,to:to.name,date,people:String(people)})};
   if (!asia && option!=="alternative") {
     const key = `${mode}:${from.slug}:${to.slug}`;
     const target = trackedRoute(env.GTH_OMIO_AFFILIATE_URL,OMIO_ROUTES[key],OMIO_HOSTS)
@@ -142,6 +143,7 @@ export function resolveFlagshipGroundHandoff(
     // Regional search entry only, no invented train station IDs or dates.
     if(rail)return {target:rail};
   }
+  if(mode==="transfer"&&!asia&&option===null)return {target:"/transfers?"+new URLSearchParams({from:from.name,to:to.name,date,people:String(people),...(from.country?{fromCountry:from.country}:{}),...(to.country?{toCountry:to.country}:{})})};
   const supplier = new URL("https://www.klook.com/en-IN/search/result/");
   supplier.searchParams.set("query",`${from.name} to ${to.name} ${mode==="transfer" ? "private transfer" : mode}`);
   const target = trackedKlook(supplier,env,"gth_transport_route_search");

@@ -54,7 +54,7 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
         </label>}
         {mode === "ground" && <>
           <label className="text-xs font-semibold">Transport type
-            <select name="ground" className={field}><option value="train">Train</option><option value="bus">Bus</option><option value="ferry">Ferry</option></select>
+            <select name="ground" className={field}><option value="train">Train</option><option value="bus">Bus</option><option value="ferry">Ferry</option><option value="transfer">Airport transfer</option></select>
           </label>
           <input type="hidden" name="provider" value="auto"/>
         </>}
