@@ -11,7 +11,7 @@ import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {connectedHotelBookingHref} from "@/lib/travel/connected-hotel-handoff";
 import {EMPTY_TOUR_SEARCH,tourDiscoveryHref} from "@/lib/tours/discovery";
 import {FLIGHT_DESTINATIONS,EXPERIENCE_COLLECTIONS} from "@/lib/travel/travel-editorial";
-import {TRAVEL_MODES,connectedFlightHref,connectedTwelveGoFlightHref,connectedHotelStay,connectedTripHref,connectedTripParams,parseConnectedTrip,type ConnectedTrip,type TravelMode} from "@/lib/travel/connected-trip";
+import {TRAVEL_MODES,connectedFlightHref,connectedHotelStay,connectedTripHref,connectedTripParams,parseConnectedTrip,type ConnectedTrip,type TravelMode} from "@/lib/travel/connected-trip";
 import TravelAirportField,{airportCode,airportLabel} from "./TravelAirportField";
 import styles from "./ConnectedTravelWorkspace.module.css";
 
@@ -39,9 +39,8 @@ export default function ConnectedTravelWorkspace({trip,initialMode,countries,exp
  const flightTrip=parsed.ok?{...parsed.trip,end:oneWay?"":parsed.trip.end}:null;
  // Existing 12Go route is preferred; Aviasales remains the fallback when
  // route mapping is unavailable, and an explicit alternative after handoff.
- const twelveGoHref=flightTrip?connectedTwelveGoFlightHref(flightTrip):null;
  const aviaHref=flightTrip?connectedFlightHref(flightTrip):null;
- const readyFlight=(!oneWay&&!draft.end)?null:(twelveGoHref||aviaHref);
+ const readyFlight=(!oneWay&&!draft.end)||!flightTrip?.origin||!flightTrip?.destination||!flightTrip?.start?null:"/go/marketplace?"+new URLSearchParams({mode:"flights",surface:"web",from:flightTrip.origin,to:flightTrip.destination,start:flightTrip.start,people:"1",...(flightTrip.end?{end:flightTrip.end}:{})});
  const alternateFlightHref=aviaHref||"/flights";
  const stayQuery=connectedHotelStay(trip),countryName=countries.find(item=>item.code===trip.country)?.name;
  const directHotelHref=parsed.ok?connectedHotelBookingHref(parsed.trip):null;

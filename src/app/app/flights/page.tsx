@@ -3,6 +3,7 @@ import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import type {Metadata} from "next";
 import Link from "next/link";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import {tripDirectHref} from "@/lib/travel/trip-direct-affiliate";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
 import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
 import FlightJourneyServices from "@/components/flights/FlightJourneyServices";
@@ -20,7 +21,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Re
   </ModuleHomeHero>
   <div className="mx-auto w-full max-w-7xl pt-3">
    <FlightServiceShortcuts/>
-   {useAlternative && <><div className="px-4 sm:px-6"><Link href="/app/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div><AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/></>}
+   {useAlternative && <><div className="px-4 sm:px-6"><Link href="/app/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div><AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/><div className="mx-auto max-w-7xl px-4 py-3 sm:px-6"><a href={tripDirectHref("flights")??"/flights"} rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Search another flight network</a><p className="mt-2 text-xs text-[var(--text-soft)]">Enter your itinerary on the booking site to check current options.</p></div></>}
    <div className="px-4 sm:px-6"><FlightJourneyServices/></div>
   </div>
  </main>;

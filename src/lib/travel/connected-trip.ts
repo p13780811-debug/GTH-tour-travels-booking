@@ -60,8 +60,10 @@ export function connectedFlightHref(trip:ConnectedTrip):string|null{
 export function connectedTwelveGoFlightHref(trip:ConnectedTrip,now=new Date()):string|null{
  if(!/^[A-Z]{3}$/.test(trip.origin)||!/^[A-Z]{3}$/.test(trip.destination)||
     trip.origin===trip.destination)return null;
- const from=airportIndex.find(item=>item.code===trip.origin)?.city.trim();
- const to=airportIndex.find(item=>item.code===trip.destination)?.city.trim();
+ const a=airportIndex.find(item=>item.code===trip.origin),b=airportIndex.find(item=>item.code===trip.destination);
+ const asia=new Set(["IN","TH","MY","SG","VN","ID","PH","JP","KH","LA","LK","NP"]);
+ if(!a||!b||!asia.has(a.countryCode)||!asia.has(b.countryCode))return null;
+ const from=a.city.trim(),to=b.city.trim();
  const validCity=(value:string|undefined)=>!!value&&value.length<=80&&
    /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,()'-]{1,79}$/u.test(value);
  if(!validCity(from)||!validCity(to)||from!.toLocaleLowerCase("en")===to!.toLocaleLowerCase("en"))return null;

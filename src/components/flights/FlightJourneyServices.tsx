@@ -19,7 +19,7 @@ export default function FlightJourneyServices() {
           <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--gold)]">Beyond the flight</p>
           <h2 id="flight-extras-heading" className="mt-1.5">Complete your journey</h2>
           <p className="mt-2 max-w-2xl text-sm text-[var(--text-soft)]">
-            Choose a category below, compare its booking partners, and continue to the provider that suits your trip.
+            Find airport transfers, stays and other services for your trip.
           </p>
         </div>
         <Link href="/transfers" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold shadow-sm">
@@ -48,7 +48,7 @@ export default function FlightJourneyServices() {
       </nav>
 
       <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">
-        Step 1: Select a category above. Step 2: Compare providers below. Step 3: Confirm prices and book with the supplier.
+        Choose a service to explore booking options.
       </p>
 
       <section aria-labelledby="flight-partners-active-heading"
@@ -73,7 +73,7 @@ export default function FlightJourneyServices() {
                 </span>
                 <span className="mt-1 text-xs leading-5 text-[var(--text-soft)]">Review booking options and confirm the terms.</span>
                 <span className="mt-auto pt-3 text-[11px] font-semibold text-[var(--gold)]">
-                  {provider.external ? "Visit booking partner" : "Open booking tool"} →
+                  {provider.external ? "View booking options" : "Open booking tool"} →
                 </span>
               </>
             );

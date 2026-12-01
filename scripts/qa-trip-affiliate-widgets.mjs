@@ -99,12 +99,28 @@ try{
   await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
   for(const flightPath of ["/flights","/app/flights"]){
    await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/transport/search"]').count(),1,"one primary flight form");
+   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),1,"one primary flight form");
    assert.equal(await page.locator("#tpwl-search").count(),0,"alternative widget not mounted");
    await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/transport/search"]').count(),0,"primary hidden in alternative mode");
+   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),0,"primary hidden in alternative mode");
    assert.equal(await page.locator("#tpwl-search").count(),1,"one alternative widget");
   }
+  // Deterministic geo fixture verifies UI selection, not supplier inventory.
+  await page.route("**/api/marketplace/geo",r=>r.fulfill({json:{country:"IN",city:"Mumbai"}}));
+  await page.goto(base+"/app",{waitUntil:"domcontentloaded",timeout:60000});
+  const market=page.locator("#marketplace-search");
+  const flightsTab=market.getByRole("button",{name:"Flights",exact:true});
+  await flightsTab.click();
+  assert.equal(await flightsTab.getAttribute("aria-pressed"),"true");
+  assert.ok((await flightsTab.getAttribute("class")).includes("gth-btn-gold"));
+  assert.ok(!(await market.getByRole("button",{name:"Hotels",exact:true}).getAttribute("class")).includes("gth-btn-gold"));
+  await market.getByRole("combobox",{name:"From",exact:true}).fill("BOM");
+  await market.getByRole("option").filter({hasText:"BOM"}).first().click();
+  await market.getByRole("combobox",{name:"To",exact:true}).fill("JFK");
+  await market.getByRole("option").filter({hasText:"JFK"}).first().click();
+  assert.equal(await market.locator('input[type="hidden"][name="from"]').inputValue(),"BOM");
+  assert.equal(await market.locator('input[type="hidden"][name="to"]').inputValue(),"JFK");
+  await page.unroute("**/api/marketplace/geo");
   for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});
    const widget=page.locator("[data-trip-affiliate]");

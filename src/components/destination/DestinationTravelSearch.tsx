@@ -4,6 +4,8 @@ import {useEffect,useState} from "react";
 import {BedDouble, Compass} from "lucide-react";
 import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
 import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
+import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
+import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 
 const panels = [
   ["hotels", "Hotels"],
@@ -49,14 +51,13 @@ export default function DestinationTravelSearch({city, country, countryCode}: {
             if (key === "transport") setTransportOpened(true);
             window.history.replaceState(window.history.state, "", "#destination-" + key + "-tab");
           }}
-          className={active === key
-            ? "gth-btn-gold min-h-11 rounded-xl px-4 text-sm font-semibold"
-            : "min-h-11 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold"}>
+          className={bookingTabStyle(active===key)}>
           {label}
         </button>)}
       </div>
+      <p id="destination-search-caption" className="mt-3 text-sm text-[var(--text-soft)]">{active==="hotels"?"Choose your destination, stay dates and guests.":active==="transport"?"Choose a departure city and travel dates.": "Explore experiences, attractions and tours in "+city+"."}</p>
       <div hidden={active !== "hotels"} className="mt-4">
-        <form action="/hotels#hotel-booking-experience" method="get" aria-label="Destination hotel search"
+        <form action="/hotels#hotel-booking-experience" method="get" aria-label="Destination hotel search" aria-describedby="destination-search-caption"
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={event => {
             const nights = (Date.parse(checkout) - Date.parse(checkin)) / 86_400_000;
@@ -65,8 +66,9 @@ export default function DestinationTravelSearch({city, country, countryCode}: {
               setDateError(true);
             } else {
               setDateError(false);
-              const adults = new FormData(event.currentTarget).get("adults");
-              const route = resolveHotelRoute({destination:city,countryCode:countryCode??undefined,
+              const form=new FormData(event.currentTarget);
+              const adults=form.get("adults"),chosenCity=form.get("city"),chosenCountry=form.get("country");
+              const route = resolveHotelRoute({destination:typeof chosenCity==="string"?chosenCity:city,countryCode:typeof chosenCountry==="string"?chosenCountry:undefined,
                 checkIn:checkin,checkOut:checkout,adults:typeof adults==="string"?adults:undefined});
               if (route.status==="ready") {
                 event.preventDefault();
@@ -75,11 +77,9 @@ export default function DestinationTravelSearch({city, country, countryCode}: {
             }
           }}>
           <input type="hidden" name="view" value="booking"/>
-          <input type="hidden" name="city" value={city}/>
-          {countryCode && <input type="hidden" name="country" value={countryCode}/>}
-          <label className="text-sm font-semibold">Destination
-            <input readOnly value={[city, country].filter(Boolean).join(", ")} className={field}/>
-          </label>
+          {countryCode?<MarketplacePlaceField key={city+":"+countryCode} name="city" label="Destination" field={field} initialPlace={{name:city,countryCode}}/>:<label className="text-sm font-semibold">Destination
+            <input name="city" defaultValue={city} required minLength={2} maxLength={75} placeholder="Search city" className={field}/>
+          </label>}
           <label className="text-sm font-semibold">Check-in
             <input type="date" name="checkin" value={checkin} onChange={event=>setCheckin(event.target.value)} required className={field}/>
           </label>

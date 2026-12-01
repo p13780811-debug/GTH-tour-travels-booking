@@ -76,9 +76,9 @@ export function resolveGroundAdapter(
       !findBookawayRoute(service, route.originCity.name, city.name)) {
     return adapterResult("internal_discovery", "missing_route", provider, page);
   }
-  const path = provider === "bookaway" ? "/go/transport/bookaway" : "/go/transport/search";
+  const path = provider === "bookaway" ? "/go/transport/bookaway" : "/go/transport/reserve";
   const params = new URLSearchParams({
-    mode: service, from: route.originCity.name, to: city.name,
+    mode: service, from: provider==="bookaway"?route.originCity.name:route.originCity.name+", "+route.originCity.country_code, to: provider==="bookaway"?city.name:city.name+", "+city.country_code,
     date, people: String(passengers),
   });
   const href = path + "?" + params.toString();

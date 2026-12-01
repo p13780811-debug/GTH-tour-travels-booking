@@ -60,12 +60,12 @@ const categories = [
   },
   {
     name: "Audio tours", description: "Explore at your pace",
-    image: "/images/cities/london.jpg", imageAlt: "London city travel scenery",
+    image: "/images/paris3.jpg", imageAlt: "Paris destination scenery",
     href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
   },
   {
     name: "City passes", description: "More attractions together",
-    image: "/images/cities/singapore.jpg", imageAlt: "Singapore city attractions scenery",
+    image: "/images/paris4.jpg", imageAlt: "Paris city attractions scenery",
     href: "https://gocity.tpo.lv/NdfDWRGS", external: true,
   },
   {
@@ -75,7 +75,7 @@ const categories = [
   },
   {
     name: "Outdoor experiences", description: "Nature & adventures",
-    image: "/images/cities/bali.jpg", imageAlt: "Bali outdoor destination scenery",
+    image: "/images/goa2.jpg", imageAlt: "Goa outdoor destination scenery",
     href: "https://klook.tpo.lv/IKb6eSUe", external: true,
   },
 ] as const;
@@ -86,7 +86,7 @@ function TourImageCard({ item }: { item: CardItem }) {
   const cardClass = "group flex w-[188px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] sm:w-[206px]";
   const body = (
     <>
-      <div className="relative h-[112px] w-full overflow-hidden bg-[var(--bg)] sm:h-[122px]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
         <Image
           src={item.image} alt={item.imageAlt} fill
           sizes="(max-width: 640px) 188px, 206px"

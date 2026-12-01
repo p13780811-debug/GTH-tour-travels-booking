@@ -26,7 +26,7 @@ const gatewaySlides = [
 const appJourneys = [
   { name: "Maldives", href: "/maldives-elite-escape", image: "/images/app/maldives.webp" },
   { name: "Seoul", href: "/app/destinations/seoul", image: "/images/app/seoul.webp" },
-  { name: "Cape Town", href: "/app/destinations/cape-town", image: "/images/cities/cape-town.jpg" },
+  { name: "Cape Town", href: "/app/destinations/cape-town", image: "/images/luxury/africa.webp" },
 ] as const;
 
 

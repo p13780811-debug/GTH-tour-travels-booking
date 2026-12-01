@@ -6,11 +6,11 @@ const hotel=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{}, {btoa,atob});
 const currency=loadTenderTs("src/lib/travel/hotel-currency.ts");
 const fare=loadTenderTs("src/lib/flights/fare-search.ts");
 const airports={airportIndex:[
- {code:"LHR",city:"London"},{code:"BOM",city:"Mumbai"},
+ {code:"LHR",city:"London",countryCode:"GB"},{code:"BOM",city:"Mumbai",countryCode:"IN"},
  {code:"DXB",city:"Dubai"},{code:"CCU",city:"Kolkata"},
  {code:"JFK",city:"New York"},{code:"LGA",city:"New York"},
  {code:"GOI",city:"Goa"},{code:"GOA",city:"Genoa"},
- {code:"BKK",city:"Bangkok"}
+ {code:"BKK",city:"Bangkok",countryCode:"TH"}
 ]};
 const trip=loadTenderTs("src/lib/travel/connected-trip.ts",{"./hotel-whitelabel":hotel,"./hotel-currency":currency,"../flights/fare-search":fare,"./nuiteeAirportIndex":airports},{btoa});
 const now=new Date("2026-11-09T00:00:00Z"),countries=["IN","GB","AE"];
@@ -34,13 +34,14 @@ test("selected real hotel receives valid shared dates, rooms, child ages and cur
 test("flight handoff reuses public Aviasales route/dates and never sends hotel party as flight passengers",()=>{
  const parsed=parse(raw),url=new URL(trip.connectedFlightHref(parsed.trip));assert.equal(url.hostname,"www.aviasales.com");assert.equal(url.searchParams.get("origin"),"LHR");assert.equal(url.searchParams.get("destination"),"BOM");assert.equal(url.searchParams.get("depart_date"),raw.tripStart);assert.equal(url.searchParams.get("return_date"),raw.tripEnd);assert.equal(url.searchParams.has("adults"),false);assert.equal(url.searchParams.has("currency"),false);assert.equal(trip.connectedFlightHref(trip.EMPTY_CONNECTED_TRIP),null);
 });
-test("Flights tab prefers 12Go route for mapped airports without paid API or hotel passenger leakage",()=>{
+test("12Go remains regional; intercontinental routes do not fabricate coverage",()=>{
  const parsed=parse(raw);assert.equal(parsed.ok,true);
- const href=trip.connectedTwelveGoFlightHref(parsed.trip,now);
+ assert.equal(trip.connectedTwelveGoFlightHref(parsed.trip,now),null);
+ const href=trip.connectedTwelveGoFlightHref({...parsed.trip,origin:"BKK"},now);
  const next=new URL(href,"https://www.gthproglobal.com");
  assert.equal(next.pathname,"/go/transport/search");
  assert.equal(next.searchParams.get("mode"),"flight");
- assert.equal(next.searchParams.get("from"),"London");
+ assert.equal(next.searchParams.get("from"),"Bangkok");
  assert.equal(next.searchParams.get("to"),"Mumbai");
  assert.equal(next.searchParams.get("date"),raw.tripStart);
  assert.equal(next.searchParams.get("people"),"1");

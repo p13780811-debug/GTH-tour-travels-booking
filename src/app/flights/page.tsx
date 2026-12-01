@@ -4,6 +4,7 @@ import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Compass, PlaneTakeoff } from "lucide-react";
+import {tripDirectHref} from "@/lib/travel/trip-direct-affiliate";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
 import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
 import FlightJourneyServices from "@/components/flights/FlightJourneyServices";
@@ -84,7 +85,7 @@ export default async function FlightsPage({ searchParams }: Props) {
         </section>}
         {useAlternative && <section aria-label="Alternative flight search" id="flight-alternatives">
           <div className="px-4 sm:px-6"><Link href="/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div>
-          <AviasalesWhiteLabel isResultsView={isResultsView} />
+          <AviasalesWhiteLabel isResultsView={isResultsView} /><div className="mx-auto max-w-7xl px-4 py-3 sm:px-6"><a href={tripDirectHref("flights")??"/flights"} rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Search another flight network</a><p className="mt-2 text-xs text-[var(--text-soft)]">Enter your itinerary on the booking site to check current options.</p></div>
         </section>}
         <div className="px-4 sm:px-6">
           <NuiteeFlightHandoff />

@@ -10,6 +10,7 @@ import {nativeBookingRedirect} from "./cloudflare-native-redirects.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
+import {marketplaceGeoResponse} from "./cloudflare-marketplace-geo.mjs";
 import {hotelGeoRequest} from "./cloudflare-hotel-geo.mjs";
 import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
 import {nativeTenderInput} from "./cloudflare-native-tender.mjs";
@@ -20,6 +21,8 @@ export default {
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
+  const geo=marketplaceGeoResponse(request);
+  if(geo)return geo;
   const booking=nativeBookingRedirect(request);
   if(booking)return await booking;
   const robots=nativeRobots(request,env);

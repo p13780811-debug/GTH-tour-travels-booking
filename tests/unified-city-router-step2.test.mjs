@@ -262,10 +262,10 @@ test("12Go route handoff reuses existing route; Bookaway remains curated-only", 
     }, date);
     assert.equal(r.capability, "supplier_search");
     const url = new URL(r.href, "https://gthproglobal.com");
-    assert.equal(url.pathname, "/go/transport/search");
+    assert.equal(url.pathname, "/go/transport/reserve");
     assert.equal(url.searchParams.get("mode"), "train");
-    assert.equal(url.searchParams.get("from"), "Mumbai");
-    assert.equal(url.searchParams.get("to"), "Kolkata");
+    assert.equal(url.searchParams.get("from"), "Mumbai, IN");
+    assert.equal(url.searchParams.get("to"), "Kolkata, IN");
     assert.equal(url.searchParams.get("date"), "2026-12-09");
     assert.equal(r.searchIntentForwarded, true);
     const bookaway = router.resolveAffiliateRoute({

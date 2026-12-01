@@ -26,6 +26,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture-public-key
       SUPABASE_SERVICE_ROLE_KEY: fixture-private-writer
       NUITEE_PRODUCTION_API_KEY: fixture-private-currency-key
+      # Explicit synthetic publisher ID, not a production credential. Browser requests remain intercepted.
+      TRAVELPAYOUTS_MARKER: "12345"
       NODE_PATH: /tmp/gth-browser-tools/node_modules
     steps:
       - uses: actions/checkout@v4

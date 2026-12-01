@@ -1,4 +1,5 @@
 import "server-only";
+import {tripDirectHref,tripCampaigns} from "../travel/trip-direct-affiliate";
 import { findBookawayRoute } from "../travel/bookaway-routes";
 
 import { cleanDate, cleanPositiveInteger } from "../security/validators";
@@ -129,12 +130,20 @@ export function resolveFlagshipGroundHandoff(
       return {target:primary.href,fallback:direct.href};
     }
   }
+  if(option===null&&findBookawayRoute(mode,from.name,to.name))return {target:"/go/transport/bookaway?"+new URLSearchParams({mode,from:from.name,to:to.name,date,people:String(people)})};
   if (!asia && option!=="alternative") {
     const key = `${mode}:${from.slug}:${to.slug}`;
     const target = trackedRoute(env.GTH_OMIO_AFFILIATE_URL,OMIO_ROUTES[key],OMIO_HOSTS)
       ?? trackedRoute(env.GTH_RAIL_EUROPE_AFFILIATE_URL,RAIL_EUROPE_ROUTES[key],RAIL_EUROPE_HOSTS);
     if (target) return {target};
   }
+  const europeRail=new Set(["GB","FR","IT","ES","DE","BE","NL","CH","AT","LU"]);
+  if(option===null&&mode==="train"&&from.country&&to.country&&europeRail.has(from.country)&&europeRail.has(to.country)){
+    const rail=from.country==="GB"&&to.country==="GB"?tripCampaigns.find(c=>c.id==="trip-uk-rail")?.href:tripDirectHref("trains");
+    // Regional search entry only, no invented train station IDs or dates.
+    if(rail)return {target:rail};
+  }
+  if(mode==="transfer"&&!asia&&option===null)return {target:"/transfers?"+new URLSearchParams({from:from.name,to:to.name,date,people:String(people),...(from.country?{fromCountry:from.country}:{}),...(to.country?{toCountry:to.country}:{})})};
   const supplier = new URL("https://www.klook.com/en-IN/search/result/");
   supplier.searchParams.set("query",`${from.name} to ${to.name} ${mode==="transfer" ? "private transfer" : mode}`);
   const target = trackedKlook(supplier,env,"gth_transport_route_search");
