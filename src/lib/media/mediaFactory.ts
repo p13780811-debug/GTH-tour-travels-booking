@@ -32,6 +32,8 @@ function licensed(p:LicensedPhoto):MediaSelection|null{
 }
 export function createMediaResolverSession(initial:readonly string[]=[]){
  const usedUrls=new Set<string>(),usedAssets=new Set<string>();
+ const claimed=new Map<string,string|null>();
+ const resolved=new Map<string,MediaSelection|null>();
  function reserve(value:string):boolean{
   const m=imageIdentity(value);if(!m||usedUrls.has(m.url)||usedAssets.has(m.identity))return false;
   usedUrls.add(m.url);usedAssets.add(m.identity);return true;
@@ -57,6 +59,20 @@ export function createMediaResolverSession(initial:readonly string[]=[]){
   for(const m of candidates)if(reserve(m.url))return m;
   return null; // honest text-only card; never reuse or fabricate imagery
  }
- return {resolve,reserve,usedUrls:()=>new Set(usedUrls),usedAssets:()=>new Set(usedAssets)};
+ // Stable slots make a server render retry idempotent. Only pass sources already
+ // reviewed for the card's subject and rights; never turn a duplicate into a
+ // different product/city photograph. A null result is an editorial text card.
+ function claimExisting(slot:string,values:readonly (string|null|undefined)[]):string|null{
+  if(claimed.has(slot))return claimed.get(slot)!;
+  const selected=values.find((value):value is string=>typeof value==="string"&&reserve(value))??null;
+  claimed.set(slot,selected);return selected;
+ }
+ function resolveFor(slot:string,input:MediaRequest):MediaSelection|null{
+  if(resolved.has(slot))return resolved.get(slot)!;
+  const selected=resolve(input);resolved.set(slot,selected);return selected;
+ }
+ return {resolve,resolveFor,claimExisting,reserve,usedUrls:()=>new Set(usedUrls),usedAssets:()=>new Set(usedAssets)};
 }
 export function resolveMediaList(requests:readonly MediaRequest[],reserved:readonly string[]=[]){const session=createMediaResolverSession(reserved);return requests.map(request=>session.resolve(request));}
+
+export type MediaResolverSession=ReturnType<typeof createMediaResolverSession>;

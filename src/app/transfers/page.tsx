@@ -1,3 +1,4 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import TravelServicePage from "@/components/travel/TravelServicePage";
@@ -18,8 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default function TransfersPage() {
+  const mediaSession=createMediaResolverSession();
   return (
     <TravelServicePage
+      mediaSession={mediaSession}
       searchFirstLayout
       eyebrow="GTH PRO · Airport pickups"
       title="Airport transfers, built around your journey"
@@ -48,7 +51,7 @@ export default function TransfersPage() {
           Airport Explorer <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
-      <TransferHubShowcase />
+      <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
       <TransferProviderWidgets />
       <details className="gth-glass mb-10 min-w-0 rounded-2xl border border-[var(--border)] p-4 sm:p-6">

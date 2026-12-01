@@ -1,4 +1,4 @@
-import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import Image from "next/image";
@@ -16,6 +16,7 @@ type Props = {
   partners?: Partner[];
   noLiveDataNotice?: string;
   children?: ReactNode;
+  mediaSession?:MediaResolverSession;
   /** Flight-like full-width search layout for GTH PRO Bus & Train only. */
   searchFirstLayout?: boolean;
 };
@@ -30,11 +31,12 @@ export default function TravelServicePage({
   noLiveDataNotice,
   children,
   searchFirstLayout = false,
+  mediaSession,
 }: Props) {
-  const session=createMediaResolverSession();
+  const session=mediaSession??createMediaResolverSession();
   const category=/transfer|pickup/i.test(title)?"transfers":"insurance";
-  const hero=session.resolve({slug:title+":hero",category,existingEditorial:[image],alt:title});
-  const mobile=session.resolve({slug:title+":mobile",category,existingEditorial:[image],alt:title});
+  const hero=session.resolveFor("service:hero",{slug:title+":hero",category,existingEditorial:[image],alt:title});
+  const mobile=session.resolveFor("service:mobile",{slug:title+":mobile",category,existingEditorial:[image],alt:title});
   const travelLinks = [
     { name: "Flights", href: "/flights", Icon: Plane },
     { name: "Hotels", href: "/hotels", Icon: Hotel },

@@ -5,8 +5,8 @@ import { useState } from "react";
 
 /**
  * External Creative Commons airport photography is loaded without Vercel image
- * optimization. If the remote file is unavailable, show GTH PRO's own clearly
- * labelled transfer illustration, never a different city's landmark.
+ * optimization. If a reviewed photo fails, keep the card text-only; never
+ * introduce an unreserved generic fallback or a different city’s landmark.
  */
 export default function TransferSpotlightImage({
   src, alt, sizes, credit, creditUrl,
@@ -19,7 +19,8 @@ export default function TransferSpotlightImage({
 }) {
   const [failed, setFailed] = useState(false);
   const external = src.startsWith("https://");
-  const currentSrc = failed ? "/images/mega/transfers.jpg" : src;
+  if(failed)return null;
+  const currentSrc = src;
 
   return (
     <>
