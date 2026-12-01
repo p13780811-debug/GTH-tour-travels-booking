@@ -65,7 +65,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
  // TASK-02: only the owner's reviewed media-codec routes and dossier may
  // cross the historical Connected Travel boundary. Pin exact reviewed bytes.
  const mediaScope=process.env.GITHUB_HEAD_REF==="fix/static-photography-worker-runtime-20261201"&&process.env.GITHUB_BASE_REF==="main";
- const mediaSnapshot="f61ae94a2f8c0fd619640080f8cffa8199f3bfa7";
+ const mediaSnapshot="7ff98f9a03a37ac366773b9bf55ab921c948be16";
  const mediaApproved=new Set([
   "src/app/api/upload/route.ts","src/app/api/hotels/partner/photos/route.ts",
   "src/app/api/property-claims/media/route.ts","src/lib/real-estate/dossier-pdf.ts"
