@@ -1,0 +1,57 @@
+name: TASK02 import exact visually reviewed asset artifact
+on:
+  push:
+    branches: [ops/task02-import-15525834986]
+    paths: ['.github/workflows/task02-reviewed-asset-import.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/ops/task02-import-15525834986'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Verify exact previously reviewed archive and publish on isolated branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "f79f8474ff5c9661df297c068aa0e4428ad2ed50"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15525834986/zip" > "$RUNNER_TEMP/photos.zip"
+          echo "913e8b2822cb903ad52e9a941e3d9e6937653d83d458481eadf2cf4c4c526d05  $RUNNER_TEMP/photos.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile,json,hashlib,pathlib,os,collections
+          root=pathlib.Path("public/images/transport")
+          root.mkdir(parents=True,exist_ok=False)
+          modes=["flights","train","bus","ferry","cruises","cars","transfers"]
+          expected={f"{m}-{i:02d}.webp" for m in modes for i in (1,2)}
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"photos.zip") as z:
+              assert set(z.namelist())==expected|{"attribution.json"} and len(z.namelist())==15
+              raw=z.read("attribution.json")
+              assert hashlib.sha256(raw).hexdigest()=="09c0705c943fa2e03a8d270396d5122c66acf7afe86cef86d1fda5688745a0d7"
+              manifest=json.loads(raw)
+              assert len(manifest["assets"])==14
+              assert len({x["sha256"] for x in manifest["assets"]})==14
+              assert len({x["sourcePage"] for x in manifest["assets"]})==14
+              assert collections.Counter(x["category"] for x in manifest["assets"])=={m:2 for m in modes}
+              for x in manifest["assets"]:
+                  assert x["file"] in expected and x["author"] and x["licenseUrl"] and x["sourcePage"].startswith("https://commons.wikimedia.org/wiki/File:")
+                  b=z.read(x["file"])
+                  assert b[:4]==b"RIFF" and b[8:12]==b"WEBP" and len(b)==x["bytes"] and hashlib.sha256(b).hexdigest()==x["sha256"]
+                  assert x["width"]==960 and x["height"]==540
+                  (root/x["file"]).write_bytes(b)
+                  x["reviewStatus"]="approved"
+                  if x["license"].startswith("CC BY-SA"):
+                      x["modifications"]+=" Adaptation licensed under the same CC BY-SA license."
+              content=json.dumps(manifest,ensure_ascii=False,indent=2)+"\n"
+              (root/"attribution.json").write_text(content,encoding="utf-8")
+              pathlib.Path("src/lib/media/transport-assets.json").write_text(content,encoding="utf-8")
+          PY
+          git add public/images/transport src/lib/media/transport-assets.json
+          git -c user.name='GTH reviewed media import' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'assets(task02): import 14 reviewed Commons WebPs and license records'
+          git push origin HEAD:refs/heads/ops/task02-import-15525834986
+          git rev-parse HEAD
