@@ -134,8 +134,10 @@ export async function resolveTransportRedirect(requestUrl:string,fetcher:typeof 
  if(!journey||params.has("currency")||params.has("locale"))return new URL(contextualTransportHref(params),url).href;
  let ready=false;
  try{
-  const response=await fetcher("https://transport.gthproglobal.com/",{method:"GET",cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(3000),headers:{Accept:"text/html"}});
-  ready=response.status>=200&&response.status<400;
+  // A branded homepage does not prove the selected itinerary is available.
+  // Reject redirects, including a redirect to a generic homepage.
+  const response=await fetcher(journey.target,{method:"GET",cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(3000),headers:{Accept:"text/html"}});
+  ready=response.ok;
   await response.body?.cancel();
  }catch{ready=false;}
  return ready?journey.target:journey.fallback;
@@ -153,12 +155,60 @@ export function contextualGroundBookingHref(input:{mode:unknown;from:unknown;to:
  * Exact owner-approved campaign links remain unchanged when no city was
  * chosen. Once a city is selected, an unsupported provider must retain it
  * in our first-party filtered discovery rather than send a generic landing. */
+/** Closed set of existing publisher-approved context-free discovery links.
+ * No user-selected itinerary is accepted here; booking uses contextual
+ * route builders. Existing referral strings are preserved byte-for-byte. */
+const APPROVED_DISCOVERY_URLS = [
+ "https://aviasales.tpo.lv/hqP8zh9u",
+ "https://airhelp.tpo.lv/W9baN8JY",
+ "https://compensair.tpo.lv/s1kibgeh",
+ "https://ektatraveling.tpo.lv/zRNsrOPf",
+ "https://yesim.tpo.lv/yZBVdtqT",
+ "https://tpo.lv/GFuzmgYk",
+ "https://gettransfer.tpo.lv/jpv6nsqO",
+ "https://radicalstorage.tpo.lv/iDuI1UD0",
+ "https://klook.tpo.lv/IKb6eSUe",
+ "https://wegotrip.tpo.lv/ZQjE9yR2",
+ "https://gocity.tpo.lv/NdfDWRGS",
+ "https://kkday.tpo.lv/ytfvDLam",
+ "https://www.tiqets.com/",
+ "https://www.tiqets.com/en/",
+ "https://www.qeeq.com/",
+ "https://localrent.com/",
+ "https://www.discovercars.com/",
+ "https://www.rentalcars.com/",
+ "https://www.prioritypass.com/en-GB/airport-lounges",
+ "https://www.parkvia.com/en",
+ "https://www.aviasales.com/",
+ "https://www.airhelp.com/",
+ "https://www.compensair.com/",
+ "https://ektatraveling.com/",
+ "https://yesim.app/",
+ "https://welcomepickups.com/",
+ "https://gettransfer.com/",
+ "https://radicalstorage.com/",
+ "https://www.klook.com/deals/",
+ "https://wegotrip.com/",
+ "https://gocity.com/",
+ "https://www.kkday.com/",
+ "https://kiwitaxi.com/",
+ "https://www.intui.travel/",
+ "https://www.klook.com/destination/c178-goa/3-hotel/",
+ "https://www.klook.com/",
+ "https://www.getyourguide.com/",
+] as const;
+export type ApprovedDiscoveryUrl=typeof APPROVED_DISCOVERY_URLS[number];
+export function approvedDiscoveryHref<T extends ApprovedDiscoveryUrl>(value:T):T{
+ if(!(APPROVED_DISCOVERY_URLS as readonly string[]).includes(value))throw Error("Unapproved discovery destination");
+ return value;
+}
+
 const experiencePrograms={
- wegotrip:{href:"https://wegotrip.tpo.lv/ZQjE9yR2",category:"audio-tour"},
- klook:{href:"https://klook.tpo.lv/IKb6eSUe",category:"outdoor"},
- gocity:{href:"https://gocity.tpo.lv/NdfDWRGS",category:"city-pass"},
- kkday:{href:"https://kkday.tpo.lv/ytfvDLam",category:"day-trip"},
- tiqets:{href:"https://www.tiqets.com/",category:"attraction-ticket"},
+ wegotrip:{href:approvedDiscoveryHref("https://wegotrip.tpo.lv/ZQjE9yR2"),category:"audio-tour"},
+ klook:{href:approvedDiscoveryHref("https://klook.tpo.lv/IKb6eSUe"),category:"outdoor"},
+ gocity:{href:approvedDiscoveryHref("https://gocity.tpo.lv/NdfDWRGS"),category:"city-pass"},
+ kkday:{href:approvedDiscoveryHref("https://kkday.tpo.lv/ytfvDLam"),category:"day-trip"},
+ tiqets:{href:approvedDiscoveryHref("https://www.tiqets.com/"),category:"attraction-ticket"},
 } as const;
 export type ExperienceProgram=keyof typeof experiencePrograms;
 export function experienceProgramHref(program:ExperienceProgram,city:unknown,currency:unknown,base:"/tours"|"/activities"="/activities"): {href:string;external:boolean}{
@@ -168,4 +218,40 @@ export function experienceProgramHref(program:ExperienceProgram,city:unknown,cur
  if(!selected)return {href:experiencePrograms[program].href,external:true};
  const category=experiencePrograms[program].category;
  return {href:base+"?"+new URLSearchParams({city:selected,category,...(money?{currency:money}:{})})+"#discover",external:false};
+}
+
+/** Documented Aviasales IATA/DDMM result encoding. Public search URLs
+ * are not current price or attribution guarantees. */
+export function aviasalesResultHref(from:unknown,to:unknown,start:unknown,people:unknown,end?:unknown):string|null{
+ if(typeof from!=="string"||typeof to!=="string"||!/^[A-Z]{3}$/.test(from)||!/^[A-Z]{3}$/.test(to)||from===to||typeof start!=="string"||!Number.isFinite(linkDate(start))||!/^[1-8]$/.test(String(people)))return null;
+ if(end!=null&&end!==""&&(typeof end!=="string"||!Number.isFinite(linkDate(end))||linkDate(end)<=linkDate(start)))return null;
+ const ddmm=(v:string)=>v.slice(8,10)+v.slice(5,7);
+ return "https://www.aviasales.com/search/"+from+ddmm(start)+to+(typeof end==="string"&&end?ddmm(end):"")+String(people);
+}
+export function worldwideFlightHandoff(from:string,to:string,start:string,people:string,marker:string|undefined,end?:string,now=new Date()):string|null{
+ const href=aviasalesResultHref(from,to,start,people,end);
+ const today=linkDate(now.toISOString().slice(0,10)),departure=linkDate(start);
+ if(!href||departure<today||departure>=today+365*DAY||end&&linkDate(end)>=today+365*DAY||!marker||!/^\d{1,20}$/.test(marker))return null;
+ const url=new URL(href);url.searchParams.set("marker",marker);return url.href;
+}
+/** Concrete supplier product URLs only. The exact Kolkata campaign is
+ * the sole tracked URL accepted by this source-catalogue validator. */
+export function reviewedExperienceProductHref(value:unknown):string|null{
+ if(typeof value!=="string"||value.length>2048||/[\u0000-\u0020\\]/u.test(value))return null;
+ try{
+  const u=new URL(value);
+  if(u.protocol!=="https:"||u.username||u.password||u.port||u.hash)return null;
+  if(u.hostname==="www.klook.com"&&/^\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?activity\/[1-9]\d*-[a-z0-9-]+\/?$/.test(u.pathname)&&!u.search)return u.href;
+  if(u.hostname!=="www.getyourguide.com"||!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?[a-z0-9-]+-l[1-9]\d*\/[a-z0-9-]+-t[1-9]\d*\/?$/.test(u.pathname))return null;
+  if(!u.search)return u.href;
+  if(u.pathname!=="/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/"||u.searchParams.size!==3||u.searchParams.getAll("partner_id").length!==1||u.searchParams.getAll("utm_medium").length!==1||u.searchParams.getAll("cmp").length!==1||u.searchParams.get("partner_id")!=="DF3NBKA"||u.searchParams.get("utm_medium")!=="online_publisher"||u.searchParams.get("cmp")!=="gthpro_cruises_kolkata")return null;
+  return u.href;
+ }catch{return null;}
+}
+/** Called only after matching an actual supplier catalogue identity. */
+export function wegoTripCatalogueHref(citySlug:unknown,cityId:unknown,product?:{slug:unknown;id:unknown}):string|null{
+ const validSlug=(v:unknown):v is string=>typeof v==="string"&&v.length<=240&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v);
+ const validId=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>0;
+ if(!validSlug(citySlug)||!validId(cityId)||product&&(!validSlug(product.slug)||!validId(product.id)))return null;
+ return "https://wegotrip.com/"+citySlug+"-d"+cityId+"/"+(product?product.slug+"-p"+product.id+"/":"");
 }

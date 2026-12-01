@@ -7,7 +7,7 @@ import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import * as factory from "../src/lib/router/deepLinkFactory.ts";
 import vm from "node:vm";
-import {worldwideFlightHandoff} from "../src/lib/travel/worldwide-flight-handoff.ts";
+import {worldwideFlightHandoff} from "../src/lib/router/deepLinkFactory.ts";
 const {transportDeepLink,resolveTransportRedirect}=factory;
 const browser=await chromium.launch({headless:true});
 const date=offset=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);

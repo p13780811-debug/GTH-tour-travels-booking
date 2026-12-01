@@ -61,8 +61,7 @@ try{
   assert.equal(flight.searchParams.get("people"),"1");
   const fallback=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
   assert.equal(fallback.hostname,"www.aviasales.com");
-  assert.equal(fallback.searchParams.get("origin"),"LHR");assert.equal(fallback.searchParams.get("destination"),"BOM");
-  assert.equal(fallback.searchParams.get("return_date"),"2026-12-14");
+  assert.equal(fallback.pathname,"/search/LHR1012BOM14121");
   assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
   assert.equal(await page.getByRole("combobox",{name:"From",exact:true}).count(),1);
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+`/flights-${width}-${theme}.png`});

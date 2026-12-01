@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {worldwideFlightHandoff} from "../src/lib/travel/worldwide-flight-handoff.ts";
+import {worldwideFlightHandoff} from "../src/lib/router/deepLinkFactory.ts";
 const now=new Date("2026-12-01T00:00:00Z");
 test("worldwide flight results encode selected IATA dates and passengers, including intercontinental routes",()=>{
  for(const [a,b] of [["BOM","JFK"],["JFK","LAX"],["LHR","CDG"],["SIN","BKK"],["SYD","AKL"]]){

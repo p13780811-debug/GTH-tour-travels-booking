@@ -45,9 +45,23 @@ test("shared framework/native transport resolution retains supported context and
  const p=new URLSearchParams({mode:"train",from:"Mumbai",to:"Pune",date,people:"3"});
  const url="https://gthproglobal.com/go/12go?"+p;
  const link=transportDeepLink(p);
- assert.equal(await resolveTransportRedirect(url,async()=>new Response(null,{status:200})),link.target);
+ assert.equal(await resolveTransportRedirect(url,async(target,init)=>{assert.equal(target,link.target);assert.equal(init.redirect,"manual");return new Response(null,{status:200});}),link.target);
+ assert.equal(await resolveTransportRedirect(url,async()=>new Response(null,{status:302,headers:{Location:"/"}})),link.fallback);
  assert.equal(await resolveTransportRedirect(url,async()=>new Response(null,{status:503})),link.fallback);
  p.set("currency","INR");p.set("locale","en");
  const local=new URL(await resolveTransportRedirect("https://gthproglobal.com/go/12go?"+p,async()=>{assert.fail("Unsupported currency must not launch supplier probe");}));
  assert.equal(local.pathname,"/transport");assert.equal(local.searchParams.get("currency"),"INR");assert.equal(local.searchParams.get("locale"),"en");assert.equal(local.searchParams.get("date"),date);
+});
+
+test("closed discovery and exact product contracts reject generic or injected products",async()=>{
+ const {approvedDiscoveryHref,reviewedExperienceProductHref,wegoTripCatalogueHref,aviasalesResultHref}=await import("../src/lib/router/deepLinkFactory.ts");
+ assert.equal(approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"),"https://tpo.lv/GFuzmgYk");
+ assert.throws(()=>approvedDiscoveryHref("https://www.trip.com/hotels/"));
+ assert.equal(reviewedExperienceProductHref("https://www.klook.com/"),null);
+ assert.equal(reviewedExperienceProductHref("https://www.getyourguide.com/london-l57/a-t12/?next=https://evil.test"),null);
+ assert.equal(reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/185166-goa-lexicon-dinner-cruise/"),"https://www.klook.com/en-IN/activity/185166-goa-lexicon-dinner-cruise/");
+ assert.equal(wegoTripCatalogueHref("london",123,{slug:"walk",id:456}),"https://wegotrip.com/london-d123/walk-p456/");
+ assert.equal(wegoTripCatalogueHref("london",123,{slug:"bad/slug",id:456}),null);
+ assert.equal(aviasalesResultHref("BOM","LHR","2026-12-11",3),"https://www.aviasales.com/search/BOM1112LHR3");
+ assert.equal(aviasalesResultHref("BOM","LHR","2026-02-30",3),null);
 });
