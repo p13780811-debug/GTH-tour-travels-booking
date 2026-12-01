@@ -11,7 +11,7 @@ test("destination explorer retains search, geography, sort, pagination and sourc
  assert.match(page,/const perPage = 18/);
  assert.match(page,/filtered\.slice/);
  assert.match(page,/\.is\("is_active", true\)/);
- assert.match(page,/<DestinationExplorerResults items=\{visible\} initialView=\{view\} page=\{page\}\/>/);
+ assert.match(page,/<DestinationExplorerResults items=\{mediaVisible\} initialView=\{view\} page=\{page\}\/>/);
 });
 
 test("destination shortlist, 3-item comparison, private notes and grid/list have working handlers",()=>{

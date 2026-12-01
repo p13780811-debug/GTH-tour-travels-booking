@@ -29,9 +29,9 @@ test("flight search stays primary with human-readable premium hero and scoped na
   const widget = read("src/components/flights/AviasalesWhiteLabel.tsx");
   assert.match(page, /Find your next flight/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
-  assert.match(page, /<FlightJourneyServices \/>/);
+  assert.match(page, /<FlightJourneyServices mediaUrls=\{serviceMedia\} \/>/);
   assert.match(page, /<PopularDestinations/);
-  assert.ok(page.indexOf("<AviasalesWhiteLabel isResultsView={isResultsView} />") < page.indexOf("<FlightJourneyServices />"));
+  assert.ok(page.indexOf("<AviasalesWhiteLabel isResultsView={isResultsView} />") < page.indexOf("<FlightJourneyServices mediaUrls={serviceMedia} />"));
   assert.match(widget, /id="tpwl-search"/);
   assert.match(widget, /id="tpwl-tickets"/);
   assert.doesNotMatch(page, /Cached fares|No cached fare observations|Math\.random/i);

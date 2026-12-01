@@ -16,7 +16,7 @@ test("tour partner marketplace includes actual publisher-provided affiliate hand
     const target=new URL(selected.href,"https://gthproglobal.com");
     assert.equal(target.searchParams.get("city"),"London");assert.equal(target.searchParams.get("currency"),"GBP");
   }
-  assert.match(content,/item=\{partnerCard\(item\)\}/);
+  assert.match(content,/item=\{imageCard\(partnerCard\(item\),"partner"\)\}/);
   assert.match(content, /rel="noopener noreferrer sponsored"/);
   assert.match(content, /GTH PRO does not issue tickets/);
   assert.doesNotMatch(content, /Math\.random|guaranteed price|instant booking/i);

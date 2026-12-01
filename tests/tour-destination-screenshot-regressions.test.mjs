@@ -16,11 +16,11 @@ test("compact explorer hero closes before directory and featured rails stay outs
 });
 
 test("featured cards, horizontal region rails and URL-stable directory pagination remain functional",()=>{
- assert.match(page,/featuredDestinations\.map\(destination=><DestinationCard/);
+ assert.match(page,/mediaFeatured\.map\(destination=><DestinationCard/);
  assert.match(page,/visible\.filter/);
  assert.match(page,/rail\.items\.map\(\(destination\)=><DestinationCard/);
  assert.match(page,/snap-x snap-mandatory gap-4 overflow-x-auto/);
  assert.match(page,/pageLink\(search,\s*page\s*\+\s*1,\s*country,\s*region,\s*sort,\s*view\)/);
  assert.match(page,/action="\/destinations\/search" method="get"/);
- assert.match(page,/DestinationExplorerResults items=\{visible\}/);
+ assert.match(page,/DestinationExplorerResults items=\{mediaVisible\}/);
 });

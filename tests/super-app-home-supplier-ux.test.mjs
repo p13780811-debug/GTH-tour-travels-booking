@@ -58,7 +58,7 @@ test("Homepage tour/activities reuse genuine WeGoTrip source product, original p
  assert.match(home,/uniqueSupplierProducts/);
  assert.match(home,/<SupplierTourCard product=\{item\}\/>/);
  assert.match(source,/normalizeSupplierProduct/);
- assert.match(card,/src=\{product\.image\}/);
+ assert.match(card,/displayImage=product\.image/); assert.match(card,/src=\{displayImage\}/);
  assert.match(card,/href=\{product\.href\}/);
  assert.match(card,/Supplier-listed price/);
  assert.doesNotMatch(home,/faker|available today|guaranteed booking|SUPABASE_SERVICE_ROLE_KEY/i);

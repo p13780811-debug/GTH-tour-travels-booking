@@ -8,7 +8,7 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 
 test("airport transfers use the existing GTH PRO full-width layout", () => {
   const page = read("src/app/transfers/page.tsx");
-  assert.match(page, /<TravelServicePage\s+searchFirstLayout/);
+  assert.match(page, /<TravelServicePage\s+mediaSession=\{mediaSession\}\s+searchFirstLayout/);
   assert.match(page, /<TransferAirportFinder\s*\/>/);
   assert.match(page, /<TransferProviderWidgets\s*\/>/);
   assert.match(page, /<AirportJourneyServices\s*\/>/);
