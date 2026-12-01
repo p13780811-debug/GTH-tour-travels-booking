@@ -21,18 +21,18 @@ export function makeCodec(load){
   imageDataSupport();
   if(kind==="png"){await initPng(await load("png"));return pngDecode(input);}
   if(kind==="jpeg"){
-   const module=await initEmscriptenModule(jpeg,await load("jpeg"));
-   const out=module.decode(input,true);if(!out)throw Error("JPEG decode failed");return out;
+   const codec=await initEmscriptenModule(jpeg,await load("jpeg"));
+   const out=codec.decode(input,true);if(!out)throw Error("JPEG decode failed");return out;
   }
   if(kind==="webp"){
-   const module=await initEmscriptenModule(webpDec,await load("webpDecode"));
-   const out=module.decode(input);if(!out)throw Error("WebP decode failed");return out;
+   const codec=await initEmscriptenModule(webpDec,await load("webpDecode"));
+   const out=codec.decode(input);if(!out)throw Error("WebP decode failed");return out;
   }
   throw Error("Unsupported codec");
  }
  async function encodeWebP(pixels,quality){
-  const module=await initEmscriptenModule(webpEnc,await load("webpEncode"));
-  const out=module.encode(pixels.data,pixels.width,pixels.height,{...defaultOptions,quality,method:2,thread_level:0,low_memory:1});
+  const codec=await initEmscriptenModule(webpEnc,await load("webpEncode"));
+  const out=codec.encode(pixels.data,pixels.width,pixels.height,{...defaultOptions,quality,method:2,thread_level:0,low_memory:1});
   if(!out)throw Error("WebP encode failed");return Uint8Array.from(out);
  }
  return {decodePixels,encodeWebP};
