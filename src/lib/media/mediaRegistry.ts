@@ -18,3 +18,5 @@ export function knownLocalAsset(path:string):boolean{return Object.hasOwn(localA
 export function staticAssetIdentity(path:string):string|null{return approvedTransportPhotos.find(p=>path==="/images/transport/"+p.file)?.sha256??localAssetIdentity[path]??null;}
 
 export const TRAVEL_EDITORIAL={paris:"/images/cities/paris.jpg",flights:"/images/mega/flights.jpg"} as const;
+
+export const LEGACY_EDITORIAL={travelSocial:"/brand/travel-story.jpg",earthPoster:"/images/global-earth.jpg"} as const;

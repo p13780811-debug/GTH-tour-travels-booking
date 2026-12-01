@@ -2,8 +2,8 @@
 import React from 'react';
 
 const activities = [
-    { id: 1, title: 'Private Yacht Cruise', price: '$1,200', rating: '5.0', image: '/yacht.jpg' },
-    { id: 2, title: 'Desert Safari Gold', price: '$450', rating: '4.9', image: '/safari.jpg' },
+    { id: 1, title: 'Private Yacht Cruise', price: '$1,200', rating: '5.0' },
+    { id: 2, title: 'Desert Safari Gold', price: '$450', rating: '4.9' },
     // Python automation se baaki 19 programs yahan aayenge
 ];
 

@@ -1,3 +1,4 @@
+import {LEGACY_EDITORIAL} from "@/lib/media/mediaRegistry";
 import {approvedDiscoveryHref,reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
 // File: src/app/mega-aggregator/page.tsx
 import React from "react";
@@ -22,7 +23,7 @@ export const metadata = {
     openGraph: {
         title: "GTH PRO — One Ecosystem. Four Global Pillars.",
         description: "Explore travel, real estate, tender intelligence and worldwide tickets through one connected global gateway.",
-        images: ["/images/og/gth-travel.jpg"],
+        images: [LEGACY_EDITORIAL.travelSocial],
     },
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import {LEGACY_EDITORIAL} from "@/lib/media/mediaRegistry";
 import Link from "next/link";
 import BrandVideo from "@/components/brand/BrandVideo";
 import { useEffect, useState } from "react";
@@ -143,7 +144,7 @@ export default function GTHHomeV13() {
           loop
           playsInline
           preload="metadata"
-          poster="/images/header-earth.jpg"
+          poster={LEGACY_EDITORIAL.earthPoster}
           aria-label="GTH PRO cinematic ecosystem visual"
           onError={() => {
             if (heroVideo !== "/gth-story-hero.mp4") {
