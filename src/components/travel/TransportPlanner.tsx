@@ -1,4 +1,5 @@
 "use client";
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 
 import { useState, type FormEvent } from "react";
 import { ArrowRightLeft, ArrowUpRight } from "lucide-react";
@@ -8,7 +9,7 @@ type Mode = "bus" | "train" | "transfer";
 const providers: Record<Mode, { label: string; url: string }> = {
   bus: { label: "GTH PRO Booking", url: "/go/transport" },
   train: { label: "GTH PRO Booking", url: "/go/transport" },
-  transfer: { label: "Welcome Pickups", url: "https://tpo.lv/GFuzmgYk" },
+  transfer: { label: "Welcome Pickups", url: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk") },
 };
 const labels: Record<Mode, { origin: string; destination: string; date: string }> = {
   bus: { origin: "Departure city", destination: "Arrival city", date: "Journey date" },

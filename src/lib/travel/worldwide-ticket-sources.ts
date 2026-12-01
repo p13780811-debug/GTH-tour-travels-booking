@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "../router/deepLinkFactory";
 /** Public editorial ticket-source index. Not a live inventory, approval, or pricing feed.
  * Keep direct seller URLs independent from affiliate URLs and never auto-redirect visitors.
  */
@@ -279,7 +280,7 @@ export const worldwideTicketSources: readonly WorldwideTicketSource[] = [
       "attractions",
       "theme-parks"
     ],
-    "url": "https://www.tiqets.com/",
+    "url": approvedDiscoveryHref("https://www.tiqets.com/"),
     "kind": "discovery-platform",
     "keywords": "Rome Paris London Barcelona Amsterdam museums landmarks skip line attractions"
   },
@@ -292,7 +293,7 @@ export const worldwideTicketSources: readonly WorldwideTicketSource[] = [
       "museums",
       "theme-parks"
     ],
-    "url": "https://www.klook.com/",
+    "url": approvedDiscoveryHref("https://www.klook.com/"),
     "kind": "discovery-platform",
     "keywords": "Japan Singapore Hong Kong Korea Thailand Malaysia Tokyo Bangkok Hong Kong tickets attractions"
   },
@@ -305,7 +306,7 @@ export const worldwideTicketSources: readonly WorldwideTicketSource[] = [
       "museums",
       "theme-parks"
     ],
-    "url": "https://www.getyourguide.com/",
+    "url": approvedDiscoveryHref("https://www.getyourguide.com/"),
     "kind": "discovery-platform",
     "keywords": "Paris Rome Barcelona London Dubai Bangkok sightseeing museums tours entry"
   },

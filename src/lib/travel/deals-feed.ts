@@ -1,4 +1,5 @@
 import "server-only";
+import {approvedDiscoveryHref} from "../router/deepLinkFactory";
 import {fallbackDeals,interleaveDeals,type DealCard} from "./deals-catalog";
 import {flightPartnerPrograms} from "../flights/partners";
 import {activeApprovedKlookPromos,buildTrackedKlookDealsHref} from "./approved-klook-promos";
@@ -6,24 +7,24 @@ import {activeApprovedKlookPromos,buildTrackedKlookDealsHref} from "./approved-k
 // Fixed supplier origins only. The Travelpayouts API confirms project subscription
 // for a target; general searches are NOT proof of active campaigns or discounts.
 const targets:Record<string,{url:string;hosts:string[]}>={
- aviasales:{url:"https://www.aviasales.com/",hosts:["aviasales"]},
- airhelp:{url:"https://www.airhelp.com/",hosts:["airhelp"]},
- compensair:{url:"https://www.compensair.com/",hosts:["compensair"]},
- ekta:{url:"https://ektatraveling.com/",hosts:["ektatraveling"]},
- yesim:{url:"https://yesim.app/",hosts:["yesim"]},
- welcome:{url:"https://welcomepickups.com/",hosts:["welcomepickups","welcome-pickups"]},
- gettransfer:{url:"https://gettransfer.com/",hosts:["gettransfer"]},
- radical:{url:"https://radicalstorage.com/",hosts:["radicalstorage"]},
- klook:{url:"https://www.klook.com/deals/",hosts:["klook"]},
- wegotrip:{url:"https://wegotrip.com/",hosts:["wegotrip"]},
- gocity:{url:"https://gocity.com/",hosts:["gocity"]},
- kkday:{url:"https://www.kkday.com/",hosts:["kkday"]},
- kiwitaxi:{url:"https://kiwitaxi.com/",hosts:["kiwitaxi"]},
- intui:{url:"https://www.intui.travel/",hosts:["intui","intuitravel"]},
- qeeq:{url:"https://www.qeeq.com/",hosts:["qeeq"]},
- localrent:{url:"https://localrent.com/",hosts:["localrent"]},
- tiqets:{url:"https://www.tiqets.com/",hosts:["tiqets"]},
- "klook-stays":{url:"https://www.klook.com/destination/c178-goa/3-hotel/",hosts:["klook"]},
+ aviasales:{url:approvedDiscoveryHref("https://www.aviasales.com/"),hosts:["aviasales"]},
+ airhelp:{url:approvedDiscoveryHref("https://www.airhelp.com/"),hosts:["airhelp"]},
+ compensair:{url:approvedDiscoveryHref("https://www.compensair.com/"),hosts:["compensair"]},
+ ekta:{url:approvedDiscoveryHref("https://ektatraveling.com/"),hosts:["ektatraveling"]},
+ yesim:{url:approvedDiscoveryHref("https://yesim.app/"),hosts:["yesim"]},
+ welcome:{url:approvedDiscoveryHref("https://welcomepickups.com/"),hosts:["welcomepickups","welcome-pickups"]},
+ gettransfer:{url:approvedDiscoveryHref("https://gettransfer.com/"),hosts:["gettransfer"]},
+ radical:{url:approvedDiscoveryHref("https://radicalstorage.com/"),hosts:["radicalstorage"]},
+ klook:{url:approvedDiscoveryHref("https://www.klook.com/deals/"),hosts:["klook"]},
+ wegotrip:{url:approvedDiscoveryHref("https://wegotrip.com/"),hosts:["wegotrip"]},
+ gocity:{url:approvedDiscoveryHref("https://gocity.com/"),hosts:["gocity"]},
+ kkday:{url:approvedDiscoveryHref("https://www.kkday.com/"),hosts:["kkday"]},
+ kiwitaxi:{url:approvedDiscoveryHref("https://kiwitaxi.com/"),hosts:["kiwitaxi"]},
+ intui:{url:approvedDiscoveryHref("https://www.intui.travel/"),hosts:["intui","intuitravel"]},
+ qeeq:{url:approvedDiscoveryHref("https://www.qeeq.com/"),hosts:["qeeq"]},
+ localrent:{url:approvedDiscoveryHref("https://localrent.com/"),hosts:["localrent"]},
+ tiqets:{url:approvedDiscoveryHref("https://www.tiqets.com/"),hosts:["tiqets"]},
+ "klook-stays":{url:approvedDiscoveryHref("https://www.klook.com/destination/c178-goa/3-hotel/"),hosts:["klook"]},
 };
 function safeShortLink(raw:unknown,hosts:string[]):string|null{
  if(typeof raw!=="string"||raw.length>2048||/[\u0000-\u0020\\]/u.test(raw))return null;
