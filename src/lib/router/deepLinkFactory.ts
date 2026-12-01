@@ -140,3 +140,32 @@ export async function resolveTransportRedirect(requestUrl:string,fetcher:typeof 
  }catch{ready=false;}
  return ready?journey.target:journey.fallback;
 }
+
+/** First-party route for an explicit ground search. No supplier homepage
+ * fallback, arbitrary URL, or undocumented supplier parameter. */
+export function contextualGroundBookingHref(input:{mode:unknown;from:unknown;to:unknown;date:unknown;people:unknown},now=new Date()):string|null{
+ const from=cleanLinkPlace(input.from,80),to=cleanLinkPlace(input.to,80);
+ const mode=input.mode,people=String(input.people),date=input.date;
+ if((mode!=="train"&&mode!=="bus"&&mode!=="ferry"&&mode!=="transfer")||!from||!to||from.toLowerCase()===to.toLowerCase()||! /^[1-8]$/.test(people)||typeof date!=="string"||!Number.isFinite(linkDate(date))||linkDate(date)<linkDate(now.toISOString().slice(0,10))||linkDate(date)>now.getTime()+399*DAY)return null;
+ return "/go/transport/reserve?"+new URLSearchParams({mode,from,to,date,people});
+}
+/** Provider program banners are discovery, not a date-specific booking.
+ * Exact owner-approved campaign links remain unchanged when no city was
+ * chosen. Once a city is selected, an unsupported provider must retain it
+ * in our first-party filtered discovery rather than send a generic landing. */
+const experiencePrograms={
+ wegotrip:{href:"https://wegotrip.tpo.lv/ZQjE9yR2",category:"audio-tour"},
+ klook:{href:"https://klook.tpo.lv/IKb6eSUe",category:"outdoor"},
+ gocity:{href:"https://gocity.tpo.lv/NdfDWRGS",category:"city-pass"},
+ kkday:{href:"https://kkday.tpo.lv/ytfvDLam",category:"day-trip"},
+ tiqets:{href:"https://www.tiqets.com/",category:"attraction-ticket"},
+} as const;
+export type ExperienceProgram=keyof typeof experiencePrograms;
+export function experienceProgramHref(program:ExperienceProgram,city:unknown,currency:unknown,base:"/tours"|"/activities"="/activities"): {href:string;external:boolean}{
+ if(!Object.hasOwn(experiencePrograms,program))return {href:base,external:false};
+ const selected=cleanLinkPlace(city,80),money=cleanLinkCurrency(currency);
+ if(city!==""&&city!=null&&!selected)return {href:base,external:false};
+ if(!selected)return {href:experiencePrograms[program].href,external:true};
+ const category=experiencePrograms[program].category;
+ return {href:base+"?"+new URLSearchParams({city:selected,category,...(money?{currency:money}:{})})+"#discover",external:false};
+}

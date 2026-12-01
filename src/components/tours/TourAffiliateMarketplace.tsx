@@ -5,6 +5,7 @@ import TiqetsPartnerWidgets from "./TiqetsPartnerWidgets";
 import TourCarousel from "./TourCarousel";
 import { EMPTY_TOUR_SEARCH, TOUR_CATEGORIES, EXPERIENCE_MODES, experienceCategories, tourDiscoveryHref, type TourSearch } from "@/lib/tours/discovery";
 import {partnerSearchHref} from "@/lib/travel/partner-search";
+import {experienceProgramHref,type ExperienceProgram} from "@/lib/router/deepLinkFactory";
 
 // All destination photography comes from existing GTH PRO local assets.
 // It illustrates travel themes; it does not represent a verified supplier
@@ -121,6 +122,14 @@ function TourImageCard({ item }: { item: CardItem }) {
 export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,basePath="/tours"}:{search?:TourSearch;basePath?:"/tours"|"/activities"}) {
   const mode=EXPERIENCE_MODES[basePath];
   const allowed=experienceCategories(basePath);
+  const programs:Record<string,ExperienceProgram>={WeGoTrip:"wegotrip",Klook:"klook","Go City":"gocity",KKday:"kkday"};
+  function partnerCard(item:CardItem):CardItem{
+    const program=programs[item.name];if(!program)return item;
+    const exact=item.name==="Klook"?partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city):null;
+    if(exact)return {...item,href:exact,external:true,action:"Explore "+search.city+" experiences"};
+    const route=experienceProgramHref(program,search.city,search.currency,basePath);
+    return {...item,...route,...(search.city?{action:"Explore "+search.city+" experiences"}:{})};
+  }
   return (
     <section aria-labelledby="tours-partners-heading" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -139,7 +148,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
       </div>
 
       <TourCarousel label="Tour booking partners">
-        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={item.name==="Klook"&&partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city) ? {...item,href:partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city)!,action:"Explore "+search.city+" experiences"} : item} />)}
+        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={partnerCard(item)} />)}
       </TourCarousel>
 
       <div className="mb-3 mt-7">
@@ -154,7 +163,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
         }} />)}
       </TourCarousel>
 
-      {basePath==="/activities"&&<TiqetsPartnerWidgets />}
+      {basePath==="/activities"&&<TiqetsPartnerWidgets city={search.city} currency={search.currency} />}
 
       <p className="mt-5 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={17} className="mt-1 shrink-0" aria-hidden="true" />

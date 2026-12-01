@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, ShieldCheck, Ticket } from "lucide-react";
+import {experienceProgramHref,type ExperienceProgram} from "@/lib/router/deepLinkFactory";
 
 /**
  * Direct supplier handoffs, not a simulated inventory widget.
@@ -14,25 +15,25 @@ const panels = {
     name: "Attraction tickets",
     description: "Explore attraction tickets and city passes with established providers.",
     options: [
-      { name: "Museums & landmarks", detail: "Museums, landmarks and attraction admission", url: "https://www.tiqets.com/", sponsored: false },
-      { name: "Activities & attractions", detail: "Attractions and bookable travel activities", url: "https://klook.tpo.lv/IKb6eSUe", sponsored: true },
-      { name: "Sightseeing passes", detail: "Multi-attraction city passes", url: "https://gocity.tpo.lv/NdfDWRGS", sponsored: true },
+      { name: "Museums & landmarks", detail: "Museums, landmarks and attraction admission", program: "tiqets", sponsored: false },
+      { name: "Activities & attractions", detail: "Attractions and bookable travel activities", program: "klook", sponsored: true },
+      { name: "Sightseeing passes", detail: "Multi-attraction city passes", program: "gocity", sponsored: true },
     ],
   },
   product: {
     name: "More ticket options",
     description: "Explore other tour formats. Exact offers and prices appear on the provider website.",
     options: [
-      { name: "Audio city walks", detail: "Audio guides and city walking experiences", url: "https://wegotrip.tpo.lv/ZQjE9yR2", sponsored: true },
-      { name: "Day trips & local experiences", detail: "Day trips, experiences and local activities", url: "https://kkday.tpo.lv/ytfvDLam", sponsored: true },
-      { name: "More attraction tickets", detail: "Find tickets directly with the ticket provider", url: "https://www.tiqets.com/", sponsored: false },
+      { name: "Audio city walks", detail: "Audio guides and city walking experiences", program: "wegotrip", sponsored: true },
+      { name: "Day trips & local experiences", detail: "Day trips, experiences and local activities", program: "kkday", sponsored: true },
+      { name: "More attraction tickets", detail: "Find tickets directly with the ticket provider", program: "tiqets", sponsored: false },
     ],
   },
 } as const;
 
 type WidgetTab = keyof typeof panels;
 
-export default function TiqetsPartnerWidgets() {
+export default function TiqetsPartnerWidgets({city="",currency=""}:{city?:string;currency?:string}={}) {
   const [selected, setSelected] = useState<WidgetTab>("cards");
   const panel = panels[selected];
 
@@ -66,19 +67,19 @@ export default function TiqetsPartnerWidgets() {
         <h4 className="font-semibold">{panel.name}</h4>
         <p className="mt-2 text-xs leading-6 text-[var(--text-soft)]">{panel.description}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {panel.options.map(option => (
-            <a key={option.url} href={option.url} target="_blank"
-              rel={option.sponsored ? "noopener noreferrer sponsored" : "noopener noreferrer nofollow"}
+          {panel.options.map(option => {const route=experienceProgramHref(option.program as ExperienceProgram,city,currency);return (
+            <a key={option.name} href={route.href} target={route.external?"_blank":undefined}
+              rel={route.external?(option.sponsored ? "noopener noreferrer sponsored" : "noopener noreferrer nofollow"):undefined}
               className="group flex min-h-32 flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 transition hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               <div>
                 <p className="text-base font-semibold">{option.name}</p>
                 <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">{option.detail}</p>
               </div>
               <span className="inline-flex items-center gap-1 text-xs font-semibold">
-                Browse on provider website <ArrowUpRight size={15} aria-hidden="true"/>
+                {route.external?"Browse on provider website":"Explore selected destination"} <ArrowUpRight size={15} aria-hidden="true"/>
               </span>
             </a>
-          ))}
+          );})}
         </div>
       </div>
       <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">

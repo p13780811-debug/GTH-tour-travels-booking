@@ -120,7 +120,11 @@ try{
   assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"3");
   assert.equal(new URL(link.fallback).searchParams.get("z"),"17380992");
   stage("native-parity");
-  const {nativeBookingRedirect}=await import("./cloudflare-native-redirects.mjs");
+  const {loadTenderTs}=await import("../tests/helpers/tender-upgrade-loader.mjs");
+  const whiteLabel=await import("../src/lib/travel/hotel-whitelabel.ts");
+  const hotelRouting=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":whiteLabel});
+  const shell=await import("./cloudflare-shell-routing.mjs");
+  const {nativeBookingRedirect}=loadTenderTs("scripts/cloudflare-native-redirects.mjs",{"../src/lib/travel/hotel-whitelabel.ts":whiteLabel,"../src/lib/travel/hotel-routing.ts":hotelRouting,"../src/lib/router/deepLinkFactory.ts":factory,"./cloudflare-shell-routing.mjs":shell});
   for(const status of [200,503]){
    const fetcher=async()=>new Response(null,{status});
    const native=await nativeBookingRedirect(new Request(requestUrl),fetcher);

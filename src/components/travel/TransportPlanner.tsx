@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRightLeft, ArrowUpRight } from "lucide-react";
+import {contextualGroundBookingHref} from "@/lib/router/deepLinkFactory";
 
 type Mode = "bus" | "train" | "transfer";
 const providers: Record<Mode, { label: string; url: string }> = {
@@ -59,7 +60,9 @@ export default function TransportPlanner({ mode, initialFrom = "", initialTo = "
       if (mode === "bus" || mode === "train") {
         // A real user gesture opens the approved GTH PRO booking gateway immediately.
         // Do not fabricate supplier route/departure IDs or silently forward PII.
-        window.location.assign(provider.url);
+        const href=contextualGroundBookingHref({mode,from:origin,to:destination,date,people:travellers});
+        if(!href){setError("Choose a supported city route and departure date.");return;}
+        window.location.assign(href);
         return;
       }
       setReady(true);
@@ -76,7 +79,7 @@ export default function TransportPlanner({ mode, initialFrom = "", initialTo = "
       <p className="mt-2 text-xs leading-5 sm:text-sm sm:leading-6 text-[var(--text-soft)]">
         {mode === "transfer"
           ? "Prepare your journey here, then check current schedules, prices, availability and payment terms directly with the provider. This is not a live availability search or a reservation."
-          : "Plan your route with GTH PRO. Search opens the booking platform for supported journeys, prices and availability. Route details are not prefilled, so confirm the itinerary on the booking page."}
+          : "Plan your route with GTH PRO. Search opens the booking platform for supported journeys, prices and availability. Your route and date stay selected; confirm supplier availability and final itinerary before booking."}
       </p>
       <form onSubmit={submit} className={mode === "transfer"
         ? "mt-3 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4"
