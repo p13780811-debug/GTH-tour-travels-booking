@@ -31,3 +31,15 @@ test("new dropdown and tab styles do not bypass central theme or embed server cr
  const s=readFileSync(new URL("../"+path,import.meta.url),"utf8");assert.doesNotMatch(s,/style=\{|(?:bg|text|border)-\[#[0-9a-f]+\]|TRAVELPAYOUTS_API_TOKEN|SERVICE_ROLE_KEY|NUITEE_PRODUCTION_API_KEY/i);
  }
 });
+
+test("web directory and exact search preserve stored identity separately from display geography",async()=>{
+ const {loadTenderTs:load}=await import("./helpers/tender-upgrade-loader.mjs");
+ const country=load("src/lib/destinations/country.ts");const detail=load("src/lib/destinations/detail-link.ts",{"./country":country});
+ for(const [slug,name] of [["cape-town","South Africa"],["mumbai","India"],["tokyo","Japan"],["london","United Kingdom"]]){
+  for(const storedCountry of [null,"","   "])assert.equal(detail.destinationDetailHref({slug,country:name,storedCountry}),"/destinations/"+slug);
+  assert.equal(detail.destinationDetailHref({slug,country:name,storedCountry:name}),"/destinations/"+slug+"?country="+encodeURIComponent(name));
+  assert.equal(detail.destinationDetailHref({slug,country:name}),"/destinations/"+slug+"?country="+encodeURIComponent(name));
+ }
+ const dir=readFileSync(new URL("../src/app/destinations/page.tsx",import.meta.url),"utf8"),search=readFileSync(new URL("../src/app/destinations/search/page.tsx",import.meta.url),"utf8");
+ assert.match(dir,/storedCountry:typeof item.country==="string"\?item.country:null/);assert.match(search,/storedCountry:typeof place.country==="string"\?place.country:null/);assert.match(search,/storedCountry:item.storedCountry/);
+});

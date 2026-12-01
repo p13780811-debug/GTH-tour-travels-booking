@@ -73,9 +73,12 @@ async function findMatches(search: string, country: string): Promise<{ places: D
         ? place.description.trim().slice(0, 280)
         : "Explore this destination and confirm current details with travel providers.",
       location: "Destination directory", ...geography,
+      storedCountry:typeof place.country==="string"?place.country:null,
     };
     const key = identity(item);
-    if (!found.has(key)) found.set(key, item);
+    // DB identity overrides a matching curated card; retain its reviewed photo/copy.
+    const previous=found.get(key);
+    if(!previous||previous.storedCountry===undefined)found.set(key,previous?{...previous,storedCountry:item.storedCountry}:item);
   }
   const normalizedSearch = search.toLocaleLowerCase("en");
   const places = [...found.values()].sort((a, b) => {

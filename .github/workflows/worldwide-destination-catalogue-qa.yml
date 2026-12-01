@@ -1,20 +1,24 @@
 name: Worldwide destination catalogue read-only contract
 on:
   push:
-    branches: [feat/visual-travel-package-planner-20261127, feat/luxury-mobile-marketplace-20261127]
+    branches: [feat/visual-travel-package-planner-20261127, feat/luxury-mobile-marketplace-20261127, fix/customer-booking-copy-20261201]
     paths:
       - 'scripts/qa-worldwide-destination-catalogue.mjs'
       - '.github/workflows/worldwide-destination-catalogue-qa.yml'
       - 'src/lib/destinations/visual-media.ts'
       - 'public/images/luxury/**'
+      - 'public/images/destination-cards/**'
+      - 'src/lib/destinations/detail-link.ts'
+      - 'src/lib/destinations/country-identity.ts'
+      - 'src/app/destinations/**'
 permissions:
   contents: read
 concurrency:
-  group: gth-worldwide-catalogue-qa
+  group: gth-worldwide-catalogue-qa-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   catalogue:
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && (github.ref == 'refs/heads/feat/visual-travel-package-planner-20261127' || github.ref == 'refs/heads/feat/luxury-mobile-marketplace-20261127')
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && (github.ref == 'refs/heads/feat/visual-travel-package-planner-20261127' || github.ref == 'refs/heads/feat/luxury-mobile-marketplace-20261127' || github.ref == 'refs/heads/fix/customer-booking-copy-20261201')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

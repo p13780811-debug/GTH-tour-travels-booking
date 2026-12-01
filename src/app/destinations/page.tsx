@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "Global Destinations | GTH PRO", images: ["/images/global-city.jpg"] },
 };
 
-type Destination = { slug: string; title: string; image: string; description: string; location: string; country: string | null; region: string | null; countryCode?:string|null };
+type Destination = { slug: string; title: string; image: string; description: string; location: string; country: string | null; region: string | null; countryCode?:string|null; storedCountry?:string|null };
 type Props = { searchParams: Promise<{ search?: string | string[]; page?: string | string[]; country?: string | string[]; region?: string | string[]; sort?: string | string[]; view?: string | string[]; lang?: string | string[] }> };
 const perPage = 18;
 const featured = ["dubai", "paris", "bali", "maldives"];
@@ -132,6 +132,7 @@ async function loadDirectoryPage(
         countryCode:typeof item.country_code==="string"&&/^[A-Z]{2}$/.test(item.country_code)?item.country_code:null,
         location: guide ? "Editorial destination guide" : "Destination directory",
         ...geography,
+        storedCountry:typeof item.country==="string"?item.country:null,
         description: typeof item.description === "string" && item.description.trim()
           ? item.description.trim().slice(0, 280)
           : guide?.description || "Explore local highlights and current travel options.",

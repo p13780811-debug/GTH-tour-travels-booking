@@ -7,7 +7,7 @@ import {destinationDetailHref} from "@/lib/destinations/detail-link";
 
 export type DestinationCardInfo={
  slug:string;title:string;image:string;description:string;
- location:string;country:string|null;region:string|null;countryCode?:string|null;
+ location:string;country:string|null;region:string|null;countryCode?:string|null;storedCountry?:string|null;
 };
 /** Exactly the same card geometry in every rail and every viewport. */
 export default function DestinationCard({destination}: {destination:DestinationCardInfo}){

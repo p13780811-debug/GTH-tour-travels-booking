@@ -15,6 +15,7 @@ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false
 const country=load("src/lib/destinations/country.ts");
 const geo=load("src/lib/destinations/geography.ts",{"./country":country});
 const detail=load("src/lib/destinations/detail-link.ts",{"./country":country});
+const stored=load("src/lib/destinations/country-identity.ts",{"./country":country,"./detail-link":detail});
 const venues=load("src/lib/travel/stadiums.ts");
 const flights=load("src/data/flight/destinations.ts");
 const ecosystem=load("src/lib/destinations/ecosystem.ts",{"@/data/flight/destinations":flights,"@/lib/travel/stadiums":venues});
@@ -30,7 +31,7 @@ const partner=load("src/lib/travel/partner-search.ts");
 const hotels=load("src/lib/travel/klook-hotel-search.ts",{"./partner-search":partner,"./hotel-routing":routing});
 const base="https://www.gthproglobal.com";
 const expected=new Set(["hotels","packages","flights","tours","activities","attractions","transfers","cars","bus","train","guides","blog","properties","post-property","tenders","tender-assistant","tickets","stadiums","list-hotel"]);
-const seen=new Set(),countries=new Set(),issues=[];let count=0,links=0,legacy=0,hotelDirect=0,hotelPicker=0,hotelAlternative=0,expectedCount=null;
+const seen=new Set(),countries=new Set(),issues=[];let count=0,links=0,legacy=0,missingStoredCountry=0,hotelDirect=0,hotelPicker=0,hotelAlternative=0,expectedCount=null;
 function fail(slug,reason){if(issues.length<30)issues.push({slug,reason});}
 for(let offset=0;;offset+=1000){
  const q=await db.from("destinations").select("slug,name,country,country_code",offset===0?{count:"exact"}:undefined).eq("is_active",true).order("id").range(offset,offset+999).abortSignal(AbortSignal.timeout(15000));
@@ -52,9 +53,12 @@ for(let offset=0;;offset+=1000){
    visualCounts.set(visual,(visualCounts.get(visual)??0)+1);
    if(visual===media.GLOBAL_EDITORIAL_FALLBACK)globalFallbackCodes.add(code);
    const place={slug:row.slug,name:row.name,country:g.country,countryCode:code};
-   const target=new URL(detail.destinationDetailHref(place),base);
+   const target=new URL(detail.destinationDetailHref({...place,storedCountry:row.country}),base);
    assert.equal(target.pathname,"/destinations/"+row.slug);
-   if(g.country)assert.equal(target.searchParams.get("country"),g.country);
+   const storedCountry=country.validatedCountry(row.country)||null;
+   assert.equal(target.searchParams.get("country"),storedCountry);
+   assert.equal(target.pathname+target.search,stored.storedDestinationHref(row.slug,row.country));
+   if(!storedCountry)missingStoredCountry++;
    const actions=ecosystem.destinationServices(place);
    assert.equal(actions.length,expected.size);
    assert.equal(new Set(actions.map(a=>a.key)).size,expected.size);
@@ -80,7 +84,7 @@ for(let offset=0;;offset+=1000){
  if(q.data.length<1000)break;
  await new Promise(r=>setTimeout(r,250));
 }
-console.log("CATALOGUE_CONTRACT",JSON.stringify({expectedCount,count,uniqueSlugs:seen.size,countries:countries.size,legacy,links,hotelDirect,hotelAlternative,hotelPicker,issues}));
+console.log("CATALOGUE_CONTRACT",JSON.stringify({expectedCount,count,uniqueSlugs:seen.size,countries:countries.size,legacy,missingStoredCountry,links,hotelDirect,hotelAlternative,hotelPicker,issues}));
 assert.equal(count,expectedCount,"Catalogue count changed or incomplete");
 assert.equal(issues.length,0,"Catalogue contract failures");
 assert.equal(links,count*expected.size);
