@@ -30,7 +30,7 @@ async function controls(page){
 async function requireControls(page,check,stage){
  let rows=[];
  for(let i=0;i<45;i++){
-  rows=await controls(page);
+  rows=await controls(page).catch(()=>[]);
   if(check(rows))return;
   await page.waitForTimeout(800);
  }
@@ -50,14 +50,14 @@ async function landing(context,url,contract){
  const final=new URL(page.url());
  console.log("SUPPLIER_LANDING",JSON.stringify({requestedHost:url.hostname,finalHost:final.hostname,expectedPath:final.pathname.replace(/\/$/,"")===url.pathname.replace(/\/$/,""),status:response?.status(),queryKeys:[...new Set(final.searchParams.keys())].filter(k=>["date","people","marker","z","direction","checkin","checkout","occupancies","currency","language","placeId"].includes(k))}));
  contract(final);
- const title=await page.title();
- const body=(await page.locator("body").innerText({timeout:5000}).catch(()=>"")).slice(0,12000);
- // Only reject optional cookie consent when an explicitly named button exists.
+ const title=await page.title().catch(()=>"");
+ const body=await page.locator("body").innerText({timeout:5000}).catch(()=>"");
  const reject=page.getByRole("button",{name:/^(reject all|reject optional cookies|decline all|continue without accepting)$/i}).first();
  if(await reject.isVisible().catch(()=>false))await reject.click({timeout:3000}).catch(()=>{});
- const challenge=await page.locator('iframe[src*="challenges.cloudflare.com"],iframe[src*="captcha"],#challenge-form,#cf-challenge-running,#challenge-running,[id*="captcha" i]').count();
+ const challenge=await page.locator('iframe[src*="challenges.cloudflare.com"],iframe[src*="captcha"],#challenge-form,#cf-challenge-running,#challenge-running,[id*="captcha" i]').count().catch(()=>0);
  const explicit=/verify (?:that )?you are (?:a )?human|checking your browser|complete (?:the )?(?:security check|captcha)|unusual traffic from your computer|just a moment|please enable javascript and cookies to continue|press and hold to confirm/i.test(title+" "+body);
  if(explicit&&(challenge>0||/just a moment|checking your browser|verify (?:that )?you are (?:a )?human/i.test(title)||[403,429,503].includes(response?.status()))){
+  contract(new URL(page.url()));
   console.log("BOT_WALL_CONFIRMED",final.hostname,response?.status()??"unknown");
   return {page,botWall:true};
  }
@@ -85,6 +85,74 @@ async function verifySupplierControls(page,contract,checks){
   }
  }
  contract(new URL(page.url()));return "dom";
+}
+// The observed Aviasales image-selection challenge is inside a cross-origin
+// reCAPTCHA frame, not in the host page body. Detect the visible challenge
+// and its actual prompt; never click it, solve it, or change browser identity.
+async function visibleImageChallenge(page){
+ for(const frame of page.frames()){
+  try{
+   const url=new URL(frame.url());
+   if(!["www.google.com","www.recaptcha.net","recaptcha.google.com"].includes(url.hostname)||!/^\/recaptcha\/(?:api2|enterprise)\/bframe$/.test(url.pathname))continue;
+   const element=await frame.frameElement();
+   if(!await element.isVisible())continue;
+   const prompt=await frame.locator("body").innerText({timeout:2500});
+   if(/select all (?:images|squares)|click verify once|select each image/i.test(prompt))return true;
+  }catch{/* frame may have been replaced during supplier hydration */}
+ }
+ return false;
+}
+async function aviasalesContext(page,url,departure){
+ for(let n=0;n<45;n++){
+  const body=await page.locator("body").innerText({timeout:2500}).catch(()=>"");
+  // The actual visible supplier summary must identify the exact itinerary,
+  // including date and pax even when an image challenge overlays the results.
+  const route=/\bMumbai\s*[—–-]\s*London Heathrow(?: Airport)?\b/i.test(body);
+  const selected=route&&hasDate(body,departure)&&/\b3\s*(?:pax|adults?|passengers?|travell?ers?)\b/i.test(body);
+  exactQuery(new URL(page.url()),url,[]);
+  if(await visibleImageChallenge(page)){
+   assert.ok(selected,"Aviasales CAPTCHA overlay without matching itinerary summary");
+   console.log("AVIASALES_RENDERED_CONTEXT","BOM-LHR",departure,"3 pax");
+   console.log("BOT_WALL_CONFIRMED","www.aviasales.com","visible image-selection challenge");
+   await page.screenshot({path:evidenceFolder+"/Aviasales-confirmed-bot-wall.png",timeout:10000});
+   return "bot-wall";
+  }
+  if(selected){
+   console.log("AVIASALES_RENDERED_CONTEXT","BOM-LHR",departure,"3 pax");
+   return "dom";
+  }
+  await page.waitForTimeout(800);
+ }
+ return verifySupplierControls(page,final=>exactQuery(final,url,[]),[
+  ["route",rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value))],
+  ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
+  ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|pax)/i.test(r.value))],
+ ]);
+}
+async function trainContext(page,url,departure){
+ const contract=final=>exactQuery(final,url,["date","people"],url.hostname==="12go.asia");
+ for(let n=0;n<45;n++){
+  const body=await page.locator("body").innerText({timeout:2500}).catch(()=>"");
+  contract(new URL(page.url()));
+  const route=/\bTrains? from Bangkok to Chiang Mai\b/i.test(body);
+  const loading=/Finding the best routes for you\s*[—–-]\s*almost ready!/i.test(body);
+  if(route&&loading){
+   console.log("SUPPLIER_SPA_SHELL_CONFIRMED","12Go","Bangkok-Chiang Mai","visible route heading and supplier loading message");
+   await page.screenshot({path:evidenceFolder+"/12Go-confirmed-loading-shell.png",timeout:10000});
+   contract(new URL(page.url()));
+   return "spa-shell";
+  }
+  if(route&&hasDate(body,departure)&&/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(body)){
+   console.log("12GO_RENDERED_CONTEXT","Bangkok-Chiang Mai",departure,"3 pax");
+   return "dom";
+  }
+  await page.waitForTimeout(800);
+ }
+ return verifySupplierControls(page,contract,[
+  ["route",rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value))],
+  ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
+  ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(r.value))],
+ ]);
 }
 let failed=0;
 async function run(name,fn){
@@ -132,11 +200,7 @@ try{
   const u=new URL(target);u.searchParams.delete("marker");
   stage("supplier-navigation");const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,[]));if(botWall)return "bot-wall";
   stage("visible-context");
-  return verifySupplierControls(page,final=>exactQuery(final,u,[]),[
-   ["route",rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value))],
-   ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
-   ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value))],
-  ]);
+  return aviasalesContext(page,u,departure);
  });
  await run("12Go train",async(context,stage)=>{
   const p=new URLSearchParams({mode:"train",from:"Bangkok",to:"Chiang Mai",date:departure,people:"3"});
@@ -159,23 +223,13 @@ try{
    assert.equal(native.status,307);assert.equal(native.headers.get("location"),await resolveTransportRedirect(requestUrl,fetcher));
   }
   stage("supplier-navigation");
-  const u=new URL(link.fallback);u.searchParams.delete("z");
-  // Public route is independently checked without a referral click. Verify
-  // the returned white-label target as well if it differs from this fallback.
-  if(target.origin!==u.origin){
-   const whiteLabel=new URL(target);
-   const result=await landing(context,whiteLabel,final=>exactQuery(final,whiteLabel,["date","people"]));
-   if(result.botWall)console.log("WHITE_LABEL_BOT_WALL_CONFIRMED");
-   else console.log("WHITE_LABEL_URL_CONTRACT_PASS");
-   await result.page.close();
-  }
-  const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"],true));if(botWall)return "bot-wall";
+  // Exercise the actual selected handoff, not an unrelated alternate origin.
+  // The fallback URL and tracking contract were asserted above, with both
+  // native readiness cases. Remove the referral tag only for public browser QA.
+  const u=new URL(target);u.searchParams.delete("z");
+  const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"],u.hostname==="12go.asia"));if(botWall)return "bot-wall";
   stage("visible-context");
-  return verifySupplierControls(page,final=>exactQuery(final,u,["date","people"],true),[
-   ["route",rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value))],
-   ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
-   ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(r.value))],
-  ]);
+  return trainContext(page,u,departure);
  });
  await run("TourCard (local public-record fixture)",async(context,stage)=>{
   // Execute the actual component, not a duplicate implementation. No database

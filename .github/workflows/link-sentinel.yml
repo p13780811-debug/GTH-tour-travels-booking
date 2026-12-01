@@ -63,9 +63,9 @@ jobs:
           exit 1
       - run: node scripts/link-sentinel-browser.mjs
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
-          name: supplier-browser-failure-evidence
+          name: supplier-browser-evidence
           path: /tmp/gth-link-sentinel-evidence/
           if-no-files-found: ignore
       - if: success() || failure()

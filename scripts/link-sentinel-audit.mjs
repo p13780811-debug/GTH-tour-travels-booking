@@ -136,7 +136,7 @@ function examine(file,line,kind,raw,offset=-1){
   ["src/lib/flights/fare-search.ts","www.aviasales.com","new URL(link,","flight-base"],
   ["src/lib/flights/fare-search.ts","www.aviasales.com","url.origin ===","flight-origin-check"],
   ["src/lib/tours/destination-partner-catalog.ts","www.klook.com","url.origin ===","product-origin-check"],
-  ["src/lib/tours/destination-partner-catalog.ts","www.getyourguide.com","url.origin !==","product-origin-check"],
+  ["src/lib/tours/destination-partner-catalog.ts","www.getyourguide.com","url.origin !==","guide-product-origin-check"],
   ["src/lib/travel/partner-search.ts","www.klook.com","destination.origin !==","klook-origin-check"],
   ["src/lib/travel/stadium-affiliates.ts","www.getyourguide.com","destination.origin !==","stadium-origin-check"],
   ["src/components/travel/IndianWaters.tsx","www.getyourguide.com","sourceUrl.startsWith(","provider-identity"],
