@@ -131,7 +131,16 @@ try{
    assert.equal(native.status,307);assert.equal(native.headers.get("location"),await resolveTransportRedirect(requestUrl,fetcher));
   }
   stage("supplier-navigation");
-  const u=new URL(target);u.searchParams.delete("z");
+  const u=new URL(link.fallback);u.searchParams.delete("z");
+  // Public route is independently checked without a referral click. Verify
+  // the returned white-label target as well if it differs from this fallback.
+  if(target.origin!==u.origin){
+   const whiteLabel=new URL(target);
+   const result=await landing(context,whiteLabel,final=>exactQuery(final,whiteLabel,["date","people"]));
+   if(result.botWall)console.log("WHITE_LABEL_BOT_WALL_CONFIRMED");
+   else console.log("WHITE_LABEL_URL_CONTRACT_PASS");
+   await result.page.close();
+  }
   const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"]));if(botWall)return "bot-wall";
   stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value)),"route");
   stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");

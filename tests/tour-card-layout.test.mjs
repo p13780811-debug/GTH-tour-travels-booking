@@ -37,7 +37,7 @@ test("partner strip precedes category strip and Tiqets, followed by real listing
   const page = read("src/components/tours/ToursExplorer.tsx");
   const first = source.indexOf('<TourCarousel label="Tour booking partners">');
   const second = source.indexOf('<TourCarousel label="Tour experience categories">');
-  const third = source.indexOf("<TiqetsPartnerWidgets />");
+  const third = source.indexOf("<TiqetsPartnerWidgets city={search.city} currency={search.currency} />");
   assert.ok(first >= 0 && first < second && second < third);
   const landing=read("src/components/tours/TourLanding.tsx");
   assert.ok(landing.indexOf("<TourAffiliateMarketplace ") < landing.indexOf("<ToursExplorer "));

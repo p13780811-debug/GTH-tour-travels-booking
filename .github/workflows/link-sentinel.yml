@@ -54,7 +54,8 @@ jobs:
           npx playwright install --with-deps chromium
       - run: |
           node scripts/qa-link-sentinel-tour-fixture.mjs > /tmp/gth-sentinel-tour-fixture.log 2>&1 &
-          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4314 TRAVELPAYOUTS_MARKER=123 npm run dev > /tmp/gth-sentinel-dev.log 2>&1 &
+          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4314 TRAVELPAYOUTS_MARKER=123 setsid npm run dev > /tmp/gth-sentinel-dev.log 2>&1 &
+          echo $! > /tmp/gth-sentinel-dev.pid
           for i in $(seq 1 70); do
             if curl -fsS --max-time 3 http://127.0.0.1:3000/manifest.webmanifest >/dev/null; then exit 0; fi
             sleep 2
@@ -62,7 +63,20 @@ jobs:
           exit 1
       - run: node scripts/link-sentinel-browser.mjs
       - if: success() || failure()
-        run: node scripts/qa-app-unified-journey.mjs
+        run: |
+          # Shut down the isolated tour fixture Next server, then run the
+          # existing app QA with the original placeholder environment.
+          kill -TERM -- "-$(cat /tmp/gth-sentinel-dev.pid)" || true
+          for i in $(seq 1 20); do
+            if ! curl -fsS --max-time 1 http://127.0.0.1:3000/manifest.webmanifest >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run dev > /tmp/gth-sentinel-app.log 2>&1 &
+          for i in $(seq 1 70); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3000/manifest.webmanifest >/dev/null; then node scripts/qa-app-unified-journey.mjs; exit $?; fi
+            sleep 2
+          done
+          exit 1
   repair:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

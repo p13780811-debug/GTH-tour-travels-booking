@@ -1,19 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import {experienceProgramHref} from "../src/lib/router/deepLinkFactory.ts";
 
 const source = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 
 test("tour partner marketplace includes actual publisher-provided affiliate handoffs", () => {
   const content = source("src/components/tours/TourAffiliateMarketplace.tsx");
-  for (const url of [
-    "https://wegotrip.tpo.lv/ZQjE9yR2",
-    "https://klook.tpo.lv/IKb6eSUe",
-    "https://gocity.tpo.lv/NdfDWRGS",
-    "https://kkday.tpo.lv/ytfvDLam",
-  ]) {
-    assert.ok(content.includes(url), url);
+  const expected={wegotrip:"https://wegotrip.tpo.lv/ZQjE9yR2",klook:"https://klook.tpo.lv/IKb6eSUe",gocity:"https://gocity.tpo.lv/NdfDWRGS",kkday:"https://kkday.tpo.lv/ytfvDLam"};
+  for(const [program,url] of Object.entries(expected)){
+    assert.deepEqual(experienceProgramHref(program,"",null),{href:url,external:true});
+    assert.ok(content.includes('experienceProgramHref("'+program+'"'));
+    const selected=experienceProgramHref(program,"London","GBP");
+    assert.equal(selected.external,false);
+    const target=new URL(selected.href,"https://gthproglobal.com");
+    assert.equal(target.searchParams.get("city"),"London");assert.equal(target.searchParams.get("currency"),"GBP");
   }
+  assert.match(content,/item=\{partnerCard\(item\)\}/);
   assert.match(content, /rel="noopener noreferrer sponsored"/);
   assert.match(content, /GTH PRO does not issue tickets/);
   assert.doesNotMatch(content, /Math\.random|guaranteed price|instant booking/i);
@@ -21,19 +24,21 @@ test("tour partner marketplace includes actual publisher-provided affiliate hand
 
 test("ticket tabs use real supplier links instead of blank product-less embeds", () => {
   const widget = source("src/components/tours/TiqetsPartnerWidgets.tsx");
-  for (const target of [
-    "https://www.tiqets.com/",
-    "https://klook.tpo.lv/IKb6eSUe",
-    "https://gocity.tpo.lv/NdfDWRGS",
-    "https://wegotrip.tpo.lv/ZQjE9yR2",
-    "https://kkday.tpo.lv/ytfvDLam",
-  ]) assert.ok(widget.includes(target), "Missing verified provider link: "+target);
+  for(const [program,target] of Object.entries({tiqets:"https://www.tiqets.com/",klook:"https://klook.tpo.lv/IKb6eSUe",gocity:"https://gocity.tpo.lv/NdfDWRGS",wegotrip:"https://wegotrip.tpo.lv/ZQjE9yR2",kkday:"https://kkday.tpo.lv/ytfvDLam"})){
+    assert.equal(experienceProgramHref(program,"",null).href,target);
+    assert.ok(widget.includes('program: "'+program+'"'));
+    const selected=experienceProgramHref(program,"Mumbai","INR");
+    assert.equal(selected.external,false);
+    assert.equal(new URL(selected.href,"https://gthproglobal.com").searchParams.get("city"),"Mumbai");
+  }
+  assert.match(widget,/experienceProgramHref\(option\.program as ExperienceProgram,city,currency\)/);
+  assert.match(widget,/href=\{route\.href\}/);
   assert.match(widget, /cards:/);
   assert.match(widget, /product:/);
   assert.match(widget, /More ticket options/);
   assert.match(widget, /aria-pressed=\{selected === tab\}/);
   assert.match(widget, /aria-controls="tiqets-ticket-results"/);
-  assert.match(widget, /rel=\{option\.sponsored \? "noopener noreferrer sponsored"/);
+  assert.match(widget, /rel=\{route\.external\?\(option\.sponsored \? "noopener noreferrer sponsored"/);
   assert.doesNotMatch(widget, /tpwidg\.com|promo_id=3948|product=&|<iframe|createElement\("script"\)|dangerouslySetInnerHTML|eval\(/);
 });
 

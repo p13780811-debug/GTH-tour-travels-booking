@@ -16,7 +16,7 @@ const partners = [
     description: "Self-guided audio tours",
     image: "/images/cities/london.jpg",
     imageAlt: "London destination travel scenery",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    ...experienceProgramHref("wegotrip","",null),
   },
   {
     name: "Tiqets", category: "Attraction tickets",
@@ -30,21 +30,21 @@ const partners = [
     description: "Activities & local trips",
     image: "/images/cities/bali.jpg",
     imageAlt: "Bali tropical landscape",
-    href: "https://klook.tpo.lv/IKb6eSUe", external: true,
+    ...experienceProgramHref("klook","",null),
   },
   {
     name: "Go City", category: "Sightseeing passes",
     description: "Multi-attraction passes",
     image: "/images/cities/singapore.jpg",
     imageAlt: "Singapore city travel scenery",
-    href: "https://gocity.tpo.lv/NdfDWRGS", external: true,
+    ...experienceProgramHref("gocity","",null),
   },
   {
     name: "KKday", category: "Day trips & experiences",
     description: "Explore destinations",
     image: "/images/cities/tokyo.jpg",
     imageAlt: "Tokyo city travel scenery",
-    href: "https://kkday.tpo.lv/ytfvDLam", external: true,
+    ...experienceProgramHref("kkday","",null),
   },
 ] as const;
 
@@ -52,7 +52,7 @@ const categories = [
   {
     name: "Guided city tours", description: "Walks & local guides",
     image: "/images/cities/dubai.jpg", imageAlt: "Dubai city skyline",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Attraction tickets", description: "Museums & landmarks",
@@ -62,22 +62,22 @@ const categories = [
   {
     name: "Audio tours", description: "Explore at your pace",
     image: "/images/paris3.jpg", imageAlt: "Paris destination scenery",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "City passes", description: "More attractions together",
     image: "/images/paris4.jpg", imageAlt: "Paris city attractions scenery",
-    href: "https://gocity.tpo.lv/NdfDWRGS", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Day trips", description: "Discover nearby places",
     image: "/images/cities/bangkok.jpg", imageAlt: "Bangkok destination scenery",
-    href: "https://kkday.tpo.lv/ytfvDLam", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Outdoor experiences", description: "Nature & adventures",
     image: "/images/goa2.jpg", imageAlt: "Goa outdoor destination scenery",
-    href: "https://klook.tpo.lv/IKb6eSUe", external: true,
+    href: "/tours#discover", external: false,
   },
 ] as const;
 

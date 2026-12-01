@@ -37,6 +37,14 @@ function examine(file,line,kind,raw){
  const host=u.username||u.password?undefined:u.hostname;
  const generic=/^\/(?:hotels|flights|trains|things-to-do)?\/?$/.test(u.pathname)&&!["placeId","hotelId","dcity","acity","q","query"].some(k=>u.searchParams.has(k));
  const booking=bookingHost.test(u.hostname);
+ // Exact, purpose-specific non-navigation contracts. Never match a provider
+ // host alone, or a generic href used outside the informational page.
+ const serviceEndpoint=kind==="url-literal"&&raw==="https://app.wegotrip.com/api/v2"&&["scripts/tours/catalog_engine.py","scripts/tours/india_first_sync.py","src/lib/tours/supplier-products.ts"].includes(file);
+ const documentation=kind==="url-literal"&&file==="src/lib/router/providerRegistry.ts"&&raw==="https://www.trip.com/partners/help/faq/tools";
+ const widgetScript=file==="src/app/cruises/layout.tsx"&&(kind==="url-literal"||kind==="src")&&u.origin==="https://widget.getyourguide.com"&&u.pathname==="/dist/pa.umd.production.min.js"&&!u.search&&!u.hash;
+ if(serviceEndpoint||documentation||widgetScript){finding(file,line,kind,"verified-non-booking",host);return;}
+ // This explicit relationship-verification link has no booking intent.
+ if(file==="src/app/verification/page.tsx"&&raw==="https://hotel.gthproglobal.com/"&&["href","url-literal"].includes(kind)){finding(file,line,kind,"verified-information",host);return;}
  finding(file,line,kind,booking?(generic?"generic-booking-review":/^src\/lib\/(?:router|travel)\//.test(file)?"adapter-contract-review":"booking-bypass-review"):"external-review",host);
 }
 for(const file of names){
@@ -80,4 +88,4 @@ const blocking=report.findings.filter(f=>["booking-bypass-review","generic-booki
 const accepted=blocking.filter(f=>f.classification!=="unsafe-scheme"&&approved.get(f.file)===actualBlobs.get(f.file)&&approved.has(f.file));
 const unresolved=blocking.filter(f=>!accepted.includes(f));
 console.log(JSON.stringify({baselineAccepted:accepted.length,unresolved:unresolved.length,runtimeDynamicReview:report.findings.filter(f=>f.classification==="dynamic-review"&&f.file.startsWith("src/")).length}));
-if(flags.has("--strict")&&unresolved.length){for(const f of unresolved.slice(0,100))console.log("UNRESOLVED",f.file,f.line,f.kind,f.classification);process.exitCode=1;}
+if(flags.has("--strict")&&unresolved.length){for(const f of unresolved)console.log("UNRESOLVED",f.file,f.line,f.kind,f.classification);process.exitCode=1;}
