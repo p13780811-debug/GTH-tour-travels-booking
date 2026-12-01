@@ -365,7 +365,41 @@ if(seoScope){
   path!=="scripts/check-hotel-landing-boundaries.mjs"&&!matchesPinnedSeoBlob(path));
  if(drift.length)throw Error("PR #248 contains an unreviewed or changed blob:\n"+drift.join("\n"));
 }
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path));
+// Owner-approved central deep-link integration, scoped to this exact branch and
+// immutable source snapshot. No wildcard directories or unconditional skips.
+// Even paths on older allowlists must match the pinned integration snapshot.
+const deepLinkScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ baseBranch==="main"&&process.env.GITHUB_HEAD_REF==="feat/deep-link-sentinel-20261201";
+const deepLinkSnapshot="bbda4843d23552d0674afb627dd39b6f29bd4e32";
+const deepLinkGuard="scripts/check-hotel-landing-boundaries.mjs";
+const deepLinkPaths=deepLinkScope?new Set(git("diff","--name-only","0cbc3bccee247a1726981add88226e186dcf0865",deepLinkSnapshot).trim().split("\n").filter(Boolean)):new Set();
+function matchesDeepLinkSnapshot(path){
+ if(!deepLinkScope)return false;
+ if(path===deepLinkGuard)return true;
+ if(!deepLinkPaths.has(path))return false;
+ try{
+  const expected=git("rev-parse",deepLinkSnapshot+":"+path).trim();
+  return /^[a-f0-9]{40}$/.test(expected)&&git("hash-object","--",path).trim()===expected;
+ }catch{return false;}
+}
+if(deepLinkScope){
+ git("merge-base","--is-ancestor",deepLinkSnapshot,"HEAD");
+ const drift=[...new Set(paths)].filter(path=>!matchesDeepLinkSnapshot(path));
+ if(drift.length)throw Error("Deep-link integration contains unreviewed or changed files:\n"+drift.join("\n"));
+ // Protect the landing itself, shared layout/theme, existing SDK and recovery
+ // fast paths byte-for-byte against the actual PR target. Existing historical
+ // CSS/rate-limit and supplier-test checks below still run.
+ const protectedPaths=[
+  "src/app/hotels/page.tsx","src/app/hotels/layout.tsx","src/app/hotels/HotelsLanding.module.css",
+  "src/app/globals.css","src/app/layout.tsx","src/components/hotel/HotelBookingExperience.tsx",
+  "src/components/hotel/NuiteeHotelOffers.tsx","src/components/hotel/NuiteeHotelsListWidget.tsx",
+  "src/lib/travel/hotel-whitelabel.ts","src/lib/security/rate-limit.ts",
+  "scripts/cloudflare-shell-routing.mjs","scripts/cloudflare-public-html-cache.mjs","scripts/cloudflare-sitemap-cache.mjs",
+ ];
+ for(const path of protectedPaths)if(git("rev-parse",diffBase+":"+path).trim()!==git("hash-object","--",path).trim())throw Error("Deep-link integration cannot modify protected landing/infra: "+path);
+ if(paths.some(path=>path.startsWith("supabase/")||/^wrangler(?:\.|$)/.test(path)))throw Error("Deep-link integration must not modify schema or Worker bindings");
+}
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
