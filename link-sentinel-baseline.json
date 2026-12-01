@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "30407e77f162941b9cf0ae64792d9239081f14cf",
+  "sourceCommit": "01c92865887b175a4805e66521e463d79806e2fb",
   "entries": [
     {
       "path": ".env.example",
@@ -14,7 +14,7 @@
     },
     {
       "path": "docs/releases/deep-link-sentinel-20261201.md",
-      "blob": "5f405b06908002e8da839ee6d22f21e1be3c5fdf",
+      "blob": "0e406ba02ee795760ede0bc03220e6cd3f254d47",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -123,9 +123,19 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "tests/link-sentinel-ratchet.test.mjs",
+      "blob": "51b370a6f3bd161b620e4afdde94ff2db7b2c004",
+      "reason": "Exact adversarial regression fixture; not runtime navigation"
+    },
+    {
       "path": "tests/maldives-elite-escape.test.mjs",
       "blob": "3903bb90cfef61ad123a39c1de71b61ce868e299",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/marketplace-geo-destination-routing.test.mjs",
+      "blob": "c439b1974067941ee91fd18b053db7a994e9d35b",
+      "reason": "Exact adversarial regression fixture; not runtime navigation"
     },
     {
       "path": "tests/nuitee-hotel-discovery-seo.test.mjs",

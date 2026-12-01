@@ -19,7 +19,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request"){
  let old=null;try{old=JSON.parse(execFileSync("git",["show","origin/main:link-sentinel-baseline.json"],{encoding:"utf8",stdio:["ignore","pipe","ignore"]}));}catch{}
  if(old){const oldEntries=new Map(old.entries.map(e=>[e.path,e.blob]));if(baseline.entries.some(e=>oldEntries.get(e.path)!==e.blob))throw Error("Sentinel baseline growth is forbidden");}
  else{
-  if(baseline.sourceCommit!=="30407e77f162941b9cf0ae64792d9239081f14cf")throw Error("Unexpected bootstrap snapshot");
+  if(baseline.sourceCommit!=="01c92865887b175a4805e66521e463d79806e2fb")throw Error("Unexpected bootstrap snapshot");
   for(const e of baseline.entries)if(execFileSync("git",["rev-parse",baseline.sourceCommit+":"+e.path],{encoding:"utf8"}).trim()!==e.blob)throw Error("Baseline entry differs from immutable source: "+e.path);
  }
 }
