@@ -179,3 +179,51 @@ jobs:
               raise SystemExit("Worker exceeds current Cloudflare 64 MiB uncompressed limit")
           print("PASS: current Cloudflare Worker size limit; runtime audit remains required.")
           PY
+      - name: TASK02 local workerd codec and dossier smoke test (no upload or secrets)
+        if: github.head_ref == 'fix/static-photography-worker-runtime-20261201'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+          GTH_PUBLIC_LAUNCH_ENABLED: "false"
+          GTH_CLOUDFLARE_EXTERNALS_PROBE: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A temporary Next route exercises the real codec through OpenNext.
+          # It is never tracked, deployed, or present in the release tree.
+          route=src/app/api/task02-local-codec-probe
+          test ! -e "$route"
+          mkdir -p "$route"
+          trap 'rm -rf "$route"; git restore -- "src/app/app-icon/[size]/route.ts" src/app/intelligence/page.tsx; if test -n "${worker:-}"; then kill "$worker" 2>/dev/null || true; fi' EXIT
+          cat > "$route/route.ts" <<'EOF'
+          import {normalizeUploadImage} from "@/lib/media/image-codec";
+          import {createDossierPdf} from "@/lib/real-estate/dossier-pdf";
+          export const runtime="nodejs";
+          export async function POST(request:Request){
+            const input=new Uint8Array(await request.arrayBuffer());
+            try {
+              const bytes=await normalizeUploadImage(input,request.headers.get("content-type")||"",{maxInput:8*1024*1024,maxOutput:5*1024*1024,maxSide:1600});
+              const pdf=await createDossierPdf({title:"Media fixture",location:"Mumbai",reference:"TEST",source:"Fixture",status:"Test",price:"Not supplied",date:"2026-12-02",attribution:"Local fixture",image:Buffer.from(bytes)});
+              if(!Buffer.from(pdf).includes(Buffer.from("/Subtype /Image")))throw Error("Dossier media missing");
+              return new Response(Buffer.from(bytes),{headers:{"content-type":"image/webp"}});
+            }catch(e){console.error("LOCAL_CODEC_PROBE",e);return new Response("Codec rejected",{status:422});}
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ["src/app/app-icon/[size]/route.ts","src/app/intelligence/page.tsx"]:
+              p=Path(name);p.write_text(p.read_text().replace('"edge"','"nodejs"',1))
+          PY
+          ./node_modules/.bin/opennextjs-cloudflare build
+          ./node_modules/.bin/wrangler dev --local --port 8787 > /tmp/task02-workerd.log 2>&1 &
+          worker=$!
+          for i in $(seq 1 90); do
+            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:8787/robots.txt; then break; fi
+            sleep 2
+          done
+          node scripts/qa-media-worker-fixtures.mjs || { tail -120 /tmp/task02-workerd.log; exit 1; }
+          rm -rf "$route"
+          git restore -- "src/app/app-icon/[size]/route.ts" src/app/intelligence/page.tsx
+          kill "$worker" 2>/dev/null || true
+          trap - EXIT
+          git diff --exit-code -- src tests
