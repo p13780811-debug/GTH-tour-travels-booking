@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { transportDeepLink, contextualTransportHref } from "@/lib/router/deepLinkFactory";
+import { transportRoutes } from "@/lib/travel/transport-console-data";
 
 /**
  * Optional Bookaway handoff, intentionally separate from the production 12Go
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
   const date = single(params, "date");
   const people = single(params, "people");
 
-  if (!mode || !from || !to || !validDeparture(date) ||
+  if ([...params.keys()].some(key=>!["mode","from","to","date","people","currency","locale"].includes(key)||params.getAll(key).length!==1) || !mode || !from || !to || !validDeparture(date) ||
       !people || !/^[1-8]$/.test(people)) {
     const page = mode === "bus" || mode === "train" || mode === "ferry" ? "/" + mode
       : mode === "flight" ? "/flights" : "/travel";
@@ -50,5 +51,9 @@ export async function GET(request: NextRequest) {
   // Bookaway's reviewed affiliate contract cannot forward date/people.
   // Prefer the existing full-route 12Go handoff instead of a partial booking link.
   const journey=transportDeepLink(params);
-  return privateResponse(NextResponse.redirect(journey?journey.fallback:new URL(contextualTransportHref(params),request.url).href,303));
+  const local = new URL(contextualTransportHref(params),request.url);
+  // Never synthesize an alternative supplier route from a Bookaway-only listing.
+  // An exact existing source route is necessary; date/guest prefill remains best effort.
+  const reviewed = journey && transportRoutes.some(route=>route.source===new URL(journey.fallback).origin+new URL(journey.fallback).pathname);
+  return privateResponse(NextResponse.redirect(reviewed&&!params.has("currency")&&!params.has("locale")?journey.fallback:local.href,303));
 }
