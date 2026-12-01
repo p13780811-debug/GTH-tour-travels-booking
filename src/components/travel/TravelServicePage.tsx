@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import MediaCredits from "@/components/media/MediaCredits";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import Image from "next/image";
 import Link from "next/link";
@@ -29,6 +31,10 @@ export default function TravelServicePage({
   children,
   searchFirstLayout = false,
 }: Props) {
+  const session=createMediaResolverSession();
+  const category=/transfer|pickup/i.test(title)?"transfers":"insurance";
+  const hero=session.resolve({slug:title+":hero",category,existingEditorial:[image],alt:title});
+  const mobile=session.resolve({slug:title+":mobile",category,existingEditorial:[image],alt:title});
   const travelLinks = [
     { name: "Flights", href: "/flights", Icon: Plane },
     { name: "Hotels", href: "/hotels", Icon: Hotel },
@@ -46,7 +52,7 @@ export default function TravelServicePage({
       ? "min-h-screen min-w-0 overflow-x-hidden bg-[var(--bg)] text-[var(--text)]"
       : "min-h-screen bg-[var(--bg)] text-[var(--text)]"}>
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
-        <Image src={image} alt="" fill priority sizes="100vw" className="absolute inset-0 -z-20 object-cover opacity-25" />
+        {hero&&<Image src={hero.url} alt="" fill priority sizes="100vw" className="absolute inset-0 -z-20 hidden object-cover opacity-25 sm:block" />}
         <div className="absolute inset-0 -z-10 bg-[var(--bg)]/75" />
         <div className={searchFirstLayout
           ? "mx-auto w-full max-w-7xl px-4 py-2 sm:px-6 sm:py-12 lg:py-14"
@@ -54,10 +60,11 @@ export default function TravelServicePage({
           <p className="hidden sm:block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text-soft)]">{eyebrow}</p>
           <h1 className="mt-1 max-w-4xl text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold leading-[1.12] tracking-tight sm:mt-4">{title}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-soft)] sm:mt-5 md:text-base">{description}</p>
-          <div className="relative my-3 aspect-[16/9] max-h-64 overflow-hidden rounded-2xl border border-[var(--border)] sm:hidden"><Image src={image} alt="" fill sizes="100vw" className="object-cover"/><span className="absolute right-2 top-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span></div>
+          {(mobile??hero)&&<div className="relative my-3 aspect-[16/9] max-h-64 overflow-hidden rounded-2xl border border-[var(--border)] sm:hidden"><Image src={(mobile??hero)!.url} alt={(mobile??hero)!.alt} fill sizes="100vw" className="object-cover"/><span className="absolute right-2 top-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Representative visual</span></div>}
 
         </div>
       </section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[hero,mobile]}/></div>
       <TravelSectionNav />
 
       <div className={searchFirstLayout

@@ -1,3 +1,5 @@
+import MediaCredits from "@/components/media/MediaCredits";
+import {TRAVEL_EDITORIAL} from "@/lib/media/mediaRegistry";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import type {MediaCategory} from "@/lib/media/mediaRegistry";
 import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
@@ -45,7 +47,7 @@ const additional = [
 ] as const;
 
 export default function TravelHomePage() {
- const media=createMediaResolverSession([MODULE_HEROES.travel.image,"/images/cities/paris.jpg","/images/mega/flights.jpg"]);
+ const media=createMediaResolverSession([MODULE_HEROES.travel.image,TRAVEL_EDITORIAL.paris,TRAVEL_EDITORIAL.flights]);
  const categories:Record<string,MediaCategory>={"/travel/packages":"travel","/cruises":"cruises","/flights":"flights","/hotels":"hotel","/tours":"tour","/destinations":"destination","/transfers":"transfers","/cars":"cars","/insurance":"insurance"};
  const cards=services.map(service=>({...service,photo:media.resolve({slug:service.href,category:categories[service.href]??"travel",existingEditorial:[service.img],alt:service.name})}));
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -83,6 +85,7 @@ export default function TravelHomePage() {
           <div className="p-5 md:p-6"><h3 className="flex items-center justify-between gap-2 text-xl font-bold">{name}<ArrowUpRight size={20}/></h3><p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">{detail}</p><span className="gold-text mt-5 inline-flex items-center gap-2 text-sm font-semibold">Open {name} <ArrowRight size={16}/></span></div>
         </Link>)}
       </div>
+      <MediaCredits selections={cards.map(card=>card.photo)}/>
     </section>
     <section aria-labelledby="more-travel" className="border-y border-[var(--border)] bg-[var(--card)]/60">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20"><p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--text-soft)]">Beyond the booking search</p><h2 id="more-travel" className="mt-3 text-3xl font-bold md:text-4xl">Explore the full Travel ecosystem.</h2>

@@ -16,3 +16,5 @@ export const approvedTransportPhotos:readonly LicensedPhoto[]=(transport.assets 
 export function licensedPhotoPool(category:MediaCategory):readonly LicensedPhoto[]{return approvedTransportPhotos.filter(p=>p.category===category);}
 export function knownLocalAsset(path:string):boolean{return Object.hasOwn(localAssetIdentity,path)||approvedTransportPhotos.some(p=>path==="/images/transport/"+p.file);}
 export function staticAssetIdentity(path:string):string|null{return approvedTransportPhotos.find(p=>path==="/images/transport/"+p.file)?.sha256??localAssetIdentity[path]??null;}
+
+export const TRAVEL_EDITORIAL={paris:"/images/cities/paris.jpg",flights:"/images/mega/flights.jpg"} as const;
