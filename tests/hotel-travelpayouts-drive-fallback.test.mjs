@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {hotelProviderSearchUrl} from "../src/lib/travel/hotel-provider-search.ts";
+import * as deepLinkFactory from "../src/lib/router/deepLinkFactory.ts";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
+const {hotelProviderSearchUrl}=loadTenderTs("src/lib/travel/hotel-provider-search.ts",{"../router/deepLinkFactory":deepLinkFactory});
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("Existing project-specific Travelpayouts Drive is present only once in global head",()=>{
