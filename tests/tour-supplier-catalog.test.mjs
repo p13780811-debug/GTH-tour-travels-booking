@@ -1,13 +1,14 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 function load(path,deps={},extra={}){const mod={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:mod.exports,module:mod,URL,URLSearchParams,TextDecoder,Uint8Array,AbortSignal,...extra,require:name=>{if(name in deps)return deps[name];throw Error('Unexpected dependency '+name);}},{timeout:2000});return mod.exports;}
-const products=load('src/lib/tours/supplier-products.ts'),discovery=load('src/lib/tours/discovery.ts');
+const products=load('src/lib/tours/supplier-products.ts',{'../router/deepLinkFactory':sentinelFactory}),discovery=load('src/lib/tours/discovery.ts');
 const city={id:123,name:'City',slug:'city',country:'Country'};
 const row={id:25,title:'Original audio walk',slug:'original-audio-walk',city:{id:123,slug:'city'},preview:'https://wgt-prod-storage.s3.amazonaws.com/media/store/photo.jpg',price:12.5,currencyCode:'USD',locale:'en',tags:{available:true},type:1};
-function harness(handler){const calls=[];const source=load('src/lib/tours/supplier-catalog.ts',{'server-only':{},'next/cache':{unstable_cache:fn=>fn},'./discovery':discovery,'./supplier-products':products},{fetch:async(url,options)=>{calls.push([String(url),options]);return handler(new URL(url));}});return {calls,search:source.getSupplierCatalog,attractions:source.getSupplierAttractions};}
+function harness(handler){const calls=[];const source=load('src/lib/tours/supplier-catalog.ts',{'../router/deepLinkFactory':sentinelFactory,'server-only':{},'next/cache':{unstable_cache:fn=>fn},'./discovery':discovery,'./supplier-products':products},{fetch:async(url,options)=>{calls.push([String(url),options]);return handler(new URL(url));}});return {calls,search:source.getSupplierCatalog,attractions:source.getSupplierAttractions};}
 function json(data){return new Response(JSON.stringify({data}),{headers:{'content-type':'application/json'}});}
 test('supplier IDs and photo hosts create exact product links without invented tracking',()=>{const value=products.normalizeSupplierProduct(row,city);assert.equal(value.href,'https://wegotrip.com/city-d123/original-audio-walk-p25/');assert.equal(value.image,row.preview);assert.equal(new URL(value.href).search,'');assert.equal(value.price,12.5);});
 test('unavailable, wrong-city, malformed identity and stock photos never become cards',()=>{for(const delta of [{id:true},{id:-3},{id:1.5},{slug:'bad/slug'},{city:{id:999,slug:'city'}},{tags:{available:false}},{type:'3'},{locale:'ru'},{preview:'https://images.pexels.com/photo.jpg'},{preview:'https://wgt-prod-storage.s3.amazonaws.com.evil.test/media/a.jpg'},{preview:'https://user:pass@app.wegotrip.com/media/a.jpg'},{preview:'https://app.wegotrip.com/media/a.svg'}])assert.equal(products.normalizeSupplierProduct({...row,...delta},city),null,JSON.stringify(delta));});

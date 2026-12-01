@@ -1,4 +1,5 @@
 import "server-only";
+import {wegoTripCatalogueHref} from "../router/deepLinkFactory";
 import {unstable_cache} from "next/cache";
 import {parseTourFilters,type ExperiencePath,type TourFilters} from "./discovery";
 import {WEGOTRIP_API,normalizeSupplierProduct,object,supplierCity,supplierId,supplierImage,uniqueSupplierProducts,type SupplierCity,type SupplierProduct} from "./supplier-products";
@@ -125,7 +126,7 @@ export async function getSupplierAttractions(cityName:string,countryName:string)
   const city=candidates[0];
   const results=await readSupplier("/attractions/",{city:String(city.id),lang:"en",popular:"true",page:"1"},86400);
   const seen=new Set<number>(),items:SupplierAttraction[]=[];
-  const href="https://wegotrip.com/"+city.slug+"-d"+city.id+"/";
+  const href=wegoTripCatalogueHref(city.slug,city.id);if(!href)return [];
   for(const value of list(results.results)){
    const row=object(value),id=row.id;
    const name=typeof row.name==="string"?row.name.trim().slice(0,160):"";

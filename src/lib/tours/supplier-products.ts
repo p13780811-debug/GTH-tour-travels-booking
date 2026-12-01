@@ -1,3 +1,4 @@
+import {wegoTripCatalogueHref} from "../router/deepLinkFactory";
 /** WeGoTrip product-card contract documented by the supplier via Travelpayouts. */
 export const WEGOTRIP_API="https://app.wegotrip.com/api/v2";
 export const WEGOTRIP_CARD_DOCUMENTATION="https://support.travelpayouts.com/hc/en-us/articles/360016170039-WeGoTrip-affiliate-program-API";
@@ -21,7 +22,7 @@ export function normalizeSupplierProduct(value:unknown,city:SupplierCity):Suppli
  const row=object(value),place=object(row.city),title=text(row.title,240),slug=text(row.slug,240),image=supplierImage(row.preview);
  if(!supplierId(row.id)||place.id!==city.id||place.slug!==city.slug||!title||!image||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||object(row.tags).available!==true||row.locale!=="en"||typeof row.type!=="number"||![1,2,3].includes(row.type))return null;
  const currency=text(row.currencyCode,3);if(!/^[A-Z]{3}$/.test(currency))return null;
- const href=`https://wegotrip.com/${city.slug}-d${city.id}/${slug}-p${row.id}/`;
+ const href=wegoTripCatalogueHref(city.slug,city.id,{slug,id:row.id});if(!href)return null;
  return {provider:"wegotrip",id:row.id,title,city,image,href,price:typeof row.price==="number"&&Number.isFinite(row.price)&&row.price>0?row.price:null,currency,kind:row.type===1?"audio-tour":"attraction-ticket",admissionOnly:row.type===2};
 }
 export function uniqueSupplierProducts(rows:SupplierProduct[]):SupplierProduct[]{
