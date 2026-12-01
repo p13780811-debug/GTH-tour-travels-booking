@@ -49,17 +49,20 @@ export function cardStay(now=new Date()):{checkin:string;checkout:string;adults:
  const day=(offset:number)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
  return {checkin:day(7),checkout:day(9),adults:"2",rooms:"1"};
 }
-export function contextualHotelHref(input:{city:unknown;country?:unknown;checkin?:unknown;checkout?:unknown;adults?:unknown;rooms?:unknown;currency?:unknown;locale?:unknown},now=new Date()):string|null{
- const city=cleanLinkPlace(input.city),country=cleanLinkCountry(input.country);
+export function contextualHotelHref(input:{city:unknown;name?:unknown;country?:unknown;checkin?:unknown;checkout?:unknown;adults?:unknown;rooms?:unknown;children?:readonly number[];currency?:unknown;locale?:unknown},now=new Date()):string|null{
+ const city=cleanLinkPlace(input.city),country=cleanLinkCountry(input.country),name=cleanLinkPlace(input.name,140);
+ if(input.name!=null&&!name||input.currency!=null&&!cleanLinkCurrency(input.currency)||input.locale!=null&&!cleanLinkLocale(input.locale))return null;
+ const children=input.children??[];
+ if(!Array.isArray(children)||children.length>8||children.some(age=>!Number.isInteger(age)||age<0||age>17))return null;
  if(!city||(input.country!==undefined&&input.country!==null&&!country))return null;
  const defaults=cardStay(now),start=input.checkin??defaults.checkin,end=input.checkout??defaults.checkout;
  if((input.checkin==null)!==(input.checkout==null))return null;
- const a=linkDate(start),b=linkDate(end),today=linkDate(new Date(now.getFullYear(),now.getMonth(),now.getDate()).toLocaleDateString("sv-SE"));
+ const a=linkDate(start),b=linkDate(end),today=linkDate(defaults.checkin)-7*DAY;
  if(!Number.isFinite(a)||!Number.isFinite(b)||a<today||a>today+730*DAY||b-a<DAY||b-a>90*DAY)return null;
  const adults=String(input.adults??defaults.adults),rooms=String(input.rooms??defaults.rooms);
  if(!/^(?:[1-9]|1[0-9]|20)$/.test(adults)||! /^[1-8]$/.test(rooms)||Number(adults)<Number(rooms))return null;
  const prefs=resolveLinkPreferences({selected:{currency:input.currency,locale:input.locale},destinationCountry:country});
- return "/hotels?"+new URLSearchParams({view:"booking",city,...(country?{country}:{}),checkin:String(start),checkout:String(end),adults,rooms,currency:prefs.currency,locale:prefs.locale});
+ return "/hotels?"+new URLSearchParams({view:"booking",city,...(name?{name}:{}),...(country?{country}:{}),checkin:String(start),checkout:String(end),adults,rooms,...(children.length?{children:children.join(",")}:{}),currency:prefs.currency,locale:prefs.locale});
 }
 export function contextualTourHref(input:{city:unknown;title?:unknown;productId?:unknown;date?:unknown;people?:unknown;currency?:unknown;locale?:unknown},now=new Date()):string|null{
  const city=cleanLinkPlace(input.city),title=cleanLinkPlace(input.title,140);

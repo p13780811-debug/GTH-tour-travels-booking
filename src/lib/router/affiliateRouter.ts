@@ -159,7 +159,7 @@ export function resolveAffiliateRoute(
   let adapter: AdapterResult;
   switch (input.service) {
     case "hotels":
-      adapter = resolveHotelAdapter(city, travel, provider);
+      adapter = resolveHotelAdapter(city, travel, provider, now);
       break;
     case "flights":
       adapter = provider === "aviasales"

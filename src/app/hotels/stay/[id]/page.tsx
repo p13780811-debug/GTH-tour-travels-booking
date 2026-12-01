@@ -218,7 +218,7 @@ export default async function HotelStay({params,searchParams}:PageProps){
          ...(hotel.country&&/^[A-Z]{2}$/.test(hotel.country)?{country:hotel.country}:{})}).toString()}>
        <BedDouble size={17}/> Find this hotel in GTH booking search <ArrowUpRight size={16}/></Link>}
      {!hotel.partner&&(hotel.city||hotel.address||hotel.country)&&<a className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-5 text-sm font-semibold"
-       href={hotelProviderSearchUrl([hotel.name,hotel.city||hotel.address,hotel.country].filter(Boolean).join(", "),{checkin,checkout,adults})}
+       href={hotelProviderSearchUrl(hotel.city||hotel.address||hotel.country||"",{name:hotel.name,checkin:checkin||undefined,checkout:checkout||undefined,adults})}
        target="_blank" rel="noopener noreferrer sponsored">
        <BedDouble size={17}/> Search stays <ArrowUpRight size={16}/></a>}
      {hotel.website&&<a className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-5 text-sm font-semibold"

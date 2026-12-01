@@ -17,17 +17,17 @@ import {
  * city-specific, nor receive invented dates/occupancy query fields.
  */
 export function resolveHotelAdapter(
-  city: CityContext, travel: TravelQuery, selectedProvider: ProviderId,
+  city: CityContext, travel: TravelQuery, selectedProvider: ProviderId, now=new Date(),
 ): AdapterResult {
   if (selectedProvider === "hopegoo") {
-    const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:travel.checkin,checkout:travel.checkout,adults:travel.adults,currency:travel.currency});
+    const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:travel.checkin,checkout:travel.checkout,adults:travel.adults,children:travel.children,currency:travel.currency},now);
     return adapterResult("internal_discovery","provider_selection_required","hopegoo",href);
   }
   if (selectedProvider !== "nuitee") {
     return adapterResult("unavailable", "unsupported_service", selectedProvider, null);
   }
 
-  const defaults=cardStay();
+  const defaults=cardStay(now);
   const stay = {
     checkin: travel.checkin ?? defaults.checkin,
     checkout: travel.checkout ?? defaults.checkout,
@@ -35,7 +35,7 @@ export function resolveHotelAdapter(
       adults: travel.adults, children: [...travel.children],
     }]),
   };
-  if (stay && !stay.occupancies) {
+  if (!stay.occupancies) {
     return adapterResult("unavailable", "invalid_route", "nuitee", null);
   }
 
@@ -50,6 +50,6 @@ export function resolveHotelAdapter(
     }
   }
 
-  const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:stay.checkin,checkout:stay.checkout,adults:travel.adults,currency:travel.currency});
+  const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:stay.checkin,checkout:stay.checkout,adults:travel.adults,children:travel.children,currency:travel.currency},now);
   return adapterResult("internal_discovery","missing_verified_identifier","nuitee",href,false);
 }
