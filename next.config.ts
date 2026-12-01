@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Serve original supplier images and pre-compressed static assets on Workers.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
