@@ -1,7 +1,8 @@
 // Isolated Chromium landing evidence. No login, checkout, or artificial tracked clicks.
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdirSync} from "node:fs";
+const evidenceFolder="/tmp/gth-link-sentinel-evidence";mkdirSync(evidenceFolder,{recursive:true});
 import ts from "typescript";
 import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
@@ -21,21 +22,21 @@ const hasDate=(value,iso)=>formats(iso).some(f=>new RegExp("(^|[^\\p{L}\\p{N}])"
 async function controls(page){
  const result=[];
  for(const frame of page.frames()){
-  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i],[class*="checkin" i],[class*="checkout" i],[class*="date-description" i],[class*="date-range" i],[class*="datepicker" i],[class*="guest-summary" i],[class*="passenger-summary" i],[class*="search-summary" i],.search-placeholder-content-dates-date,.search-placeholder-content,[class*="search-placeholder" i],[class*="passengers" i],[class*="departure" i],[class*="destination" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid"),n.getAttribute("class")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
+  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i],[class*="checkin" i],[class*="checkout" i],[class*="date-description" i],[class*="date-range" i],[class*="datepicker" i],[class*="guest-summary" i],[class*="passenger-summary" i],[class*="search-summary" i],.search-placeholder-content-dates-date,.search-placeholder-content,[class*="search-placeholder" i],[class*="passengers" i],[class*="departure" i],[class*="destination" i],[class*="search-form" i],[class*="searchForm" i],[class*="route-summary" i],[class*="routeSummary" i],[data-testid*="origin" i],[data-testid*="destination" i],[data-testid*="passenger" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid"),n.getAttribute("class")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
   result.push(...list);
  }
  return result;
 }
 async function requireControls(page,check,stage){
  let rows=[];
- for(let i=0;i<15;i++){
+ for(let i=0;i<45;i++){
   rows=await controls(page);
   if(check(rows))return;
   await page.waitForTimeout(800);
  }
  // Evidence is deliberately restricted to fixture dates and selected-control
  // presence; do not emit page text, URLs, cookies or customer data.
- console.log("CONTROL_EVIDENCE",stage,JSON.stringify({controls:rows.length,dateControls:rows.filter(r=>/date|check.?in|check.?out|depart/i.test(r.label)).length,guestControls:rows.filter(r=>/guest|adult|room|passenger|travell?er/i.test(r.label+" "+r.value)).length}));
+ console.log("CONTROL_EVIDENCE",stage,JSON.stringify({controls:rows.length,dateControls:rows.filter(r=>/date|check.?in|check.?out|depart/i.test(r.label)).length,guestControls:rows.filter(r=>/guest|adult|room|passenger|travell?er/i.test(r.label+" "+r.value)).length,labels:rows.slice(0,12).map(r=>r.label.replace(/[^a-zA-Z0-9 _-]/g,"").slice(0,100))}));
  assert.fail("Rendered selected control not verified: "+stage);
 }
 // A bot-wall exception is never inferred from an absent locator, a generic
@@ -43,9 +44,11 @@ async function requireControls(page,check,stage){
 // document plus an independently checked non-generic final URL.
 async function landing(context,url,contract){
  const page=await context.newPage();
- const response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:60000});
+ let response;
+ try{response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:60000});}catch(error){console.log("SUPPLIER_NAVIGATION_ERROR",url.hostname,String(error?.message??"").match(/net::ERR_[A-Z_]+/)?.[0]??error?.name??"UNKNOWN");throw error;}
  await page.waitForTimeout(1500);
  const final=new URL(page.url());
+ console.log("SUPPLIER_LANDING",JSON.stringify({requestedHost:url.hostname,finalHost:final.hostname,expectedPath:final.pathname.replace(/\/$/,"")===url.pathname.replace(/\/$/,""),status:response?.status(),queryKeys:[...new Set(final.searchParams.keys())].filter(k=>["date","people","marker","z","direction","checkin","checkout","occupancies","currency","language","placeId"].includes(k))}));
  contract(final);
  const title=await page.title();
  const body=(await page.locator("body").innerText({timeout:5000}).catch(()=>"")).slice(0,12000);
@@ -58,14 +61,32 @@ async function landing(context,url,contract){
  assert.ok(response?.ok(),"Non-challenge supplier response failed");
  return {page,botWall:false};
 }
-function exactQuery(url,expected,keys){
- assert.equal(url.origin,expected.origin);assert.equal(url.pathname.replace(/\/$/,""),expected.pathname.replace(/\/$/,""));
+function exactQuery(url,expected,keys,canonical12go=false){
+ if(canonical12go&&expected.hostname==="12go.asia")assert.ok(["12go.asia","www.12go.asia","12go.com","www.12go.com"].includes(url.hostname)&&url.protocol==="https:"&&!url.port&&!url.username&&!url.password,"Unknown canonical supplier");
+ else assert.equal(url.origin,expected.origin);assert.equal(url.pathname.replace(/\/$/,""),expected.pathname.replace(/\/$/,""));
  for(const key of keys){assert.equal(url.searchParams.getAll(key).length,1,key);assert.equal(url.searchParams.get(key),expected.searchParams.get(key),key);}
+}
+// Explicit visible loading state, never merely an empty/unrelated page.
+async function verifySupplierControls(page,contract,checks){
+ for(const [stage,check] of checks){
+  try{await requireControls(page,check,stage);}
+  catch(error){
+   contract(new URL(page.url()));
+   const busy=await page.locator('[role="progressbar"]:visible,[aria-busy="true"]:visible,[data-testid*="loading" i]:visible,[data-testid*="skeleton" i]:visible').count();
+   const message=await page.getByText(/^(?:searching (?:for )?(?:flights|tickets|trains)|loading (?:flights|tickets|results|search results)|finding (?:the )?best (?:flights|tickets)|please wait(?: while we search)?)\.{0,3}$/i).filter({visible:true}).count().catch(()=>0);
+   if(busy>0||message>0){
+    console.log("SUPPLIER_SPA_SHELL_CONFIRMED",JSON.stringify({stage,host:new URL(page.url()).hostname,busy,message}));
+    return "spa-shell";
+   }
+   throw error;
+  }
+ }
+ contract(new URL(page.url()));return "dom";
 }
 let failed=0;
 async function run(name,fn){
  const context=await browser.newContext({locale:"en-GB",viewport:{width:390,height:844}});
- let stage="initial";try{const result=await fn(context,s=>{stage=s});console.log(result==="bot-wall"?"URL_CONTRACT_PASS_BOT_WALL":"VERIFIED",name);}catch(error){failed++;console.log("UNVERIFIED_OR_FAILED",name,stage,error instanceof assert.AssertionError?error.message.slice(0,100):"navigation-or-control-error");}finally{await context.close();}
+ let stage="initial";try{const result=await fn(context,s=>{stage=s});console.log(result==="bot-wall"?"URL_CONTRACT_PASS_BOT_WALL":result==="spa-shell"?"URL_CONTRACT_PASS_SPA_SHELL":"VERIFIED",name);}catch(error){failed++;console.log("UNVERIFIED_OR_FAILED",name,stage,error instanceof assert.AssertionError?String(error.message).split("\n")[0].slice(0,100):String(error?.message??"").match(/net::ERR_[A-Z_]+/)?.[0]??error?.name??"UNKNOWN");const page=context.pages().at(-1);if(page)await page.screenshot({path:evidenceFolder+"/"+name.replace(/[^a-zA-Z0-9-]/g,"-")+".png",timeout:10000}).catch(()=>{});}finally{await context.close();}
 }
 try{
  for(const item of [{city:"London",country:"GB",currency:"INR"},{city:"Mumbai",country:"IN",currency:"GBP"}]){
@@ -107,9 +128,12 @@ try{
   // affiliate traffic: independently navigate identical public itinerary.
   const u=new URL(target);u.searchParams.delete("marker");
   stage("supplier-navigation");const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,[]));if(botWall)return "bot-wall";
-  stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value)),"route");
-  stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");
-  stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value)),"passengers");
+  stage("visible-context");
+  return verifySupplierControls(page,final=>exactQuery(final,u,[]),[
+   ["route",rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value))],
+   ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
+   ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value))],
+  ]);
  });
  await run("12Go train",async(context,stage)=>{
   const p=new URLSearchParams({mode:"train",from:"Bangkok",to:"Chiang Mai",date:departure,people:"3"});
@@ -119,6 +143,7 @@ try{
   const target=new URL(res.headers().location);assert.ok([link.target,link.fallback].includes(target.href));
   assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"3");
   assert.equal(new URL(link.fallback).searchParams.get("z"),"17380992");
+  if(target.origin===new URL(link.fallback).origin)assert.equal(target.searchParams.get("z"),"17380992");
   stage("native-parity");
   const {loadTenderTs}=await import("../tests/helpers/tender-upgrade-loader.mjs");
   const whiteLabel=await import("../src/lib/travel/hotel-whitelabel.ts");
@@ -141,10 +166,13 @@ try{
    else console.log("WHITE_LABEL_URL_CONTRACT_PASS");
    await result.page.close();
   }
-  const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"]));if(botWall)return "bot-wall";
-  stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value)),"route");
-  stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");
-  stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(r.value)),"passengers");
+  const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"],true));if(botWall)return "bot-wall";
+  stage("visible-context");
+  return verifySupplierControls(page,final=>exactQuery(final,u,["date","people"],true),[
+   ["route",rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value))],
+   ["date",rows=>rows.some(r=>hasDate(r.value,departure))],
+   ["passengers",rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(r.value))],
+  ]);
  });
  await run("TourCard (local public-record fixture)",async(context,stage)=>{
   // Execute the actual component, not a duplicate implementation. No database

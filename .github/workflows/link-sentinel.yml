@@ -62,6 +62,12 @@ jobs:
           done
           exit 1
       - run: node scripts/link-sentinel-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: supplier-browser-failure-evidence
+          path: /tmp/gth-link-sentinel-evidence/
+          if-no-files-found: ignore
       - if: success() || failure()
         run: |
           # Shut down the isolated tour fixture Next server, then run the
@@ -105,6 +111,7 @@ jobs:
         run: |
           npm run test:security
           npm run build
+          node scripts/link-sentinel-audit.mjs --strict
       - if: steps.fix.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

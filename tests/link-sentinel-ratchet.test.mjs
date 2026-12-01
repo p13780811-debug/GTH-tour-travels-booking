@@ -21,6 +21,10 @@ test("ratchet allows exact non-runtime fixture only and fails a new runtime book
   writeFileSync(join(root,"src/new.tsx"),'export const New=()=> <a href="https://www.trip.com/hotels/">Book</a>;');
   execFileSync("git",["add","src/new.tsx"],{cwd:root});
   const blocked=run();assert.equal(blocked.status,1);assert.match(blocked.stdout,/UNRESOLVED src\/new\.tsx/);
+  writeFileSync(join(root,"src/lib/router/deepLinkFactory.ts"),'const APPROVED_DISCOVERY_URLS=["https://www.trip.com/hotels/"] as const; export const approvedDiscoveryHref=(value)=>value;');
+  writeFileSync(join(root,"src/new.tsx"),'import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory"; export const New=()=> <><a href={approvedDiscoveryHref("https://www.trip.com/hotels/")}>Discover</a><a href="https://www.trip.com/hotels/">Book</a></>;');
+  execFileSync("git",["add","src"],{cwd:root});
+  assert.equal(run().status,1,"Registered discovery does not exempt direct booking CTA");
   writeFileSync(join(root,"src/new.tsx"),'export const New=()=> <a href="javascript:alert(1)">Book</a>;');
   execFileSync("git",["add","src/new.tsx"],{cwd:root});
   const unsafe=run();assert.equal(unsafe.status,1);assert.match(unsafe.stdout,/unsafe-scheme/);
