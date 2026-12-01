@@ -112,7 +112,7 @@ function TourListingCard({ tour, view, image }: { tour: PublicTour; view: Explor
         (isRail ? "h-[116px] w-full sm:h-[128px]" :
          isList ? "h-44 w-full sm:h-auto sm:w-[200px]" : "h-44 w-full sm:h-48")
       }>
-        <TourImage src={image??"/placeholder.jpg"} title={tour.title} className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.025]" />
+        <TourImage src={image} title={tour.title} className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.025]" />
         <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">
           {tour.category || "Tour listing"}
         </span>
@@ -153,7 +153,7 @@ export default async function ToursExplorer({ searchParams, basePath, mediaSessi
     listMappedCities({search:activeCity.slice(0,60),pageSize:48}).catch(() => null),
   ]);
   const tours = response.items;
-  const mediaImages=tours.map(tour=>mediaSession.claimExisting("tour:directory:"+String(tour.id),[tour.image_url==="/placeholder.jpg"?null:tour.image_url]));
+  const mediaImages=tours.map(tour=>mediaSession.claimExisting("tour:directory:"+String(tour.id),[tour.image_url]));
   const pages = Math.max(1,Math.ceil(response.total/response.pageSize));
 
   const links = [
