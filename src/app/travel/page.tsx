@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import type {MediaCategory} from "@/lib/media/mediaRegistry";
 import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {MODULE_HEROES,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
@@ -43,6 +45,9 @@ const additional = [
 ] as const;
 
 export default function TravelHomePage() {
+ const media=createMediaResolverSession([MODULE_HEROES.travel.image,"/images/cities/paris.jpg","/images/mega/flights.jpg"]);
+ const categories:Record<string,MediaCategory>={"/travel/packages":"travel","/cruises":"cruises","/flights":"flights","/hotels":"hotel","/tours":"tour","/destinations":"destination","/transfers":"transfers","/cars":"cars","/insurance":"insurance"};
+ const cards=services.map(service=>({...service,photo:media.resolve({slug:service.href,category:categories[service.href]??"travel",existingEditorial:[service.img],alt:service.name})}));
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <div className="md:hidden"><ModuleHomeHero module="Travel" title="Your next journey, beautifully connected." subtitle="Flights, stays, tours and unforgettable destinations." image={MODULE_HEROES.travel.image} links={[["Hotels","/hotels"],["Flights","/flights"],["Tours","/tours"],["Packages","/travel/packages"]]}/></div>
     <div className="hidden md:block"><section className={styles.hero} data-travel-hero="true">
@@ -68,9 +73,9 @@ export default function TravelHomePage() {
         <p className="max-w-md text-sm leading-7 text-[var(--text-soft)]">Discover every updated travel section from this dedicated homepage. Prices and availability must be confirmed with booking providers.</p>
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {services.map(({name,label,href,img,Icon,detail})=><Link prefetch={false} key={href} href={href} className="group min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] transition-transform hover:-translate-y-1">
+        {cards.map(({name,label,href,photo,Icon,detail})=><Link prefetch={false} key={href} href={href} className="group min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] transition-transform hover:-translate-y-1">
           <div className="relative aspect-[16/10] overflow-hidden">
-            <Image src={img} alt={isIllustrativeVisual(img)?"":name} fill unoptimized={isIllustrativeVisual(img)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+            {photo?<Image src={photo.url} alt={isIllustrativeVisual(photo.url)?"":photo.alt} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105"/>:<div className="absolute inset-0 flex items-center justify-center text-[var(--text-soft)]"><Icon size={28} aria-hidden="true"/></div>}
             {isIllustrativeVisual(img)&&<span className="absolute top-2 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
             <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
             <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs font-semibold text-white"><Icon size={15}/> {label}</span>

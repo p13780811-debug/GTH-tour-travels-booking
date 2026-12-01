@@ -31,14 +31,16 @@ def plain(value):
     parser=Text();parser.feed(str(value));return " ".join(" ".join(parser.parts).split())
 def safe_url(url, hosts):
     u=urllib.parse.urlsplit(url)
-    if u.scheme!="https" or u.hostname not in hosts or u.username or u.password or u.port or u.fragment:
+    if u.hostname not in hosts or u.username or u.password or u.port or u.scheme not in ("http","https",""):
         raise ValueError("unexpected source")
-    return url
+    # MediaWiki metadata sometimes gives http or protocol-relative source
+    # links. Upgrade only exact known hosts; every actual request stays HTTPS.
+    return urllib.parse.urlunsplit(("https",u.hostname,u.path,u.query,""))
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
 OPENER=urllib.request.build_opener(NoRedirect())
 def fetch(url, hosts, limit=LIMIT, headers=None):
-    safe_url(url,hosts)
+    url=safe_url(url,hosts)
     for attempt in range(3):
         try:
             req=urllib.request.Request(url,headers={"User-Agent":USER_AGENT,**(headers or {})})
@@ -81,11 +83,14 @@ def commons_candidate(title):
         raise ValueError("not suitable landscape JPEG")
     if not author or len(author)>500 or author.lower() in ("unknown","anonymous","unidentified","n/a"):
         raise ValueError("missing attributable author")
+    license_name=license_name.replace(" International","")
     if license_name not in LICENSES: raise ValueError("unapproved license")
     declared=value("LicenseUrl").replace("http://","https://",1).rstrip("/")
     if declared.endswith("/deed.en"):declared=declared[:-8].rstrip("/")
     expected=LICENSES[license_name]
-    if declared!=expected.rstrip("/"): raise ValueError("license URL mismatch")
+    if declared!=expected.rstrip("/"):
+        if not (license_name=="Public domain" and not declared and value("Copyrighted").lower()=="false" and value("License").lower() in ("pd","public domain")):
+            raise ValueError("license URL mismatch")
     if value("Restrictions") not in ("","None","none"):raise ValueError("additional restrictions")
     source=safe_url(item["descriptionurl"],{"commons.wikimedia.org"})
     if "/wiki/File:" not in urllib.parse.urlsplit(source).path:raise ValueError("invalid file page")

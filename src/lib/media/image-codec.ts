@@ -51,6 +51,7 @@ export async function normalizeUploadImage(input:Uint8Array,mime:string,limits:L
   try{
    const pixels=await decode(input,mime,limits.maxInput,limits.maxSide);
    encoded=await encodeWebP(pixels,limits.quality??78);
+   if(encoded.length>limits.maxOutput)throw new RequestError("Processed image exceeds size limit",413);
    const h=inspectImage(encoded,limits.maxOutput);
    if(h.kind!=="webp"||h.width!==pixels.width||h.height!==pixels.height)throw Error("Invalid output");
    // New output must contain only pixel-related WebP chunks, not source
@@ -61,7 +62,7 @@ export async function normalizeUploadImage(input:Uint8Array,mime:string,limits:L
     if(!["VP8X","VP8 ","VP8L","ALPH"].includes(name))throw Error("Unexpected encoded metadata");
     const n=view.getUint32(p+4,true);p+=8+n+(n&1);
    }
-  }catch{throw new RequestError("Image could not be safely decoded or resized. Use a JPEG, PNG or WebP no larger than 4 megapixels.",415);}
+  }catch(error){if(error instanceof RequestError)throw error;throw new RequestError("Image could not be safely decoded or resized. Use a JPEG, PNG or WebP no larger than 4 megapixels.",415);}
   if(encoded.length>limits.maxOutput)throw new RequestError("Processed image exceeds size limit",413);
   return encoded;
  });
