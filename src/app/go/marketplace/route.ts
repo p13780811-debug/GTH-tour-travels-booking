@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
 import {tripFlightSearchHref} from "@/lib/travel/trip-direct-affiliate";
 import {worldwideFlightHandoff} from "@/lib/travel/worldwide-flight-handoff";
-import { resolveLinkPreferences, cleanLinkCurrency, cleanLinkLocale } from "@/lib/router/deepLinkFactory";
+import { resolveLinkPreferences, cleanLinkCurrency, cleanLinkLocale, readSavedLinkPreferences, selectedPreferenceCookies } from "@/lib/router/deepLinkFactory";
 import { readVercelGeoPreference } from "@/lib/router/edgeGeoAutoDetect";
 import { marketplaceHotelHandoff } from "@/lib/travel/marketplace-hotel-handoff";
 
@@ -12,10 +12,15 @@ const fields = new Set(["mode", "city", "from", "to", "start", "end", "people", 
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const surface = params.get("surface") === "app" ? "/app" : "/";
-  const redirect = (location: string) => new NextResponse(null, { status: 303, headers: {
-    Location: location, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
-    "X-Robots-Tag": "noindex, nofollow",
-  } });
+  let saveCookies:string[]=[];
+  const redirect = (location: string) => {
+    const response=new NextResponse(null, { status: 303, headers: {
+      Location: location, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow",
+    } });
+    if(!location.includes("marketplace=invalid"))for(const value of saveCookies)response.headers.append("Set-Cookie",value);
+    return response;
+  };
   const invalid = () => redirect(surface + "?marketplace=invalid#marketplace-search");
   const target = (path: string, values: Record<string, string>) => redirect(path + "?" + new URLSearchParams(values));
   if (params.toString().length > 1000 || [...params.keys()].some(key => !fields.has(key) || params.getAll(key).length !== 1)) return invalid();
@@ -25,9 +30,12 @@ export function GET(request: Request) {
   const country=params.get("country")||undefined;
   if(country&&!/^[A-Z]{2}$/.test(country))return invalid();
   const common=["mode","surface","people","start","end","currency","locale"];
-  if(params.has("currency")&&!cleanLinkCurrency(params.get("currency"))||params.has("locale")&&!cleanLinkLocale(params.get("locale")))return invalid();
+  const selected={currency:params.get("currency")||undefined,locale:params.get("locale")||undefined};
+  if(selected.currency&&!cleanLinkCurrency(selected.currency)||selected.locale&&!cleanLinkLocale(selected.locale))return invalid();
   const geo=readVercelGeoPreference(request.headers);
-  const preferences=resolveLinkPreferences({selected:{currency:params.get("currency"),locale:params.get("locale")},visitorCountry:geo.countryCode,visitorLocale:geo.locale,destinationCountry:country});
+  const saved=readSavedLinkPreferences(request.headers.get("cookie"));
+  const preferences=resolveLinkPreferences({selected,saved,visitorCountry:geo.countryCode,visitorLocale:geo.countryCode?geo.locale:undefined,destinationCountry:country});
+  saveCookies=selectedPreferenceCookies(selected);
   const scoped=mode==="hotels"?["city","country"]:mode==="flights"?["from","to"]:mode==="ground"?["from","to","ground","provider"]:mode==="tours"?["city","country"]:mode==="tickets"?["city"]:[];
   if([...params.keys()].some(key=>!common.includes(key)&&!scoped.includes(key)))return invalid();
   const start = cleanDate(params.get("start"));

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {resolveLinkPreferences,contextualHotelHref,contextualTourHref,transportDeepLink,officialReraHref} from "../src/lib/router/deepLinkFactory.ts";
+import {resolveLinkPreferences,contextualHotelHref,contextualTourHref,transportDeepLink,officialReraHref,readSavedLinkPreferences,selectedPreferenceCookies,nuiteeLinkLocale} from "../src/lib/router/deepLinkFactory.ts";
 const now=new Date("2026-12-01T12:00:00Z");
 test("visitor currency takes precedence over destination; explicit and saved win",()=>{
  assert.equal(resolveLinkPreferences({visitorCountry:"IN",destinationCountry:"GB"}).currency,"INR");
@@ -23,4 +23,17 @@ test("transport routes retain date and people without inventing currency paramet
  assert.equal(u.origin,"https://12go.asia");assert.equal(u.pathname,"/en/train/mumbai/pune");assert.equal(u.searchParams.get("date"),"2026-12-05");assert.equal(u.searchParams.get("people"),"2");assert.ok(u.searchParams.get("z"));assert.equal(u.searchParams.has("currency"),false);
  p.append("to","Delhi");assert.equal(transportDeepLink(p,now),null);
  assert.equal(officialReraHref("https://maharera.maharashtra.gov.in.evil.test/"),null);
+});
+
+test("saved preferences are strictly parsed, explicit selections persist without visitor metadata",()=>{
+ const saved=readSavedLinkPreferences("session=opaque; gth-travel-currency=GBP; gth-travel-locale=fr");
+ assert.equal(resolveLinkPreferences({saved,visitorCountry:"IN",destinationCountry:"GB"}).currency,"GBP");
+ assert.equal(resolveLinkPreferences({saved,visitorCountry:"IN",destinationCountry:"GB"}).locale,"fr");
+ assert.equal(resolveLinkPreferences({selected:{currency:"INR",locale:"en"},saved,visitorCountry:"GB"}).currency,"INR");
+ assert.equal(readSavedLinkPreferences("gth-travel-currency=GBP; gth-travel-currency=USD").currency,null);
+ assert.equal(readSavedLinkPreferences("gth-travel-locale=%0d%0a").locale,null);
+ assert.equal(selectedPreferenceCookies({currency:"GBP",locale:"fr"}).length,2);
+ assert.ok(selectedPreferenceCookies({currency:"GBP"})[0].includes("Secure; HttpOnly; SameSite=Lax"));
+ assert.deepEqual(selectedPreferenceCookies({currency:"BAD",locale:"<script>"}),[]);
+ assert.equal(nuiteeLinkLocale("fr"),"fr");assert.equal(nuiteeLinkLocale("hi"),"en");
 });

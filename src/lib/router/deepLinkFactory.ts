@@ -103,3 +103,23 @@ export function officialReraHref(value:unknown):string|null{
  if(typeof value!=="string"||value.length>2048||/[\u0000-\u0020\\]/u.test(value))return null;
  try{const u=new URL(value);if(u.origin!=="https://maharera.maharashtra.gov.in"||u.username||u.password||u.hash||[...u.searchParams.keys()].some(k=>/^(redirect|redirect_url|return_url|next|target|url)$/i.test(k)))return null;return u.href;}catch{return null;}
 }
+
+/** Only non-identifying, explicitly selected UI preferences are stored.
+ * Duplicate or malformed cookie values are ignored. No session or auth semantics. */
+export const PREFERENCE_COOKIES={currency:"gth-travel-currency",locale:"gth-travel-locale"} as const;
+export function readSavedLinkPreferences(cookieHeader: string|null):Preference {
+ if(!cookieHeader||cookieHeader.length>16384)return {};
+ const parts=cookieHeader.split(";").map(v=>v.trim());
+ const one=(name:string)=>{const found=parts.filter(p=>p.startsWith(name+"="));return found.length===1?found[0].slice(name.length+1):null;};
+ return {currency:cleanLinkCurrency(one(PREFERENCE_COOKIES.currency)),locale:cleanLinkLocale(one(PREFERENCE_COOKIES.locale))};
+}
+export function selectedPreferenceCookies(selected:Preference):string[]{
+ const pairs=[[PREFERENCE_COOKIES.currency,cleanLinkCurrency(selected.currency)],[PREFERENCE_COOKIES.locale,cleanLinkLocale(selected.locale)]];
+ return pairs.filter(([,value])=>value!==null).map(([key,value])=>key+"="+value+"; Path=/; Max-Age=15552000; Secure; HttpOnly; SameSite=Lax");
+}
+/** Nuitee docs: generic language/currency apply to all white-label routes.
+ * Restrict the language to the documented list, not arbitrary UI languages. */
+export function nuiteeLinkLocale(locale:unknown):string {
+ const value=typeof locale==="string"?locale:"";
+ return ["en","fr","ru","it","nl","es","tr","de","ar","pt","el","ro"].includes(value)?value:"en";
+}

@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import ThemeToggle from "@/components/ThemeToggle";
 import MarketplacePlaceField from "./MarketplacePlaceField";
 import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
+import {CURRENCIES,LOCALES} from "@/lib/router/deepLinkFactory";
 import { BedDouble, BusFront, Compass, Plane, Search, Ticket } from "lucide-react";
 
 const heading = localFont({ src: "../travel/fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
@@ -58,6 +59,8 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
           </label>
           <input type="hidden" name="provider" value="auto"/>
         </>}
+        <label className="text-xs font-semibold">Currency<select name="currency" defaultValue="" className={field}><option value="">Automatic / saved</option>{CURRENCIES.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label className="text-xs font-semibold">Language<select name="locale" defaultValue="" className={field}><option value="">Automatic / saved</option>{LOCALES.map(value=><option key={value} value={value}>{value.toUpperCase()}</option>)}</select></label>
         <button type="submit" className="gth-btn-gold col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold sm:col-span-1">
           <Search size={17} aria-hidden="true" />{mode === "hotels" ? "Find rooms" : mode === "tickets" ? "Find tickets" : mode==="flights"?"Find flights":"Search"}
         </button>
