@@ -1,0 +1,106 @@
+name: Deep-link sentinel
+on:
+  pull_request:
+  schedule:
+    - cron: "25 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory-build-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps
+      - run: node scripts/link-sentinel-audit.mjs
+      - run: npm run test:security
+      - if: success() || failure()
+        run: npm run build
+      - if: success() || failure()
+        run: node scripts/link-sentinel-audit.mjs --strict
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redacted-link-inventory
+          path: link-sentinel-report/inventory.json
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps
+      - run: |
+          npm install --no-save --legacy-peer-deps playwright@1.56.0
+          npx playwright install --with-deps chromium
+      - run: |
+          npm run dev > /tmp/gth-sentinel-dev.log 2>&1 &
+          for i in $(seq 1 70); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3000/manifest.webmanifest >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - run: node scripts/link-sentinel-browser.mjs
+      - if: success() || failure()
+        run: node scripts/qa-app-unified-journey.mjs
+  repair:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps
+      - id: fix
+        run: |
+          node scripts/link-sentinel-audit.mjs --fix
+          if git diff --quiet -- src; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.fix.outputs.changed == 'true'
+        run: |
+          npm run test:security
+          npm run build
+      - if: steps.fix.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git diff --name-only)" = "src/components/travel/TripAffiliateWidgets.tsx"
+          branch="automation/link-sentinel-${{ github.run_id }}-${{ github.run_attempt }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- src/components/travel/TripAffiliateWidgets.tsx
+          git commit -m "fix: restore audited contextual hotel entry"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --draft --base main --head "$branch" --title "Link Sentinel: deterministic contextual repair" --body "Exact audited replacement only. Build and security tests passed; independent review and browser checks required."
