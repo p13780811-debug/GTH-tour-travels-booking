@@ -295,8 +295,39 @@ jobs:
         run: python3 scripts/audit-production-recovery.py
       - name: Live production route and booking smoke audit
         run: |
-          python3 scripts/qa-transport-https.py
-          python3 scripts/qa-public-pr261.py
+          # PR281 intentionally redirects a context-free /go/transport request
+          # to the first-party planner. Preserve the historical direct TLS
+          # probe and every other live route assertion in disposable copies.
+          python3 - <<'PY'
+          import os,pathlib,subprocess
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=pathlib.Path("scripts/qa-transport-https.py").read_text()
+          old='probe("https://www.gthproglobal.com/go/transport")'
+          assert source.count(old)==1
+          # Keep the supplier's independent TLS+HTTPS probe. Require the
+          # first-party planner redirect separately, not a generic supplier.
+          new='''url="https://www.gthproglobal.com/go/transport"
+          try:
+              with opener.open(urllib.request.Request(url,headers={"User-Agent":"GTH-ReadOnly-Transport-QA/1.0"}),timeout=20) as r:
+                  raise AssertionError("Expected planner redirect")
+          except urllib.error.HTTPError as e:
+              assert e.code==307
+              assert "no-store" in e.headers.get("Cache-Control","")
+              assert urllib.parse.urljoin(url,e.headers["Location"])=="https://www.gthproglobal.com/transport"
+          with opener.open(urllib.request.Request("https://www.gthproglobal.com/transport",headers={"User-Agent":"GTH-ReadOnly-Transport-QA/1.0"}),timeout=20) as r:
+              assert r.status==200 and b"12go" in r.read(2000000).lower()
+          print("CONTEXT_FREE_TRANSPORT_PLANNER_VERIFIED",flush=True)'''
+          target=tmp/"qa-transport-pr281.py"
+          target.write_text(source.replace(old,new))
+          subprocess.run(["python3",str(target)],check=True)
+          source=pathlib.Path("scripts/qa-public-pr261.py").read_text()
+          old='assert status==307 and urllib.parse.urlsplit(h.get("Location","")).hostname=="transport.gthproglobal.com",path'
+          assert source.count(old)==1
+          new='assert status==307 and urllib.parse.urljoin(base+path,h.get("Location",""))==base+"/transport" and "no-store" in h.get("Cache-Control",""),path'
+          target=tmp/"qa-public-pr281.py"
+          target.write_text(source.replace(old,new))
+          subprocess.run(["python3",str(target)],check=True)
+          PY
       - name: PR281 exact live booking handoff contracts (no referral clicks)
         run: |
           python3 - <<'PY'
