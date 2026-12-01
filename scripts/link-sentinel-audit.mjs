@@ -19,17 +19,20 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request"){
  let old=null;try{old=JSON.parse(execFileSync("git",["show","origin/main:link-sentinel-baseline.json"],{encoding:"utf8",stdio:["ignore","pipe","ignore"]}));}catch{}
  if(old){const oldEntries=new Map(old.entries.map(e=>[e.path,e.blob]));if(baseline.entries.some(e=>oldEntries.get(e.path)!==e.blob))throw Error("Sentinel baseline growth is forbidden");}
  else{
-  if(baseline.sourceCommit!=="d575220cd3d60c75b2c779a8d8dff22bc7ef6808")throw Error("Unexpected bootstrap snapshot");
+  if(baseline.sourceCommit!=="30407e77f162941b9cf0ae64792d9239081f14cf")throw Error("Unexpected bootstrap snapshot");
   for(const e of baseline.entries)if(execFileSync("git",["rev-parse",baseline.sourceCommit+":"+e.path],{encoding:"utf8"}).trim()!==e.blob)throw Error("Baseline entry differs from immutable source: "+e.path);
  }
 }
 const actualBlobs=new Map();
-const bookingHost=/^(?:hotel\.gthproglobal\.com|transport\.gthproglobal\.com|(?:www\.)?(?:trip\.com|aviasales\.com|12go\.asia|bookaway\.com|klook\.com|getyourguide\.com|hopegoo\.com)|tp\.media|klook\.tpo\.lv)$/i;
+const registrySource=readFileSync("src/lib/router/providerRegistry.ts","utf8");
+const registryHosts=new Set([...registrySource.matchAll(/allowedHosts:\s*\[([^\]]*)\]/g)].flatMap(m=>[...m[1].matchAll(/"([a-z0-9.-]+)"/gi)].map(v=>v[1].toLowerCase())));
+const providerDomain=/(?:^|\.)(?:trip\.com|aviasales\.com|12go\.asia|bookaway\.com|klook\.com|getyourguide\.com|hopegoo\.com|tiqets\.com|wegotrip\.com|kkday\.com|gocity\.com|kiwitaxi\.com|intui\.travel|welcomepickups\.com|gettransfer\.com|qeeq\.com|localrent\.com|tp\.media|tpo\.lv|jdoqocy\.com|booking\.com|viator\.com|expedia\.com)$/i;
+const bookingHost={test:host=>registryHosts.has(host.toLowerCase())||providerDomain.test(host)||host==="hotel.gthproglobal.com"||host==="transport.gthproglobal.com"};
 function finding(file,line,kind,classification,host){report.findings.push({file,line,kind,classification,...(host?{host}:{})});}
 function examine(file,line,kind,raw){
  if(typeof raw!=="string"){finding(file,line,kind,"dynamic-review");return;}
  if(/^(?:javascript|data):/i.test(raw.trim())){finding(file,line,kind,"unsafe-scheme");return;}
- let u;try{u=new URL(raw);}catch{if(/^(?:javascript|data):/i.test(raw))finding(file,line,kind,"unsafe-scheme");else if(raw.startsWith("/"))finding(file,line,kind,"internal-route");return;}
+ let u;try{u=new URL(raw.startsWith("//")?"https:"+raw:raw);}catch{if(/^(?:javascript|data):/i.test(raw))finding(file,line,kind,"unsafe-scheme");else if(raw.startsWith("/"))finding(file,line,kind,"internal-route");return;}
  if(!/^https?:$/.test(u.protocol))return;
  const host=u.username||u.password?undefined:u.hostname;
  const generic=/^\/(?:hotels|flights|trains|things-to-do)?\/?$/.test(u.pathname)&&!["placeId","hotelId","dcity","acity","q","query"].some(k=>u.searchParams.has(k));

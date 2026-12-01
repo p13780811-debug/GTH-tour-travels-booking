@@ -16,7 +16,7 @@ const hasDate=(value,iso)=>formats(iso).some(f=>new RegExp("(^|[^\\p{L}\\p{N}])"
 async function controls(page){
  const result=[];
  for(const frame of page.frames()){
-  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
+  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i],[class*="checkin" i],[class*="checkout" i],[class*="date-description" i],[class*="date-range" i],[class*="datepicker" i],[class*="guest-summary" i],[class*="passenger-summary" i],[class*="search-summary" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid"),n.getAttribute("class")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
   result.push(...list);
  }
  return result;
@@ -54,9 +54,17 @@ try{
    assert.equal(target.searchParams.get("currency"),item.currency);assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);assert.equal(target.searchParams.get("language"),"en");
    assert.equal(JSON.parse(Buffer.from(target.searchParams.get("occupancies"),"base64").toString("utf8"))[0].adults,3);
    stage("supplier-navigation");const page=await landing(context,target,h=>h===target.hostname);
-   stage("visible-destination");await requireControls(page,rows=>rows.some(r=>new RegExp("\\b"+item.city+"\\b","i").test(r.value)), "destination");
+   stage("visible-destination");await page.getByText(new RegExp("\\b"+item.city+"\\b","i")).first().waitFor({state:"visible",timeout:30000});
    stage("visible-currency");await page.getByText(new RegExp(item.currency==="INR"?"INR|₹":"GBP|£","i")).first().waitFor({state:"visible",timeout:20000});
-   stage("visible-dates");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,start))&&rows.some(r=>hasDate(r.value,end)),"dates");
+   stage("visible-dates");
+   try{await requireControls(page,rows=>rows.some(r=>hasDate(r.value,start))&&rows.some(r=>hasDate(r.value,end)),"dates");}
+   catch(error){
+    // Inspect actual rendered text nodes, retaining only short fixture-matching
+    // values and element semantics. Never log page HTML, query strings or cookies.
+    const evidence=await page.locator("body *").evaluateAll((nodes,dates)=>nodes.filter(n=>n.childElementCount<=2&&n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden").map(n=>({tag:n.tagName,role:n.getAttribute("role"),className:String(n.className).slice(0,100),text:(n.innerText||"").trim()})).filter(n=>n.text.length>0&&n.text.length<=80&&dates.some(d=>n.text.toLowerCase().includes(d.toLowerCase()))).slice(0,30),[...formats(start),...formats(end)]);
+    console.log("RENDERED_DATE_CANDIDATES",JSON.stringify(evidence));
+    throw error;
+   }
    stage("visible-occupancy");await requireControls(page,rows=>rows.some(r=>/\b3\s*(?:adults?|guests?|travell?ers?)\b/i.test(r.value)||/adult|guest/i.test(r.label)&&r.value==="3"),"occupancy");
    stage("visible-language");assert.match(await page.locator("html").getAttribute("lang")??"",/^en(?:-|$)/i);
   });

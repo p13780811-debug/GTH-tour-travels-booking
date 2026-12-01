@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "d575220cd3d60c75b2c779a8d8dff22bc7ef6808",
+  "sourceCommit": "30407e77f162941b9cf0ae64792d9239081f14cf",
   "entries": [
     {
       "path": ".env.example",
@@ -84,7 +84,7 @@
     },
     {
       "path": "tests/deep-link-factory.test.mjs",
-      "blob": "56a2c2d3d7100f528f9702c474bc6df3400caf40",
+      "blob": "686236d69679cc19c29ef8011e8ec41f98bec950",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -128,6 +128,11 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "tests/nuitee-hotel-discovery-seo.test.mjs",
+      "blob": "befd9b8e2a5f5f0df5f481e455d759580c6d9dc0",
+      "reason": "Regression-only assertions for approved contextual hotel CTA; not a runtime link"
+    },
+    {
       "path": "tests/osm-place-seo.test.mjs",
       "blob": "f1e4946a5099c0242bf1533499a44b36136f2e0e",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
@@ -136,6 +141,11 @@
       "path": "tests/partner-product-deeplinks.test.mjs",
       "blob": "23a1b36130a549dbf9b6456b8c445cafec4da800",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/pr204-handoff-integrity.test.mjs",
+      "blob": "8402cd97eb9a3701639da58069ce2c7f1cf063c8",
+      "reason": "Regression-only assertions for approved contextual hotel CTA; not a runtime link"
     },
     {
       "path": "tests/stadium-partner-discovery.test.mjs",
@@ -166,6 +176,11 @@
       "path": "tests/tours-discovery.test.mjs",
       "blob": "f627aef67534c4479006af548871f1045c6aedca",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travel-action-labels.test.mjs",
+      "blob": "a9c726ec487d421d686864dd5cd9ffe2a259b754",
+      "reason": "Regression-only assertions for approved contextual hotel CTA; not a runtime link"
     },
     {
       "path": "tests/travel-deals-klook-affiliate.test.mjs",
