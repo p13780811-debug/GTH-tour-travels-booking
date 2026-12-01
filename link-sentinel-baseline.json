@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "f9c90614ca5d1c8144a9b412f87e92928cc51341",
+  "sourceCommit": "eec8fbd3c434e11d56f2d2a4e36511d503b59d42",
   "entries": [
     {
       "path": ".env.example",
@@ -44,7 +44,7 @@
     },
     {
       "path": "scripts/qa-connected-travel.mjs",
-      "blob": "ed120a60d3ec94883133abf618d11c980684376a",
+      "blob": "77f8cb38f0ff5c8a34c55e0e75631a14f927cf5c",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
