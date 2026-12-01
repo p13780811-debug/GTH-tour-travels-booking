@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   },
   // Only the isolated Cloudflare build experiment externalizes the duplicated
   // Supabase SDK. OpenNext must still bundle the real runtime implementation.
-  ...(typeof process !== "undefined" && process.env.GTH_CLOUDFLARE_EXTERNALS_PROBE === "1"
-    ? { serverExternalPackages: ["@supabase/supabase-js"] }
-    : {}),
+  // OpenNext resolves the local codec's static workerd WASM entrypoint.
+  serverExternalPackages: ["@gth/media-codec",
+    ...(typeof process !== "undefined" && process.env.GTH_CLOUDFLARE_EXTERNALS_PROBE === "1" ? ["@supabase/supabase-js"] : [])],
   outputFileTracingExcludes: {
     "/*": ["./docs/**/*", "./tests/**/*", "./.github/**/*"],
   },

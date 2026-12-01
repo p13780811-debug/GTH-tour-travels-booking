@@ -1,9 +1,12 @@
 /** Pure header/container validation; this is not a substitute for full codec decoding. */
 export type ImageKind="jpeg"|"png"|"webp";
 export type ImageHeader={kind:ImageKind;width:number;height:number;mime:string};
-export const MAX_DECODE_PIXELS=8_000_000;
+export const MAX_DECODE_PIXELS=4_000_000;
 const u24=(b:Uint8Array,o:number)=>b[o]+256*b[o+1]+65536*b[o+2];
 const ascii=(b:Uint8Array,o:number,n:number)=>String.fromCharCode(...b.subarray(o,o+n));
+// jSquash PNG intentionally tolerates CRC damage; reject it before decoding.
+const crcTable=Uint32Array.from({length:256},(_,i)=>{let n=i;for(let j=0;j<8;j++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+function crc32(b:Uint8Array,start:number,end:number):number{let crc=0xffffffff;for(let i=start;i<end;i++)crc=crcTable[(crc^b[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0;}
 function invalid():never{throw new Error("Invalid or unsupported image");}
 export function inspectImage(b:Uint8Array,maxBytes:number,maxPixels=MAX_DECODE_PIXELS):ImageHeader{
  if(!(b instanceof Uint8Array)||b.length<24||b.length>maxBytes)invalid();
@@ -33,10 +36,12 @@ export function inspectImage(b:Uint8Array,maxBytes:number,maxPixels=MAX_DECODE_P
   kind="png";let p=8,first=true,idat=false,ended=false;
   while(p+12<=b.length){
    const n=v.getUint32(p),type=ascii(b,p+4,4),next=p+12+n;
-   if(next>b.length||!/^[A-Za-z]{4}$/.test(type))invalid();
+   if(next>b.length||!/^[A-Za-z]{4}$/.test(type)||crc32(b,p+4,next-4)!==v.getUint32(next-4))invalid();
    if(first){
     if(type!=="IHDR"||n!==13)invalid();
     width=v.getUint32(p+8);height=v.getUint32(p+12);first=false;
+    const depth=b[p+16],color=b[p+17];const depths:Record<number,number[]>={0:[1,2,4,8,16],2:[8,16],3:[1,2,4,8],4:[8,16],6:[8,16]};
+    if(!depths[color]?.includes(depth)||b[p+18]!==0||b[p+19]!==0||b[p+20]>1)invalid();
    }else if(type==="IHDR")invalid();
    if(["acTL","fcTL","fdAT"].includes(type))invalid();
    if(type==="IDAT")idat=true;
