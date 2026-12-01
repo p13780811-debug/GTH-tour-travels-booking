@@ -123,3 +123,19 @@ export function nuiteeLinkLocale(locale:unknown):string {
  const value=typeof locale==="string"?locale:"";
  return ["en","fr","ru","it","nl","es","tr","de","ar","pt","el","ro"].includes(value)?value:"en";
 }
+
+/** Shared transport redirect decision. Both framework and Worker use exactly
+ * the same bounded probe, allowlisted URLs and no-store response policy. */
+export async function resolveTransportRedirect(requestUrl:string,fetcher:typeof fetch=fetch):Promise<string>{
+ const url=new URL(requestUrl),params=url.searchParams;
+ const journey=transportDeepLink(params);
+ // Unsupported preference parameters must not be silently dropped.
+ if(!journey||params.has("currency")||params.has("locale"))return new URL(contextualTransportHref(params),url).href;
+ let ready=false;
+ try{
+  const response=await fetcher("https://transport.gthproglobal.com/",{method:"GET",cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(3000),headers:{Accept:"text/html"}});
+  ready=response.status>=200&&response.status<400;
+  await response.body?.cancel();
+ }catch{ready=false;}
+ return ready?journey.target:journey.fallback;
+}

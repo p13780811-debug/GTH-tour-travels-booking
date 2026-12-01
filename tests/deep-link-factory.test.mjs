@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {resolveLinkPreferences,contextualHotelHref,contextualTourHref,transportDeepLink,officialReraHref,readSavedLinkPreferences,selectedPreferenceCookies,nuiteeLinkLocale} from "../src/lib/router/deepLinkFactory.ts";
+import {resolveLinkPreferences,contextualHotelHref,contextualTourHref,transportDeepLink,officialReraHref,readSavedLinkPreferences,selectedPreferenceCookies,nuiteeLinkLocale,resolveTransportRedirect} from "../src/lib/router/deepLinkFactory.ts";
 const now=new Date("2026-12-01T12:00:00Z");
 test("visitor currency takes precedence over destination; explicit and saved win",()=>{
  assert.equal(resolveLinkPreferences({visitorCountry:"IN",destinationCountry:"GB"}).currency,"INR");
@@ -36,4 +36,16 @@ test("saved preferences are strictly parsed, explicit selections persist without
  assert.ok(selectedPreferenceCookies({currency:"GBP"})[0].includes("Secure; HttpOnly; SameSite=Lax"));
  assert.deepEqual(selectedPreferenceCookies({currency:"BAD",locale:"<script>"}),[]);
  assert.equal(nuiteeLinkLocale("fr"),"fr");assert.equal(nuiteeLinkLocale("hi"),"en");
+});
+
+test("shared framework/native transport resolution retains supported context and stops preference loss",async()=>{
+ const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+ const p=new URLSearchParams({mode:"train",from:"Mumbai",to:"Pune",date,people:"3"});
+ const url="https://gthproglobal.com/go/12go?"+p;
+ const link=transportDeepLink(p);
+ assert.equal(await resolveTransportRedirect(url,async()=>new Response(null,{status:200})),link.target);
+ assert.equal(await resolveTransportRedirect(url,async()=>new Response(null,{status:503})),link.fallback);
+ p.set("currency","INR");p.set("locale","en");
+ const local=new URL(await resolveTransportRedirect("https://gthproglobal.com/go/12go?"+p,async()=>{assert.fail("Unsupported currency must not launch supplier probe");}));
+ assert.equal(local.pathname,"/transport");assert.equal(local.searchParams.get("currency"),"INR");assert.equal(local.searchParams.get("locale"),"en");assert.equal(local.searchParams.get("date"),date);
 });
