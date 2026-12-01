@@ -12,13 +12,13 @@ USER_AGENT = "GTHPRO-MediaEnrichment/1.0 (https://www.gthproglobal.com; official
 LIMIT = 20 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 30_000_000
 TRANSPORT = {
-    "flights": ["Airbus A350", "Boeing 787 Dreamliner", "Airbus A380", "Boeing 777", "Boeing 747"],
-    "train": ["Shinkansen", "ICE 3", "TGV", "British Rail Class 800", "KTX-Sancheon"],
-    "bus": ["Coach (bus)", "Mercedes-Benz Tourismo", "Volvo 9700", "Setra S 515 HD", "Scania Citywide"],
-    "ferry": ["MS Stena Hollandica", "MS Spirit of Tasmania II", "Ferry", "HSC Fjord Cat", "MS Pride of Rotterdam"],
-    "cruises": ["MS Queen Mary 2", "Celebrity Edge", "Symphony of the Seas", "Norwegian Bliss", "MSC Seaside"],
-    "cars": ["Toyota Corolla (E210)", "Honda Civic (eleventh generation)", "Volkswagen Golf Mk8", "Toyota Yaris (XP210)", "Mazda3"],
-    "transfers": ["Toyota Alphard", "Mercedes-Benz V-Class", "Mercedes-Benz Vito", "Toyota Innova", "Volkswagen Multivan"]
+    "flights": ["Airbus A350", "Boeing 787 Dreamliner", "Airbus A380", "Boeing 777", "Boeing 747", "Airbus A320 family", "Boeing 737 Next Generation", "Airbus A330", "Embraer E-Jet family", "Airbus A220", "Boeing 767", "Airbus A340"],
+    "train": ["Shinkansen", "ICE 3", "TGV", "British Rail Class 800", "KTX-Sancheon", "Eurostar e320", "British Rail Class 390", "British Rail Class 43 (HST)", "TGV Duplex", "ICE 4", "N700 Series Shinkansen"],
+    "bus": ["Coach (bus)", "Mercedes-Benz Tourismo", "Volvo 9700", "Setra S 515 HD", "Scania Citywide", "Volvo 9900", "Mercedes-Benz Citaro", "Alexander Dennis Enviro400", "New Routemaster", "MAN Lion\u0027s Coach", "Neoplan Tourliner", "Van Hool TX"],
+    "ferry": ["MS Stena Hollandica", "MS Spirit of Tasmania II", "Ferry", "HSC Fjord Cat", "MS Pride of Rotterdam", "MS Color Magic", "MS Color Fantasy", "MV Spirit of Britain", "MS Viking Grace", "MS Silja Serenade", "MV Loch Seaforth", "MS Finnstar"],
+    "cruises": ["MS Queen Mary 2", "Celebrity Edge", "Symphony of the Seas", "Norwegian Bliss", "MSC Seaside", "Queen Elizabeth (ship)", "MS Queen Victoria", "Oasis of the Seas", "Allure of the Seas", "Celebrity Eclipse", "Costa Smeralda (ship)", "Norwegian Epic"],
+    "cars": ["Toyota Corolla (E210)", "Honda Civic (eleventh generation)", "Volkswagen Golf Mk8", "Toyota Yaris (XP210)", "Mazda3", "Hyundai i30", "Škoda Octavia", "Ford Focus (fourth generation)", "Kia Ceed", "Toyota Camry (XV70)", "Honda Accord (tenth generation)", "BMW 3 Series (G20)"],
+    "transfers": ["Toyota Alphard", "Mercedes-Benz V-Class", "Mercedes-Benz Vito", "Toyota Innova", "Volkswagen Multivan", "Mercedes-Benz Sprinter", "Ford Tourneo Custom", "Toyota HiAce", "Hyundai Staria", "Volkswagen Transporter (T6)", "Citroën SpaceTourer", "Peugeot Traveller"]
 }
 LICENSES = {**{f"CC BY {v}": f"https://creativecommons.org/licenses/by/{v}/" for v in ("2.0","2.5","3.0","4.0")},
             **{f"CC BY-SA {v}": f"https://creativecommons.org/licenses/by-sa/{v}/" for v in ("2.0","2.5","3.0","4.0")},
@@ -83,6 +83,7 @@ def commons_candidate(title):
         raise ValueError("missing attributable author")
     if license_name not in LICENSES: raise ValueError("unapproved license")
     declared=value("LicenseUrl").replace("http://","https://",1).rstrip("/")
+    if declared.endswith("/deed.en"):declared=declared[:-8].rstrip("/")
     expected=LICENSES[license_name]
     if declared!=expected.rstrip("/"): raise ValueError("license URL mismatch")
     if value("Restrictions") not in ("","None","none"):raise ValueError("additional restrictions")
@@ -133,7 +134,7 @@ def enrich(groups,out):
                     if "sourceId" in info:used_ids.add(info["sourceId"])
                     count+=1;print("CANDIDATE",filename,info["source"],info["license"],flush=True)
                 except (OSError,ValueError,KeyError,IndexError,TypeError) as e:
-                    print("SKIPPED",mode,title,type(e).__name__,flush=True)
+                    print("SKIPPED",mode,title,type(e).__name__,str(e) if isinstance(e,ValueError) and str(e) in ("unexpected source","source too large","not suitable landscape JPEG","missing attributable author","unapproved license","license URL mismatch","additional restrictions","invalid file page","unsupported image","unsuitable actual dimensions","asset byte budget") else "",flush=True)
                 time.sleep(0.7)
         if count!=2:print("INCOMPLETE",mode,count,flush=True)
     (out/"attribution.json").write_text(json.dumps({"version":1,"assets":assets},ensure_ascii=False,indent=2)+"\n")
