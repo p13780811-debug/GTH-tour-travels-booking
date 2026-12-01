@@ -52,7 +52,17 @@ export default {
     }
    }
   }
-  return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):request,env,ctx);
+  // Only the framework request receives trusted geo metadata; shell/cache keys
+  // remain based on the original request. Strip spoofed client headers first.
+  const forwardedHeaders=new Headers(request.headers);
+  for(const key of ["cf-ipcountry","cf-ipcity","x-vercel-ip-country","x-vercel-ip-city"])forwardedHeaders.delete(key);
+  const metadata=request.cf;
+  if(typeof metadata?.country==="string"&&/^[A-Z]{2}$/.test(metadata.country)){
+   forwardedHeaders.set("cf-ipcountry",metadata.country);
+   if(typeof metadata.city==="string"&&metadata.city.length<=100&&!/[\u0000-\u001f\u007f]/u.test(metadata.city))forwardedHeaders.set("cf-ipcity",encodeURIComponent(metadata.city));
+  }
+  const frameworkRequest=new Request(request,{headers:forwardedHeaders});
+  return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):frameworkRequest,env,ctx);
   };
   const response=await publicSitemapResponse(request,env,ctx,()=>publicHtmlResponse(request,env,ctx,buildVersion,render));
   if(previewHotelAudit){

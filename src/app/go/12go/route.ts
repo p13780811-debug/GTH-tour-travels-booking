@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { transportDeepLink, contextualTransportHref } from "@/lib/router/deepLinkFactory";
 
 /**
  * 12Go approved the GTH PRO White Label on 4 November 2026.
@@ -9,7 +10,7 @@ import { NextResponse } from "next/server";
  * query parameter, credentials or arbitrary redirect targets are forwarded.
  */
 const WHITE_LABEL_URL = "https://transport.gthproglobal.com/";
-const APPROVED_AFFILIATE_URL = "https://12go.asia/?z=17380992";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,8 +35,10 @@ async function whiteLabelIsReady(): Promise<boolean> {
 }
 
 /** One-click booking entry: auto-select approved White Label after valid HTTPS activates. */
-export async function GET() {
-  const target = (await whiteLabelIsReady()) ? WHITE_LABEL_URL : APPROVED_AFFILIATE_URL;
+export async function GET(request:Request) {
+  const params=new URL(request.url).searchParams;
+  const journey=transportDeepLink(params);
+  const target=journey?(await whiteLabelIsReady()?journey.target:journey.fallback):new URL(contextualTransportHref(params),request.url).href;
   const response = NextResponse.redirect(target, 307);
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
   response.headers.set("Referrer-Policy", "no-referrer");

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
+import { transportDeepLink, contextualTransportHref } from "@/lib/router/deepLinkFactory";
 
 /**
  * Optional Bookaway handoff, intentionally separate from the production 12Go
@@ -7,12 +7,6 @@ import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const BOOKAWAY_ORIGIN = "https://www.bookaway.com";
-// Public referral identifiers visible in the approved affiliate dashboard.
-// These are not API keys or secret credentials.
-const BOOKAWAY_OFFER_ID = "34";
-const BOOKAWAY_AFFILIATE_ID = "4344";
 
 function single(params: URLSearchParams, key: string): string | null {
   const values = params.getAll(key);
@@ -53,29 +47,8 @@ export async function GET(request: NextRequest) {
     return privateResponse(NextResponse.redirect(recovery, 303));
   }
 
-  const route = findBookawayRoute(mode, from, to);
-  if (!route) {
-    // A stale or copied alternate link must not strand a traveller on raw JSON.
-    // Fall back to the existing validated 12Go journey resolver, never a
-    // guessed Bookaway route or a user-supplied external redirect.
-    const fallback=new URL("/go/transport/search",request.url);
-    for(const [key,value] of Object.entries({mode,from,to,date,people})){
-      fallback.searchParams.set(key,value);
-    }
-    return privateResponse(NextResponse.redirect(fallback,303));
-  }
-
-  // Fixed official host and audited route paths only: never accept a URL/path
-  // from query params. Official Bookaway guidance uses offer_id + aff_id.
-  const target = new URL(route.path, BOOKAWAY_ORIGIN);
-  if (target.origin !== BOOKAWAY_ORIGIN) {
-    return privateResponse(NextResponse.json({ error: "Invalid route configuration." }, { status: 500 }));
-  }
-  target.searchParams.set("offer_id", BOOKAWAY_OFFER_ID);
-  target.searchParams.set("aff_id", BOOKAWAY_AFFILIATE_ID);
-
-  // Bookaway's published affiliate deeplink recipe strips original query
-  // parameters. Date/passengers MUST be reconfirmed with the supplier.
-  // This endpoint does not request or claim live seats, prices or schedules.
-  return privateResponse(NextResponse.redirect(target, 303));
+  // Bookaway's reviewed affiliate contract cannot forward date/people.
+  // Prefer the existing full-route 12Go handoff instead of a partial booking link.
+  const journey=transportDeepLink(params);
+  return privateResponse(NextResponse.redirect(journey?journey.fallback:new URL(contextualTransportHref(params),request.url).href,303));
 }

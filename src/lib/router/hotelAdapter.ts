@@ -3,11 +3,11 @@ import "server-only";
 import {
   hotelWhiteLabelUrl, normalizeHotelOccupancies,
 } from "../travel/hotel-whitelabel";
-import { hotelWhiteLabelSearchUrl } from "../travel/hotel-routing";
+import { contextualHotelHref, cardStay } from "./deepLinkFactory";
 import type { CityContext, TravelQuery } from "./cityContext";
 import { adapterResult, type AdapterResult } from "./adapterTypes";
 import {
-  configuredProviderUrl, isHopeGooCountry, isSafeProviderOutboundUrl,
+  isSafeProviderOutboundUrl,
   type ProviderId,
 } from "./providerRegistry";
 
@@ -20,25 +20,21 @@ export function resolveHotelAdapter(
   city: CityContext, travel: TravelQuery, selectedProvider: ProviderId,
 ): AdapterResult {
   if (selectedProvider === "hopegoo") {
-    if (!isHopeGooCountry(city.country_code)) {
-      return adapterResult("internal_discovery", "provider_selection_required", "hopegoo", null);
-    }
-    const url = configuredProviderUrl("hopegoo");
-    return url && isSafeProviderOutboundUrl("hopegoo", url)
-      ? adapterResult("supplier_search", "provider_selection_required", "hopegoo", url)
-      : adapterResult("internal_discovery", "missing_approved_partner", "hopegoo", null);
+    const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:travel.checkin,checkout:travel.checkout,adults:travel.adults,currency:travel.currency});
+    return adapterResult("internal_discovery","provider_selection_required","hopegoo",href);
   }
   if (selectedProvider !== "nuitee") {
     return adapterResult("unavailable", "unsupported_service", selectedProvider, null);
   }
 
-  const stay = travel.checkin && travel.checkout ? {
-    checkin: travel.checkin,
-    checkout: travel.checkout,
+  const defaults=cardStay();
+  const stay = {
+    checkin: travel.checkin ?? defaults.checkin,
+    checkout: travel.checkout ?? defaults.checkout,
     occupancies: normalizeHotelOccupancies([{
       adults: travel.adults, children: [...travel.children],
     }]),
-  } : null;
+  };
   if (stay && !stay.occupancies) {
     return adapterResult("unavailable", "invalid_route", "nuitee", null);
   }
@@ -54,12 +50,6 @@ export function resolveHotelAdapter(
     }
   }
 
-  const picker = hotelWhiteLabelSearchUrl(
-    travel.currency, stay && stay.occupancies
-      ? { checkin: stay.checkin, checkout: stay.checkout, occupancies: stay.occupancies }
-      : undefined,
-  );
-  return isSafeProviderOutboundUrl("nuitee", picker)
-    ? adapterResult("supplier_search", "missing_verified_identifier", "nuitee", picker, Boolean(stay))
-    : adapterResult("internal_discovery", "unsafe_target", "nuitee", null);
+  const href=contextualHotelHref({city:city.name,country:city.country_code,checkin:stay.checkin,checkout:stay.checkout,adults:travel.adults,currency:travel.currency});
+  return adapterResult("internal_discovery","missing_verified_identifier","nuitee",href,false);
 }
