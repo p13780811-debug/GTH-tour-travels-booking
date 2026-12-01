@@ -106,10 +106,11 @@ test("nine global city contexts are validated but never imply a live offer", asy
     for (const [name] of FIXTURES) {
       const city = all.get(name);
       const hotel = router.resolveAffiliateRoute({ city, service: "hotels" }, date);
-      assert.equal(hotel.capability, "supplier_search", name);
+      assert.equal(hotel.capability, "internal_discovery", name);
       assert.equal(hotel.provider, "nuitee", name);
-      assert.equal(new URL(hotel.href).hostname, "hotel.gthproglobal.com");
-      assert.equal(new URL(hotel.href).searchParams.has("placeId"), false);
+      const url=new URL(hotel.href,"https://gthproglobal.com");
+      assert.equal(url.origin,"https://gthproglobal.com");assert.equal(url.pathname,"/hotels");assert.equal(url.searchParams.get("city"),name);
+      assert.equal(url.searchParams.has("placeId"),false);assert.equal(url.searchParams.get("checkin"),"2026-11-27");
       const flight = router.resolveAffiliateRoute({ city, service: "flights" }, date);
       assert.equal(flight.capability, "internal_discovery", name);
       assert.ok(flight.href.startsWith("/flights?"), name);
@@ -130,8 +131,8 @@ test("HopeGoo country list, public alias and explicit server-side override", asy
     for (const name of ["Singapore", "Tokyo", "Bangkok"]) {
       const res = router.resolveAffiliateRoute({ city: all.get(name), service: "hotels" }, date);
       assert.equal(res.provider, "hopegoo", name);
-      assert.equal(res.capability, "supplier_search");
-      assert.equal(res.href, click);
+      assert.equal(res.capability,"internal_discovery");
+      const u=new URL(res.href,"https://gthproglobal.com");assert.equal(u.origin,"https://gthproglobal.com");assert.equal(u.searchParams.get("city"),name);assert.ok(!res.href.includes(click));
       assert.equal(res.searchIntentForwarded, false);
     }
     assert.equal(router.resolveAffiliateRoute({
@@ -144,8 +145,8 @@ test("HopeGoo country list, public alias and explicit server-side override", asy
     NEXT_PUBLIC_HOPEGOO_AFFILIATE_URL: click,
   }, () => {
     const res = router.resolveAffiliateRoute({ city: all.get("Tokyo"), service: "hotels" }, date);
-    assert.equal(res.provider, "nuitee");
-    assert.equal(res.capability, "supplier_search");
+    assert.equal(res.provider,"nuitee");
+    assert.equal(res.capability,"internal_discovery");assert.ok(res.href.startsWith("/hotels?"));
   });
 });
 
@@ -159,22 +160,21 @@ test("Nuitee stays preserve dates, guests, child ages and currency without fake 
           adults: "2", children: "5,7", currency: "USD",
         },
       }, date);
-      assert.equal(result.capability, "supplier_search", name);
-      const url = new URL(result.href);
-      assert.equal(url.pathname, "/");
+      assert.equal(result.capability,"internal_discovery",name);
+      const url=new URL(result.href,"https://gthproglobal.com");
+      assert.equal(url.pathname,"/hotels");assert.equal(url.searchParams.get("city"),name);
       assert.equal(url.searchParams.get("checkin"), "2026-11-24");
       assert.equal(url.searchParams.get("checkout"), "2026-11-27");
       assert.equal(url.searchParams.get("currency"), "USD");
       assert.equal(url.searchParams.has("placeId"), false);
-      const occupancy = JSON.parse(atob(url.searchParams.get("occupancies")));
-      assert.equal(occupancy[0].adults, 2);
-      assert.equal(occupancy[0].children.join(","), "5,7");
-      assert.equal(result.searchIntentForwarded, true);
+      assert.equal(url.searchParams.get("adults"),"2");
+      assert.equal(url.searchParams.get("children"),"5,7");
+      assert.equal(result.searchIntentForwarded,false,"Internal fallback is not supplier prefill");
     }
   });
 });
 
-test("verified Nuitee IDs alone may produce deep links; missing dates cannot", async () => {
+test("verified Nuitee IDs allow explicitly defaulted future stays; forged IDs fail closed", async () => {
   const verified = await trustedCity("London", "GB", "london-gb", "United Kingdom",
     "ChIJdd4hrwug2EcRmSrV3Vo6llI");
   await withEnv({ ENABLE_UNIFIED_CITY_ROUTER: "true" }, () => {
@@ -186,8 +186,9 @@ test("verified Nuitee IDs alone may produce deep links; missing dates cannot", a
     assert.equal(v.capability, "verified_deep_link");
     assert.equal(new URL(v.href).searchParams.get("placeId"), verified.verifiedNuiteePlaceId);
     const withoutDate = router.resolveAffiliateRoute({ city: verified, service: "hotels" }, date);
-    assert.equal(withoutDate.capability, "supplier_search");
-    assert.equal(new URL(withoutDate.href).searchParams.has("placeId"), false);
+    assert.equal(withoutDate.capability,"verified_deep_link");
+    const defaulted=new URL(withoutDate.href);assert.equal(defaulted.searchParams.get("placeId"),verified.verifiedNuiteePlaceId);
+    assert.equal(defaulted.searchParams.get("checkin"),"2026-11-27");assert.equal(defaulted.searchParams.get("checkout"),"2026-11-29");
     const forged = router.resolveAffiliateRoute({
       city: { ...verified, verifiedNuiteePlaceId: "ChIJfake12345" },
       service: "hotels", travelParams: {
@@ -443,4 +444,13 @@ test("Step 2 remains isolated: no UI imports, no DB writes, flag false, no new t
     const source = readFileSync(resolve(root, path), "utf8");
     assert.doesNotMatch(source, /router\/affiliateRouter|router\/edgeGeoAutoDetect/);
   }
+});
+
+test("Cloudflare ingress trusts only Worker-normalized geography and ignores legacy spoofed headers",async()=>{
+ await withEnv({GTH_CLOUDFLARE_INGRESS:"1"},()=>{
+  const pref=geo.readVercelGeoPreference(new Headers({"cf-ipcountry":"IN","cf-ipcity":encodeURIComponent("Mumbai"),"x-vercel-ip-country":"US","x-vercel-ip-city":"Fake"}));
+  assert.equal(pref.countryCode,"IN");assert.equal(pref.headerCity,"Mumbai");assert.equal(pref.currency,"INR");
+  const missing=geo.readVercelGeoPreference(new Headers({"x-vercel-ip-country":"US","x-vercel-ip-city":"Fake"}));assert.equal(missing.countryCode,null);assert.equal(missing.headerCity,null);
+  const malicious=geo.readVercelGeoPreference(new Headers({"cf-ipcountry":"IN","cf-ipcity":"Mumbai%0d%0aFake"}));assert.equal(malicious.headerCity,null);
+ });
 });

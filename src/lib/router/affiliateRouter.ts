@@ -141,7 +141,7 @@ export function resolveAffiliateRoute(
   }
   const travel = parsed.value;
   const provider = input.provider ?? (
-    input.service === "hotels" &&
+    input.service === "hotels" && !city.verifiedNuiteePlaceId &&
     isHopeGooCountry(city.country_code) && configuredProviderUrl("hopegoo")
       ? "hopegoo" : preferredProvider(input.service)
   );
