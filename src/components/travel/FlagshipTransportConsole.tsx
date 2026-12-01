@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
@@ -59,6 +60,18 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
   const [people,setPeople] = useState(1);
   const [region,setRegion] = useState<TransportRegion>(regionFor(initialMode));
   const [preference,setPreference] = useState<Preference|null>(null);
+  const [requestedCurrency,setRequestedCurrency]=useState<string|null>(null);
+  const [requestedLocale,setRequestedLocale]=useState<string|null>(null);
+  useEffect(()=>{
+    const p=new URLSearchParams(window.location.search);
+    const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
+    const kind=one("mode");if(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer"){setMode(kind);setRegion(regionFor(kind));}
+    const origin=cleanLinkPlace(one("from"),80),destination=cleanLinkPlace(one("to"),80);
+    if(origin)setFrom(origin);if(destination)setTo(destination);
+    const departure=one("date");if(departure&&Number.isFinite(linkDate(departure))&&departure>=localDate())setDate(departure);
+    const passengers=one("people");if(passengers&&/^[1-8]$/.test(passengers))setPeople(Number(passengers));
+    setRequestedCurrency(cleanLinkCurrency(one("currency")));setRequestedLocale(cleanLinkLocale(one("locale")));
+  },[]);
   const invalid = useSyncExternalStore(subscribeToLocation,
     () => new URLSearchParams(window.location.search).get("search")==="invalid", () => false);
   const routes = transportRoutes.filter(route=>route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
@@ -87,6 +100,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
         <form action="/go/transport/reserve" method="GET" className="mt-5">
           <input type="hidden" name="mode" value={mode}/>
           <input type="hidden" name="people" value={people}/>
+          {(requestedCurrency||requestedLocale)&&<p className="mb-3 text-xs text-[var(--text-soft)]" role="status">Requested preferences: {[requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm supported currency and language with the transport provider before booking.</p>}
           <datalist id="transport-cities">
             {Object.keys(transportCityCountries).map(city=><option key={city} value={city.replace(/\b\p{L}/gu,letter=>letter.toUpperCase())}/>)}
           </datalist>

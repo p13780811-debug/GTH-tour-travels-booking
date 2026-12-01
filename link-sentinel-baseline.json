@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "sourceCommit": "d575220cd3d60c75b2c779a8d8dff22bc7ef6808",
+  "entries": [
+    {
+      "path": ".env.example",
+      "blob": "c899a1a2138c3ba99eceef4c9ee0292b233bb6ab",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "docs/releases/connected-travel-20261109.md",
+      "blob": "e43af7bb7cfdd05f32a2d663b29141e9be795689",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "docs/releases/deep-link-sentinel-20261201.md",
+      "blob": "5f405b06908002e8da839ee6d22f21e1be3c5fdf",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "docs/releases/travel-klook-offers-20261029.md",
+      "blob": "521db032ff5f70ce69de40324d33a6fe24325429",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/cloudflare-transport-qa.py",
+      "blob": "5a6d29efeb20375e1e073fcf6f1393723ad86b67",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/hotels/BOOKING-LINKS.md",
+      "blob": "1f6d2a6c2b03d70e30e850d01402e7711d280f4a",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-connected-travel.mjs",
+      "blob": "e0e69f61bd64725a71a5541a1e3f8dcdb702712f",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-cruises.mjs",
+      "blob": "0e829ea99cbac48450ddcfbc56f0cce2f29ac79e",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-event-hotel-handoff.mjs",
+      "blob": "7aaa7c8bc5794bff083d586571283d767af844da",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-hotel-landing.mjs",
+      "blob": "22779455473e0a29fe2b2eb3818ae3a1f1695b01",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-maldives-elite.mjs",
+      "blob": "bbf1b4a18308da0d9f9c41a7ea6823942c3d2280",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-trip-affiliate-widgets.mjs",
+      "blob": "65bab01363662d6e8bbeeba133414fac9edfbfa9",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-worldwide-destination-catalogue.mjs",
+      "blob": "742ce4b1882001a107c6ff87df20409f2e6d4bf8",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/12go-official-search.test.mjs",
+      "blob": "a7678e259af6f6c5cd06f2a2d6efa1d94803586c",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/cruise-catalog.test.mjs",
+      "blob": "6ecb1166ad5ca71736e31fb327cbe0d141baaaec",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/cruises-indian-waters.test.mjs",
+      "blob": "4184e9c907e39fc440732d21b199ba10b365813c",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/deep-link-factory.test.mjs",
+      "blob": "56a2c2d3d7100f528f9702c474bc6df3400caf40",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/destination-booking-catalog.test.mjs",
+      "blob": "f68b0c594d41858cf973e2c089ac441a03909fc8",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/event-booking-navigation-regression.test.mjs",
+      "blob": "c7de5b0016bd60bf9d388137d093b62f505267a9",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/flight-marketplace.test.mjs",
+      "blob": "31053ec2cd614ac3c057d64f3697253b233707c6",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/flight-whitelabel-release.test.mjs",
+      "blob": "4a637f81850fc8eb53c848a81b0dd82037d7009d",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/hotel-booking-fallback-cities.test.mjs",
+      "blob": "8b6ee31a89c9c9153020d6b9ce704bdfde48f7da",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/hotel-exact-affiliate-links.test.mjs",
+      "blob": "84b4c0dd19121f25a7449406016048f497fd26e4",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/hotel-integrated-handoff.test.mjs",
+      "blob": "64530ca898d93f90809dc613437baf1dab84ec5b",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/maldives-elite-escape.test.mjs",
+      "blob": "3903bb90cfef61ad123a39c1de71b61ce868e299",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/osm-place-seo.test.mjs",
+      "blob": "f1e4946a5099c0242bf1533499a44b36136f2e0e",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/partner-product-deeplinks.test.mjs",
+      "blob": "23a1b36130a549dbf9b6456b8c445cafec4da800",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/stadium-partner-discovery.test.mjs",
+      "blob": "00b5d1db5604e25864e93dcaadd9671959c0b561",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/stadium-tickets.test.mjs",
+      "blob": "e9abd14b90ba7b2b9a197e2c7fb48d9320665731",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/test_tour_catalog_engine.py",
+      "blob": "efdb6ea7a854e13e6b9ea438e0614e3019d555e0",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/tour-affiliate-widgets.test.mjs",
+      "blob": "2c8d433280a82828d0971e2f1e7f2daeb3d87ce6",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/tour-one-click-handoff.test.mjs",
+      "blob": "4be03f283b90ebe27ed9a3fd12899b403b30ac3d",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/tours-discovery.test.mjs",
+      "blob": "f627aef67534c4479006af548871f1045c6aedca",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travel-deals-klook-affiliate.test.mjs",
+      "blob": "82841160580e4e9b3103054e97673f8f0b99d113",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travel-hotels-direct-handoff.test.mjs",
+      "blob": "2d5654126f17803a87a8c8cb42f48557ec43cd31",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travel-package-planner.test.mjs",
+      "blob": "83ffd154b111adb83b9e6568b09d38f90a53a227",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travel-partner-search.test.mjs",
+      "blob": "f7dbc5659f72595b86964e6f5f3eb3032135dea8",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/travelpayouts-deals-feed.test.mjs",
+      "blob": "b391c1d13cd3a8446a79ece239ea65db2fe9e110",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/trip-destination-hotels.test.mjs",
+      "blob": "126cb7d74c1b2268024e04c60ffe56df2bb5a2f5",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/unified-city-router-step3.test.mjs",
+      "blob": "377a6e2c7f6910f55422b2c783fd26928342d577",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/unified-city-router.test.mjs",
+      "blob": "969c5da32c647d03a2675d9c16550817393b05f8",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/worldwide-flight-handoff.test.mjs",
+      "blob": "c8ccaf37b02bb7b9c2fc7c4fbdd4f944603a7e90",
+      "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    }
+  ]
+}

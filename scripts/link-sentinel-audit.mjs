@@ -2,10 +2,28 @@
 import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import ts from "typescript";
+import {createHash} from "node:crypto";
 const flags=new Set(process.argv.slice(2));
 if([...flags].some(x=>!["--fix","--strict"].includes(x)))throw Error("Unknown option");
 const names=execFileSync("git",["ls-files","-z"],{encoding:"utf8",maxBuffer:32*1024*1024}).split("\0").filter(Boolean).sort();
-const report={version:1,tracked:names.length,classified:0,readFailures:0,files:[],findings:[],fixes:[]};
+const report={version:2,tracked:names.length,classified:0,readFailures:0,files:[],findings:[],fixes:[]};
+const baseline=JSON.parse(readFileSync("link-sentinel-baseline.json","utf8"));
+const nonRuntime=path=>path===".env.example"||path.startsWith("docs/")||path.startsWith("tests/")||/^scripts\/(?:qa-|cloudflare-transport-qa\.py$|hotels\/BOOKING-LINKS\.md$)/.test(path);
+if(baseline.version!==1||!Array.isArray(baseline.entries)||baseline.entries.some(e=>!nonRuntime(e.path)||! /^[a-f0-9]{40}$/.test(e.blob)||typeof e.reason!=="string")||new Set(baseline.entries.map(e=>e.path)).size!==baseline.entries.length)throw Error("Invalid or runtime Sentinel baseline");
+const approved=new Map(baseline.entries.map(e=>[e.path,e.blob]));
+// PRs may delete entries only after bootstrap. Pin the initial entries to the
+// immutable source snapshot as well; no current-tree auto-approval is allowed.
+if(process.env.GITHUB_EVENT_NAME==="pull_request"){
+ const base=process.env.GITHUB_BASE_REF;
+ if(base!=="main")throw Error("Unexpected Sentinel base branch");
+ let old=null;try{old=JSON.parse(execFileSync("git",["show","origin/main:link-sentinel-baseline.json"],{encoding:"utf8",stdio:["ignore","pipe","ignore"]}));}catch{}
+ if(old){const oldEntries=new Map(old.entries.map(e=>[e.path,e.blob]));if(baseline.entries.some(e=>oldEntries.get(e.path)!==e.blob))throw Error("Sentinel baseline growth is forbidden");}
+ else{
+  if(baseline.sourceCommit!=="d575220cd3d60c75b2c779a8d8dff22bc7ef6808")throw Error("Unexpected bootstrap snapshot");
+  for(const e of baseline.entries)if(execFileSync("git",["rev-parse",baseline.sourceCommit+":"+e.path],{encoding:"utf8"}).trim()!==e.blob)throw Error("Baseline entry differs from immutable source: "+e.path);
+ }
+}
+const actualBlobs=new Map();
 const bookingHost=/^(?:hotel\.gthproglobal\.com|transport\.gthproglobal\.com|(?:www\.)?(?:trip\.com|aviasales\.com|12go\.asia|bookaway\.com|klook\.com|getyourguide\.com|hopegoo\.com)|tp\.media|klook\.tpo\.lv)$/i;
 function finding(file,line,kind,classification,host){report.findings.push({file,line,kind,classification,...(host?{host}:{})});}
 function examine(file,line,kind,raw){
@@ -21,6 +39,7 @@ function examine(file,line,kind,raw){
 for(const file of names){
  let buffer;try{buffer=readFileSync(file);}catch{report.readFailures++;continue;}
  report.classified++;
+ if(approved.has(file))actualBlobs.set(file,createHash("sha1").update("blob "+buffer.length+"\0").update(buffer).digest("hex"));
  if(buffer.includes(0)||/\.(?:png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|mp[34]|pdf|zip|gz|webm)$/i.test(file)){report.files.push({file,type:"binary"});continue;}
  let text;try{text=new TextDecoder("utf-8",{fatal:true}).decode(buffer);}catch{report.files.push({file,type:"non-utf8"});continue;}
  report.files.push({file,type:"text"});
@@ -54,4 +73,8 @@ report.counts=counts;report.completeFileCoverage=report.tracked===report.classif
 mkdirSync("link-sentinel-report",{recursive:true});writeFileSync("link-sentinel-report/inventory.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify({tracked:report.tracked,classified:report.classified,readFailures:report.readFailures,counts,fixes:report.fixes.length}));
 if(!report.completeFileCoverage)process.exitCode=1;
-if(flags.has("--strict")&&((counts["booking-bypass-review"]??0)+(counts["generic-booking-review"]??0)+(counts["unsafe-scheme"]??0)>0))process.exitCode=1;
+const blocking=report.findings.filter(f=>["booking-bypass-review","generic-booking-review","unsafe-scheme"].includes(f.classification));
+const accepted=blocking.filter(f=>f.classification!=="unsafe-scheme"&&approved.get(f.file)===actualBlobs.get(f.file)&&approved.has(f.file));
+const unresolved=blocking.filter(f=>!accepted.includes(f));
+console.log(JSON.stringify({baselineAccepted:accepted.length,unresolved:unresolved.length,runtimeDynamicReview:report.findings.filter(f=>f.classification==="dynamic-review"&&f.file.startsWith("src/")).length}));
+if(flags.has("--strict")&&unresolved.length){for(const f of unresolved.slice(0,100))console.log("UNRESOLVED",f.file,f.line,f.kind,f.classification);process.exitCode=1;}
