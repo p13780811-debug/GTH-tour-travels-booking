@@ -14,6 +14,9 @@ export function imageIdentity(value:string):{url:string;identity:string}|null{
    const raw=u.searchParams.get("url");return raw&&raw!==value?imageIdentity(raw):null;
   }
   if(u.origin===origin){
+   // The already-reviewed property media endpoint is not a static file.
+   // Only its exact UUID form is admitted; callers must validate project association.
+   if(!u.search&&/^\/api\/property-media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u.pathname))return {url:u.pathname,identity:"published-property:"+u.pathname.toLowerCase()};
    if(!knownLocalAsset(u.pathname))return null;
    return {url:u.pathname,identity:"asset:"+staticAssetIdentity(u.pathname)};
   }

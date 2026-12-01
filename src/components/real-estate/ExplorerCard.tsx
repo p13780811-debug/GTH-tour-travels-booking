@@ -14,9 +14,9 @@ import styles from "./Explorer.module.css"
 import ViralCardGenerator from "@/components/share/ViralCardGenerator"
 import {displayCurrency,type InvestorCurrency,INR_PER_UNIT} from "@/lib/real-estate/investor-currency"
 
-export default function ExplorerCard({ property: p, selected, compareFull, onCompare, onInfo, currency }: {
+export default function ExplorerCard({ property: p, selected, compareFull, onCompare, onInfo, currency,displayImage }: {
   property: ExplorerProperty; selected: boolean; compareFull: boolean;
-  onCompare: () => void; onInfo: (kind: "ranking" | "verification") => void; currency: InvestorCurrency;
+  onCompare: () => void; onInfo: (kind: "ranking" | "verification") => void; currency: InvestorCurrency; displayImage?:string|null;
 }) {
   const [mediaFailed,setMediaFailed]=useState(false)
   const url = `/real-estate/${encodeURIComponent(p.slug)}`
@@ -29,7 +29,7 @@ export default function ExplorerCard({ property: p, selected, compareFull, onCom
     ? displayCurrency(numericPrice,inventoryCurrency,currency) : null
   if(mediaFailed || !isPropertyVisualCard(p))return null // A broken approved source cannot degrade into a misleading property-image card.
   return <article className={styles.card}>
-    <div className={styles.cardMedia}><Link href={url} aria-label={`Open ${p.title}`}><PropertyImage slug={p.slug} src={p.image} published={projectPhoto(p.publishedMedia||[])} alt={p.title} district={p.district} locality={p.location || p.city} propertyType={p.property_type} reraId={p.rera_id} className={styles.approvedImage} onMediaError={()=>setMediaFailed(true)} /></Link><span className={styles.cardStatus}>{Number(p.active_inventory_count) > 0 ? "Reviewed inventory" : registry ? "Registry record" : "Property record"}</span><SavePropertyButton slug={p.slug} title={p.title} className={styles.save} /></div>
+    <div className={styles.cardMedia}><Link href={url} aria-label={`Open ${p.title}`}><PropertyImage slug={p.slug} src={p.image} displayImage={displayImage} published={projectPhoto(p.publishedMedia||[])} alt={p.title} district={p.district} locality={p.location || p.city} propertyType={p.property_type} reraId={p.rera_id} className={styles.approvedImage} onMediaError={()=>setMediaFailed(true)} /></Link><span className={styles.cardStatus}>{Number(p.active_inventory_count) > 0 ? "Reviewed inventory" : registry ? "Registry record" : "Property record"}</span><SavePropertyButton slug={p.slug} title={p.title} className={styles.save} /></div>
     <div className={styles.cardBody}><div className={styles.cardMeta}><span>{known(p.property_type) || "Project record"}</span><button onClick={() => onInfo("verification")}><ShieldCheck size={12} />{p.verified ? "GTH Verified" : "Review pending"}</button></div>
       <h3 className={styles.cardTitle}><Link href={url}>{p.title}</Link></h3>
       <p className={styles.location}><MapPin size={13} />{[known(p.location) || known(p.city) || p.district, known(p.country)].filter(Boolean).join(" · ") || "Location not recorded"}</p>

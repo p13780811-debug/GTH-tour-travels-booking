@@ -20,3 +20,10 @@ export function staticAssetIdentity(path:string):string|null{return approvedTran
 export const TRAVEL_EDITORIAL={paris:"/images/cities/paris.jpg",flights:"/images/mega/flights.jpg"} as const;
 
 export const LEGACY_EDITORIAL={travelSocial:"/brand/travel-story.jpg",earthPoster:"/images/global-earth.jpg"} as const;
+
+/** Property-only editorial brand imagery; never a tourism or generic city fallback. */
+export const PROPERTY_HERO_SCENES=[
+ {id:"architecture",label:"Architecture inspiration",src:"/images/real-estate.jpg"},
+ {id:"property-story",label:"Property perspectives",src:"/brand/property-story.jpg"},
+ {id:"architecture-study",label:"Architecture study",src:"/images/luxury/property.webp"},
+] as const;

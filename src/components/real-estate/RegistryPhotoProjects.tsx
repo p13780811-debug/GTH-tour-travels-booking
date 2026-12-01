@@ -10,7 +10,7 @@ import {validPropertySlug} from "@/lib/real-estate/property-seo";
 type Project = {id: number; slug: string; title: string; city: string | null; rera_id: string; mediaId: string; attribution: string | null};
 
 /** Public approved photos only. Registry projects never become sale/rent offers. */
-export default function RegistryPhotoProjects() {
+export function useRegistryPhotoProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
   useEffect(() => {
     const controller = new AbortController();
@@ -46,19 +46,24 @@ export default function RegistryPhotoProjects() {
     void load();
     return () => { clearTimeout(timeout); controller.abort(); };
   }, []);
+  return projects;
+}
+
+export default function RegistryPhotoProjects(){return <RegistryPhotoProjectsView projects={useRegistryPhotoProjects()}/>;}
+export function RegistryPhotoProjectsView({projects,mediaUrls}:{projects:readonly Project[];mediaUrls?:Readonly<Record<string,string|null>>}){
   if (!projects.length) return null;
   return <section aria-labelledby="registry-photo-projects" className="mt-10">
     <p className="gold-text text-xs uppercase tracking-widest">Registry research</p>
     <h2 id="registry-photo-projects" className="mt-3 text-2xl font-semibold">Registry projects with approved photographs</h2>
     <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">Explore recorded MahaRERA projects. Approved photography is separate from registration, current availability and GTH verification. These cards are not sale or rental offers.</p>
     <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {projects.map(project => <article key={project.id} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+      {projects.map(project => {const image=mediaUrls?mediaUrls[String(project.id)]??null:publishedMediaUrl(project.mediaId);return <article key={project.id} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
         <Link href={`/real-estate/${encodeURIComponent(project.slug)}`} className="block">
-          <div className="relative aspect-video"><Image src={publishedMediaUrl(project.mediaId)} alt={`Approved photograph of ${project.title}`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" unoptimized/></div>
+          {image&&<div className="relative aspect-video"><Image src={image} alt={`Approved photograph of ${project.title}`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" unoptimized/></div>}
           <div className="p-4"><p className="text-xs text-[var(--text-soft)]">Registry project · Availability unconfirmed</p><h3 className="mt-2 font-semibold">{project.title}</h3><p className="mt-2 text-sm">{project.city} · {project.rera_id}</p><p className="mt-3 text-sm underline">View recorded project details</p></div>
         </Link>
-        {project.attribution && <p className="px-4 pb-4 text-xs text-[var(--text-soft)]">Photo: {project.attribution}</p>}
-      </article>)}
+        {image&&project.attribution && <p className="px-4 pb-4 text-xs text-[var(--text-soft)]">Photo: {project.attribution}</p>}
+      </article>})}
     </div>
     <Link href="/real-estate/registry" className="gth-btn mt-5 inline-flex">Search all registry records</Link>
   </section>;
