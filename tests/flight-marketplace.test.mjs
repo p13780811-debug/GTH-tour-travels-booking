@@ -34,7 +34,12 @@ test("rejects malicious or cross-domain partner links", () => {
   for (const link of variants) {
     const results = normalizeFares({ data: [{ ...base, link }] }, search);
     assert.equal(results.length, 1);
-    assert.equal(results[0].partnerUrl,"https://www.aviasales.com/search/CCU1511DXB1");
+    const target=new URL(results[0].partnerUrl);
+    assert.equal(target.href,results[0].partnerUrl);
+    assert.equal(target.protocol,"https:");
+    assert.equal(target.hostname,"www.aviasales.com");
+    assert.equal(target.pathname,"/search/CCU1511DXB1");
+    assert.equal(target.username+target.password+target.port+target.search+target.hash,"");
   }
 });
 

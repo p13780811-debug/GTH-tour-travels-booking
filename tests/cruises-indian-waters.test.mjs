@@ -49,7 +49,7 @@ test('GetYourGuide analyzer is scoped to cruises; approved root integrations rem
 });
 test('search sends new destinations to tracked GYG results and allows selected Klook',()=>{
  const search=readFileSync('src/lib/travel/cruise-provider-search.ts','utf8');
- assert.ok(search.includes('https://www.getyourguide.com/s/'));
+ assert.match(search,/https:\/\/www\.getyourguide\.com\/s\//);
  assert.ok(search.includes('DF3NBKA'));
  assert.ok(search.includes('gthpro_cruises_search'));
  assert.ok(search.includes('buildPartnerSearch'));

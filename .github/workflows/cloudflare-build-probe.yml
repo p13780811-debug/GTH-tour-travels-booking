@@ -123,11 +123,24 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          files=[p.name for p in Path("/tmp/gth-worker-dry-run").rglob("*.wasm")]
-          expected=["mozjpeg_dec.wasm","squoosh_png_bg.wasm","webp_dec.wasm","webp_enc.wasm"]
-          for name in expected:
-              if not any(p.endswith(name) for p in files):raise SystemExit("Missing Worker codec module: "+name)
-          print("All four static codec WASM modules are present")
+          import hashlib
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          files=sorted(Path("/tmp/gth-worker-dry-run").rglob("*.wasm"))
+          emitted={digest(p):p for p in files}
+          expected=[
+              "node_modules/@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm",
+              "node_modules/@jsquash/png/codec/pkg/squoosh_png_bg.wasm",
+              "node_modules/@jsquash/webp/codec/dec/webp_dec.wasm",
+              "node_modules/@jsquash/webp/codec/enc/webp_enc.wasm",
+          ]
+          print("Emitted WASM inventory:", [(p.name,p.stat().st_size) for p in files])
+          for source in map(Path,expected):
+              if not source.is_file():raise SystemExit("Missing locked codec input: "+str(source))
+              match=emitted.get(digest(source))
+              if match is None:raise SystemExit("Missing byte-identical Worker codec module: "+source.name)
+              print("Verified",source.name,"as",match.name)
+          print("All four static codec WASM modules are present and match the installed pinned inputs")
           PY
       - name: Rank actual OpenNext and Wrangler bundle inputs (no secrets, no upload)
         run: |
