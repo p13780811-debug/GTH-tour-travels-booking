@@ -15,7 +15,6 @@ const eslintConfig = defineConfig([
       "@next/next/no-html-link-for-pages": "off",
       "react-hooks/exhaustive-deps": "off",
       "react-hooks/set-state-in-effect": "off",
-      "react-hooks/rules-of-hooks": "error",
       "react-hooks/immutability": "off",
       "react-hooks/purity": "off",
       "@typescript-eslint/ban-ts-comment": "off",
@@ -23,6 +22,11 @@ const eslintConfig = defineConfig([
       "jsx-a11y/alt-text": "off",
       "react/no-unescaped-entities": "off",
     },
+  },
+
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    rules: { "react-hooks/rules-of-hooks": "error" },
   },
 
   globalIgnores([
