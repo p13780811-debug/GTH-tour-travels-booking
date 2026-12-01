@@ -5,7 +5,8 @@ function seedFor(identity:string){let seed=2166136261;for(const char of identity
 const palettes=[["#c6e7ed","#fff3c5","#6fa6a4","#386e8d"],["#e5dcf2","#ffedc1","#8bb4a7","#4c7195"],["#b8dfd5","#fff0c6","#77a99a","#347a84"],["#c7def3","#ffdfab","#8eb5ab","#426a98"],["#f1d9c9","#fff2d2","#8ab5a7","#4f7a8f"]] as const;
 /** Real city photo when available; otherwise original location-neutral editorial skyline.
  * The identity determines the composition, not an invented city landmark. */
-export default function DestinationDirectoryVisual({visual,identity,title,sizes,className="object-cover"}:{visual:string;identity:string;title:string;sizes:string;className?:string}){
+export default function DestinationDirectoryVisual({visual,identity,title,sizes,className="object-cover"}:{visual:string|null;identity:string;title:string;sizes:string;className?:string}){
+ if(!visual)return <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[var(--text-soft)]">Destination guide · Photo unavailable</div>;
  if(!isIllustrativeVisual(visual))return <Image src={visual} alt={title+" destination scenery"} fill loading="lazy" sizes={sizes} className={className}/>;
  let seed=seedFor(identity);const [sky,sun,ground,ink]=palettes[seed%palettes.length];
  const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};

@@ -1,3 +1,4 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import { parseTourFilters, EMPTY_TOUR_SEARCH, experienceCategories, EXPERIENCE_MODES, TOUR_CURRENCIES, tourDiscoveryHref, type TourSearch } from "@/lib/tours/discovery";
 import TourSearchHandoff from "./TourSearchHandoff";
 import TourImage from "./TourImage";
@@ -14,7 +15,7 @@ import MappedCityDiscovery from "@/components/travel/MappedCityDiscovery";
 
 type ExplorerView = "rail" | "grid" | "list";
 type ExplorerSort = "price" | "name";
-type Props = { searchParams: Promise<Record<string, unknown>>; basePath: "/tours" | "/activities" };
+type Props = { searchParams: Promise<Record<string, unknown>>; basePath: "/tours" | "/activities"; mediaSession?:MediaResolverSession };
 
 function priceLabel(value: number | null, code: string | null): string {
   if (!value || !code) return "Confirm price with provider";
@@ -97,7 +98,7 @@ function TourFilterForm({ filters, sort, view, basePath, id }: {
   );
 }
 
-function TourListingCard({ tour, view }: { tour: PublicTour; view: ExplorerView }) {
+function TourListingCard({ tour, view, image }: { tour: PublicTour; view: ExplorerView; image:string|null }) {
   const isRail = view === "rail";
   const isList = view === "list";
   return (
@@ -111,7 +112,7 @@ function TourListingCard({ tour, view }: { tour: PublicTour; view: ExplorerView 
         (isRail ? "h-[116px] w-full sm:h-[128px]" :
          isList ? "h-44 w-full sm:h-auto sm:w-[200px]" : "h-44 w-full sm:h-48")
       }>
-        <TourImage src={tour.image_url} title={tour.title} className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.025]" />
+        <TourImage src={image??"/placeholder.jpg"} title={tour.title} className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.025]" />
         <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">
           {tour.category || "Tour listing"}
         </span>
@@ -139,7 +140,7 @@ function TourListingCard({ tour, view }: { tour: PublicTour; view: ExplorerView 
   );
 }
 
-export default async function ToursExplorer({ searchParams, basePath }: Props) {
+export default async function ToursExplorer({ searchParams, basePath, mediaSession=createMediaResolverSession() }: Props) {
   const raw = await searchParams;
   const mode = EXPERIENCE_MODES[basePath];
   const parsed = parseTourFilters(raw);
@@ -152,6 +153,7 @@ export default async function ToursExplorer({ searchParams, basePath }: Props) {
     listMappedCities({search:activeCity.slice(0,60),pageSize:48}).catch(() => null),
   ]);
   const tours = response.items;
+  const mediaImages=tours.map(tour=>mediaSession.claimExisting("tour:directory:"+String(tour.id),[tour.image_url==="/placeholder.jpg"?null:tour.image_url]));
   const pages = Math.max(1,Math.ceil(response.total/response.pageSize));
 
   const links = [
@@ -266,13 +268,13 @@ export default async function ToursExplorer({ searchParams, basePath }: Props) {
             {tours.length > 0 && (
               view === "rail" ? (
                 <TourCarousel label="Source-backed tour listings">
-                  {tours.map(tour => <TourListingCard key={String(tour.id)} tour={tour} view={view} />)}
+                  {tours.map((tour,index) => <TourListingCard key={String(tour.id)} tour={tour} view={view} image={mediaImages[index]} />)}
                 </TourCarousel>
               ) : (
                 <div aria-label="Source-backed tour listings" className={
                   view === "grid" ? "grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" : "flex min-w-0 flex-col gap-4"
                 }>
-                  {tours.map(tour => <TourListingCard key={String(tour.id)} tour={tour} view={view} />)}
+                  {tours.map((tour,index) => <TourListingCard key={String(tour.id)} tour={tour} view={view} image={mediaImages[index]} />)}
                 </div>
               )
             )}
@@ -294,8 +296,8 @@ export default async function ToursExplorer({ searchParams, basePath }: Props) {
       <MappedCityDiscovery cities={cityData?.items??[]} title="Discover tours through more mapped cities"/>
       <OSMAttractionsRail region={activeCity && ["goa", "panaji", "margao"].includes(activeCity.toLowerCase()) ? "goa" : undefined}
         countryName={activeCity ? destinationGeography(activeCity.toLowerCase().replaceAll(" ","-")).country : null} city={activeCity || null} />
-      {(!activeCity || ["goa", "panaji", "margao"].includes(activeCity.toLowerCase())) && <OpenAttractionsRail region="goa" />}
-      {(!activeCity || ["mumbai", "pune", "shirdi", "ajanta-ellora"].includes(activeCity.toLowerCase())) && <OpenAttractionsRail region="maharashtra" />}
+      {(!activeCity || ["goa", "panaji", "margao"].includes(activeCity.toLowerCase())) && <OpenAttractionsRail region="goa"  mediaSession={mediaSession}/>}
+      {(!activeCity || ["mumbai", "pune", "shirdi", "ajanta-ellora"].includes(activeCity.toLowerCase())) && <OpenAttractionsRail region="maharashtra"  mediaSession={mediaSession}/>}
 
       <nav aria-label="Explore more travel services" className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-10 sm:px-6">
         {links.map(({ href, label, Icon }) => (
