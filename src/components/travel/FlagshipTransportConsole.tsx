@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
@@ -59,6 +60,20 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
   const [people,setPeople] = useState(1);
   const [region,setRegion] = useState<TransportRegion>(regionFor(initialMode));
   const [preference,setPreference] = useState<Preference|null>(null);
+  const [requestedCurrency,setRequestedCurrency]=useState<string|null>(null);
+  const [requestedLocale,setRequestedLocale]=useState<string|null>(null);
+  const [railFallback,setRailFallback]=useState(false);
+  useEffect(()=>{
+    const p=new URLSearchParams(window.location.search);
+    const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
+    const kind=one("mode");if(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer"){setMode(kind);setRegion(regionFor(kind));}
+    const origin=cleanLinkPlace(one("from"),80),destination=cleanLinkPlace(one("to"),80);
+    if(origin)setFrom(origin);if(destination)setTo(destination);
+    const departure=one("date");if(departure&&Number.isFinite(linkDate(departure))&&departure>=localDate())setDate(departure);
+    const passengers=one("people");if(passengers&&/^[1-8]$/.test(passengers))setPeople(Number(passengers));
+    setRequestedCurrency(cleanLinkCurrency(one("currency")));setRequestedLocale(cleanLinkLocale(one("locale")));
+    setRailFallback(kind==="train"&&one("railFallback")==="1");
+  },[]);
   const invalid = useSyncExternalStore(subscribeToLocation,
     () => new URLSearchParams(window.location.search).get("search")==="invalid", () => false);
   const routes = transportRoutes.filter(route=>route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
@@ -66,7 +81,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
   if (preference==="Fastest") routes.sort((a,b)=>a.minutes-b.minutes);
   if (preference==="Cheapest" && new Set(routes.map(route=>route.currency)).size===1) routes.sort((a,b)=>a.fare-b.fare);
   function selectMode(next: TransportConsoleMode) {
-    setMode(next);
+    setMode(next);setRailFallback(false);
     if (next!=="pass") setRegion(regionFor(next));
   }
 
@@ -84,9 +99,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
       </div>
       {invalid&&<p role="alert" className="mt-4 text-sm text-[var(--text)]">Check the cities, travel date and passenger count, then try again.</p>}
       {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
-        <form action="/go/transport/reserve" method="GET" className="mt-5">
+        <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);}}>
+          {railFallback&&mode==="train"&&<p role="status" className="mb-3 text-sm leading-6 text-[var(--text-soft)]">Your journey is still selected. A date-prefilled regional rail handoff is not verified. Choose a route-specific alternative and confirm dates and passengers with the provider.</p>}
           <input type="hidden" name="mode" value={mode}/>
           <input type="hidden" name="people" value={people}/>
+          {(requestedCurrency||requestedLocale)&&<p className="mb-3 text-xs text-[var(--text-soft)]" role="status">Requested preferences: {[requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm supported currency and language with the transport provider before booking.</p>}
           <datalist id="transport-cities">
             {Object.keys(transportCityCountries).map(city=><option key={city} value={city.replace(/\b\p{L}/gu,letter=>letter.toUpperCase())}/>)}
           </datalist>
@@ -118,7 +135,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
-              <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
+              <button type="submit" name={railFallback&&mode==="train"?"option":undefined} value={railFallback&&mode==="train"?"alternative":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{railFallback&&mode==="train"?"Find route alternatives":mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>

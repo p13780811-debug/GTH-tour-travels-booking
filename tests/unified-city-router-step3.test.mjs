@@ -312,13 +312,12 @@ test("Geo currency and hotel intent controls preserve provider-safe input",async
         adults:"2",children:"3,6",currency:geo.preferredCurrencyForCountry("IN"),
       },
     },now);
-    assert.equal(result.capability,"supplier_search");
-    const url=new URL(result.href);
-    assert.equal(url.searchParams.get("currency"),"INR");
+    assert.equal(result.capability,"internal_discovery");
+    const url=new URL(result.href,"https://gthproglobal.com");
+    assert.equal(url.pathname,"/hotels");assert.equal(url.searchParams.get("city"),"Mumbai");assert.equal(url.searchParams.get("currency"),"INR");
     assert.equal(url.searchParams.get("checkin"),"2026-12-02");
     assert.equal(url.searchParams.get("checkout"),"2026-12-04");
-    const guests=JSON.parse(atob(url.searchParams.get("occupancies")));
-    assert.equal(guests[0].children.join(","),"3,6");
+    assert.equal(url.searchParams.get("adults"),"2");assert.equal(url.searchParams.get("children"),"3,6");
     const missing=router.resolveAffiliateRoute({
       city:cities.get("Mumbai"),service:"hotels",travelParams:{
         checkin:"2026-12-02",checkout:"invalid",currency:"INR",

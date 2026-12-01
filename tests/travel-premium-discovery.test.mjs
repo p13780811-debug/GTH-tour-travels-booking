@@ -1,8 +1,9 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
-const currency=loadTenderTs("src/lib/travel/hotel-currency.ts"),hotel=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob}),fare=loadTenderTs("src/lib/flights/fare-search.ts");
+const currency=loadTenderTs("src/lib/travel/hotel-currency.ts"),hotel=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob}),fare=loadTenderTs("src/lib/flights/fare-search.ts",{"../router/deepLinkFactory":sentinelFactory});
 const airports={airportIndex:[
  {code:"LHR",city:"London"},{code:"BOM",city:"Mumbai"},
  {code:"DXB",city:"Dubai"},{code:"CCU",city:"Kolkata"},

@@ -1,3 +1,4 @@
+import { officialReraHref } from "@/lib/router/deepLinkFactory";
 import {readInfraPulse} from "@/lib/intelligence/infraPulse"
 import { realEstateListingSchema } from "@/lib/real-estate/listing-schema"
 import { cache } from "react"
@@ -111,9 +112,9 @@ export default async function PropertyPage({ params }: PageProps) {
                     No price, carpet area, completion or sale availability is inferred from missing source fields.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3">
-                    <a href={property.official_source_url || "https://maharera.maharashtra.gov.in/projects-search-result"}
+                    <a href={officialReraHref(property.official_source_url) || "https://maharera.maharashtra.gov.in/projects-search-result"}
                         target="_blank" rel="noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center px-4 text-sm">
-                        Open official MahaRERA project search
+                        Verify on MahaRERA (use registration reference above)
                     </a>
                     <a href="/real-estate/registry" className="gth-btn inline-flex min-h-11 items-center px-4 text-sm">
                         Browse MahaRERA project registry

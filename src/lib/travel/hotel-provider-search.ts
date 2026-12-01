@@ -1,11 +1,5 @@
-/** Free, supplier-hosted hotel discovery fallback for a GTH directory hotel
- * lacking a verified Nuitee hotelId. Never invent a property match, dates or
- * provider placeId. Opens the actual Nuitee White Label — not our GTH search.
- */
-export type HotelStaySelection={checkin?:string;checkout?:string;adults?:number};
-
+import { contextualHotelHref } from "../router/deepLinkFactory";
+export type HotelStaySelection={name?:string;checkin?:string;checkout?:string;adults?:number;rooms?:number;currency?:string;locale?:string;country?:string};
 export function hotelProviderSearchUrl(destination:string,stay:HotelStaySelection={}):string{
- void destination;
- void stay;
- return "https://hotel.gthproglobal.com/hotels?language=en&currency=INR";
+ return contextualHotelHref({city:destination,...stay})??"/hotels?view=booking&bookingError=invalid-stay";
 }

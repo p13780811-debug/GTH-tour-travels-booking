@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import TravelServicePage from "@/components/travel/TravelServicePage";
 import TransportPlanner from "@/components/travel/TransportPlanner";
@@ -32,7 +33,7 @@ export default function TransfersPage() {
         "Review the final price, refund policy and provider support contact before paying.",
       ]}
       partners={[
-        { name: "Welcome Pickups", url: "https://tpo.lv/GFuzmgYk", actionLabel: "Explore pickup options", description: "Check airport pickups and final availability with the selected supplier. Affiliate referral and supplier-managed checkout." },
+        { name: "Welcome Pickups", url: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"), actionLabel: "Explore pickup options", description: "Check airport pickups and final availability with the selected supplier. Affiliate referral and supplier-managed checkout." },
       ]}
     >
       <Link href="/transport" className="gth-btn mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore all transport modes <ArrowRight size={16} aria-hidden="true"/></Link>

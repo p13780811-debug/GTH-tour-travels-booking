@@ -5,6 +5,7 @@ import TiqetsPartnerWidgets from "./TiqetsPartnerWidgets";
 import TourCarousel from "./TourCarousel";
 import { EMPTY_TOUR_SEARCH, TOUR_CATEGORIES, EXPERIENCE_MODES, experienceCategories, tourDiscoveryHref, type TourSearch } from "@/lib/tours/discovery";
 import {partnerSearchHref} from "@/lib/travel/partner-search";
+import {experienceProgramHref,type ExperienceProgram} from "@/lib/router/deepLinkFactory";
 
 // All destination photography comes from existing GTH PRO local assets.
 // It illustrates travel themes; it does not represent a verified supplier
@@ -15,7 +16,7 @@ const partners = [
     description: "Self-guided audio tours",
     image: "/images/cities/london.jpg",
     imageAlt: "London destination travel scenery",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    ...experienceProgramHref("wegotrip","",null),
   },
   {
     name: "Tiqets", category: "Attraction tickets",
@@ -29,21 +30,21 @@ const partners = [
     description: "Activities & local trips",
     image: "/images/cities/bali.jpg",
     imageAlt: "Bali tropical landscape",
-    href: "https://klook.tpo.lv/IKb6eSUe", external: true,
+    ...experienceProgramHref("klook","",null),
   },
   {
     name: "Go City", category: "Sightseeing passes",
     description: "Multi-attraction passes",
     image: "/images/cities/singapore.jpg",
     imageAlt: "Singapore city travel scenery",
-    href: "https://gocity.tpo.lv/NdfDWRGS", external: true,
+    ...experienceProgramHref("gocity","",null),
   },
   {
     name: "KKday", category: "Day trips & experiences",
     description: "Explore destinations",
     image: "/images/cities/tokyo.jpg",
     imageAlt: "Tokyo city travel scenery",
-    href: "https://kkday.tpo.lv/ytfvDLam", external: true,
+    ...experienceProgramHref("kkday","",null),
   },
 ] as const;
 
@@ -51,7 +52,7 @@ const categories = [
   {
     name: "Guided city tours", description: "Walks & local guides",
     image: "/images/cities/dubai.jpg", imageAlt: "Dubai city skyline",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Attraction tickets", description: "Museums & landmarks",
@@ -61,22 +62,22 @@ const categories = [
   {
     name: "Audio tours", description: "Explore at your pace",
     image: "/images/paris3.jpg", imageAlt: "Paris destination scenery",
-    href: "https://wegotrip.tpo.lv/ZQjE9yR2", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "City passes", description: "More attractions together",
     image: "/images/paris4.jpg", imageAlt: "Paris city attractions scenery",
-    href: "https://gocity.tpo.lv/NdfDWRGS", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Day trips", description: "Discover nearby places",
     image: "/images/cities/bangkok.jpg", imageAlt: "Bangkok destination scenery",
-    href: "https://kkday.tpo.lv/ytfvDLam", external: true,
+    href: "/tours#discover", external: false,
   },
   {
     name: "Outdoor experiences", description: "Nature & adventures",
     image: "/images/goa2.jpg", imageAlt: "Goa outdoor destination scenery",
-    href: "https://klook.tpo.lv/IKb6eSUe", external: true,
+    href: "/tours#discover", external: false,
   },
 ] as const;
 
@@ -121,6 +122,14 @@ function TourImageCard({ item }: { item: CardItem }) {
 export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,basePath="/tours"}:{search?:TourSearch;basePath?:"/tours"|"/activities"}) {
   const mode=EXPERIENCE_MODES[basePath];
   const allowed=experienceCategories(basePath);
+  const programs:Record<string,ExperienceProgram>={WeGoTrip:"wegotrip",Klook:"klook","Go City":"gocity",KKday:"kkday"};
+  function partnerCard(item:CardItem):CardItem{
+    const program=programs[item.name];if(!program)return item;
+    const exact=item.name==="Klook"?partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city):null;
+    if(exact)return {...item,href:exact,external:true,action:"Explore "+search.city+" experiences"};
+    const route=experienceProgramHref(program,search.city,search.currency,basePath);
+    return {...item,...route,...(search.city?{action:"Explore "+search.city+" experiences"}:{})};
+  }
   return (
     <section aria-labelledby="tours-partners-heading" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -139,7 +148,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
       </div>
 
       <TourCarousel label="Tour booking partners">
-        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={item.name==="Klook"&&partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city) ? {...item,href:partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city)!,action:"Explore "+search.city+" experiences"} : item} />)}
+        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={partnerCard(item)} />)}
       </TourCarousel>
 
       <div className="mb-3 mt-7">
@@ -154,7 +163,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
         }} />)}
       </TourCarousel>
 
-      {basePath==="/activities"&&<TiqetsPartnerWidgets />}
+      {basePath==="/activities"&&<TiqetsPartnerWidgets city={search.city} currency={search.currency} />}
 
       <p className="mt-5 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={17} className="mt-1 shrink-0" aria-hidden="true" />

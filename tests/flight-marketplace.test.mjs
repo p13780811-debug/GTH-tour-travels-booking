@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizeFares } from "../src/lib/flights/fare-search.ts";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
+import * as factory from "../src/lib/router/deepLinkFactory.ts";
+const {normalizeFares}=loadTenderTs("src/lib/flights/fare-search.ts",{"../router/deepLinkFactory":factory});
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const search = { origin: "CCU", destination: "DXB", departDate: "2026-11-15", returnDate: null };
@@ -28,11 +30,11 @@ test("normalizes only real matching fare observations", () => {
 });
 
 test("rejects malicious or cross-domain partner links", () => {
-  const variants = ["//evil.test/search/x", "https://evil.test/search/x", "/search/\\evil.test"];
+  const variants = ["//evil.test/search/x", "https://evil.test/search/x", "/search/\\evil.test","/search/BOM1511JFK1","/search/CCU1511DXB1?redirect=https://evil.test"];
   for (const link of variants) {
     const results = normalizeFares({ data: [{ ...base, link }] }, search);
     assert.equal(results.length, 1);
-    assert.ok(results[0].partnerUrl.startsWith("https://www.aviasales.com/search"));
+    assert.equal(results[0].partnerUrl,"https://www.aviasales.com/search/CCU1511DXB1");
   }
 });
 
@@ -46,8 +48,8 @@ test("round-trip fare observations must match return date", () => {
 });
 
 test("does not invent prices when the provider response is invalid", () => {
-  assert.deepEqual(normalizeFares({ error: "unavailable" }, search), []);
-  assert.deepEqual(normalizeFares({ data: [{ ...base, price: null }] }, search), []);
+  assert.equal(normalizeFares({ error: "unavailable" }, search).length,0);
+  assert.equal(normalizeFares({ data: [{ ...base, price: null }] }, search).length,0);
 });
 
 test("flight API validates dates, limits data fields and protects API token", () => {

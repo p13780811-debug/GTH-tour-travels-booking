@@ -1,3 +1,4 @@
+import {aviasalesResultHref} from "../router/deepLinkFactory";
 /**
  * Aviasales Data API returns cached fare observations, not bookable inventory.
  * Only safe, public, explicitly selected fields leave the server.
@@ -46,23 +47,17 @@ export function flightPartnerUrl(
   departure: string,
   returnDate: string | null,
 ): string {
-  if (typeof link === "string" && link.length < 1800 && link.startsWith("/search/") &&
-      !/[\x00-\x1f\\]/.test(link)) {
-    try {
-      const url = new URL(link, "https://www.aviasales.com");
-      if (url.origin === "https://www.aviasales.com" && url.pathname.startsWith("/search/")) {
-        return url.toString();
-      }
-    } catch {
-      // Fall back to an ordinary route search, never an untrusted URL.
-    }
+  const expected=aviasalesResultHref(origin,destination,departure,"1",returnDate);
+  if(!expected)return "/flights?engine=alternative";
+  if(typeof link==="string"&&link.length<1800&&link.startsWith("/search/")&&!/[\x00-\x20\\]/.test(link)){
+    try{
+      const url=new URL(link,expected),exact=new URL(expected);
+      const allowed=new Set(["t","search_date","expected_price_uuid","expected_price_currency"]);
+      if(url.origin===exact.origin&&url.pathname===exact.pathname&&!url.username&&!url.password&&!url.hash&&
+        [...url.searchParams.keys()].every(k=>allowed.has(k)&&url.searchParams.getAll(k).length===1))return url.href;
+    }catch{}
   }
-  const url = new URL("https://www.aviasales.com/search");
-  url.searchParams.set("origin", origin);
-  url.searchParams.set("destination", destination);
-  url.searchParams.set("depart_date", departure);
-  if (returnDate) url.searchParams.set("return_date", returnDate);
-  return url.toString();
+  return expected;
 }
 
 export function normalizeFares(

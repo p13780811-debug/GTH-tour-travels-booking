@@ -1,3 +1,4 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -9,7 +10,7 @@ function harness(worker=false){
  const supplierModule={exports:{}};
  const supplierSource=readFileSync(new URL("../src/lib/tours/supplier-products.ts",import.meta.url),"utf8");
  vm.runInNewContext(ts.transpileModule(supplierSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
-  module:supplierModule,exports:supplierModule.exports,URL,
+  module:supplierModule,exports:supplierModule.exports,URL,require:name=>{if(name==="../router/deepLinkFactory")return sentinelFactory;throw Error("Unexpected import "+name);},
  });
  const mod={exports:{}};
  const source=readFileSync(new URL("../src/lib/tours/catalog-selection.ts",import.meta.url),"utf8");

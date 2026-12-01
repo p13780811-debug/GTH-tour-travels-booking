@@ -1,6 +1,7 @@
 // Reuse the existing supplier-safe pure validators; no Next handler or hotel API.
 import {hotelWhiteLabelUrl,parseHotelBookingSearch} from "../src/lib/travel/hotel-whitelabel.ts";
 import {resolveHotelRoute} from "../src/lib/travel/hotel-routing.ts";
+import {resolveTransportRedirect} from "../src/lib/router/deepLinkFactory.ts";
 import {publicSecurityHeaders} from "./cloudflare-shell-routing.mjs";
 const hotelFields=["hotelId","placeId","city","destination","q","checkin","checkout","adults","rooms","occupancies","currency","country"];
 function reply(body,status,headers={}){
@@ -24,17 +25,10 @@ function hotelRedirect(params){
  if(result.status==="invalid")return reply("Invalid hotel booking destination or supplier ID.",400,{"Content-Type":"text/plain; charset=utf-8"});
  return reply(null,307,{Location:result.url});
 }
-// Preserve 12Go's original HTTPS readiness probe and approved affiliate fallback.
-const WHITE_LABEL_URL="https://transport.gthproglobal.com/";
-const APPROVED_AFFILIATE_URL="https://12go.asia/?z=17380992";
-async function transportRedirect(fetcher){
- let ready=false;
- try{
-  const response=await fetcher(WHITE_LABEL_URL,{method:"GET",cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(3000),headers:{Accept:"text/html"}});
-  ready=response.status>=200&&response.status<400;
-  await response.body?.cancel();
- }catch{ready=false;}
- return reply(null,307,{Location:ready?WHITE_LABEL_URL:APPROVED_AFFILIATE_URL,"Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive"});
+// Both framework and native Worker share the exact redirect decision.
+async function transportRedirect(url,fetcher){
+ const target=await resolveTransportRedirect(url.href,fetcher);
+ return reply(null,307,{Location:target,"Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive"});
 }
 export function nativeBookingRedirect(request,fetcher=fetch){
  if(request.method!=="GET")return null;
@@ -43,6 +37,6 @@ export function nativeBookingRedirect(request,fetcher=fetch){
   if(url.search.length>16384)return reply("Invalid hotel booking parameters.",400);
   return hotelRedirect(url.searchParams);
  }
- if(url.pathname==="/go/transport"||url.pathname==="/go/12go")return transportRedirect(fetcher);
+ if(url.pathname==="/go/transport"||url.pathname==="/go/12go")return transportRedirect(url,fetcher);
  return null;
 }

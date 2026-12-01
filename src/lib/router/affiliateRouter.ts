@@ -141,7 +141,7 @@ export function resolveAffiliateRoute(
   }
   const travel = parsed.value;
   const provider = input.provider ?? (
-    input.service === "hotels" &&
+    input.service === "hotels" && !city.verifiedNuiteePlaceId &&
     isHopeGooCountry(city.country_code) && configuredProviderUrl("hopegoo")
       ? "hopegoo" : preferredProvider(input.service)
   );
@@ -159,7 +159,7 @@ export function resolveAffiliateRoute(
   let adapter: AdapterResult;
   switch (input.service) {
     case "hotels":
-      adapter = resolveHotelAdapter(city, travel, provider);
+      adapter = resolveHotelAdapter(city, travel, provider, now);
       break;
     case "flights":
       adapter = provider === "aviasales"

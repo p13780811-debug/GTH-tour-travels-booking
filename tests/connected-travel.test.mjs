@@ -1,10 +1,11 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 const hotel=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{}, {btoa,atob});
 const currency=loadTenderTs("src/lib/travel/hotel-currency.ts");
-const fare=loadTenderTs("src/lib/flights/fare-search.ts");
+const fare=loadTenderTs("src/lib/flights/fare-search.ts",{"../router/deepLinkFactory":sentinelFactory});
 const airports={airportIndex:[
  {code:"LHR",city:"London",countryCode:"GB"},{code:"BOM",city:"Mumbai",countryCode:"IN"},
  {code:"DXB",city:"Dubai"},{code:"CCU",city:"Kolkata"},
@@ -32,7 +33,7 @@ test("selected real hotel receives valid shared dates, rooms, child ages and cur
  assert.equal(trip.connectedHotelStay({...parsed.trip,end:parsed.trip.start}),"");assert.equal(trip.connectedHotelStay({...parsed.trip,end:"2027-06-01"}),"");
 });
 test("flight handoff reuses public Aviasales route/dates and never sends hotel party as flight passengers",()=>{
- const parsed=parse(raw),url=new URL(trip.connectedFlightHref(parsed.trip));assert.equal(url.hostname,"www.aviasales.com");assert.equal(url.searchParams.get("origin"),"LHR");assert.equal(url.searchParams.get("destination"),"BOM");assert.equal(url.searchParams.get("depart_date"),raw.tripStart);assert.equal(url.searchParams.get("return_date"),raw.tripEnd);assert.equal(url.searchParams.has("adults"),false);assert.equal(url.searchParams.has("currency"),false);assert.equal(trip.connectedFlightHref(trip.EMPTY_CONNECTED_TRIP),null);
+ const parsed=parse(raw),url=new URL(trip.connectedFlightHref(parsed.trip));assert.equal(url.hostname,"www.aviasales.com");assert.equal(url.pathname,"/search/LHR1012BOM14121");assert.equal(url.searchParams.has("adults"),false);assert.equal(url.searchParams.has("currency"),false);assert.equal(trip.connectedFlightHref(trip.EMPTY_CONNECTED_TRIP),null);
 });
 test("12Go remains regional; intercontinental routes do not fabricate coverage",()=>{
  const parsed=parse(raw);assert.equal(parsed.ok,true);
@@ -50,7 +51,7 @@ test("12Go remains regional; intercontinental routes do not fabricate coverage",
  // Existing Aviasales alternative keeps the original round-trip dates.
  const alternative=new URL(trip.connectedFlightHref(parsed.trip));
  assert.equal(alternative.host,"www.aviasales.com");
- assert.equal(alternative.searchParams.get("return_date"),raw.tripEnd);
+ assert.equal(alternative.pathname,"/search/LHR1012BOM14121");
 });
 test("Unsupported or ambiguous city routing never fabricates 12Go flight availability",()=>{
  const parsed=parse(raw);assert.equal(parsed.ok,true);

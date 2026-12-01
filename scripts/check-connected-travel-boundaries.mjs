@@ -41,6 +41,27 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
  const worldwideScope=process.env.GITHUB_HEAD_REF==="fix/customer-booking-copy-20261201"&&process.env.GITHUB_BASE_REF==="main";
  const approvedWorldwide=new Set(["src/app/api/marketplace/geo/route.ts","src/app/api/marketplace/places/route.ts","src/components/flights/FlightJourneyServices.tsx","src/lib/travel/connected-trip.ts","src/lib/travel/marketplace-hotel-handoff.ts","src/lib/travel/marketplace-places.ts","src/lib/travel/trip-direct-affiliate.ts","src/lib/travel/worldwide-flight-handoff.ts"]);
  if(worldwideScope){for(const path of ["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/flights/fare-search.ts","src/components/flights/AviasalesWhiteLabel.tsx"])if(changed.has(path))throw Error("Worldwide release cannot modify "+path);}
+ const sentinelScope=process.env.GITHUB_HEAD_REF==="feat/deep-link-sentinel-20261201"&&process.env.GITHUB_BASE_REF==="main";
+ const sentinelSnapshot="27d3de22e3953915ebc6417fd9769461c53879e9";
+ const sentinelApproved=new Set([
+  "src/lib/flights/fare-search.ts","src/lib/flights/partners.ts","src/lib/travel/attraction-ticket-partners.ts",
+  "src/lib/travel/deals-feed.ts","src/lib/travel/hotel-provider-search.ts","src/lib/travel/marketplace-hotel-handoff.ts",
+  "src/lib/travel/transferHubCatalog.ts","src/lib/travel/worldwide-flight-handoff.ts"
+ ]);
+ if(sentinelScope){
+  git("merge-base","--is-ancestor",sentinelSnapshot,"HEAD");
+  const guardFiles=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+  const drift=[git("diff","--name-only",sentinelSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean)).filter(path=>!guardFiles.has(path));
+  if(drift.length)throw Error("Sentinel changes differ from reviewed snapshot: "+drift.join(", "));
+  for(const path of [
+   "src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx",
+   "src/app/travel/page.tsx","src/app/flights/page.tsx","src/components/flights/AviasalesWhiteLabel.tsx",
+   "src/components/travel/ConnectedTravelWorkspace.tsx","src/components/travel/ConnectedTravelWorkspace.module.css",
+   "src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts",
+   "scripts/cloudflare-shell-routing.mjs","scripts/cloudflare-public-html-cache.mjs","scripts/cloudflare-sitemap-cache.mjs"
+  ])if(git("show",base+":"+path)!==readFileSync(path,"utf8"))throw Error("Sentinel cannot modify protected Travel source: "+path);
+  if([...changed].some(path=>path.startsWith("src/components/hotel/")||path.startsWith("supabase/")||/^wrangler(?:\.|$)/.test(path)))throw Error("Sentinel cannot modify hotel SDK, schema or Worker bindings");
+ }
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -48,6 +69,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   path.startsWith("src/components/flights/")||
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
+  !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
   !(worldwideScope&&approvedWorldwide.has(path)) &&
   !(hotelHandoffScope&&allowedHotelFixes.has(path)) &&
   !(hotelDirectScope&&new Set([

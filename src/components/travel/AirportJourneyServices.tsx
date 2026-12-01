@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import {
   ArrowUpRight, BriefcaseMedical, BusFront, CarFront, CircleParking,
@@ -14,11 +15,11 @@ const stages = [
     title: "Prepare for your flight",
     services: [
       { name: "Flight search", detail: "Find your flight and check the booking provider's final fare.", href: "/flights", Icon: Plane, kind: "internal" },
-      { name: "Flight compensation", detail: "Review eligibility for compensation after a flight delay or cancellation.", href: "https://airhelp.tpo.lv/W9baN8JY", Icon: ShieldCheck, kind: "partner" },
-      { name: "Flight disruption claims", detail: "Explore flight disruption compensation options and provider eligibility requirements.", href: "https://compensair.tpo.lv/s1kibgeh", Icon: ShieldCheck, kind: "partner" },
+      { name: "Flight compensation", detail: "Review eligibility for compensation after a flight delay or cancellation.", href: approvedDiscoveryHref("https://airhelp.tpo.lv/W9baN8JY"), Icon: ShieldCheck, kind: "partner" },
+      { name: "Flight disruption claims", detail: "Explore flight disruption compensation options and provider eligibility requirements.", href: approvedDiscoveryHref("https://compensair.tpo.lv/s1kibgeh"), Icon: ShieldCheck, kind: "partner" },
       { name: "Travel insurance", detail: "Review policy exclusions, coverage and insurer terms before choosing a plan.", href: "/insurance", Icon: BriefcaseMedical, kind: "internal" },
-      { name: "Airport lounges", detail: "Find lounge access options; membership and entry restrictions apply.", href: "https://www.prioritypass.com/en-GB/airport-lounges", Icon: Users, kind: "provider" },
-      { name: "Travel eSIM", detail: "Review destination coverage, device support and plan terms before booking.", href: "https://yesim.tpo.lv/yZBVdtqT", Icon: Wifi, kind: "partner" },
+      { name: "Airport lounges", detail: "Find lounge access options; membership and entry restrictions apply.", href: approvedDiscoveryHref("https://www.prioritypass.com/en-GB/airport-lounges"), Icon: Users, kind: "provider" },
+      { name: "Travel eSIM", detail: "Review destination coverage, device support and plan terms before booking.", href: approvedDiscoveryHref("https://yesim.tpo.lv/yZBVdtqT"), Icon: Wifi, kind: "partner" },
     ],
   },
   {
@@ -27,11 +28,11 @@ const stages = [
     title: "Transfers and terminal essentials",
     services: [
       { name: "Airport transfer search", detail: "Search airport transfers and pickup options.", href: "#transfer-provider-heading", Icon: CarFront, kind: "internal" },
-      { name: "Airport pickups", detail: "Check pickup services and destination coverage.", href: "https://tpo.lv/GFuzmgYk", Icon: MapPinned, kind: "partner" },
-      { name: "Compare private transfers", detail: "Explore third-party transfers and compare supplier service conditions.", href: "https://gettransfer.tpo.lv/jpv6nsqO", Icon: CarFront, kind: "partner" },
+      { name: "Airport pickups", detail: "Check pickup services and destination coverage.", href: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"), Icon: MapPinned, kind: "partner" },
+      { name: "Compare private transfers", detail: "Explore third-party transfers and compare supplier service conditions.", href: approvedDiscoveryHref("https://gettransfer.tpo.lv/jpv6nsqO"), Icon: CarFront, kind: "partner" },
       { name: "Car rentals", detail: "Browse dedicated GTH PRO car-hire widgets; compare deposits and licence requirements.", href: "/cars", Icon: CarFront, kind: "internal" },
-      { name: "Airport parking", detail: "Check available parking at your departure airport.", href: "https://www.parkvia.com/en", Icon: CircleParking, kind: "provider" },
-      { name: "Luggage storage", detail: "Find luggage-storage locations and review booking terms through the supplied affiliate link.", href: "https://radicalstorage.tpo.lv/iDuI1UD0", Icon: Luggage, kind: "partner" },
+      { name: "Airport parking", detail: "Check available parking at your departure airport.", href: approvedDiscoveryHref("https://www.parkvia.com/en"), Icon: CircleParking, kind: "provider" },
+      { name: "Luggage storage", detail: "Find luggage-storage locations and review booking terms through the supplied affiliate link.", href: approvedDiscoveryHref("https://radicalstorage.tpo.lv/iDuI1UD0"), Icon: Luggage, kind: "partner" },
     ],
   },
   {

@@ -1,5 +1,5 @@
 import "server-only";
-import {tripDirectHref,tripCampaigns} from "../travel/trip-direct-affiliate";
+import {contextualTransportHref} from "./deepLinkFactory";
 import { findBookawayRoute } from "../travel/bookaway-routes";
 
 import { cleanDate, cleanPositiveInteger } from "../security/validators";
@@ -139,9 +139,9 @@ export function resolveFlagshipGroundHandoff(
   }
   const europeRail=new Set(["GB","FR","IT","ES","DE","BE","NL","CH","AT","LU"]);
   if(option===null&&mode==="train"&&from.country&&to.country&&europeRail.has(from.country)&&europeRail.has(to.country)){
-    const rail=from.country==="GB"&&to.country==="GB"?tripCampaigns.find(c=>c.id==="trip-uk-rail")?.href:tripDirectHref("trains");
-    // Regional search entry only, no invented train station IDs or dates.
-    if(rail)return {target:rail};
+    // The regional Trip.com programme link does not accept this itinerary.
+    // Keep it selected locally instead of dropping the user on a homepage.
+    return {target:contextualTransportHref(new URLSearchParams({mode,from:from.name,to:to.name,date,people:String(people)}))+"&railFallback=1#journey-search"};
   }
   if(mode==="transfer"&&!asia&&option===null)return {target:"/transfers?"+new URLSearchParams({from:from.name,to:to.name,date,people:String(people),...(from.country?{fromCountry:from.country}:{}),...(to.country?{toCountry:to.country}:{})})};
   const supplier = new URL("https://www.klook.com/en-IN/search/result/");

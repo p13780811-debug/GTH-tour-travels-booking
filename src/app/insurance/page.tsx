@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import Link from "next/link";
 import TravelServicePage from "@/components/travel/TravelServicePage";
@@ -25,7 +26,7 @@ export default function InsurancePage() {
       ]}
       partners={[{
         name: "EKTA Travel Insurance",
-        url: "https://ektatraveling.tpo.lv/zRNsrOPf",
+        url: approvedDiscoveryHref("https://ektatraveling.tpo.lv/zRNsrOPf"),
         description: "External affiliate referral. Review actual coverage, eligibility and policy conditions directly with the provider.",
       }]}
     >

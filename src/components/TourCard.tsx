@@ -1,3 +1,4 @@
+import { contextualTourHref } from "@/lib/router/deepLinkFactory";
 export default function TourCard({ tour }: any) {
 
   const symbolMap: any = {
@@ -6,11 +7,7 @@ export default function TourCard({ tour }: any) {
     EUR: "€"
   };
 
-  function buildAffiliateLink(city: string) {
-    return `https://klook.tpo.lv/IKb6eSUe?u=${encodeURIComponent(
-      `https://www.klook.com/en-IN/search/result/?query=${city}`
-    )}`;
-  }
+  const href=contextualTourHref({city:tour.city||tour.city_slug,title:tour.title,productId:tour.id,date:tour.date,people:tour.people,currency:tour.currency,locale:tour.locale});
 
   return (
     <div className="flex border rounded-xl overflow-hidden hover:shadow-md transition gth-glass">
@@ -43,14 +40,12 @@ export default function TourCard({ tour }: any) {
             {tour.price_numeric ?? 0}
           </span>
 
-          <a
-            href={buildAffiliateLink(tour.city_slug)}
-            target="_blank"
-            rel="noopener noreferrer"
+          {href && <a
+            href={href}
             className="gth-btn-gold text-black px-4 py-2 rounded"
           >
-            Book Now
-          </a>
+            View tour
+          </a>}
 
         </div>
       </div>

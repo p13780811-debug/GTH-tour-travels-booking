@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cleanLinkCountry, resolveLinkPreferences } from "./deepLinkFactory";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   resolveCityContext, type CityContext, type HotelCurrency,
@@ -68,16 +69,17 @@ function localePreference(raw: string | null, country: string | null): UiLocale 
 }
 
 export function readVercelGeoPreference(headers: Headers): GeoPreference {
-  const rawCountry = headers.get("x-vercel-ip-country");
-  const countryCode = rawCountry && /^[A-Z]{2}$/.test(rawCountry)
-    ? rawCountry : null;
-  const city = headerCity(headers.get("x-vercel-ip-city"));
+  const cf = process.env.GTH_CLOUDFLARE_INGRESS === "1";
+  // The native Worker strips and replaces these headers using request.cf.
+  const rawCountry = cf ? headers.get("cf-ipcountry") : headers.get("x-vercel-ip-country");
+  const countryCode = cleanLinkCountry(rawCountry);
+  const city = headerCity(cf ? headers.get("cf-ipcity") : headers.get("x-vercel-ip-city"));
   return {
     source: countryCode ? "country" : "default",
     countryCode,
     headerCity: countryCode ? city : null,
     city: null,
-    currency: preferredCurrencyForCountry(countryCode),
+    currency: resolveLinkPreferences({visitorCountry:countryCode}).currency,
     locale: localePreference(headers.get("accept-language"), countryCode),
   };
 }

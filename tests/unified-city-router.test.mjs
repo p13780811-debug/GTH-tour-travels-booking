@@ -255,7 +255,7 @@ test("travel params validate dates, occupants, currencies and unknown query keys
   }
 });
 
-test("HopeGoo regional routing uses only configured allowlisted URL", () => {
+test("HopeGoo regional preference requires allowlisted configuration but preserves city locally", () => {
   withEnv({
     ENABLE_UNIFIED_CITY_ROUTER: "true",
     GTH_HOPEGOO_AFFILIATE_URL: click,
@@ -266,13 +266,13 @@ test("HopeGoo regional routing uses only configured allowlisted URL", () => {
         service: "hotels",
       }, now);
       assert.equal(routed.provider, "hopegoo");
-      assert.equal(routed.capability, "supplier_search");
-      assert.equal(routed.href, click);
+      assert.equal(routed.capability,"internal_discovery");
+      const u=new URL(routed.href,"https://gthproglobal.com");assert.equal(u.pathname,"/hotels");assert.equal(u.searchParams.get("country"),country_code);assert.ok(!routed.href.includes(click));
     }
     const india = router.resolveAffiliateRoute({ city, service: "hotels" }, now);
     assert.equal(india.provider, "nuitee");
-    assert.equal(india.capability, "supplier_search");
-    assert.ok(india.href.startsWith("https://hotel.gthproglobal.com/"));
+    assert.equal(india.capability,"internal_discovery");
+    assert.ok(india.href.startsWith("/hotels?"));
   });
 });
 
@@ -285,8 +285,8 @@ test("missing or malicious HopeGoo configuration never creates a guessed URL", (
       city: regionalCityContexts.SG, service: "hotels",
     }, now);
     assert.equal(result.provider, "nuitee");
-    assert.equal(result.capability, "supplier_search");
-    assert.ok(result.href.startsWith("https://hotel.gthproglobal.com/"));
+    assert.equal(result.capability,"internal_discovery");
+    assert.ok(result.href.startsWith("/hotels?"));assert.ok(!result.href.includes("evil.example"));
   });
 });
 
@@ -307,13 +307,12 @@ test("forged city context cannot inject an unverified supplier Place ID", () => 
   });
 });
 
-test("verified Nuitee Place ID plus dates is required for verified deep link", () => {
+test("verified Nuitee Place ID plus selected or defaulted dates is required for deep link", () => {
   withEnv({ ENABLE_UNIFIED_CITY_ROUTER: "true" }, () => {
     const params = { checkin: "2026-11-24", checkout: "2026-11-25", adults: "2" };
     const noId = router.resolveAffiliateRoute({ city, service: "hotels", travelParams: params }, now);
-    assert.equal(noId.capability, "supplier_search");
-    assert.equal(new URL(noId.href).pathname, "/");
-    assert.equal(new URL(noId.href).searchParams.has("placeId"), false);
+    assert.equal(noId.capability,"internal_discovery");
+    const local=new URL(noId.href,"https://gthproglobal.com");assert.equal(local.pathname,"/hotels");assert.equal(local.searchParams.get("city"),"Mumbai");assert.equal(local.searchParams.has("placeId"),false);
 
     const verified = router.resolveAffiliateRoute({
       city: verifiedCity,
@@ -328,8 +327,8 @@ test("verified Nuitee Place ID plus dates is required for verified deep link", (
       city: verifiedCity,
       service: "hotels",
     }, now);
-    assert.equal(missingDates.capability, "supplier_search");
-    assert.equal(missingDates.href.includes("placeId"), false);
+    assert.equal(missingDates.capability,"verified_deep_link");
+    const defaults=new URL(missingDates.href);assert.equal(defaults.searchParams.get("placeId"),verifiedCity.verifiedNuiteePlaceId);assert.equal(defaults.searchParams.get("checkin"),"2026-11-27");assert.equal(defaults.searchParams.get("checkout"),"2026-11-29");
   });
 });
 
