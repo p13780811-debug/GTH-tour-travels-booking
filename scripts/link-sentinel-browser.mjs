@@ -1,9 +1,14 @@
 // Isolated Chromium landing evidence. No login, checkout, or artificial tracked clicks.
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-import {tripFlightSearchHref,tripDestinationHotelHref} from "../src/lib/travel/trip-direct-affiliate.ts";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import * as factory from "../src/lib/router/deepLinkFactory.ts";
+import vm from "node:vm";
 import {worldwideFlightHandoff} from "../src/lib/travel/worldwide-flight-handoff.ts";
-import {transportDeepLink} from "../src/lib/router/deepLinkFactory.ts";
+const {transportDeepLink,resolveTransportRedirect}=factory;
 const browser=await chromium.launch({headless:true});
 const date=offset=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
 const clean=s=>s.normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
@@ -16,7 +21,7 @@ const hasDate=(value,iso)=>formats(iso).some(f=>new RegExp("(^|[^\\p{L}\\p{N}])"
 async function controls(page){
  const result=[];
  for(const frame of page.frames()){
-  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i],[class*="checkin" i],[class*="checkout" i],[class*="date-description" i],[class*="date-range" i],[class*="datepicker" i],[class*="guest-summary" i],[class*="passenger-summary" i],[class*="search-summary" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid"),n.getAttribute("class")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
+  const list=await frame.locator('input,select,button,[role="button"],[role="combobox"],.date-description,[data-testid*="date" i],[data-testid*="guest" i],[aria-label*="check-in" i],[aria-label*="check-out" i],[class*="checkin" i],[class*="checkout" i],[class*="date-description" i],[class*="date-range" i],[class*="datepicker" i],[class*="guest-summary" i],[class*="passenger-summary" i],[class*="search-summary" i],.search-placeholder-content-dates-date,.search-placeholder-content,[class*="search-placeholder" i],[class*="passengers" i],[class*="departure" i],[class*="destination" i]').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&!n.closest('[role="grid"],[role="dialog"],[role="listbox"]')).map(n=>({label:[n.getAttribute("aria-label"),n.getAttribute("placeholder"),n.getAttribute("name"),n.getAttribute("data-testid"),n.getAttribute("class")].filter(Boolean).join(" ").slice(0,150),value:[n.value,n.innerText,n.getAttribute("aria-valuetext")].filter(Boolean).join(" ").trim().slice(0,180)})).filter(n=>n.value));
   result.push(...list);
  }
  return result;
@@ -33,15 +38,34 @@ async function requireControls(page,check,stage){
  console.log("CONTROL_EVIDENCE",stage,JSON.stringify({controls:rows.length,dateControls:rows.filter(r=>/date|check.?in|check.?out|depart/i.test(r.label)).length,guestControls:rows.filter(r=>/guest|adult|room|passenger|travell?er/i.test(r.label+" "+r.value)).length}));
  assert.fail("Rendered selected control not verified: "+stage);
 }
-async function landing(context,url,allowedHost){
- const page=await context.newPage(),r=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:60000});
- assert.ok(r?.ok());assert.ok(allowedHost(new URL(page.url()).hostname));
- return page;
+// A bot-wall exception is never inferred from an absent locator, a generic
+// landing, a timeout, or an arbitrary 403. Require a recognized challenge
+// document plus an independently checked non-generic final URL.
+async function landing(context,url,contract){
+ const page=await context.newPage();
+ const response=await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:60000});
+ await page.waitForTimeout(1500);
+ const final=new URL(page.url());
+ contract(final);
+ const title=await page.title();
+ const body=(await page.locator("body").innerText({timeout:5000}).catch(()=>"")).slice(0,12000);
+ const challenge=await page.locator('iframe[src*="challenges.cloudflare.com"],iframe[src*="captcha"],#challenge-form,#cf-challenge-running,#challenge-running,[id*="captcha" i]').count();
+ const explicit=/verify (?:that )?you are (?:a )?human|checking your browser|complete (?:the )?(?:security check|captcha)|unusual traffic from your computer|just a moment|please enable javascript and cookies to continue|press and hold to confirm/i.test(title+" "+body);
+ if(explicit&&(challenge>0||/just a moment|checking your browser|verify (?:that )?you are (?:a )?human/i.test(title)||[403,429,503].includes(response?.status()))){
+  console.log("BOT_WALL_CONFIRMED",final.hostname,response?.status()??"unknown");
+  return {page,botWall:true};
+ }
+ assert.ok(response?.ok(),"Non-challenge supplier response failed");
+ return {page,botWall:false};
+}
+function exactQuery(url,expected,keys){
+ assert.equal(url.origin,expected.origin);assert.equal(url.pathname.replace(/\/$/,""),expected.pathname.replace(/\/$/,""));
+ for(const key of keys){assert.equal(url.searchParams.getAll(key).length,1,key);assert.equal(url.searchParams.get(key),expected.searchParams.get(key),key);}
 }
 let failed=0;
 async function run(name,fn){
  const context=await browser.newContext({locale:"en-GB",viewport:{width:390,height:844}});
- let stage="initial";try{await fn(context,s=>{stage=s});console.log("VERIFIED",name);}catch{failed++;console.log("UNVERIFIED_OR_FAILED",name,stage);}finally{await context.close();}
+ let stage="initial";try{const result=await fn(context,s=>{stage=s});console.log(result==="bot-wall"?"URL_CONTRACT_PASS_BOT_WALL":"VERIFIED",name);}catch(error){failed++;console.log("UNVERIFIED_OR_FAILED",name,stage,error instanceof assert.AssertionError?error.message.slice(0,100):"navigation-or-control-error");}finally{await context.close();}
 }
 try{
  for(const item of [{city:"London",country:"GB",currency:"INR"},{city:"Mumbai",country:"IN",currency:"GBP"}]){
@@ -53,55 +77,82 @@ try{
    assert.equal(target.origin,"https://hotel.gthproglobal.com");assert.equal(target.pathname,"/hotels");
    assert.equal(target.searchParams.get("currency"),item.currency);assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);assert.equal(target.searchParams.get("language"),"en");
    assert.equal(JSON.parse(Buffer.from(target.searchParams.get("occupancies"),"base64").toString("utf8"))[0].adults,3);
-   stage("supplier-navigation");const page=await landing(context,target,h=>h===target.hostname);
+   const ids={London:"ChIJdd4hrwug2EcRmSrV3Vo6llI",Mumbai:"ChIJwe1EZjDG5zsRaYxkjY_tpF0"};assert.equal(target.searchParams.get("placeId"),ids[item.city]);
+   stage("supplier-navigation");const {page,botWall}=await landing(context,target,final=>exactQuery(final,target,["placeId","checkin","checkout","occupancies","currency","language"]));if(botWall)return "bot-wall";
    stage("visible-destination");await page.getByText(new RegExp("\\b"+item.city+"\\b","i")).first().waitFor({state:"visible",timeout:30000});
    stage("visible-currency");await page.getByText(new RegExp(item.currency==="INR"?"INR|₹":"GBP|£","i")).first().waitFor({state:"visible",timeout:20000});
    stage("visible-dates");
-   try{await requireControls(page,rows=>rows.some(r=>hasDate(r.value,start))&&rows.some(r=>hasDate(r.value,end)),"dates");}
-   catch(error){
-    // Inspect actual rendered text nodes, retaining only short fixture-matching
-    // values and element semantics. Never log page HTML, query strings or cookies.
-    const evidence=await page.locator("body *").evaluateAll((nodes,dates)=>nodes.filter(n=>n.childElementCount<=2&&n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden").map(n=>({tag:n.tagName,role:n.getAttribute("role"),className:String(n.className).slice(0,100),text:(n.innerText||"").trim()})).filter(n=>n.text.length>0&&n.text.length<=80&&dates.some(d=>n.text.toLowerCase().includes(d.toLowerCase()))).slice(0,30),[...formats(start),...formats(end)]);
-    console.log("RENDERED_DATE_CANDIDATES",JSON.stringify(evidence));
-    throw error;
-   }
-   stage("visible-occupancy");await requireControls(page,rows=>rows.some(r=>/\b3\s*(?:adults?|guests?|travell?ers?)\b/i.test(r.value)||/adult|guest/i.test(r.label)&&r.value==="3"),"occupancy");
+   const summary=page.locator(".search-placeholder-content-dates-date:visible").first();
+   await summary.waitFor({state:"visible",timeout:30000});
+   const dates=await summary.innerText();
+   assert.ok(hasDate(dates,start)&&hasDate(dates,end),"Visible Nuitee stay dates differ");
+   stage("visible-occupancy");
+   const guests=page.locator(".search-placeholder-content:visible").first();
+   assert.match(await guests.innerText(),/\b3\s+Guests?\b/i);assert.match(await guests.innerText(),/\b1\s+room\b/i);
+   console.log("NUITEE_RENDERED",item.city,item.currency,start,end,"3 guests 1 room");
    stage("visible-language");assert.match(await page.locator("html").getAttribute("lang")??"",/^en(?:-|$)/i);
   });
  }
- // Public supplier landings without live referral IDs: the actual builder
- // contract is asserted first. This avoids manufacturing affiliate clicks.
- const departure=date(10),trip=tripFlightSearchHref("BOM","LHR",departure,"3");
- await run("Trip.com flights",async(context,stage)=>{
-  stage("handoff-contract");assert.ok(trip);const u=new URL(trip);assert.equal(u.searchParams.get("dcity"),"bom");assert.equal(u.searchParams.get("acity"),"lhr");assert.equal(u.searchParams.get("ddate"),departure);assert.equal(u.searchParams.get("quantity"),"3");
-  for(const key of ["Allianceid","SID","trip_sub1","trip_sub3"])u.searchParams.delete(key);
-  stage("supplier-navigation");const page=await landing(context,u,h=>h==="trip.com"||h.endsWith(".trip.com"));
-  stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value)),"route");
-  stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");
-  stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value)),"passengers");
- });
- await run("Trip.com hotels (city-only contract)",async(context,stage)=>{
-  stage("handoff-contract");const link=tripDestinationHotelHref("london","GB");assert.ok(link);const u=new URL(link);for(const key of ["Allianceid","SID","trip_sub1","trip_sub3"])u.searchParams.delete(key);
-  stage("supplier-navigation");const page=await landing(context,u,h=>h==="trip.com"||h.endsWith(".trip.com"));
-  stage("visible-city");await page.getByText(/\bLondon\b/i).first().waitFor({state:"visible",timeout:20000});
-  // City landing is explicitly not full stay prefill. Keep release blocked.
-  stage("unsupported-stay-prefill");assert.fail("No verified stay parameters for this contract");
- });
+ // Trip.com date-specific affiliate links are unsupported by its official FAQ.
+ // Do not test a removed, undocumented fallback as if it were a supported contract.
+ console.log("NOT_APPLICABLE", "Trip.com date-specific affiliate prefill");
+ const departure=date(10);
  await run("Aviasales flights",async(context,stage)=>{
-  stage("handoff-contract");const link=worldwideFlightHandoff("BOM","LHR",departure,"3","123");assert.ok(link);const u=new URL(link);assert.equal(u.searchParams.get("marker"),"123");u.searchParams.delete("marker");
-  stage("supplier-navigation");const page=await landing(context,u,h=>h==="aviasales.com"||h.endsWith(".aviasales.com"));
+  stage("gth-redirect");
+  const res=await context.request.get("http://127.0.0.1:3000/go/marketplace?"+new URLSearchParams({mode:"flights",from:"BOM",to:"LHR",start:departure,people:"3",surface:"app"}),{maxRedirects:0,timeout:30000});
+  assert.equal(res.status(),303);
+  const target=new URL(res.headers().location);
+  stage("handoff-contract");const expected=worldwideFlightHandoff("BOM","LHR",departure,"3","123");assert.ok(expected);assert.equal(target.href,expected);
+  // Fixture marker verified on actual GTH redirect. Do not generate synthetic
+  // affiliate traffic: independently navigate identical public itinerary.
+  const u=new URL(target);u.searchParams.delete("marker");
+  stage("supplier-navigation");const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,[]));if(botWall)return "bot-wall";
   stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Mumbai|BOM/i.test(r.value))&&rows.some(r=>/London|LHR/i.test(r.value)),"route");
   stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");
   stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value)),"passengers");
  });
  await run("12Go train",async(context,stage)=>{
-  const p=new URLSearchParams({mode:"train",from:"Mumbai",to:"Pune",date:departure,people:"3"});
-  stage("framework-contract");const link=transportDeepLink(p);assert.ok(link);const res=await context.request.get("http://127.0.0.1:3000/go/12go?"+p,{maxRedirects:0,timeout:30000});assert.equal(res.status(),307);assert.ok([link.target,link.fallback].includes(res.headers().location));
-  const u=new URL(link.fallback);u.searchParams.delete("z");
-  stage("supplier-navigation");const page=await landing(context,u,h=>h==="12go.asia"||h.endsWith(".12go.asia"));
-  stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Mumbai/i.test(r.value))&&rows.some(r=>/Pune/i.test(r.value)),"route");
+  const p=new URLSearchParams({mode:"train",from:"Bangkok",to:"Chiang Mai",date:departure,people:"3"});
+  stage("framework-contract");const link=transportDeepLink(p);assert.ok(link);
+  const requestUrl="http://127.0.0.1:3000/go/12go?"+p;
+  const res=await context.request.get(requestUrl,{maxRedirects:0,timeout:30000});assert.equal(res.status(),307);
+  const target=new URL(res.headers().location);assert.ok([link.target,link.fallback].includes(target.href));
+  assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"3");
+  assert.equal(new URL(link.fallback).searchParams.get("z"),"17380992");
+  stage("native-parity");
+  const {nativeBookingRedirect}=await import("./cloudflare-native-redirects.mjs");
+  for(const status of [200,503]){
+   const fetcher=async()=>new Response(null,{status});
+   const native=await nativeBookingRedirect(new Request(requestUrl),fetcher);
+   assert.equal(native.status,307);assert.equal(native.headers.get("location"),await resolveTransportRedirect(requestUrl,fetcher));
+  }
+  stage("supplier-navigation");
+  const u=new URL(target);u.searchParams.delete("z");
+  const {page,botWall}=await landing(context,u,final=>exactQuery(final,u,["date","people"]));if(botWall)return "bot-wall";
+  stage("visible-route");await requireControls(page,rows=>rows.some(r=>/Bangkok/i.test(r.value))&&rows.some(r=>/Chiang Mai/i.test(r.value)),"route");
   stage("visible-date");await requireControls(page,rows=>rows.some(r=>hasDate(r.value,departure)),"date");
-  stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er)/i.test(r.value)),"passengers");
+  stage("visible-passengers");await requireControls(page,rows=>rows.some(r=>/\b3\s*(adult|passenger|travell?er|people|pax)/i.test(r.value)),"passengers");
+ });
+ await run("TourCard (local public-record fixture)",async(context,stage)=>{
+  // Execute the actual component, not a duplicate implementation. No database
+  // write, invented supplier ID, or unverified supplier-date prefill.
+  const mod={exports:{}};
+  const code=ts.transpileModule(readFileSync("src/components/TourCard.tsx","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  const jsx=await import("react/jsx-runtime");
+  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>{if(name==="react/jsx-runtime")return jsx;if(name==="@/lib/router/deepLinkFactory")return factory;throw Error("Unexpected component dependency");}},{timeout:2000});
+  const item={id:123,city:"London",title:"Fixture London tour",date:departure,people:3,currency:"GBP",locale:"en",price_numeric:25,image_url:"/placeholder.jpg"};
+  stage("rendered-card");const page=await context.newPage();await page.setContent(renderToStaticMarkup(React.createElement(mod.exports.default,{tour:item})));
+  const href=await page.getByRole("link",{name:"View tour"}).getAttribute("href");assert.ok(href);
+  const url=new URL(href,"http://127.0.0.1:3000");assert.equal(url.pathname,"/tours/123");
+  for(const [k,v] of Object.entries({city:"London",date:departure,people:"3",currency:"GBP",locale:"en",productId:"123"}))assert.equal(url.searchParams.get(k),v);
+  stage("detail-navigation");await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:30000});
+  // This public record is supplied solely by the loopback test server.
+  await page.getByRole("heading",{name:"Fixture London tour",exact:true}).waitFor({state:"visible",timeout:20000});
+  const intent=await page.locator('[data-gth-tour-intent="true"]').innerText();
+  for(const part of [departure,"3 travellers","GBP","en"])assert.ok(intent.includes(part));
+  const product=await page.getByRole("link",{name:"Continue to booking partner"}).getAttribute("href");
+  assert.equal(product,"https://www.getyourguide.com/london-l57/fixture-london-tour-t123/");
+  console.log("TOURCARD_LOCAL_FIXTURE_PASS","supplier date/guest/currency/locale not asserted without official product contract");
  });
 }finally{await browser.close();}
 if(failed)process.exitCode=1;
