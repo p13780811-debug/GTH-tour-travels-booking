@@ -57,7 +57,9 @@ for(let offset=0;;offset+=1000){
    assert.equal(target.pathname,"/destinations/"+row.slug);
    const storedCountry=country.validatedCountry(row.country)||null;
    assert.equal(target.searchParams.get("country"),storedCountry);
-   assert.equal(target.pathname+target.search,stored.storedDestinationHref(row.slug,row.country));
+   // WHATWG URL serializes apostrophes in HTTPS query strings as %27;
+   // compare both fully parsed URLs, retaining exact origin/path/query checks.
+   assert.equal(target.href,new URL(stored.storedDestinationHref(row.slug,row.country),base).href);
    if(!storedCountry)missingStoredCountry++;
    const actions=ecosystem.destinationServices(place);
    assert.equal(actions.length,expected.size);
