@@ -32,6 +32,7 @@ def plain(value):
 def safe_url(url, hosts):
     u=urllib.parse.urlsplit(url)
     if u.hostname not in hosts or u.username or u.password or u.port or u.scheme not in ("http","https",""):
+        print("SOURCE_REJECT", "scheme="+str(u.scheme), "host="+str(u.hostname), "credentials="+str(bool(u.username or u.password)), "port="+str(bool(u.port)),flush=True)
         raise ValueError("unexpected source")
     # MediaWiki metadata sometimes gives http or protocol-relative source
     # links. Upgrade only exact known hosts; every actual request stays HTTPS.
