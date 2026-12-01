@@ -82,14 +82,12 @@ test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales 
 });
 
 const tripAffiliate=load("src/lib/travel/trip-direct-affiliate.ts");
-const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"./hotel-routing":routing,"./klook-hotel-search":klook,"./trip-direct-affiliate":tripAffiliate});
+const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"../router/deepLinkFactory":load("src/lib/router/deepLinkFactory.ts"),"./hotel-routing":routing,"./klook-hotel-search":klook,"./trip-direct-affiliate":tripAffiliate});
 test("marketplace sends mapped destinations directly to supplier listings",()=>{
- const call=city=>new URL(marketplace.marketplaceHotelHandoff(city,base.start,base.end,"2"));
+ const call=city=>new URL(marketplace.marketplaceHotelHandoff(city,base.start,base.end,"2"),"https://gthproglobal.com");
  const m=call("Mumbai");assert.equal(m.hostname,"hotel.gthproglobal.com");assert.equal(m.searchParams.get("checkin"),base.start);assert.equal(m.searchParams.get("checkout"),base.end);
  assert.equal(JSON.parse(atob(m.searchParams.get("occupancies")))[0].adults,2);
- const g=call("goa");assert.equal(g.hostname,"tp.media");assert.equal(g.searchParams.get("u"),"https://www.klook.com/destination/c178-goa/3-hotel/");
- const k=call("Kolkata");assert.equal(k.searchParams.get("u"),"https://www.klook.com/destination/c271-kolkata/3-hotel/");
- const w=call("Gwalior");assert.equal(w.hostname,"www.trip.com");assert.equal(w.pathname,"/hotels/gwalior-hotels-list-60089/");assert.equal(w.searchParams.get("trip_sub3"),"D21684595");
+ for(const city of ["goa","Kolkata","Gwalior"]){const u=call(city);assert.equal(u.origin,"https://gthproglobal.com");assert.equal(u.pathname,"/app/hotels");assert.equal(u.searchParams.get("city")?.toLowerCase(),city.toLowerCase());assert.equal(u.searchParams.get("checkin"),base.start);assert.equal(u.searchParams.get("adults"),"2");}
  assert.equal(marketplace.marketplaceHotelHandoff("Goa",base.end,base.start,"2"),null);
  assert.equal(marketplace.marketplaceHotelHandoff("https://evil.example",base.start,base.end,"2"),null);
  const unknown=new URL(marketplace.marketplaceHotelHandoff("Unmapped City",base.start,base.end,"2"),"https://gthproglobal.com");

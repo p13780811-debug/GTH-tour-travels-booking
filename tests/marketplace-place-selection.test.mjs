@@ -7,7 +7,7 @@ test("marketplace uses selected locations rather than forwarding partial text",(
  assert.match(form,/<MarketplacePlaceField/);assert.match(field,/role="combobox"/);
  assert.match(field,/setCustomValidity\(picked\?/);assert.match(field,/name="country"/);
  assert.match(route,/worldwideFlightHandoff\(from,to,start,people,marker/);
- assert.match(route,/marketplaceHotelHandoff\(city, start, end, people,country\)/);
+ assert.match(route,/marketplaceHotelHandoff\(city, start, end, people,country,preferences\)/);
  assert.match(form,/name="provider" value="auto"/);assert.doesNotMatch(form,/Booking partner/);
  assert.match(read("src/app/app/page.tsx"),/<EcosystemFooter\/>/);
 });

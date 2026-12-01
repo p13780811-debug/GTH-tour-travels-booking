@@ -29,9 +29,10 @@ test("unknown or dispersed cities never gain guessed coordinates",()=>{
   assert.equal(hotelLocationFilter("%Paris%",null).includes("latitude"),false);
 });
 test("unmapped hotel uses existing GTH Nuitee booking search, never a guessed link",()=>{
- assert.equal(hotelProviderSearchUrl("New Delhi"),"https://hotel.gthproglobal.com/hotels?language=en&currency=INR");
- assert.equal(hotelProviderSearchUrl("Example Hotel, New Delhi",{checkin:"2050-05-05",checkout:"2050-05-08",adults:3}),"https://hotel.gthproglobal.com/hotels?language=en&currency=INR");
- assert.equal(hotelProviderSearchUrl(""),"https://hotel.gthproglobal.com/hotels?language=en&currency=INR");
+ const local=new URL(hotelProviderSearchUrl("New Delhi"),"https://gthproglobal.com");
+ assert.equal(local.pathname,"/hotels");assert.equal(local.searchParams.get("city"),"New Delhi");assert.ok(local.searchParams.get("checkin"));
+ assert.equal(hotelProviderSearchUrl("Example Hotel, New Delhi",{checkin:"2050-05-05",checkout:"2050-05-08",adults:3}),"/hotels?view=booking&bookingError=invalid-stay");
+ assert.equal(hotelProviderSearchUrl(""),"/hotels?view=booking&bookingError=invalid-stay");
 });
 test("API stays anon-read-only and hotels use a detail-first booking flow",()=>{
   const api=read("src/app/api/hotels/route.ts");

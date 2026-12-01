@@ -47,8 +47,8 @@ test("official supplier list supplies authentic photos and its own exact White L
 });
 
 test("directory booking CTAs preserve city and enter the existing supplier widget, not OSM inventory",()=>{
- assert.match(provider,/https:\/\/hotel\.gthproglobal\.com\/hotels\?language=en&currency=INR/);
- assert.doesNotMatch(provider,/\/hotels\?view=booking/);
+ assert.match(provider,/contextualHotelHref/);
+ assert.doesNotMatch(provider,/void destination|void stay/);
  assert.match(offers,/new URLSearchParams\(\{view:"booking",city:hotel\.city\}\)/);
  assert.match(offers,/new URLSearchParams\(\{view:"booking",city:market\.supplierCity,country:market\.countryCode\}\)/);
  assert.match(offers,/new URLSearchParams\(\{view:"booking",city:m\.supplierCity,country:m\.countryCode\}\)/);

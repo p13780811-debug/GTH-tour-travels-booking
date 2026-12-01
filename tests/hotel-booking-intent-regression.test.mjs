@@ -52,7 +52,7 @@ test("Nuitee SDK alone creates authoritative placeId and supplier results handof
  assert.match(ui,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
  assert.match(ui,/LiteAPI\.SearchBar\.create/);
  assert.match(ui,/if \(!params\)/);
- assert.match(provider,/void destination;/);
+ assert.match(provider,/contextualHotelHref/);
  for(const src of [globSafe(read("src/app/app/hotels/page.tsx")),read("src/lib/mobile/universal-search.ts")]){
   assert.doesNotMatch(src,/NUITEE_API_KEY|SUPABASE_SERVICE_ROLE_KEY|fetch\(["']https:\/\/api\.liteapi/);
  }
