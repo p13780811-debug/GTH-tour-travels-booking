@@ -69,9 +69,10 @@ export function contextualTourHref(input:{city:unknown;title?:unknown;productId?
  if(!city)return null;
  const date=input.date??new Date(now.getTime()+3*DAY).toISOString().slice(0,10),people=String(input.people??2);
  if(!Number.isFinite(linkDate(date))||linkDate(date)<linkDate(now.toISOString().slice(0,10))||linkDate(date)>now.getTime()+365*DAY||! /^[1-8]$/.test(people))return null;
- const id=typeof input.productId==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(input.productId)?input.productId:null;
+ const rawId=typeof input.productId==="number"&&Number.isSafeInteger(input.productId)&&input.productId>0?String(input.productId):input.productId;
+ const id=typeof rawId==="string"&&/^(?:[0-9]{1,20}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(rawId)?rawId:null;
  const prefs=resolveLinkPreferences({selected:{currency:input.currency,locale:input.locale}});
- return "/tours?"+new URLSearchParams({city,...(title?{q:title}:{}),...(id?{productId:id}:{}),date:String(date),people,currency:prefs.currency,locale:prefs.locale});
+ return (id?"/tours/"+encodeURIComponent(id):"/tours")+"?"+new URLSearchParams({city,...(title?{q:title}:{}),...(id?{productId:id}:{}),date:String(date),people,currency:prefs.currency,locale:prefs.locale});
 }
 const modes=["train","bus","ferry","flight"] as const;
 type GroundMode=typeof modes[number];

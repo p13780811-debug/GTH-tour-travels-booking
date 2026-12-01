@@ -10,9 +10,10 @@ import JsonLd from "@/components/seo/JsonLd";
 import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
 import {isIndexableTour} from "@/lib/seo/large-sitemaps";
 import {tourDiscoverySchema} from "@/lib/seo/vertical-structured-data";
+import {cleanLinkCurrency,cleanLinkLocale,linkDate} from "@/lib/router/deepLinkFactory";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?:Promise<Record<string,string|string[]|undefined>> };
 const fields = "id,title,city,city_slug,country,price_numeric,currency,tags,image_url,affiliate_link,provider,source_name,source_url,is_public,media_rights_verified";
 
 function publicPartnerLink(value: unknown): string | null {
@@ -78,11 +79,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function TourDetailPage({ params }: Props) {
+export default async function TourDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const tour = await getTour(slug);
   if (!tour) notFound();
 
+  const intent=searchParams?await searchParams:{};
+  const requestedDate=typeof intent.date==="string"&&Number.isFinite(linkDate(intent.date))&&linkDate(intent.date)>=linkDate(new Date().toISOString().slice(0,10))&&linkDate(intent.date)<=Date.now()+365*86400000?intent.date:null;
+  const requestedPeople=typeof intent.people==="string"&&/^[1-8]$/.test(intent.people)?intent.people:null;
+  const requestedCurrency=cleanLinkCurrency(intent.currency),requestedLocale=cleanLinkLocale(intent.locale);
   const partner = publicPartnerLink(tour.affiliate_link);
   const shownPrice = quote(tour.price_numeric, tour.currency);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -128,6 +133,7 @@ export default async function TourDetailPage({ params }: Props) {
           <p className="mt-2 max-w-3xl text-sm text-[var(--text-soft)]">
             Listing price, if available, is not a live date-specific quote. Confirm all costs and conditions on the partner site.
           </p>
+          {(requestedDate||requestedPeople||requestedCurrency||requestedLocale)&&<p className="mt-3 text-sm text-[var(--text-soft)]" role="status" data-gth-tour-intent="true">Requested experience: {[requestedDate,requestedPeople?requestedPeople+" travellers":null,requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm these preferences with the provider; availability and supplier prefill are not guaranteed.</p>}
           {partner ? (
             <a href={partner} target="_blank" rel="noopener noreferrer sponsored"
               className="gth-btn-gold mt-6 inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold">

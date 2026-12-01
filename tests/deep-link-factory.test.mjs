@@ -15,7 +15,9 @@ test("unmapped hotel and tour intent is encoded, defaults visible, malformed inp
  assert.equal(u.searchParams.get("checkin"),"2026-12-08");assert.equal(u.searchParams.get("checkout"),"2026-12-10");
  assert.equal(contextualHotelHref({city:"https://evil.test"},now),null);
  assert.equal(contextualHotelHref({city:"London",checkin:"2026-12-10"},now),null);
- assert.equal(new URL(contextualTourHref({city:"Goa",title:"Boat tour",productId:"p123"},now),"https://gthproglobal.com").searchParams.get("productId"),"p123");
+ const tour=new URL(contextualTourHref({city:"Goa",title:"Boat tour",productId:123,date:"2026-12-05",people:3,currency:"GBP",locale:"en"},now),"https://gthproglobal.com");
+ assert.equal(tour.pathname,"/tours/123");assert.equal(tour.searchParams.get("productId"),"123");assert.equal(tour.searchParams.get("date"),"2026-12-05");assert.equal(tour.searchParams.get("people"),"3");assert.equal(tour.searchParams.get("currency"),"GBP");assert.equal(tour.searchParams.get("locale"),"en");
+ assert.equal(new URL(contextualTourHref({city:"Goa",productId:"p123"},now),"https://gthproglobal.com").pathname,"/tours");
 });
 test("transport routes retain date and people without inventing currency parameters",()=>{
  const p=new URLSearchParams({mode:"train",from:"Mumbai",to:"Pune",date:"2026-12-05",people:"2",currency:"INR"});

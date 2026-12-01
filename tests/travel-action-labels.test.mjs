@@ -9,6 +9,13 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
  for(const [file,pairs]of Object.entries(changes)){
   const updated=readFileSync(file,"utf8");
   for(const [,after]of pairs)assert.ok(updated.includes(after),file);
-  assert.equal(hash(JSON.stringify(updated.match(/https?:\/\/[^\s"'<>`]+/g)||[])),hashes[file].urls,file+" retains exact provider destinations and tracking");
+  const urls=updated.match(/https?:\/\/[^\s"'<>`]+/g)||[];
+  if(file==="src/app/hotels/explore/[slug]/page.tsx"){
+   // Owner-approved removal of exactly one context-dropping generic supplier
+   // CTA. The historical hash still protects every other URL in this file.
+   assert.doesNotMatch(updated,/hotel\.gthproglobal\.com\/hotels\?language=en&currency=INR/);
+   assert.match(updated,/contextualHotelHref\(\{city:market\.supplierCity,country:market\.countryCode\}\)/);
+   assert.equal(hash(JSON.stringify([...urls,"https://hotel.gthproglobal.com/hotels?language=en&currency=INR"])),hashes[file].urls,file+" only approved generic URL removed");
+  }else assert.equal(hash(JSON.stringify(urls)),hashes[file].urls,file+" retains exact provider destinations and tracking");
  }
 });
