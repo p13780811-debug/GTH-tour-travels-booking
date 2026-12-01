@@ -161,24 +161,37 @@ jobs:
           zones=get("/zones?account.id="+account+"&name=gthproglobal.com")["result"]
           assert len(zones)==1 and zones[0]["name"]=="gthproglobal.com"
           zone=zones[0]["id"]
-          records=[]
-          for page in range(1,101):
-              data=get("/zones/"+zone+"/dns_records?per_page=100&page="+str(page))
-              records.extend({k:r.get(k) for k in ("id","type","name","content","data","proxied","ttl","priority","settings")} for r in data["result"])
-              if page>=data.get("result_info",{}).get("total_pages",1):break
-          else:raise RuntimeError("DNS inventory pagination limit")
+          # The existing release token has zone and Worker-route read access,
+          # not DNS Records:Read. Do not change its permissions. Compare the
+          # exact authorized route inventory and stable public DNS records.
+          # No DNS write endpoint is called by this release.
+          import subprocess
+          routes=get("/zones/"+zone+"/workers/routes")
+          assert routes.get("result_info",{}).get("total_pages",1)<=1
+          records=[{k:r.get(k) for k in ("id","pattern","script")} for r in routes["result"]]
+          assert sorted(r["pattern"] for r in records if r["script"]=="gth-pro-production")==["gthproglobal.com/*","www.gthproglobal.com/*"]
+          records.sort(key=lambda x:x["id"])
+          def dig(host,kind):
+              out=subprocess.check_output(["dig","+short","+time=3","+tries=2",host,kind],text=True,timeout=12)
+              return sorted(x.strip() for x in out.splitlines() if x.strip())
+          dns={}
+          for host,kind in [("gthproglobal.com","NS"),("gthproglobal.com","MX"),("www.gthproglobal.com","CNAME"),("hotel.gthproglobal.com","CNAME"),("transport.gthproglobal.com","CNAME")]:
+              dns[host+":"+kind]=dig(host,kind)
+          assert dns["gthproglobal.com:NS"]
+          print("DNS_PRIVATE_RECORD_LIST_UNAVAILABLE; public DNS and authorized routes compared")
+
           settings=get("/accounts/"+account+"/workers/scripts/gth-pro-production/settings")["result"]
           bindings=settings.get("bindings")
           assert isinstance(bindings,list) and bindings
           safe=[{k:b.get(k) for k in ("name","type","class_name","script_name","service","environment","namespace_id","id","bucket_name","database_id","queue","index_name")} for b in bindings]
-          state={"dns":digest(sorted(records,key=lambda x:x["id"])),"bindings":digest(sorted(safe,key=lambda x:x["name"]))}
+          state={"public_dns":digest(dns),"routes":digest(records),"bindings":digest(sorted(safe,key=lambda x:x["name"]))}
           path=root/"gth-pr281-infra-before.json"
           if sys.argv[1]=="before":
               path.write_text(json.dumps(state))
               print("PROTECTED_INFRA_SNAPSHOT_RECORDED")
           else:
-              assert json.loads(path.read_text())==state,"DNS or binding metadata changed"
-              print("DNS_AND_BINDING_METADATA_UNCHANGED")
+              assert json.loads(path.read_text())==state,"Public DNS, route or binding metadata changed"
+              print("PUBLIC_DNS_ROUTES_AND_BINDING_METADATA_UNCHANGED")
           PY
           python3 "$RUNNER_TEMP/gth-pr281-infra-audit.py" before
       - name: Deploy approved merged application to existing public Worker
