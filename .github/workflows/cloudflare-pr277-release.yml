@@ -1,0 +1,321 @@
+name: GTH PR277 guarded production release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cloudflare-pr277-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-public-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Confirm private runtime bundle is configured
+        id: gate
+        env:
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Required private deployment configuration unavailable."
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+          ref: 6f6b450363efe0cd24448bb994a3428554d18eb4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: "24"
+      - name: Verify merged PR277, identical tested tree and every exact-SHA gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def gh(path):return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path]))
+          source="6f6b450363efe0cd24448bb994a3428554d18eb4"
+          approved="d5bc462463180c75b1db51f15c4b37b74a625a06"
+          workflow=os.environ["GITHUB_SHA"]
+          p=gh("pulls/277")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["head"]["ref"]=="fix/customer-booking-copy-20261201"
+          assert p["head"]["repo"]["full_name"]==repo and p["merge_commit_sha"]==source and p["head"]["sha"]==approved
+          merged=gh("git/commits/"+source)
+          tested=gh("git/commits/"+approved)
+          assert merged["tree"]["sha"]==tested["tree"]["sha"],"Merged application differs from tested tree"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
+          delta=gh("compare/"+source+"..."+workflow)
+          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
+          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr277-release.yml" and delta["files"][0]["status"]=="added","Release-only workflow must be the sole difference"
+          required=[46621740293,46621740263,46621740241,46621740328,46621740273,46621740265,46621740297,46621740045,46621739943,46621740005,46621740097,46621739984,46621740127,46621739966,46621731256]
+          for i in required:
+              r=gh("actions/runs/"+str(i))
+              assert r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success",str(i)+" not green"
+              print("VERIFIED",r["name"],i,flush=True)
+          print("EXACT_TESTED_MERGED_TREE_VERIFIED",source,flush=True)
+          PY
+      - name: Install locked app dependencies
+        if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Install pinned adapter outside locked app dependency tree
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Generate production configuration preserving dashboard routes
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-production",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": false,
+            "preview_urls": false,
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+            "observability": {
+              "enabled": true,
+              "head_sampling_rate": 1,
+              "redact_query_string": false,
+              "logs": {
+                "enabled": true,
+                "head_sampling_rate": 1,
+                "invocation_logs": true,
+                "persist": true
+              },
+              "traces": {
+                "enabled": false,
+                "head_sampling_rate": 1,
+                "persist": true
+              },
+              "issues": {
+                "enabled": true
+              }
+            }
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Deploy approved merged application to existing public Worker
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GTH_CF_DEPLOY_TARGET: production-release
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: GITHUB_SHA=6f6b450363efe0cd24448bb994a3428554d18eb4 node scripts/cloudflare-release-pr273.mjs
+      - name: Record non-secret deployed version identifiers for verification
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gth-pr277-version"
+          cp "$RUNNER_TEMP/gth-release-previous-version" "$RUNNER_TEMP/gth-release-new-version" "$RUNNER_TEMP/gth-pr277-version/"
+          cp wrangler.jsonc "$RUNNER_TEMP/gth-pr277-version/"
+          printf '%s' '6f6b450363efe0cd24448bb994a3428554d18eb4' > "$RUNNER_TEMP/gth-pr277-version/source-sha"
+      - name: Transfer deployment receipt to post-deployment job
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr277-production-version
+          path: ${{ runner.temp }}/gth-pr277-version
+          if-no-files-found: error
+          retention-days: 1
+      - name: Roll back failed release to recorded prior version
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/gth-release-upload-attempted" ]; then
+            echo "No upload attempted; existing production unchanged."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          previous=(root/"gth-release-previous-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          def active():
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              v=d["result"]["deployments"][0]["versions"]
+              assert len(v)==1 and v[0]["percentage"]==100
+              return v[0]["version_id"]
+          current=active()
+          if current==previous:
+              print("Prior version still active; no rollback needed.")
+          else:
+              recorded=root/"gth-release-new-version"
+              if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR277 release smoke rollback"],capture_output=True)
+              assert r.returncode==0,"Rollback command failed"
+              assert active()==previous,"Rollback active version not verified"
+              print("ROLLBACK_VERIFIED")
+          PY
+
+  post-deployment-verification:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 6f6b450363efe0cd24448bb994a3428554d18eb4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr277-production-version
+          path: ${{ runner.temp }}/gth-pr277-version
+      - name: Verify deployed version matches this run
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr277-version"
+          assert (root/"source-sha").read_text()=="6f6b450363efe0cd24448bb994a3428554d18eb4"
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
+          assert d["success"]
+          v=d["result"]["deployments"][0]["versions"]
+          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
+          print("EXACT_PRODUCTION_VERSION_VERIFIED")
+          PY
+      - name: Live production metadata, robots, sitemap, private route and cache audit
+        run: python3 scripts/audit-production-recovery.py
+      - name: Live production route and booking smoke audit
+        run: |
+          python3 scripts/qa-transport-https.py
+          python3 scripts/qa-public-pr261.py
+      - name: PR277 live destination and country-currency booking contract
+        run: |
+          python3 - <<'PY'
+          import datetime,urllib.request,urllib.error,urllib.parse,json
+          base="https://www.gthproglobal.com"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(NoRedirect())
+          def get(path):
+              try:
+                  with op.open(urllib.request.Request(base+path,headers={"User-Agent":"GTH-PR277-Live-QA/1.0"}),timeout=25) as r:return r.status,r.headers,r.read(5000000)
+              except urllib.error.HTTPError as e:return e.code,e.headers,e.read(200000)
+          status,h,b=get("/destinations/cape-town")
+          assert status==200 and b"Cape Town" in b and b"application error: a server-side exception" not in b.lower(),"Cape Town route failed"
+          print("CAPE_TOWN_LIVE_200",flush=True)
+          for path in ["flight-worldwide","flight-connections","flight-stays","experience-audio","experience-guided","experience-city"]:
+              status,h,b=get("/images/destination-cards/"+path+".svg")
+              assert status==200 and b"<svg" in b and b'width="960" height="540"' in b,path
+          print("SIX_DISTINCT_DESTINATION_ASSETS_LIVE",flush=True)
+          now=datetime.date.today()
+          start=(now+datetime.timedelta(days=17)).isoformat()
+          end=(now+datetime.timedelta(days=20)).isoformat()
+          q=urllib.parse.urlencode(dict(mode="hotels",city="London",country="GB",start=start,end=end,people="2",surface="web"))
+          status,h,b=get("/go/marketplace?"+q)
+          u=urllib.parse.urlsplit(h.get("Location",""))
+          p=urllib.parse.parse_qs(u.query)
+          assert status==303 and u.scheme=="https" and u.hostname=="hotel.gthproglobal.com" and u.path=="/hotels"
+          assert p.get("currency")==["GBP"] and p.get("checkin")==[start] and p.get("checkout")==[end] and p.get("placeId")==["ChIJdd4hrwug2EcRmSrV3Vo6llI"]
+          assert "no-store" in h.get("Cache-Control","")
+          print("NUITEE_LONDON_GBP_HANDOFF_VERIFIED",flush=True)
+          q=urllib.parse.urlencode(dict(mode="flights",surface="web",from_="BOM",to="JFK",start=start,people="2")).replace("from_=","from=")
+          status,h,b=get("/go/marketplace?"+q)
+          u=urllib.parse.urlsplit(h.get("Location",""));p=urllib.parse.parse_qs(u.query)
+          assert status==303 and u.scheme=="https" and "no-store" in h.get("Cache-Control","")
+          if u.hostname=="www.aviasales.com":
+              assert u.path=="/search/BOM"+start[8:10]+start[5:7]+"JFK2" and p.get("marker")
+              print("AVIASALES_PRIMARY_LIVE; Trip.com fallback not activated by configured primary",flush=True)
+          else:
+              assert u.hostname=="www.trip.com" and u.path=="/flights/showfarefirst" and p.get("dcity")==["bom"] and p.get("acity")==["jfk"] and p.get("ddate")==[start] and p.get("quantity")==["2"]
+              assert p.get("Allianceid") and p.get("SID")
+              print("TRIP_ONE_WAY_FALLBACK_HANDOFF_VERIFIED",flush=True)
+          print("PR277_LIVE_HANDOFF_CONTRACTS_PASSED",flush=True)
+          PY
+      - name: Restore guarded rollback receipt and pinned CLI if verification failed
+        if: failure()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/gth-pr277-version"
+          test "$(cat "$root/source-sha")" = "6f6b450363efe0cd24448bb994a3428554d18eb4"
+          cp "$root/gth-release-previous-version" "$root/gth-release-new-version" "$RUNNER_TEMP/"
+          cp "$root/wrangler.jsonc" wrangler.jsonc
+          printf 1 > "$RUNNER_TEMP/gth-release-upload-attempted"
+          npm install --prefix "$RUNNER_TEMP/pr277-rollback-tools" --no-audit --no-fund --save-exact wrangler@4.168.0
+          mkdir -p node_modules/.bin
+          ln -s "$RUNNER_TEMP/pr277-rollback-tools/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+      - name: Roll back failed release to recorded prior version
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/gth-release-upload-attempted" ]; then
+            echo "No upload attempted; existing production unchanged."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          previous=(root/"gth-release-previous-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          def active():
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              v=d["result"]["deployments"][0]["versions"]
+              assert len(v)==1 and v[0]["percentage"]==100
+              return v[0]["version_id"]
+          current=active()
+          if current==previous:
+              print("Prior version still active; no rollback needed.")
+          else:
+              recorded=root/"gth-release-new-version"
+              if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR277 release smoke rollback"],capture_output=True)
+              assert r.returncode==0,"Rollback command failed"
+              assert active()==previous,"Rollback active version not verified"
+              print("ROLLBACK_VERIFIED")
+          PY
