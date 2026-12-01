@@ -140,9 +140,8 @@ try{
  handoff=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
  assert.equal(handoff.searchParams.get("from"),"BOM");assert.equal(handoff.searchParams.get("to"),"LHR");assert.equal(handoff.searchParams.get("end"),"2026-12-14");
  const fallbackAfterSwap=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
- assert.equal(fallbackAfterSwap.searchParams.get("origin"),"BOM");
- assert.equal(fallbackAfterSwap.searchParams.get("destination"),"LHR");
- assert.equal(fallbackAfterSwap.searchParams.get("return_date"),"2026-12-14");
+ assert.equal(fallbackAfterSwap.origin,"https://www.aviasales.com");
+ assert.equal(fallbackAfterSwap.pathname,"/search/BOM1012LHR14121");
  await page.getByRole("button",{name:"Plan a flight to Dubai",exact:true}).click();assert.equal(await to.inputValue(),"Dubai (DXB)");
  // Verify the existing provider link before navigating across origins. An external
  // browser popup can remain at url="" temporarily even after DOMContentLoaded.
@@ -163,9 +162,8 @@ try{
  const twelveGo=await fetch(origin+"/go/transport/search?mode=flight&from=Mumbai&to=Dubai&date=2026-12-10&people=1",{redirect:"manual"});assert.equal(twelveGo.status,303);const twelveGoTarget=new URL(twelveGo.headers.get("location"));assert.equal(twelveGoTarget.origin,"https://12go.asia");assert.equal(twelveGoTarget.pathname,"/en/flights/mumbai/dubai");assert.equal(twelveGoTarget.searchParams.get("date"),"2026-12-10");assert.equal(twelveGoTarget.searchParams.get("people"),"1");assert.equal(twelveGoTarget.searchParams.get("z"),"17380992");assert.match(twelveGo.headers.get("cache-control")||"",/no-store/);
  assert.match(handoffResponse.headers.get("cache-control")||"",/no-store/);
  const alternate=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
- assert.equal(alternate.hostname,"www.aviasales.com");
- assert.equal(alternate.searchParams.get("destination"),"DXB");
- assert.equal(alternate.searchParams.get("return_date"),"2026-12-14");
+ assert.equal(alternate.origin,"https://www.aviasales.com");
+ assert.equal(alternate.pathname,"/search/BOM1012DXB14121");
  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),originalLink.click()]);
  await bookingPage.waitForURL(url=>url.hostname==="www.aviasales.com"&&url.pathname==="/search/BOM1012DXB14121",{timeout:15000});
  const supplier=new URL(bookingPage.url());
