@@ -76,7 +76,7 @@ export default function TravelHomePage() {
         {cards.map(({name,label,href,photo,Icon,detail})=><Link prefetch={false} key={href} href={href} className="group min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] transition-transform hover:-translate-y-1">
           <div className="relative aspect-[16/10] overflow-hidden">
             {photo?<Image src={photo.url} alt={isIllustrativeVisual(photo.url)?"":photo.alt} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105"/>:<div className="absolute inset-0 flex items-center justify-center text-[var(--text-soft)]"><Icon size={28} aria-hidden="true"/></div>}
-            {isIllustrativeVisual(img)&&<span className="absolute top-2 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+            {photo&&isIllustrativeVisual(photo.url)&&<span className="absolute top-2 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
             <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
             <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs font-semibold text-white"><Icon size={15}/> {label}</span>
           </div>

@@ -95,9 +95,11 @@ def commons_candidate(title):
     if value("Restrictions") not in ("","None","none"):raise ValueError("additional restrictions")
     source=safe_url(item["descriptionurl"],{"commons.wikimedia.org"})
     if "/wiki/File:" not in urllib.parse.urlsplit(source).path:raise ValueError("invalid file page")
-    url=safe_url(item.get("thumburl") or item["url"],{"upload.wikimedia.org"})
+    url=safe_url(item.get("thumburl") or item["url"],{"upload.wikimedia.org","thumb.wikimedia.org"})
+    if not urllib.parse.urlsplit(url).path.startswith("/wikipedia/commons/"):
+        raise ValueError("invalid file page")
     return {"source":"Wikimedia Commons","sourcePage":source,"author":author,
-        "license":license_name,"licenseUrl":expected,"sourceImage":url,"subject":title},fetch(url,{"upload.wikimedia.org"})
+        "license":license_name,"licenseUrl":expected,"sourceImage":url,"subject":title},fetch(url,{"upload.wikimedia.org","thumb.wikimedia.org"})
 def pexels_candidate(query,used):
     key=os.environ.get("PEXELS_API_KEY","").strip()
     if not key:raise ValueError("Pexels key not configured for offline run")
