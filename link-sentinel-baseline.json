@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "01c92865887b175a4805e66521e463d79806e2fb",
+  "sourceCommit": "803ee76a0b23969eb30e2d6c8caac13ec9ef9b6c",
   "entries": [
     {
       "path": ".env.example",
@@ -23,6 +23,11 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "docs/tours/cross-partner-deep-links.md",
+      "blob": "1fe80ed85eeff028e14b2c723073aef0dd2b0e09",
+      "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
+    },
+    {
       "path": "scripts/cloudflare-transport-qa.py",
       "blob": "5a6d29efeb20375e1e073fcf6f1393723ad86b67",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
@@ -31,6 +36,11 @@
       "path": "scripts/hotels/BOOKING-LINKS.md",
       "blob": "1f6d2a6c2b03d70e30e850d01402e7711d280f4a",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/link-sentinel-browser.mjs",
+      "blob": "f0ed32ab0e1ce2232901df1752c2f201f0ea8a7f",
+      "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
     },
     {
       "path": "scripts/qa-connected-travel.mjs",
@@ -53,9 +63,19 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "scripts/qa-link-sentinel-tour-fixture.mjs",
+      "blob": "c9fcea66ebca33a67e69a57dfab7cf798cf73aac",
+      "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
+    },
+    {
       "path": "scripts/qa-maldives-elite.mjs",
       "blob": "bbf1b4a18308da0d9f9c41a7ea6823942c3d2280",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "scripts/qa-travel-experiences-fixture.mjs",
+      "blob": "8c976529d29520cb738276223bce59a51eb65188",
+      "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
     },
     {
       "path": "scripts/qa-trip-affiliate-widgets.mjs",
@@ -174,7 +194,7 @@
     },
     {
       "path": "tests/tour-affiliate-widgets.test.mjs",
-      "blob": "2c8d433280a82828d0971e2f1e7f2daeb3d87ce6",
+      "blob": "b808c99b662aba939f5125eefa4b27dbb65e265a",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -189,7 +209,7 @@
     },
     {
       "path": "tests/travel-action-labels.test.mjs",
-      "blob": "a9c726ec487d421d686864dd5cd9ffe2a259b754",
+      "blob": "e156b6ed9843c20c89e1a54ce9ff5fac2ec4acc6",
       "reason": "Regression-only assertions for approved contextual hotel CTA; not a runtime link"
     },
     {

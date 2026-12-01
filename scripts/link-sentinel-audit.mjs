@@ -8,7 +8,7 @@ if([...flags].some(x=>!["--fix","--strict"].includes(x)))throw Error("Unknown op
 const names=execFileSync("git",["ls-files","-z"],{encoding:"utf8",maxBuffer:32*1024*1024}).split("\0").filter(Boolean).sort();
 const report={version:2,tracked:names.length,classified:0,readFailures:0,files:[],findings:[],fixes:[]};
 const baseline=JSON.parse(readFileSync("link-sentinel-baseline.json","utf8"));
-const nonRuntime=path=>path===".env.example"||path.startsWith("docs/")||path.startsWith("tests/")||/^scripts\/(?:qa-|cloudflare-transport-qa\.py$|hotels\/BOOKING-LINKS\.md$)/.test(path);
+const nonRuntime=path=>path===".env.example"||path.startsWith("docs/")||path.startsWith("tests/")||/^scripts\/(?:qa-|cloudflare-transport-qa\.py$|link-sentinel-browser\.mjs$|hotels\/BOOKING-LINKS\.md$)/.test(path);
 if(baseline.version!==1||!Array.isArray(baseline.entries)||baseline.entries.some(e=>!nonRuntime(e.path)||! /^[a-f0-9]{40}$/.test(e.blob)||typeof e.reason!=="string")||new Set(baseline.entries.map(e=>e.path)).size!==baseline.entries.length)throw Error("Invalid or runtime Sentinel baseline");
 const approved=new Map(baseline.entries.map(e=>[e.path,e.blob]));
 // PRs may delete entries only after bootstrap. Pin the initial entries to the
@@ -19,11 +19,18 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request"){
  let old=null;try{old=JSON.parse(execFileSync("git",["show","origin/main:link-sentinel-baseline.json"],{encoding:"utf8",stdio:["ignore","pipe","ignore"]}));}catch{}
  if(old){const oldEntries=new Map(old.entries.map(e=>[e.path,e.blob]));if(baseline.entries.some(e=>oldEntries.get(e.path)!==e.blob))throw Error("Sentinel baseline growth is forbidden");}
  else{
-  if(baseline.sourceCommit!=="01c92865887b175a4805e66521e463d79806e2fb")throw Error("Unexpected bootstrap snapshot");
+  if(baseline.sourceCommit!=="803ee76a0b23969eb30e2d6c8caac13ec9ef9b6c")throw Error("Unexpected bootstrap snapshot");
   for(const e of baseline.entries)if(execFileSync("git",["rev-parse",baseline.sourceCommit+":"+e.path],{encoding:"utf8"}).trim()!==e.blob)throw Error("Baseline entry differs from immutable source: "+e.path);
  }
 }
 const actualBlobs=new Map();
+const roleCounts=new Map();
+let currentSourceLines=[];
+function reviewedRole(file,line,kind,role,needle,max=1){
+ if(!currentSourceLines[line-1]?.includes(needle))return false;
+ const key=file+":"+kind+":"+role;
+ const seen=roleCounts.get(key)??0;roleCounts.set(key,seen+1);return seen<max;
+}
 const registrySource=readFileSync("src/lib/router/providerRegistry.ts","utf8");
 const registryHosts=new Set([...registrySource.matchAll(/allowedHosts:\s*\[([^\]]*)\]/g)].flatMap(m=>[...m[1].matchAll(/"([a-z0-9.-]+)"/gi)].map(v=>v[1].toLowerCase())));
 const providerDomain=/(?:^|\.)(?:trip\.com|aviasales\.com|12go\.asia|bookaway\.com|klook\.com|getyourguide\.com|hopegoo\.com|tiqets\.com|wegotrip\.com|kkday\.com|gocity\.com|kiwitaxi\.com|intui\.travel|welcomepickups\.com|gettransfer\.com|qeeq\.com|localrent\.com|tp\.media|tpo\.lv|jdoqocy\.com|booking\.com|viator\.com|expedia\.com)$/i;
@@ -39,12 +46,36 @@ function examine(file,line,kind,raw){
  const booking=bookingHost.test(u.hostname);
  // Exact, purpose-specific non-navigation contracts. Never match a provider
  // host alone, or a generic href used outside the informational page.
- const serviceEndpoint=kind==="url-literal"&&raw==="https://app.wegotrip.com/api/v2"&&["scripts/tours/catalog_engine.py","scripts/tours/india_first_sync.py","src/lib/tours/supplier-products.ts"].includes(file);
- const documentation=kind==="url-literal"&&file==="src/lib/router/providerRegistry.ts"&&raw==="https://www.trip.com/partners/help/faq/tools";
- const widgetScript=file==="src/app/cruises/layout.tsx"&&(kind==="url-literal"||kind==="src")&&u.origin==="https://widget.getyourguide.com"&&u.pathname==="/dist/pa.umd.production.min.js"&&!u.search&&!u.hash;
+ const cleanUrl=u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash;
+ const serviceEndpoint=cleanUrl&&kind==="url-literal"&&u.hostname==="app.wegotrip.com"&&u.pathname==="/api/v2"&&["scripts/tours/catalog_engine.py","scripts/tours/india_first_sync.py","src/lib/tours/supplier-products.ts"].includes(file)&&reviewedRole(file,line,kind,"supplier-api",file.endsWith(".py")?"API = ":"export const WEGOTRIP_API=");
+ const documentation=cleanUrl&&kind==="url-literal"&&file==="src/lib/router/providerRegistry.ts"&&u.hostname==="www.trip.com"&&u.pathname==="/partners/help/faq/tools"&&reviewedRole(file,line,kind,"official-doc","contract:");
+ const widgetScript=cleanUrl&&file==="src/app/cruises/layout.tsx"&&(kind==="url-literal"||kind==="src")&&u.hostname==="widget.getyourguide.com"&&u.pathname==="/dist/pa.umd.production.min.js"&&reviewedRole(file,line,kind,"supplier-sdk","<script async defer src=");
  if(serviceEndpoint||documentation||widgetScript){finding(file,line,kind,"verified-non-booking",host);return;}
+ const originRules=[
+  ["src/app/go/transport/search/route.ts","12go.asia","const PROVIDER_ORIGIN = ","12go-base"],
+  ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com","const target=new URL(path,","transport-base"],
+  ["src/lib/router/deepLinkFactory.ts","12go.asia","fallback=new URL(path,","12go-base"],
+  ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com",'const response=await fetcher(',"transport-health-probe"],
+  ["src/lib/router/flagshipGroundAdapter.ts","www.klook.com","new URL(pass.path,","rail-pass-base"],
+  ["src/lib/router/flagshipGroundAdapter.ts","transport.gthproglobal.com","const primary = new URL(path,","transport-base"],
+  ["src/lib/router/flagshipGroundAdapter.ts","12go.asia","const direct = new URL(path,","12go-base"],
+  ["src/lib/travel/hotel-whitelabel.ts","hotel.gthproglobal.com","export const HOTEL_BOOKING_ORIGIN = ","hotel-base"],
+  ["src/lib/travel/marketplace-hotel-handoff.ts","hotel.gthproglobal.com","if(url.origin!==","hotel-origin-check"],
+  ["src/lib/flights/fare-search.ts","www.aviasales.com","new URL(link,","flight-base"],
+  ["src/lib/flights/fare-search.ts","www.aviasales.com","url.origin ===","flight-origin-check"],
+  ["src/lib/tours/destination-partner-catalog.ts","www.klook.com","url.origin ===","product-origin-check"],
+  ["src/lib/tours/destination-partner-catalog.ts","www.getyourguide.com","url.origin !==","product-origin-check"],
+  ["src/lib/travel/partner-search.ts","www.klook.com","url.origin","klook-origin-check"],
+  ["src/lib/travel/stadium-affiliates.ts","www.getyourguide.com","destination.origin !==","stadium-origin-check"],
+  ["src/components/travel/IndianWaters.tsx","www.getyourguide.com","sourceUrl.startsWith(","provider-identity"],
+  ["src/components/travel/IndianWaters.tsx","www.getyourguide.com","sourceUrl?.startsWith(","provider-identity-check"],
+ ];
+ if(cleanUrl&&kind==="url-literal"&&u.pathname==="/"&&originRules.some(([path,hostName,needle,role])=>file===path&&u.hostname===hostName&&reviewedRole(file,line,kind,role,needle))){
+  finding(file,line,kind,"verified-adapter-origin",host);return;
+ }
+
  // This explicit relationship-verification link has no booking intent.
- if(file==="src/app/verification/page.tsx"&&raw==="https://hotel.gthproglobal.com/"&&["href","url-literal"].includes(kind)){finding(file,line,kind,"verified-information",host);return;}
+ if(cleanUrl&&file==="src/app/verification/page.tsx"&&u.hostname==="hotel.gthproglobal.com"&&u.pathname==="/"&&["href","url-literal"].includes(kind)&&reviewedRole(file,line,kind,"relationship-proof","Open hotel White Label")){finding(file,line,kind,"verified-information",host);return;}
  finding(file,line,kind,booking?(generic?"generic-booking-review":/^src\/lib\/(?:router|travel)\//.test(file)?"adapter-contract-review":"booking-bypass-review"):"external-review",host);
 }
 for(const file of names){
@@ -61,6 +92,7 @@ for(const file of names){
    writeFileSync(file,text);report.fixes.push(file);
   }
  }
+ currentSourceLines=text.split("\n");
  const lineAt=offset=>text.slice(0,offset).split("\n").length;
  for(const m of text.matchAll(/https?:\/\/[^\s"'<>\\\x60]+/gi))examine(file,lineAt(m.index),"url-literal",m[0]);
  for(const m of text.matchAll(/(?:process\.env\.|env\.|secrets\.)([A-Z][A-Z0-9_]+)/g))finding(file,lineAt(m.index),"environment-reference","name-only");
