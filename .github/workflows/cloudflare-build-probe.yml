@@ -215,12 +215,18 @@ jobs:
               p=Path(name);p.write_text(p.read_text().replace('"edge"','"nodejs"',1))
           PY
           ./node_modules/.bin/opennextjs-cloudflare build
+          # OpenNext rebuild replaces its output; regenerate the existing shell manifest.
+          node scripts/cloudflare-prepare-static-shells.mjs
+          test -s .open-next/gth-shell-manifest.mjs
           ./node_modules/.bin/wrangler dev --local --port 8787 > /tmp/task02-workerd.log 2>&1 &
           worker=$!
+          ready=0
           for i in $(seq 1 90); do
-            if curl -sS --max-time 3 -o /dev/null http://127.0.0.1:8787/robots.txt; then break; fi
+            if ! kill -0 "$worker" 2>/dev/null; then break; fi
+            if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8787/robots.txt; then ready=1; break; fi
             sleep 2
           done
+          if [ "$ready" -ne 1 ]; then tail -120 /tmp/task02-workerd.log; exit 1; fi
           node scripts/qa-media-worker-fixtures.mjs || { tail -120 /tmp/task02-workerd.log; exit 1; }
           rm -rf "$route"
           git restore -- "src/app/app-icon/[size]/route.ts" src/app/intelligence/page.tsx
