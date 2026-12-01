@@ -370,7 +370,7 @@ if(seoScope){
 // Even paths on older allowlists must match the pinned integration snapshot.
 const deepLinkScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  baseBranch==="main"&&process.env.GITHUB_HEAD_REF==="feat/deep-link-sentinel-20261201";
-const deepLinkSnapshot="9c86c79e34218f55cdf87fcb8f82ec3ef03a476b";
+const deepLinkSnapshot="69c03bdbfa134571823d2be4e71164ae7f21cf7c";
 const deepLinkGuard="scripts/check-hotel-landing-boundaries.mjs";
 const deepLinkPaths=deepLinkScope?new Set(git("diff","--name-only","0cbc3bccee247a1726981add88226e186dcf0865",deepLinkSnapshot).trim().split("\n").filter(Boolean)):new Set();
 function matchesDeepLinkSnapshot(path){
