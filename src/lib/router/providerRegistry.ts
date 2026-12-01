@@ -229,5 +229,5 @@ export const DEEP_LINK_CAPABILITIES = Object.freeze({
  bookaway:{identity:"reviewed_route",dates:false,guests:false,currency:false,locale:false},
  "12go":{identity:"route_slug",dates:"best_effort",guests:"best_effort",currency:false,locale:false},
  aviasales:{identity:"iata_route",dates:true,guests:true,currency:false,locale:false},
- trip_com:{identity:"reviewed_city_or_iata",hotelDates:false,flightDates:"one_way",currency:false,locale:false},
+ trip_com:{identity:"platform_generated_discovery_link",hotelDates:false,flightDates:false,guests:false,currency:false,locale:false,contract:"https://www.trip.com/partners/help/faq/tools"},
 } as const);

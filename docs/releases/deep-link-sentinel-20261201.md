@@ -10,3 +10,6 @@ Not release approval. Scanner inventories tracked files; dynamic call sites and 
 
 ## Release blockers
 Full call-site migration; saved preference wiring; verified external supplier locale/currency and precise product identity; full build/security/browser evidence. Automated repair is limited to the exact audited widget replacement. No direct main push.
+
+## 2026-12-01 supplier contract review
+Trip.com official FAQ (https://www.trip.com/partners/help/faq/tools) states that specific-date affiliate flight and hotel links are not yet supported and that platform-generated affiliate links must not be modified. Therefore the legacy one-way URL pattern is not an automatic marketplace fallback. City-only links are discovery, not stay prefill. Nuitee supported fields are documented at https://docs.nuitee.com/docs/deeplinking-to-whitelabel. 12Go still requires independent supplier DOM evidence; shared resolver prevents unsupported currency/locale loss and preserves first-party intent. Non-runtime baseline entries are exact blobs only; real runtime candidates remain blocking. No supplier inventory or complete landing verification claimed.

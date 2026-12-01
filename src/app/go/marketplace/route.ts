@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { cleanDate, cleanIata, cleanString } from "@/lib/security/validators";
-import {tripFlightSearchHref} from "@/lib/travel/trip-direct-affiliate";
 import {worldwideFlightHandoff} from "@/lib/travel/worldwide-flight-handoff";
 import { resolveLinkPreferences, cleanLinkCurrency, cleanLinkLocale, readSavedLinkPreferences, selectedPreferenceCookies } from "@/lib/router/deepLinkFactory";
 import { readVercelGeoPreference } from "@/lib/router/edgeGeoAutoDetect";
@@ -64,10 +63,9 @@ export function GET(request: Request) {
       const marker=process.env.TRAVELPAYOUTS_MARKER||process.env.AVIASALES_PARTNER_ID;
       const worldwide=worldwideFlightHandoff(from,to,start,people,marker,end??undefined);
       if(worldwide)return redirect(worldwide);
-      const trip=!end?tripFlightSearchHref(from,to,start,people):null;
-      if(trip)return redirect(trip);
-      // A known tracked Trip.com flight entry is available on the alternative
-      // screen; do not pretend it is a date-prefilled result.
+      // Trip.com affiliate FAQ does not support date-specific affiliate links.
+      // Retain itinerary locally rather than treating an undocumented pattern
+      // as a verified automatic fallback.
       return target(surface==="/app"?"/app/flights":"/flights",{engine:"alternative",origin:from,destination:to,departDate:start,people,...preferences,...(end?{returnDate:end}:{})});
     }
     const ground = params.get("ground");
