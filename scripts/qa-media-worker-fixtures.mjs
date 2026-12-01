@@ -6,7 +6,7 @@ for(const kind of ["jpeg","png","webp"]){
  const input=await sharp({create:{width:2000,height:2000,channels:3,background:"#1278b3"}}).withMetadata({orientation:6}).toFormat(kind).toBuffer();
  const start=performance.now();
  const res=await fetch(url,{method:"POST",headers:{"content-type":"image/"+kind},body:input,signal:AbortSignal.timeout(45000)});
- assert.equal(res.status,200,kind+" actual workerd response");
+ if(res.status!==200)throw new Error(kind+" actual workerd response "+res.status+": "+(await res.text()).slice(0,1000));
  const b=Buffer.from(await res.arrayBuffer());
  assert.equal(b.toString("ascii",8,12),"WEBP");
  const m=await sharp(b).metadata();

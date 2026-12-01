@@ -197,16 +197,27 @@ jobs:
           trap 'rm -rf "$route"; git restore -- "src/app/app-icon/[size]/route.ts" src/app/intelligence/page.tsx; if test -n "${worker:-}"; then kill "$worker" 2>/dev/null || true; fi' EXIT
           cat > "$route/route.ts" <<'EOF'
           import {normalizeUploadImage} from "@/lib/media/image-codec";
+          import {inspectImage} from "@/lib/media/image-header";
+          import {decodePixels,encodeWebP} from "@gth/media-codec";
           import {createDossierPdf} from "@/lib/real-estate/dossier-pdf";
           export const runtime="nodejs";
           export async function POST(request:Request){
             const input=new Uint8Array(await request.arrayBuffer());
+            let stage="header";
             try {
+              const header=inspectImage(input,8*1024*1024);
+              stage="decode";
+              const pixels=await decodePixels(header.kind,Uint8Array.from(input).buffer);
+              stage="encode";
+              const raw=await encodeWebP(pixels,78);
+              if(inspectImage(raw,5*1024*1024).kind!=="webp")throw Error("Fixture encode invalid");
+              stage="normalize";
               const bytes=await normalizeUploadImage(input,request.headers.get("content-type")||"",{maxInput:8*1024*1024,maxOutput:5*1024*1024,maxSide:1600});
+              stage="dossier";
               const pdf=await createDossierPdf({title:"Media fixture",location:"Mumbai",reference:"TEST",source:"Fixture",status:"Test",price:"Not supplied",date:"2026-12-02",attribution:"Local fixture",image:Buffer.from(bytes)});
               if(!Buffer.from(pdf).includes(Buffer.from("/Subtype /Image")))throw Error("Dossier media missing");
               return new Response(Buffer.from(bytes),{headers:{"content-type":"image/webp"}});
-            }catch(e){console.error("LOCAL_CODEC_PROBE",e);return new Response("Codec rejected",{status:422});}
+            }catch(e){console.error("LOCAL_CODEC_PROBE",stage,e);return new Response("Codec rejected at "+stage+": "+String(e),{status:422});}
           }
           EOF
           python3 - <<'PY'

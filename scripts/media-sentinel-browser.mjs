@@ -17,7 +17,7 @@ try{
   await context.route("**/*",r=>{const u=new URL(r.request().url());return u.origin===origin||r.request().resourceType()==="image"?r.continue():r.abort();});
   for(const path of paths){
    const page=await context.newPage();
-   const row={path,width,theme,images:0,broken:[],duplicates:[]};
+   const row={path,width,theme,images:0,broken:[],duplicates:[],clipped:[]};
    try{
     const res=await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:60000});
     assert.ok(res&&res.ok(),"HTTP response");
@@ -41,7 +41,18 @@ try{
      if(used.has(key))row.duplicates.push({url:u.pathname,first:used.get(key),second:item.alt});
      else used.set(key,item.alt);
     }
-    if(row.broken.length||row.duplicates.length){failures.push(row);await page.screenshot({path:out+"/"+(path.slice(1).replaceAll("/","-")||"home")+"-"+width+"-"+theme+".png",fullPage:true}).catch(()=>{});}
+    row.clipped=await page.evaluate(()=>{
+     const bad=[];
+     // Horizontal overflow of the document and of a rendered media card is
+     // distinct from deliberately scrolling rails and object-fit photo crops.
+     if(document.documentElement.scrollWidth>innerWidth+2)bad.push({kind:"page-overflow",width:document.documentElement.scrollWidth});
+     for(const card of document.querySelectorAll("main article,main a.rounded-2xl")){
+      const r=card.getBoundingClientRect();if(r.width<1||r.height<1||!card.querySelector("img"))continue;
+      if(getComputedStyle(card).visibility==="hidden")continue;
+      if(card.scrollWidth>card.clientWidth+3&&getComputedStyle(card).overflowX!=="auto"&&getComputedStyle(card).overflowX!=="scroll")bad.push({kind:"card-overflow",title:(card.textContent||"").trim().slice(0,100),width:card.scrollWidth,available:card.clientWidth});
+     }return bad;
+    });
+    if(row.broken.length||row.duplicates.length||row.clipped.length){failures.push(row);await page.screenshot({path:out+"/"+(path.slice(1).replaceAll("/","-")||"home")+"-"+width+"-"+theme+".png",fullPage:true}).catch(()=>{});}
    }catch(e){row.error=String(e);failures.push(row);}
    scenarios.push(row);await page.close();
   }
@@ -49,4 +60,4 @@ try{
  }
 }finally{await browser.close();writeFileSync(out+"/browser.json",JSON.stringify({scenarios,failures},null,2));}
 console.log(JSON.stringify({scenarios:scenarios.length,failures:failures.length},null,2));
-assert.equal(failures.length,0,"Broken or duplicated rendered media detected; inspect browser.json");
+assert.equal(failures.length,0,"Broken, duplicated or horizontally clipped rendered media detected; inspect browser.json");
