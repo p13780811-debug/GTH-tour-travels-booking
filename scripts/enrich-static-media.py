@@ -18,7 +18,7 @@ TRANSPORT = {
     "ferry": ["MS Stena Hollandica", "MS Spirit of Tasmania II", "Ferry", "HSC Fjord Cat", "MS Pride of Rotterdam", "MS Color Magic", "MS Color Fantasy", "MV Spirit of Britain", "MS Viking Grace", "MS Silja Serenade", "MV Loch Seaforth", "MS Finnstar"],
     "cruises": ["MS Queen Mary 2", "Celebrity Edge", "Symphony of the Seas", "Norwegian Bliss", "MSC Seaside", "Queen Elizabeth (ship)", "MS Queen Victoria", "Oasis of the Seas", "Allure of the Seas", "Celebrity Eclipse", "Costa Smeralda (ship)", "Norwegian Epic"],
     "cars": ["Toyota Corolla (E210)", "Honda Civic (eleventh generation)", "Volkswagen Golf Mk8", "Toyota Yaris (XP210)", "Mazda3", "Hyundai i30", "Škoda Octavia", "Ford Focus (fourth generation)", "Kia Ceed", "Toyota Camry (XV70)", "Honda Accord (tenth generation)", "BMW 3 Series (G20)"],
-    "transfers": ["Toyota Alphard", "Mercedes-Benz V-Class", "Mercedes-Benz Vito", "Toyota Innova", "Volkswagen Multivan", "Mercedes-Benz Sprinter", "Ford Tourneo Custom", "Toyota HiAce", "Hyundai Staria", "Volkswagen Transporter (T6)", "Citroën SpaceTourer", "Peugeot Traveller"]
+    "transfers": ["Taxicab", "London taxi", "Toyota Sienna", "Kia Carnival", "Toyota Previa", "Honda Odyssey (international)", "Hyundai Staria", "Volkswagen Caravelle", "Mercedes-Benz V-Class", "Minivan"]
 }
 LICENSES = {**{f"CC BY {v}": f"https://creativecommons.org/licenses/by/{v}/" for v in ("2.0","2.5","3.0","4.0")},
             **{f"CC BY-SA {v}": f"https://creativecommons.org/licenses/by-sa/{v}/" for v in ("2.0","2.5","3.0","4.0")},
