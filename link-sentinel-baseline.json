@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "803ee76a0b23969eb30e2d6c8caac13ec9ef9b6c",
+  "sourceCommit": "81d51cd060f3b1f6112004fee348aac4c7403d06",
   "entries": [
     {
       "path": ".env.example",
@@ -39,12 +39,12 @@
     },
     {
       "path": "scripts/link-sentinel-browser.mjs",
-      "blob": "f0ed32ab0e1ce2232901df1752c2f201f0ea8a7f",
+      "blob": "42086dd49e8e73f53a513a27d72c6f67f1961bb5",
       "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
     },
     {
       "path": "scripts/qa-connected-travel.mjs",
-      "blob": "e0e69f61bd64725a71a5541a1e3f8dcdb702712f",
+      "blob": "ed120a60d3ec94883133abf618d11c980684376a",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -93,6 +93,11 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "tests/attraction-ticket-partner-discovery.test.mjs",
+      "blob": "a3d7eb6c64ac244f014b9bc3104af5e2fd312f34",
+      "reason": "Reviewed regression fixture assertions and adversarial supplier URLs; never runtime navigation"
+    },
+    {
       "path": "tests/cruise-catalog.test.mjs",
       "blob": "6ecb1166ad5ca71736e31fb327cbe0d141baaaec",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
@@ -104,12 +109,12 @@
     },
     {
       "path": "tests/deep-link-factory.test.mjs",
-      "blob": "686236d69679cc19c29ef8011e8ec41f98bec950",
+      "blob": "3768da4defe3e45028e5bdcb42a448b31d858e08",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
       "path": "tests/destination-booking-catalog.test.mjs",
-      "blob": "f68b0c594d41858cf973e2c089ac441a03909fc8",
+      "blob": "12dfdff06e3ac8ee8504b48df70913a0f3300376",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -119,7 +124,7 @@
     },
     {
       "path": "tests/flight-marketplace.test.mjs",
-      "blob": "31053ec2cd614ac3c057d64f3697253b233707c6",
+      "blob": "081ab5b9861e3f0d56418bd132600ce1e71c8583",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -144,7 +149,7 @@
     },
     {
       "path": "tests/link-sentinel-ratchet.test.mjs",
-      "blob": "51b370a6f3bd161b620e4afdde94ff2db7b2c004",
+      "blob": "1a4f7006c81e36447c25398cf265f743c657099c",
       "reason": "Exact adversarial regression fixture; not runtime navigation"
     },
     {
@@ -188,6 +193,16 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "tests/test_india_first_sync.py",
+      "blob": "b8e44e3b7e872fb4876511f8c9f3107d5d5d7e31",
+      "reason": "Reviewed regression fixture assertions and adversarial supplier URLs; never runtime navigation"
+    },
+    {
+      "path": "tests/test_reviewed_partner_feed.py",
+      "blob": "4c7e3378bde77bc9ddb78dc258ce3a84195c1faa",
+      "reason": "Reviewed regression fixture assertions and adversarial supplier URLs; never runtime navigation"
+    },
+    {
       "path": "tests/test_tour_catalog_engine.py",
       "blob": "efdb6ea7a854e13e6b9ea438e0614e3019d555e0",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
@@ -201,6 +216,11 @@
       "path": "tests/tour-one-click-handoff.test.mjs",
       "blob": "4be03f283b90ebe27ed9a3fd12899b403b30ac3d",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
+    },
+    {
+      "path": "tests/tour-supplier-catalog.test.mjs",
+      "blob": "078cc1f798ded05f4e619b9b7504c51c10690b0f",
+      "reason": "Reviewed regression fixture assertions and adversarial supplier URLs; never runtime navigation"
     },
     {
       "path": "tests/tours-discovery.test.mjs",
@@ -224,7 +244,7 @@
     },
     {
       "path": "tests/travel-package-planner.test.mjs",
-      "blob": "83ffd154b111adb83b9e6568b09d38f90a53a227",
+      "blob": "93717d6ffefc7a297c520ef3ac991d17212a5213",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
@@ -243,6 +263,11 @@
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     },
     {
+      "path": "tests/unified-city-router-step2.test.mjs",
+      "blob": "6472e0d38b45dc0830cdf453df3ca3e495daef9d",
+      "reason": "Reviewed regression fixture assertions and adversarial supplier URLs; never runtime navigation"
+    },
+    {
       "path": "tests/unified-city-router-step3.test.mjs",
       "blob": "377a6e2c7f6910f55422b2c783fd26928342d577",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
@@ -254,7 +279,7 @@
     },
     {
       "path": "tests/worldwide-flight-handoff.test.mjs",
-      "blob": "c8ccaf37b02bb7b9c2fc7c4fbdd4f944603a7e90",
+      "blob": "4fb86a105daa3bfa25076f773664677bc3e7cb0b",
       "reason": "Non-runtime documentation/config example or test/QA fixture; exact reviewed inventory path only"
     }
   ]
