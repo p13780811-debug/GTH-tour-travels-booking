@@ -141,7 +141,7 @@ export function resolveFlagshipGroundHandoff(
   if(option===null&&mode==="train"&&from.country&&to.country&&europeRail.has(from.country)&&europeRail.has(to.country)){
     // The regional Trip.com programme link does not accept this itinerary.
     // Keep it selected locally instead of dropping the user on a homepage.
-    return {target:contextualTransportHref(new URLSearchParams({mode,from:from.name,to:to.name,date,people:String(people)}))+"#journey-search"};
+    return {target:contextualTransportHref(new URLSearchParams({mode,from:from.name,to:to.name,date,people:String(people)}))+"&railFallback=1#journey-search"};
   }
   if(mode==="transfer"&&!asia&&option===null)return {target:"/transfers?"+new URLSearchParams({from:from.name,to:to.name,date,people:String(people),...(from.country?{fromCountry:from.country}:{}),...(to.country?{toCountry:to.country}:{})})};
   const supplier = new URL("https://www.klook.com/en-IN/search/result/");

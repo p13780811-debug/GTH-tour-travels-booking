@@ -52,6 +52,9 @@ async function landing(context,url,contract){
  contract(final);
  const title=await page.title();
  const body=(await page.locator("body").innerText({timeout:5000}).catch(()=>"")).slice(0,12000);
+ // Only reject optional cookie consent when an explicitly named button exists.
+ const reject=page.getByRole("button",{name:/^(reject all|reject optional cookies|decline all|continue without accepting)$/i}).first();
+ if(await reject.isVisible().catch(()=>false))await reject.click({timeout:3000}).catch(()=>{});
  const challenge=await page.locator('iframe[src*="challenges.cloudflare.com"],iframe[src*="captcha"],#challenge-form,#cf-challenge-running,#challenge-running,[id*="captcha" i]').count();
  const explicit=/verify (?:that )?you are (?:a )?human|checking your browser|complete (?:the )?(?:security check|captcha)|unusual traffic from your computer|just a moment|please enable javascript and cookies to continue|press and hold to confirm/i.test(title+" "+body);
  if(explicit&&(challenge>0||/just a moment|checking your browser|verify (?:that )?you are (?:a )?human/i.test(title)||[403,429,503].includes(response?.status()))){

@@ -48,8 +48,8 @@ test("round-trip fare observations must match return date", () => {
 });
 
 test("does not invent prices when the provider response is invalid", () => {
-  assert.deepEqual(normalizeFares({ error: "unavailable" }, search), []);
-  assert.deepEqual(normalizeFares({ data: [{ ...base, price: null }] }, search), []);
+  assert.equal(normalizeFares({ error: "unavailable" }, search).length,0);
+  assert.equal(normalizeFares({ data: [{ ...base, price: null }] }, search).length,0);
 });
 
 test("flight API validates dates, limits data fields and protects API token", () => {
