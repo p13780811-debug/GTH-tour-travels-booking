@@ -119,6 +119,16 @@ jobs:
           test -f .open-next/worker.js
           set -o pipefail
           ./node_modules/.bin/wrangler deploy --dry-run --outdir /tmp/gth-worker-dry-run --metafile /tmp/gth-worker-meta.json 2>&1 | tee /tmp/gth-worker-size.log
+      - name: Require actual codec modules in Worker bundle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files=[p.name for p in Path("/tmp/gth-worker-dry-run").rglob("*.wasm")]
+          expected=["mozjpeg_dec.wasm","squoosh_png_bg.wasm","webp_dec.wasm","webp_enc.wasm"]
+          for name in expected:
+              if not any(p.endswith(name) for p in files):raise SystemExit("Missing Worker codec module: "+name)
+          print("All four static codec WASM modules are present")
+          PY
       - name: Rank actual OpenNext and Wrangler bundle inputs (no secrets, no upload)
         run: |
           python3 - <<'PY'
