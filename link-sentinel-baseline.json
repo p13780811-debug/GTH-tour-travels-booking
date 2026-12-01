@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "81d51cd060f3b1f6112004fee348aac4c7403d06",
+  "sourceCommit": "f9c90614ca5d1c8144a9b412f87e92928cc51341",
   "entries": [
     {
       "path": ".env.example",
@@ -39,7 +39,7 @@
     },
     {
       "path": "scripts/link-sentinel-browser.mjs",
-      "blob": "42086dd49e8e73f53a513a27d72c6f67f1961bb5",
+      "blob": "3ae8c9d7339b527cdf5db892da2c77a468f583c8",
       "reason": "Reviewed CI-only browser/fixture or supplier-contract documentation; not runtime navigation"
     },
     {
