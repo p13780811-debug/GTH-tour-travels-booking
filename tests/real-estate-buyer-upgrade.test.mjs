@@ -82,7 +82,8 @@ test('comparison accepts only two or three distinct project slugs',()=>{
 function reader(){let failure=null,rows=[],reads=0;const calls=[];
  const chain=new Proxy({},{get(_t,name){if(name==='then')return resolve=>resolve({data:failure?null:rows,error:failure});return(...args)=>{calls.push([name,...args]);return chain;};}});
  const cache=(fn)=>{const m=new Map();return async(...args)=>{const key=JSON.stringify(args);if(m.has(key))return m.get(key);const value=await fn(...args);m.set(key,value);return value;};};
- const api=load('src/lib/real-estate/registry-reader.ts',{'./property-seo':seo,'./registry-search':search,'next/cache':{unstable_cache:cache},'@supabase/supabase-js':{createClient(){reads++;return chain;}}},{process:{env:{NEXT_PUBLIC_SUPABASE_URL:'https://example.supabase.co',NEXT_PUBLIC_SUPABASE_ANON_KEY:'public-test-key'}}});
+ const shield=load('src/lib/supabase/public-read-shield.ts',{'server-only':{}});
+ const api=load('src/lib/real-estate/registry-reader.ts',{'@/lib/supabase/public-read-shield':shield,'@/lib/supabase/public-client':{createAnonymousPublicClient(){reads++;return chain;}},'./property-seo':seo,'./registry-search':search,'next/cache':{unstable_cache:cache},'@supabase/supabase-js':{createClient(){reads++;return chain;}}},{process:{env:{NEXT_PUBLIC_SUPABASE_URL:'https://example.supabase.co',NEXT_PUBLIC_SUPABASE_ANON_KEY:'public-test-key'}}});
  return {api,calls,setRows:v=>{rows=v;},fail:v=>{failure=v;},count:()=>reads};
 }
 const row=(slug,status=null)=>({slug,title:'Project '+slug,rera_id:'P12345678901',status});

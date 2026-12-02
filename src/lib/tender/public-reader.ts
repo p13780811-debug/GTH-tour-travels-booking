@@ -2,6 +2,8 @@ import "server-only";
 import {unstable_cache} from "next/cache";
 import {getPublicTender,getPublicTenderBatch,getTenderDiscoveryStats,parseTenderFilters,searchPublicTenders,type TenderFilters,type TenderResult} from "./catalog";
 import {reserveTenderRefresh} from "./read-budget";
+import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
+const searchShield=createPublicReadShield({deadlineMs:5000}),detailShield=createPublicReadShield({deadlineMs:5000}),batchShield=createPublicReadShield({deadlineMs:5000}),statsShield=createPublicReadShield({deadlineMs:5000});
 export const TENDER_READ_TTL=60;
 const MAX_SNAPSHOT_AGE=5*60*1000;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -23,20 +25,20 @@ function singleFill<T>(key:string,work:()=>Promise<T>):Promise<T>{
  const pending=Promise.resolve().then(work).finally(()=>filling.delete(key));filling.set(key,pending);return pending;
 }
 const freshSearch=(filters:TenderFilters)=>singleFill("search:"+JSON.stringify(filters),async()=>{
- await reserveTenderRefresh();const result=await searchPublicTenders(filters);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return searchShield.run(async signal=>{const result=await searchPublicTenders(filters,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshDetail=(id:string)=>singleFill("detail:"+id,async()=>{
- await reserveTenderRefresh();const result=await getPublicTender(id);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return detailShield.run(async signal=>{const result=await getPublicTender(id,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshBatch=(ids:string[])=>singleFill("batch:"+ids.join(","),async()=>{
- await reserveTenderRefresh();const result=await getPublicTenderBatch(ids);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return batchShield.run(async signal=>{const result=await getPublicTenderBatch(ids,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshStats=(filters:TenderFilters)=>singleFill("stats:"+JSON.stringify(filters),async()=>{
- await reserveTenderRefresh();const result=await getTenderDiscoveryStats(filters);
- if(!result)throw Error("Tender counts unavailable");return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return statsShield.run(async signal=>{const result=await getTenderDiscoveryStats(filters,signal);
+ if(!result)throw Error("Tender counts unavailable");return {result,readAt:Date.now()};});
 });
 const readSearch=unstable_cache(freshSearch,["gth-tender-search-v2"],{revalidate:TENDER_READ_TTL,tags:["gth-public-tenders"]});
 const readDetail=unstable_cache(freshDetail,["gth-tender-detail-v2"],{revalidate:TENDER_READ_TTL,tags:["gth-public-tenders"]});

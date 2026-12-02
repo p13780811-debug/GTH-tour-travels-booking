@@ -17,7 +17,8 @@ test("registry caches only successful source-backed anonymous reads",()=>{
 });
 test("temporary failures get one bounded retry and clear recoverable UI",()=>{
  assert.ok(source.includes('for(let attempt=0;attempt<2&&!signal.aborted;attempt++)'));
- assert.ok(source.includes('const signal=AbortSignal.timeout(deadline)'));
+ assert.ok(source.includes('registryShield=createPublicReadShield({deadlineMs:5000})'));
+ assert.ok(source.includes('comparisonShield=createPublicReadShield({deadlineMs:3000})'));
  assert.ok(source.includes('deadline=5000'));
  assert.ok(source.includes('build().abortSignal(signal)'));
  assert.ok(source.includes('"PGRST003"'));

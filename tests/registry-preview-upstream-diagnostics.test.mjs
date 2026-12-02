@@ -12,7 +12,8 @@ function setup(results){
  const query={};
  for(const method of ["select","in","ilike","not","or","gte","lt","order","range","limit"])query[method]=()=>query;
  query.abortSignal=async signal=>{assert.equal(signal,controller.signal);const item=results[calls++];return typeof item==="function"?item(controller):item};
- const reader=loadTenderTs("src/lib/real-estate/registry-reader.ts",{"@supabase/supabase-js":{createClient:()=>({from:()=>query})},"next/cache":{unstable_cache:fn=>fn},"./property-seo":seo,"./registry-search":search},{process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://fixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture"}},AbortSignal:{timeout(ms){deadline=ms;return controller.signal}}});
+ const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{AbortSignal:{timeout(ms){deadline=ms;return controller.signal}}});
+ const reader=loadTenderTs("src/lib/real-estate/registry-reader.ts",{"@/lib/supabase/public-client":{createAnonymousPublicClient:()=>({from:()=>query})},"@/lib/supabase/public-read-shield":shield,"@supabase/supabase-js":{createClient:()=>({from:()=>query})},"next/cache":{unstable_cache:fn=>fn},"./property-seo":seo,"./registry-search":search},{process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://fixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture"}},AbortSignal:{timeout(ms){deadline=ms;return controller.signal}}});
  const route=loadTenderTs("src/app/api/real-estate/registry-preview/route.ts",{"@/lib/intelligence/infraPulse":{readInfraPulse:async()=>({})},"@/lib/security/public-edge-cache":{storePublicEdgeCache:async(_req,response)=>{stored++;return response}},"@/lib/real-estate/registry-reader":reader,"@/lib/real-estate/registry-search":search},{crypto:webcrypto});
  return {reader,route,metrics:()=>({calls,deadline,stored})};
 }
