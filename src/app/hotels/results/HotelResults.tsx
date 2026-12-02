@@ -8,7 +8,7 @@ import {HOTEL_TYPES} from "@/components/hotel/HotelCatalogPulse";
 import {hotelSearchParams,validatedHotelStay,type HotelSearchScope} from "@/lib/travel/hotel-search-params";
 import {ArrowRight,BedDouble,Hotel,MapPin} from "lucide-react";
 type Stay={id:string|number;name:string;city:string;category?:string;image:string;stars:number|null;
- affiliate_link:string|null;booking_ready?:boolean;source?:string;source_license?:string;country?:string|null};
+ affiliate_link:string|null;booking_ready?:boolean;source?:string;source_license?:string;country?:string|null;location_scope?:string};
 export default function HotelResults({city="",destination="",compactRail=false,scope}:{city?:string;destination?:string;compactRail?:boolean;scope?:HotelSearchScope}){
  const effectiveCity=scope?.city||city;
  const effectiveDestination=scope?.destination||destination;
@@ -26,7 +26,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
  const hotelBookingHref=(hotel:Stay)=>hotel.booking_ready
    ?"/hotels/partner/"+encodeURIComponent(String(hotel.id))
    :"/hotels?"+new URLSearchParams({view:"booking",name:hotel.name,
-     ...(hotel.city?{city:hotel.city}:{}),
+     ...(hotel.city&&(hotel.source!=="OpenStreetMap"||hotel.location_scope==="OSM city tag")?{city:hotel.city}:{}),
      ...(hotel.country&&/^[A-Z]{2}$/.test(hotel.country)?{country:hotel.country}:{})}).toString();
  const filterHref=(overrides:Partial<HotelSearchScope>)=>"/hotels/results?"+hotelSearchParams({
   city:effectiveCity,destination:effectiveDestination,name:effectiveName,country:effectiveCountry,
@@ -168,7 +168,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
     <div className="flex flex-1 flex-col p-5">
      <h3 className="line-clamp-2 text-lg font-semibold md:text-xl"><Link prefetch={false} href={hotel.booking_ready?"/hotels/partner/"+encodeURIComponent(String(hotel.id)):"/hotels/stay/"+encodeURIComponent(String(hotel.id))+staySuffix} rel={hotel.booking_ready?"sponsored":undefined} className="hover:underline focus-visible:underline">{hotel.name}</Link></h3>
      <p className="mt-2 inline-flex items-center gap-2 text-sm text-[var(--text-soft)]"><MapPin size={15}/>{hotel.city}{hotel.country?", "+hotel.country:""}</p>
-     <p className="mt-3 text-xs text-[var(--text-soft)]">{hotel.source==="OpenStreetMap"?"© OpenStreetMap contributors · ODbL 1.0 · Source location":"Approved hotel supplier record"}</p>
+     <p className="mt-3 text-xs text-[var(--text-soft)]">{hotel.source==="OpenStreetMap"?"© OpenStreetMap contributors · ODbL 1.0 · Source location":"Source-backed hotel profile · availability not verified"}</p>
      <div className="mt-auto flex flex-col gap-2 pt-4 sm:flex-row md:flex-col xl:flex-row">
       <Link href={hotel.booking_ready?"/hotels/partner/"+encodeURIComponent(String(hotel.id)):"/hotels/stay/"+encodeURIComponent(String(hotel.id))+staySuffix} rel={hotel.booking_ready?"sponsored":undefined} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">{hotel.booking_ready?"Open verified partner hotel":"View hotel & source"} <ArrowRight size={16}/></Link>
       {!hotel.booking_ready&&<Link href={hotelBookingHref(hotel)} className="gth-btn gth-btn-gold inline-flex min-h-11 flex-1 items-center justify-center gap-2 text-sm font-semibold">Find rooms for this hotel <ArrowRight size={16}/></Link>}

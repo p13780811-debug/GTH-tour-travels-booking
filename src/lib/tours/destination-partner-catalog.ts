@@ -105,9 +105,9 @@ const readApproved = unstable_cache(async (city: string, country: string) => {
   if (!url || !key) return [];
   const db = createClient(url, key, {auth: {persistSession: false, autoRefreshToken: false}});
   const {data, error} = await db.from("tours")
-    .select("title,source_url,affiliate_link,image_url,price_numeric,currency,tags")
+    .select("title,city,country,source_name,source_url,affiliate_link,image_url,price_numeric,currency,tags")
     .ilike("city", city).ilike("country", country)
-    .eq("is_public", true).eq("media_rights_verified", true)
+    .eq("is_public", true).eq("media_rights_verified", true).not("source_name","is",null)
     .overlaps("tags", [...categories.tours, ...categories.activities])
     .order("title").limit(36).abortSignal(AbortSignal.timeout(4000));
   if (error) throw new Error("Destination tour catalog unavailable");
@@ -127,7 +127,7 @@ export async function destinationPartnerCatalog(city: string, country: string | 
   const rows = await readApproved(city, country).catch(() => []);
   const seen = new Set<string>();
   for (const row of rows) {
-    if (typeof row.title !== "string" || !row.title.trim() || !Array.isArray(row.tags)) continue;
+    if (typeof row.title !== "string" || !row.title.trim() || !Array.isArray(row.tags) || typeof row.source_name!=="string" || !row.source_name.trim() || typeof row.city!=="string" || typeof row.country!=="string" || row.city.trim().toLowerCase()!==city.trim().toLowerCase() || row.country.trim().toLowerCase()!==country.trim().toLowerCase()) continue;
     const link = destinationProductLink(row.source_url ?? "") ?? destinationProductLink(row.affiliate_link ?? "");
     if (!link || seen.has(link.id)) continue;
     const tags: string[] = row.tags;

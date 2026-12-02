@@ -104,6 +104,28 @@ if(task03Scope){
  const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts"]);
  for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?|public-edge-cache\.[tj]s)$/.test(path))throw Error("TASK-03A protected source changed: "+path);
 }
+
+// TASK-03 identity audit: exact reviewed source snapshot, never a broad
+// directory exemption. Preserve all pre-existing guards and protected paths.
+const task03IdentityScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="audit/task-03-destination-supplier-identity-20261202";
+const task03IdentitySnapshot="7a00837072abc79e1bc3c3890f1513ec70fd6c91";
+const task03IdentityPaths=new Set([".github/workflows/data-identity-sentinel.yml","docs/ENGINEERING_ROADMAP.md","docs/review/task-03-identity-coverage.json","docs/review/task-03-identity-remediation.md","docs/task-03-destination-supplier-identity-audit.md","scripts/review_destination_identity.py","src/app/api/hotels/route.ts","src/app/app/[section]/[id]/page.tsx","src/app/app/[section]/[id]/prepare/page.tsx","src/app/destinations/[slug]/page.tsx","src/app/hotels/results/HotelResults.tsx","src/app/hotels/stay/[id]/page.tsx","src/components/mobile/MobileDiscoveryRail.tsx","src/lib/destinations/country.ts","src/lib/mobile/catalog.ts","src/lib/mobile/destination-catalog.ts","src/lib/mobile/discovery.ts","src/lib/mobile/research-board.ts","src/lib/tours/destination-partner-catalog.ts","src/lib/tours/persisted-inventory.ts","src/lib/tours/supplier-products.ts","tests/data-identity-sentinel.test.mjs","tests/hotel-detail-images-sidebar.test.mjs","tests/mobile-app-section-tabs.test.mjs","tests/mobile-native-inside-pages.test.mjs","tests/travel-action-labels.test.mjs","tests/destination-ssr-metadata-cache.test.mjs","tests/mobile-app-inner-routes.test.mjs","tests/supabase-public-read-shield.test.mjs","tests/test_destination_identity_review.py"]);
+const task03IdentityGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesTask03IdentitySnapshot(path){
+ if(!task03IdentityScope)return false;
+ if(task03IdentityGuards.has(path))return true;
+ if(!task03IdentityPaths.has(path))return false;
+ try{return git("rev-parse",task03IdentitySnapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task03IdentityScope){
+ git("merge-base","--is-ancestor",task03IdentitySnapshot,"HEAD");
+ const delta=[...new Set(changed)];
+ const drift=delta.filter(path=>!matchesTask03IdentitySnapshot(path));
+ if(drift.length)throw Error("TASK-03 identity audit contains unpinned changes: "+drift.join(", "));
+ const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/supabase/public-read-shield.ts","src/lib/supabase/public-client.ts"]);
+ for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
+}
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -112,6 +134,7 @@ if(task03Scope){
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
   !matchesTask03Snapshot(path) &&
+  !matchesTask03IdentitySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&

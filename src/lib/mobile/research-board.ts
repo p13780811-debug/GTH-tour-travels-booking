@@ -4,17 +4,25 @@ export const RESEARCH_LIMIT=24;
 export type ResearchKind="destination"|"hotel"|"property"|"tender";
 export type ResearchEntry={kind:ResearchKind;href:string;title:string;subtitle:string;addedAt:number};
 const PATHS:Record<ResearchKind,RegExp>={
- destination:/^\/app\/destinations\/[a-z0-9][a-z0-9-]{1,79}$/,
+ destination:/^\/app\/destinations\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
  hotel:/^\/app\/hotels\/osm:(?:node|way|relation)-[0-9]{1,19}$/,
  property:/^\/app\/property\/[a-z0-9][a-z0-9-]{1,127}$/,
  tender:/^\/app\/tenders\/[a-f0-9-]{36}$/i,
 };
+function validPath(kind:ResearchKind,href:string){
+ if(kind!=="destination")return PATHS[kind].test(href);
+ const [path,query,...extra]=href.split("?");
+ if(extra.length||path.length>158||!PATHS.destination.test(path))return false;
+ if(query===undefined)return true;
+ if(!query.startsWith("country=")||query.length>800)return false;
+ try{const value=decodeURIComponent(query.slice(8));return /^[\p{L}][\p{L}\p{M} .,'’‘()&-]{1,79}$/u.test(value)&&value===value.trim()&&query==="country="+encodeURIComponent(value);}catch{return false;}
+}
 const trim=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
 export function validResearchEntry(value:unknown):value is ResearchEntry{
  if(!value||typeof value!=="object")return false;
  const x=value as Record<string,unknown>;
  return typeof x.kind==="string"&&Object.prototype.hasOwnProperty.call(PATHS,x.kind)
-   &&typeof x.href==="string"&&PATHS[x.kind as ResearchKind].test(x.href)
+   &&typeof x.href==="string"&&validPath(x.kind as ResearchKind,x.href)
    &&typeof x.title==="string"&&x.title.trim().length>0&&x.title.length<=120
    &&typeof x.subtitle==="string"&&x.subtitle.length<=120
    &&typeof x.addedAt==="number"&&Number.isSafeInteger(x.addedAt)

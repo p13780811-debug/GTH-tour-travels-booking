@@ -7,10 +7,10 @@ const seo=readFileSync(new URL("../src/lib/seo/large-sitemaps.ts",import.meta.ur
 test("public destination metadata is server rendered and DB reads use shared persistent caching",()=>{
  assert.match(page,/import \{ unstable_cache \} from "next\/cache"/);
  assert.match(page,/const readDestination = unstable_cache\(async \(slug: string, countryFilter: string\)/);
- assert.match(page,/\["gth-destination-public-metadata-v2"\], \{ revalidate: 3600 \}/);
+ assert.match(page,/\["gth-destination-public-metadata-identity-v3"\], \{ revalidate: 3600 \}/);
  assert.match(page,/const place = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/const destination = await getDestination\(slug,countryFilter\)/);
- assert.match(page,/if \(error \|\| !data\) throw/);
+ assert.match(page,/if \(error\) throw/);
  assert.doesNotMatch(page,/GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY|generateContent/);
 });
 test("crawl requests never promote unapproved AI drafts to indexable metadata",()=>{

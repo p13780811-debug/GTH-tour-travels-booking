@@ -11,6 +11,7 @@ export function supplierCity(value:unknown):SupplierCity|null{
  const row=object(value),slug=text(row.slug,100),name=text(row.name,120);
  if(!supplierId(row.id)||!name||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return null;
  const country=typeof row.country==="string"?text(row.country,100):text(object(row.country).name,100);
+ if(!country||!/^[\p{L}][\p{L}\p{M} .,’\x27()&-]{1,99}$/u.test(country))return null;
  return {id:row.id,name,slug,country};
 }
 export function supplierImage(value:unknown):string|null{
@@ -20,7 +21,7 @@ export function supplierImage(value:unknown):string|null{
 }
 export function normalizeSupplierProduct(value:unknown,city:SupplierCity):SupplierProduct|null{
  const row=object(value),place=object(row.city),title=text(row.title,240),slug=text(row.slug,240),image=supplierImage(row.preview);
- if(!supplierId(row.id)||place.id!==city.id||place.slug!==city.slug||!title||!image||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||object(row.tags).available!==true||row.locale!=="en"||typeof row.type!=="number"||![1,2,3].includes(row.type))return null;
+ if(!city.country||!supplierId(city.id)||!supplierId(row.id)||place.id!==city.id||place.slug!==city.slug||!title||!image||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||object(row.tags).available!==true||row.locale!=="en"||typeof row.type!=="number"||![1,2,3].includes(row.type))return null;
  const currency=text(row.currencyCode,3);if(!/^[A-Z]{3}$/.test(currency))return null;
  const href=wegoTripCatalogueHref(city.slug,city.id,{slug,id:row.id});if(!href)return null;
  return {provider:"wegotrip",id:row.id,title,city,image,href,price:typeof row.price==="number"&&Number.isFinite(row.price)&&row.price>0?row.price:null,currency,kind:row.type===1?"audio-tour":"attraction-ticket",admissionOnly:row.type===2};

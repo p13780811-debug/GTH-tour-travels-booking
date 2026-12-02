@@ -3,6 +3,7 @@ import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {destinations} from "@/data/destinations";
 import {readMobileDestinations,readMobileDestinationDetail} from "./destination-catalog";
+import {parseDestinationCountry} from "@/lib/destinations/country";
 import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -88,8 +89,8 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
  try{
   if(section==="hotels"){
    if(category&&!HOTEL_CATEGORIES.some(c=>c.id===category))return empty(page,"Invalid category");
-   const select="source_id,name,city,region,category,country_code,extract_country_hint";
-   let list=db.from("hotel_catalog").select(select,{count:"exact"});
+   const select="source_id,name,city,region,category,country_code,extract_country_hint,source_url,source_license";
+   let list=db.from("hotel_catalog").select(select,{count:"exact"}).eq("source","osm");
    if(category)list=list.eq("category",category);
    if(country)list=list.or("country_code.eq."+country+",extract_country_hint.eq."+country);
    if(q)list=list.ilike("name","%"+escapeLike(q)+"%");
@@ -109,9 +110,9 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
    if(!response)return empty(page,"Hotel directory temporarily unavailable");
    const {data,count}=response;
    const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
-     if(!/^(node|way|relation)\/[0-9]{1,19}$/.test(row.source_id))return [];
+     if(!/^(node|way|relation)\/[1-9][0-9]{0,18}$/.test(row.source_id)||row.source_url!=="https://www.openstreetmap.org/"+row.source_id||row.source_license!=="ODbL-1.0")return [];
      return [{id:row.source_id,title:small(row.name,110),
-       subtitle:iconName(row.category||"hotel"),detail:small(row.city||row.region||row.extract_country_hint||"Location not stated"),
+       subtitle:"OSM directory · "+iconName(row.category||"hotel"),detail:small(row.city||row.region||"Location not stated"),
        href:"/app/hotels/osm:"+row.source_id.replace("/","-"),image:null}];
    });
    return {items,total:count??items.length,page,size:PAGE_SIZE,error:null};
@@ -169,17 +170,21 @@ export type AppDetail={
  propertyEnquiry?:{id:number;mode:"registry"|"listing"};
  title:string;subtitle:string;summary:string;kind:"destination"|"hotel"|"property"|"tender";
  image:string|null;countryCode?:string|null;facts:Array<[string,string]>;source:string|null;
- website:string|null;fullSite:string;related:string;
+ website:string|null;fullSite:string;related:string;identityHref?:string;
 };
 function safeSite(v:unknown):string|null{
  if(typeof v!=="string"||v.length>2000)return null;
  try{const u=new URL(v);if(u.protocol!=="https:"||u.username||u.password||u.port||!u.hostname.includes(".")||/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname))return null;return u.toString()}
  catch{return null;}
 }
-export async function loadAppDetail(section:MobileSection,id:string):Promise<AppDetail|null>{
+export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:unknown):Promise<AppDetail|null>{
  if(section==="destinations"){
+  const country=parseDestinationCountry(rawCountry);
+  if(country===null)return null;
+  const lookup=await readMobileDestinationDetail(id,country);
+  if(lookup.record||!lookup.fallback)return lookup.record;
   const dest=destinations.find(d=>d.slug===id);
-  if(!dest)return readMobileDestinationDetail(id);
+  if(!dest)return null;
   const countryCode=destinationCountryCode(destinationGeography(dest.slug).country);
   return {title:dest.name,subtitle:"Destination guide",summary:dest.description,
    kind:"destination",image:localImage(dest.image_url),countryCode,facts:[["Destination",dest.name]],
@@ -192,14 +197,14 @@ export async function loadAppDetail(section:MobileSection,id:string):Promise<App
    const sourceId=id.slice(4).replace("-","/");
    const data=await detailShields.hotels.run(async bounded=>{
     const {data,error}=await db.from("hotel_catalog")
-     .select("name,city,region,category,source_url,website,address,country_code,extract_country_hint")
+     .select("name,city,region,category,source_url,source_license,website,address,country_code,extract_country_hint")
      .eq("source","osm").eq("source_id",sourceId).abortSignal(bounded).maybeSingle();
     if(error||data!==null&&(!data||typeof data.name!=="string"))throw Error("Hotel source unavailable");
     return data;
    });
-   if(!data)return null;
+   if(!data||data.source_url!=="https://www.openstreetmap.org/"+sourceId||data.source_license!=="ODbL-1.0")return null;
    return {title:small(data.name,160),subtitle:iconName(data.category),
-     summary:"This is a source-backed accommodation location. Rates, availability, star rating and booking confirmation have not been verified.",
+     summary:"OpenStreetMap directory record (© OpenStreetMap contributors, ODbL 1.0). Rates, availability, star rating and booking confirmation have not been verified.",
      kind:"hotel",image:null,
      facts:[["Location",small(data.city||data.region||"Not specified")],["Address",small(data.address||"Not available",180)],
        ["Property type",iconName(data.category)],["Country",data.country_code||"Unverified in source"]],

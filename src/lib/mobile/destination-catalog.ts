@@ -2,6 +2,7 @@ import "server-only";
 import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {unstable_cache} from "next/cache";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
+import {uniqueDestinationRow} from "@/lib/destinations/country";
 import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -43,26 +44,32 @@ export async function readMobileDestinations(query:AppQuery,signal?:AbortSignal)
   const items=result.rows.flatMap((row):MobileDiscoveryItem[]=>{
    if(!slugOk(row.slug)||!nameOk(row.name))return [];
    const v=identity(row);
-   return [{id:row.slug,title:row.name.trim(),subtitle:v.country??"Destination directory",detail:"City guide & stays",href:"/app/destinations/"+row.slug,image:v.image,countryCode:v.countryCode}];
+   const href="/app"+storedDestinationHref(row.slug,row.country);
+   return [{id:row.slug,title:row.name.trim(),subtitle:v.country??"Destination directory",detail:"City guide & stays",href,image:v.image,countryCode:v.countryCode}];
   });
   return {items,total:result.count,page,size,error:null};
  }catch{return null;}
 }
-const cachedDetail=unstable_cache(async(id:string)=>{
+const cachedDetail=unstable_cache(async(id:string,country:string)=>{
  const row=await detailShield.run(async signal=>{
-  const {data,error}=await db().from("destinations").select("slug,name,country,country_code").is("is_active",true).eq("slug",id).abortSignal(signal).maybeSingle();
-  if(error||data!==null&&(!data||typeof data!=="object"||Array.isArray(data)||!slugOk(data.slug)||!nameOk(data.name)))throw Error("Destination lookup failed");
-  return data as Row|null;
+  const lookup=db().from("destinations").select("slug,name,country,country_code").is("is_active",true).eq("slug",id);
+  const {data,error}=await (country?lookup.eq("country",country):lookup).limit(2).abortSignal(signal);
+  if(error)throw Error("Destination lookup failed");
+  const match=uniqueDestinationRow<Row>(data,id,country);
+  if(match.status==="found"&&!nameOk(match.row.name))throw Error("Destination lookup failed");
+  return match;
  });
- if(!row)throw Error("Destination not found");
  return row;
-},["gth-mobile-world-city-v1"],{revalidate:3600,tags:["public-destination-catalog"]});
-export async function readMobileDestinationDetail(id:string):Promise<AppDetail|null>{
- if(!slugOk(id))return null;
+},["gth-mobile-world-city-identity-v2"],{revalidate:3600,tags:["public-destination-catalog"]});
+export async function readMobileDestinationDetail(id:string,country=""):Promise<{record:AppDetail|null;fallback:boolean}>{
+ if(!slugOk(id))return {record:null,fallback:false};
  try{
-  const row=await cachedDetail(id);if(!nameOk(row.name)||row.slug!==id)return null;
+  const match=await cachedDetail(id,country);
+  if(match.status!=="found")return {record:null,fallback:match.status==="missing"&&!country};
+  const row=match.row;
+  if(!nameOk(row.name)||row.slug!==id)return {record:null,fallback:false};
   const v=identity(row),city=row.name.trim();
   const hotel="/app/hotels?"+new URLSearchParams({view:"booking",city,...(v.countryCode?{country:v.countryCode}:{})});
-  return {title:city,subtitle:v.country??"Destination directory",summary:"Explore local travel options and confirm dates and availability with the selected provider.",kind:"destination",image:v.image,countryCode:v.countryCode,facts:[["Destination",city],["Country",v.country??"Not recorded"]],source:null,website:null,fullSite:storedDestinationHref(id,row.country),related:hotel};
- }catch{return null;}
+  return {record:{title:city,subtitle:v.country??"Destination directory",summary:"Explore local travel options and confirm dates and availability with the selected provider.",kind:"destination",image:v.image,countryCode:v.countryCode,facts:[["Destination",city],["Country",row.country||"Not recorded in source"]],source:null,website:null,fullSite:storedDestinationHref(id,row.country),identityHref:"/app"+storedDestinationHref(id,row.country),related:hotel},fallback:false};
+ }catch{return {record:null,fallback:!country};}
 }

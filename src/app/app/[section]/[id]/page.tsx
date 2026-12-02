@@ -12,13 +12,16 @@ import {isMobileSection} from "@/lib/mobile/routes";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Details | GTH PRO App",robots:{index:false,follow:false}};
-type Props={params:Promise<{section:string;id:string}>};
-export default async function AppRecordDetail({params}:Props){
+type Props={params:Promise<{section:string;id:string}>;searchParams?:Promise<{country?:string|string[]}>};
+export default async function AppRecordDetail({params,searchParams}:Props){
  const {section,id}=await params;
  if(!isMobileSection(section)||section==="flights"||id.length>160)notFound();
- const record=await loadAppDetail(section,id);
+ const record=await loadAppDetail(section,id,(await searchParams)?.country);
  if(!record)notFound();
  const sectionUrl="/app/"+section;
+ const identityHref=record.identityHref??sectionUrl+"/"+id;
+ const [identityPath,identityQuery]=identityHref.split("?",2);
+ const prepareHref=identityPath+"/prepare"+(identityQuery?"?"+identityQuery:"");
  return <main className="min-h-dvh bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
   <article className="mx-auto max-w-2xl px-4 pt-4 sm:px-6">
@@ -35,7 +38,7 @@ export default async function AppRecordDetail({params}:Props){
      <h1 className="mt-2 text-xl font-semibold leading-7 tracking-tight">{record.title}</h1>
      <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{record.summary}</p>
      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <AppSaveRecord kind={record.kind} href={"/app/"+section+"/"+id}
+      <AppSaveRecord kind={record.kind} href={identityHref}
        title={record.title} subtitle={record.subtitle}/>
       <Link href="/app/board" className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--gold)] underline">
        My Research Desk
@@ -54,7 +57,7 @@ export default async function AppRecordDetail({params}:Props){
        <EnquiryForm propertyId={record.propertyEnquiry.id} mode={record.propertyEnquiry.mode}/>
      </section>}
      <div className="mt-5 flex flex-col gap-3">
-      <Link href={"/app/"+section+"/"+encodeURIComponent(id)+"/prepare"}
+      <Link href={prepareHref}
         className="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">
         <ClipboardCheck size={16}/> {record.kind==="tender"?"Review tender readiness":
           record.kind==="hotel"?"Plan this stay":record.kind==="property"?"Property review checklist":"Plan this destination"}

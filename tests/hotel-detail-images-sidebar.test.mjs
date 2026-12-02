@@ -15,7 +15,8 @@ test("Hotel detail can resolve encoded OSM card IDs and reuse sourced image",()=
  const page=read("src/app/hotels/stay/[id]/page.tsx");
  assert.match(page,/decodeURIComponent\(id\)/);
  assert.match(page,/sourceId=id\.slice\(4\)\.replace\("-","\/"\)/);
- assert.match(page,/select\("name,city,country_code,category,address,phone,source_url,website,image_url/);
+ assert.match(page,/select\("name,city,country_code,category,address,phone,source_url,source_license,website,image_url/);
+ assert.match(page,/data\.source_url==="https:\/\/www\.openstreetmap\.org\/"\+sourceId&&data\.source_license==="ODbL-1\.0"/);
  assert.match(page,/\.eq\("source","osm"\)\.eq\("source_id",sourceId\)/);
  const image=read("src/components/hotel/HotelPropertyImage.tsx");
  assert.match(page,/HotelPropertyImage/);

@@ -31,7 +31,7 @@ test("All five app sections use real source-backed filters, horizontal cards and
  assert.match(page,/appQueryHref\(section,q/);
  assert.match(page,/MobileFlightSearch/);
  assert.match(page,/robots:\{index:false,follow:false\}/);
- assert.match(details,/loadAppDetail\(section,id\)/);
+ assert.match(details,/loadAppDetail\(section,id,\(await searchParams\)\?\.country\)/);
  assert.match(details,/MobileAppHeader/);
  assert.doesNotMatch(page,/service_role|SUPABASE_SERVICE_ROLE_KEY|Math\.random/);
 });

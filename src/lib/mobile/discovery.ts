@@ -51,7 +51,7 @@ export async function loadMobileDiscovery():Promise<MobileDiscoveryData>{
   const results=await (async()=>{
     try{
       return await Promise.allSettled([
-        db.from("hotel_catalog").select("source_id,name,city,region,category,extract_country_hint")
+        db.from("hotel_catalog").select("source_id,name,city,region,category,extract_country_hint,source_url,source_license").eq("source","osm")
           .not("city","is",null).order("imported_at",{ascending:false}).limit(14).abortSignal(controller.signal),
         db.from("properties").select("slug,title,city,location,property_type,image")
           .not("slug","is",null).order("id",{ascending:false}).limit(12).abortSignal(controller.signal),
@@ -70,10 +70,10 @@ export async function loadMobileDiscovery():Promise<MobileDiscoveryData>{
   const hotels=validData(0).flatMap((h):MobileDiscoveryItem[]=>{
     const sourceId=text(h.source_id,80);
     const name=text(h.name,95);
-    if(!/^(node|way|relation)\/[0-9]{1,19}$/.test(sourceId)||!name)return [];
+    if(!/^(node|way|relation)\/[1-9][0-9]{0,18}$/.test(sourceId)||!name||h.source_url!=="https://www.openstreetmap.org/"+sourceId||h.source_license!=="ODbL-1.0")return [];
     const location=text(h.city)||text(h.region)||"Location not specified";
     return [{id:sourceId,href:"/hotels/stay/osm:"+sourceId.replace("/","-"),
-      title:name,subtitle:(text(h.category)||"Accommodation").replaceAll("_"," "),
+      title:name,subtitle:"OSM directory · "+(text(h.category)||"Accommodation").replaceAll("_"," "),
       detail:location,image:null}];
   }).slice(0,10);
   const properties=validData(1).flatMap((p):MobileDiscoveryItem[]=>{
