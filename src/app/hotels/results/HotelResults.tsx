@@ -38,20 +38,22 @@ export default function HotelResults({city="",destination="",compactRail=false,s
  const [retryCount,setRetryCount]=useState(0);
  const requestKey=JSON.stringify([effectiveCity,effectiveDestination,effectiveName,effectiveCountry,effectiveCategory,effectiveSort,effectiveSource]);
  const activeKey=useRef(requestKey);
+ const cursorRef=useRef<string|null>(null);
  activeKey.current=requestKey;
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false);
  const [error,setError]=useState(""),[page,setPage]=useState(1),[total,setTotal]=useState(0),[more,setMore]=useState(false);
  const query=(n:number)=>"/api/hotels?"+hotelSearchParams({
  city:effectiveCity,destination:effectiveDestination,name:effectiveName,
  country:effectiveCountry,category:effectiveCategory,sort:effectiveSort,source:effectiveSource
- },n);
+ },n)+(n>1&&cursorRef.current?"&cursor="+encodeURIComponent(cursorRef.current):"");
  useEffect(()=>{
   const controller=new AbortController();
+  cursorRef.current=null;
   setItems([]);setSelectedHotelIds([]);setLoading(true);setLoadingMore(false);setError("");setPage(1);setTotal(0);setMore(false);
   fetch(query(1),{signal:controller.signal,cache:"no-store"}).then(async r=>{
    if(!r.ok)throw Error("Hotel catalog unavailable");const v:unknown=await r.json();
    if(!Array.isArray(v))throw Error("Invalid hotel data");
-   if(!controller.signal.aborted){setItems(v as Stay[]);setTotal(Number(r.headers.get("X-GTH-Total"))||v.length);
+   if(!controller.signal.aborted){setItems(v as Stay[]);cursorRef.current=r.headers.get("X-GTH-Next-Cursor");setTotal(Number(r.headers.get("X-GTH-Total"))||v.length);
      setMore(r.headers.get("X-GTH-Has-More")==="true");}
   }).catch(()=>{if(!controller.signal.aborted)setError("Hotel listings could not be loaded. Please retry.");})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -68,7 +70,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
    if(activeKey.current!==startedFor)return;
    const next=data as Stay[];
    setItems(old=>{const map=new Map(old.map(x=>[String(x.id),x]));for(const x of next)map.set(String(x.id),x);return [...map.values()];});
-   setPage(p=>p+1);setMore(next.length>0&&r.headers.get("X-GTH-Has-More")==="true");setError("");
+   cursorRef.current=r.headers.get("X-GTH-Next-Cursor");setPage(p=>p+1);setMore(next.length>0&&r.headers.get("X-GTH-Has-More")==="true");setError("");
   }catch{if(activeKey.current===startedFor)setError("More hotels could not be loaded; retry.");}
   finally{if(activeKey.current===startedFor)setLoadingMore(false);}
  }
