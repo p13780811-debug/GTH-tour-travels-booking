@@ -62,17 +62,17 @@ export function safeTenderSource(value: unknown): string | null {
   } catch { return null; }
 }
 
-function publicClient() {
+function publicClient(signal?:AbortSignal) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   return url && key ? createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input,init) => fetch(input,{...init,signal:init?.signal ? AbortSignal.any([init.signal,AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000)}) }
+    global: { fetch: (input,init) => fetch(input,{...init,signal:AbortSignal.any([AbortSignal.timeout(5000),...(signal?[signal]:[]),...(init?.signal?[init.signal]:[])])}) }
   }) : null;
 }
 
-export async function searchPublicTenders(filters: TenderFilters): Promise<TenderResult> {
-  const db = publicClient();
+export async function searchPublicTenders(filters: TenderFilters,signal?:AbortSignal): Promise<TenderResult> {
+  const db = publicClient(signal);
   if (!db) return {ok:false,status:503,error:"Tender catalog is not configured"};
   // Local mode requires either a user-selected ISO country or a Vercel-detected country.
   // No location does NOT mean 'show random global inventory'.
@@ -113,8 +113,8 @@ export async function searchPublicTenders(filters: TenderFilters): Promise<Tende
         if(totals.error)throw totals.error;
         return {ok:true,items:[],total:totals.count??0,page:filters.page,size:PAGE_SIZE};
       }
-      if(error) throw error;
-      return {ok:true,items:(data??[]) as PublicTender[],total:count??0,page:filters.page,size:PAGE_SIZE};
+      if(error||!Array.isArray(data)||data.length>PAGE_SIZE||data.some(row=>!row||typeof row!=="object")) throw Error("Tender source unavailable");
+      return {ok:true,items:data as PublicTender[],total:count??0,page:filters.page,size:PAGE_SIZE};
     }
     const home=filters.country;
     const neighbours=(filters.nearby??[]).filter(c=>c!==home&&/^[A-Z]{2}$/.test(c)).slice(0,12);
@@ -134,8 +134,8 @@ export async function searchPublicTenders(filters: TenderFilters): Promise<Tende
     if(offset<homeCount){
       const h=await sorting(makeQuery().eq("country_code",home))
         .range(offset,Math.min(homeCount-1,offset+PAGE_SIZE-1));
-      if(h.error)throw h.error;
-      homeItems=(h.data??[]) as PublicTender[];
+      if(h.error||!Array.isArray(h.data)||h.data.length>PAGE_SIZE||h.data.some(row=>!row||typeof row!=="object"))throw Error("Tender source unavailable");
+      homeItems=h.data as PublicTender[];
     }
     const remaining=PAGE_SIZE-homeItems.length;
     const nearOffset=Math.max(0,offset-homeCount);
@@ -143,8 +143,8 @@ export async function searchPublicTenders(filters: TenderFilters): Promise<Tende
     if(remaining>0 && offset+homeItems.length>=homeCount && nearOffset<nearCount){
       const nearbyRows=await sorting(makeQuery().in("country_code",neighbours))
         .range(nearOffset,Math.min(nearCount-1,nearOffset+remaining-1));
-      if(nearbyRows.error) throw nearbyRows.error;
-      extra=(nearbyRows.data??[]) as PublicTender[];
+      if(nearbyRows.error||!Array.isArray(nearbyRows.data)||nearbyRows.data.length>remaining||nearbyRows.data.some(row=>!row||typeof row!=="object"))throw Error("Tender source unavailable");
+      extra=nearbyRows.data as PublicTender[];
     }
     return {ok:true,items:[...homeItems,...extra],total:homeCount+nearCount,
       primaryCount:homeCount,nearbyCount:nearCount,page:filters.page,size:PAGE_SIZE};
@@ -170,8 +170,8 @@ export type TenderDiscoveryStats = {
  * A separate latest-imported timestamp is deliberately NOT called "last sync":
  * duplicate-only ingestion jobs do not update imported_at.
  */
-export async function getTenderDiscoveryStats(filters: TenderFilters): Promise<TenderDiscoveryStats | null> {
-  const db=publicClient();
+export async function getTenderDiscoveryStats(filters: TenderFilters,signal?:AbortSignal): Promise<TenderDiscoveryStats | null> {
+  const db=publicClient(signal);
   if(!db) return null;
   if(filters.scope==="local" && !filters.country) return null;
   const countries=filters.scope==="local"
@@ -215,11 +215,11 @@ export async function getTenderDiscoveryStats(filters: TenderFilters): Promise<T
   } catch {return null;}
 }
 
-export async function getPublicTender(id: string):
+export async function getPublicTender(id: string,signal?:AbortSignal):
  Promise<{ok:true;item:PublicTender|null}|{ok:false;status:number;error:string}> {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
     return { ok: false, status: 400, error: "Invalid tender ID" };
-  const db = publicClient();
+  const db = publicClient(signal);
   if (!db) return { ok: false, status: 503, error: "Tender catalog is not configured" };
   try {
     const { data, error } = await db.from("tenders").select(PUBLIC_COLUMNS)
@@ -231,15 +231,15 @@ export async function getPublicTender(id: string):
 }
 
 /** One bounded anonymous/RLS read for a saved shortlist; never a full catalogue. */
-export async function getPublicTenderBatch(ids:string[]):Promise<TenderResult>{
+export async function getPublicTenderBatch(ids:string[],signal?:AbortSignal):Promise<TenderResult>{
   if(!ids.length||ids.length>40||new Set(ids).size!==ids.length||ids.some(id=>!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)))
     return {ok:false,status:400,error:"Choose up to 40 valid tender references"};
-  const db=publicClient();if(!db)return {ok:false,status:503,error:"Tender catalog is not configured"};
+  const db=publicClient(signal);if(!db)return {ok:false,status:503,error:"Tender catalog is not configured"};
   try{
     const {data,error}=await db.from("tenders").select(PUBLIC_COLUMNS)
       .in("id",ids).eq("status","published").eq("source_verified",true).eq("is_public",true)
       .gt("deadline_at",new Date().toISOString()).limit(40);
-    if(error)throw error;
-    return {ok:true,items:(data??[]) as PublicTender[],total:data?.length??0,page:1,size:40};
+    if(error||!Array.isArray(data)||data.length>40||data.some(row=>!row||typeof row!=="object"))throw Error("Tender source unavailable");
+    return {ok:true,items:data as PublicTender[],total:data.length,page:1,size:40};
   }catch{return {ok:false,status:503,error:"Tender catalog unavailable"};}
 }

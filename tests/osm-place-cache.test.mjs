@@ -13,7 +13,8 @@ function harness(){
  const db={from(table){const call={table,ops:[]};calls.push(call);let single=false;const q=new Proxy({}, {get(_t,key){if(key==="then")return (resolve,reject)=>Promise.resolve(failed?{data:null,error:{message:"private-database-error"}}:{error:null,data:table==="gth_osm_attraction_country_counts"?[{country_code:"IN",records:125432},{country_code:"US",records:48799}]:single?{...source}:[{...source}]}).then(resolve,reject);return (...args)=>{call.ops.push([key,...args]);if(key==="maybeSingle")single=true;return q;};}});return q;}};
  const shared={"server-only":{},"next/cache":caches,"@supabase/supabase-js":{createClient:(url,key)=>{assert.equal(key,"anon-fixture");return db;}}};
  const contract=compile("src/lib/travel/osm-place.ts",{"./cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"DF3NBKA"}});
- const reader=compile("src/lib/travel/osm-place-reader.ts",{...shared,react:{cache:fn=>fn},"./osm-place":contract});
+ const shield=compile("src/lib/supabase/public-read-shield.ts",{"server-only":{}});
+ const reader=compile("src/lib/travel/osm-place-reader.ts",{...shared,react:{cache:fn=>fn},"./osm-place":contract,"@/lib/supabase/public-read-shield":shield,"@/lib/supabase/public-client":{createAnonymousPublicClient:()=>db}});
  const site={isPublicLaunch:()=>launched,siteOrigin:()=>"https://www.gthproglobal.com"};
  const sitemaps=compile("src/lib/seo/osm-sitemaps.ts",{...shared,"./site":site,"@/lib/travel/osm-place":contract,"@/lib/travel/osm-place-reader":reader});
  const index=compile("src/app/attractions/sitemap.xml/route.ts",{"@/lib/seo/osm-sitemaps":sitemaps,"@/lib/seo/site":site});

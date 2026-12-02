@@ -14,9 +14,11 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from ingestion_pacing import IngestionPacer
 
 ALLOWED = {"hotel", "motel", "hostel", "guest_house", "apartment", "resort"}
-BATCH = 200
+BATCH = 100
 
 def text_value(value, limit=240):
     return value.strip()[:limit] if isinstance(value, str) and value.strip() else None
@@ -130,7 +132,7 @@ def convert(feature):
         "source_url": "https://www.openstreetmap.org/" + identifier,
     }
 
-def request_json(base, key, path, method="POST", payload=None, extra=None):
+def request_json(base, key, path, method="POST", payload=None, extra=None, pacer=None):
     url = base.rstrip("/") + "/rest/v1/" + path
     headers = {"apikey": key, "Authorization": "Bearer " + key,
                "Content-Type": "application/json", "Prefer": "return=minimal"}
@@ -138,20 +140,10 @@ def request_json(base, key, path, method="POST", payload=None, extra=None):
         headers.update(extra)
     body = json.dumps(payload, separators=(",", ":")).encode() if payload is not None else None
     req = Request(url, data=body, method=method, headers=headers)
-    for attempt in range(4):
-        try:
-            with urlopen(req, timeout=45) as response:
-                return response.read()
-        except HTTPError as err:
-            if err.code in (429, 502, 503, 504) and attempt < 3:
-                time.sleep(2 ** attempt)
-                continue
-            raise RuntimeError(f"Supabase request failed (HTTP {err.code})") from None
-        except URLError:
-            if attempt < 3:
-                time.sleep(2 ** attempt)
-                continue
-            raise RuntimeError("Supabase connection unavailable") from None
+    def send():
+        with urlopen(req, timeout=45) as response:
+            return response.read()
+    return (pacer or IngestionPacer()).run(send, attempts=4)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -182,6 +174,7 @@ def main():
         elif not base.startswith("https://") or not key:
             parser.error("Missing valid Supabase URL or server-side ingestion credential")
     batch, accepted, rejected, remote_rejected = [], 0, 0, 0
+    pacer = IngestionPacer()
 
     def flush():
         nonlocal rejected, remote_rejected
@@ -194,32 +187,20 @@ def main():
                     "Content-Type": "application/json",
                     "Authorization": "Bearer " + oidc_token
                 })
-                for attempt in range(4):
-                    try:
-                        with urlopen(request, timeout=45) as response:
-                            outcome = json.load(response)
-                        # Individual rejected OSM records must not stop valid imports.
-                        # Still reject an inconsistent gateway response.
-                        written = outcome.get("accepted")
-                        invalid = outcome.get("rejected")
-                        if (type(written) is not int or type(invalid) is not int or
-                                written < 0 or invalid < 0 or written + invalid != len(batch)):
-                            raise RuntimeError("Hotel ingestion returned invalid batch accounting")
-                        remote_rejected += invalid
-                        break
-                    except HTTPError as err:
-                        if err.code in (429, 502, 503, 504) and attempt < 3:
-                            time.sleep(2 ** attempt)
-                            continue
-                        raise RuntimeError("Protected hotel ingestion service rejected the batch") from None
-                    except URLError:
-                        if attempt < 3:
-                            time.sleep(2 ** attempt)
-                            continue
-                        raise RuntimeError("Hotel ingestion endpoint unavailable") from None
+                def send():
+                    with urlopen(request, timeout=45) as response:
+                        return json.load(response)
+                outcome = pacer.run(send, attempts=4)
+                # Preserve exact gateway accounting and partial rejection contract.
+                written = outcome.get("accepted")
+                invalid = outcome.get("rejected")
+                if (type(written) is not int or type(invalid) is not int or
+                        written < 0 or invalid < 0 or written + invalid != len(batch)):
+                    raise RuntimeError("Hotel ingestion returned invalid batch accounting")
+                remote_rejected += invalid
             else:
                 request_json(base, key, "hotel_catalog?on_conflict=source,source_id",
-                             payload=batch, extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
+                             payload=batch, extra={"Prefer": "resolution=merge-duplicates,return=minimal"}, pacer=pacer)
         batch.clear()
 
     with args.file.open("r", encoding="utf-8") as stream:

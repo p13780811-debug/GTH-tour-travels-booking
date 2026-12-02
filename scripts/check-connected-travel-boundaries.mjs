@@ -84,6 +84,26 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","scripts/cloudflare-shell-routing.mjs","scripts/cloudflare-public-html-cache.mjs","scripts/cloudflare-sitemap-cache.mjs"]);
   for(const path of changed)if(protectedPaths.has(path)||path.startsWith("supabase/")||/^wrangler(?:\\.|$)/.test(path))throw Error("TASK-02 cannot modify protected source: "+path);
  }
+// TASK-03A: accept only this branch's immutable candidate tree and keep all
+// prior assertions active. No broad directory or workflow exceptions.
+const task03Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-03a-supabase-edge-shield-20261202";
+const task03Snapshot="e1c9783e9235dc70362d84807cd289a83e5bdef8";
+const task03Paths=new Set([".github/workflows/supabase-sentinel.yml","docs/review/task-03a-index-rls-review.sql","docs/task-03a-supabase-shield.md","scripts/attractions/import_osm_attractions.py","scripts/import_osm_hotels.py","scripts/import_tenders.py","scripts/ingestion_pacing.py","scripts/supabase-sentinel-audit.mjs","scripts/tenders/official_publication.py","scripts/tours/india_first_sync.py","src/app/api/destination/route.ts","src/app/api/hotels/route.ts","src/app/hotels/page.tsx","src/app/hotels/results/HotelResults.tsx","src/lib/mobile/catalog.ts","src/lib/mobile/destination-catalog.ts","src/lib/mobility/catalog.ts","src/lib/real-estate/public-property-page.ts","src/lib/real-estate/registry-reader.ts","src/lib/supabase.ts","src/lib/supabase/public-client.ts","src/lib/supabase/public-read-shield.ts","src/lib/tender/catalog.ts","src/lib/tender/public-reader.ts","src/lib/travel/hotel-read-pagination.ts","src/lib/travel/osm-place-reader.ts","tests/cloudflare-mobility-recovery.test.mjs","tests/hotel-read-pagination.test.mjs","tests/osm-place-cache.test.mjs","tests/property-crawler-false404.test.mjs","tests/real-estate-buyer-upgrade.test.mjs","tests/real-estate-registry-reliability.test.mjs","tests/registry-preview-upstream-diagnostics.test.mjs","tests/supabase-public-read-shield.test.mjs","tests/tender-read-cache.test.mjs","tests/test_ingestion_pacing.py"]);
+const task03Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+function matchesTask03Snapshot(path){
+ if(!task03Scope)return false;
+ if(task03Guards.has(path))return true;
+ if(!task03Paths.has(path))return false;
+ try{return git("rev-parse",task03Snapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task03Scope){
+ git("merge-base","--is-ancestor",task03Snapshot,"HEAD");
+ const delta=[...new Set(changed)];
+ const drift=delta.filter(path=>!matchesTask03Snapshot(path));
+ if(drift.length)throw Error("TASK-03A contains unpinned changes: "+drift.join(", "));
+ const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts"]);
+ for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?|public-edge-cache\.[tj]s)$/.test(path))throw Error("TASK-03A protected source changed: "+path);
+}
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -91,6 +111,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   path.startsWith("src/components/flights/")||
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
+  !matchesTask03Snapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&

@@ -1,6 +1,8 @@
 import "server-only";
 import {unstable_cache} from "next/cache";
-import {supabase} from "@/lib/supabase";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
+const projectShield=createPublicReadShield({deadlineMs:5000});
 import {PUBLIC_PROPERTY_FIELDS, transformProperty} from "@/lib/real-estate/propertyService";
 import {validPropertySlug} from "@/lib/real-estate/property-seo";
 
@@ -50,13 +52,15 @@ export const readPublicProjectForPage = unstable_cache(
   async (slug: string) => {
     if (!validPropertySlug(slug)) return null;
     try {
-      const {data,error} = await supabase
-        .from("properties")
-        .select(PUBLIC_PROPERTY_FIELDS + ",registry_evidence")
-        .eq("slug",slug)
-        .limit(1)
-        .abortSignal(AbortSignal.timeout(8000));
-      if (error) throw new Error("public source unavailable");
+      const data=await projectShield.run(async signal=>{
+        const supabase=createAnonymousPublicClient();
+        if(!supabase)throw Error("public source unavailable");
+        const result=await supabase.from("properties")
+          .select(PUBLIC_PROPERTY_FIELDS + ",registry_evidence")
+          .eq("slug",slug).limit(1).abortSignal(signal);
+        if(result.error||!Array.isArray(result.data)||result.data.length>1||result.data.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("public source unavailable");
+        return result.data;
+      });
       // Dynamic PostgREST select expressions cannot be fully inferred by supabase-js.
       // Validate the runtime row shape before narrowing to the requested public fields.
       const row = data?.[0] as unknown as Record<string, unknown> | undefined;

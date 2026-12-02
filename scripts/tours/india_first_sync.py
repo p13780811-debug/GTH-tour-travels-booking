@@ -13,6 +13,9 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from ingestion_pacing import IngestionPacer
 
 API = "https://app.wegotrip.com/api/v2"
 MEDIA_HOSTS = {"wgt-prod-storage.s3.amazonaws.com", "app.wegotrip.com"}
@@ -191,6 +194,7 @@ def collect_city(country, name, *, reader=read_api, photo_validator=image_check,
 def upsert(rows, *, opener=urlopen, env=os.environ):
     if not rows:
         return 0
+    pacer=IngestionPacer()
     edge = env.get("GTH_TOURS_EDGE_URL", "")
     oidc = env.get("GTH_TOURS_OIDC_TOKEN", "")
     if oidc:
@@ -203,12 +207,14 @@ def upsert(rows, *, opener=urlopen, env=os.environ):
             request = Request(exact, method="POST", data=data, headers={
                 "Content-Type":"application/json","Authorization":"Bearer "+oidc,
                 "User-Agent":"GTHPRO-SignedTourIngestion/1.0"})
-            with opener(request,timeout=25) as response:
-                if response.geturl()!=exact or response.status!=200:
-                    raise ValueError("Signed tour inventory write rejected")
-                result=json.loads(response.read(6000))
-                if result.get("accepted")!=len(rows[offset:offset+30]):
-                    raise ValueError("Signed tour write count mismatch")
+            def send():
+                with opener(request,timeout=25) as response:
+                    if response.geturl()!=exact or response.status!=200:
+                        raise ValueError("Signed tour inventory write rejected")
+                    result=json.loads(response.read(6000))
+                    if result.get("accepted")!=len(rows[offset:offset+30]):
+                        raise ValueError("Signed tour write count mismatch")
+            pacer.run(send)
             count+=len(rows[offset:offset+30])
         return count
     # Manual protected service-role path; scheduled cloud sync uses GitHub OIDC.
@@ -227,9 +233,11 @@ def upsert(rows, *, opener=urlopen, env=os.environ):
         request = Request(endpoint, data=data, method="POST", headers={
             "apikey":key, "Authorization":"Bearer " + key, "Content-Type":"application/json",
             "Prefer":"resolution=merge-duplicates,return=minimal"})
-        with opener(request, timeout=25) as response:
-            if response.status not in (200, 201, 204):
-                raise ValueError("Supplier inventory upsert rejected")
+        def send():
+            with opener(request, timeout=25) as response:
+                if response.status not in (200, 201, 204):
+                    raise ValueError("Supplier inventory upsert rejected")
+        pacer.run(send)
         total += len(rows[i:i+30])
     return total
 

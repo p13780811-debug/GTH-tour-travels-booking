@@ -10,7 +10,8 @@ function fixture(){
  const success=()=>unavailable?{ok:false,status:503,error:"private provider detail"}:{ok:true,items:[{...record}],total:1,page:1,size:12};
  const raw={...parser,searchPublicTenders:async()=>{counts.search++;return success();},getPublicTender:async()=>{counts.detail++;return unavailable?success():{ok:true,item:{...record}};},getPublicTenderBatch:async()=>{counts.batch++;return success();},getTenderDiscoveryStats:async()=>{counts.stats++;return unavailable?null:{sectors:{works:1,goods:0,services:0,consultancy:0,other:0},closingSoon7:1,latestImportedAt:null};}};
  const next={unstable_cache(fn,key,opts){options.push(opts);const entries=new Map();return async(...args)=>{const key=JSON.stringify(args),entry=entries.get(key);if(entry&&(stale||tick-entry.time<opts.revalidate*1000))return entry.value;const value=await fn(...args);entries.set(key,{value,time:tick});return value;};}};
- const api=loadTenderTs("src/lib/tender/public-reader.ts",{"server-only":{},"next/cache":next,"./catalog":raw,"./read-budget":{reserveTenderRefresh:async()=>{counts.budget++;if(budgetDenied)throw {status:429};}}},{Date:clock});
+ const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{Date:clock});
+ const api=loadTenderTs("src/lib/tender/public-reader.ts",{"@/lib/supabase/public-read-shield":shield,"server-only":{},"next/cache":next,"./catalog":raw,"./read-budget":{reserveTenderRefresh:async()=>{counts.budget++;if(budgetDenied)throw {status:429};}}},{Date:clock});
  return {api,counts,options,record,advance:ms=>tick+=ms,fail:v=>unavailable=v,deny:v=>budgetDenied=v,serveStale:v=>stale=v};
 }
 const filters={q:"",country:"IN",sector:"",scope:"local",nearby:["NP","BD"],page:1};

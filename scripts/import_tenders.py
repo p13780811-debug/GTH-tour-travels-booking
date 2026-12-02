@@ -15,6 +15,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from ingestion_pacing import IngestionPacer
 
 SECTORS = {"works", "goods", "services", "consultancy", "other"}
 REQUIRED = {"source_reference", "source_url", "title", "buyer", "country_code", "sector", "deadline_at"}
@@ -130,6 +132,7 @@ def submit(records, project_ref):
         url != f"https://{project_ref}.supabase.co"):
         raise ValueError("Supabase project mismatch or missing configuration")
     endpoint = url + "/rest/v1/tenders?on_conflict=source_name,source_reference"
+    pacer=IngestionPacer()
     for start in range(0, len(records), 50):
         chunk = records[start:start + 50]
         body = json.dumps(chunk).encode("utf-8")
@@ -140,9 +143,11 @@ def submit(records, project_ref):
             # Ignore duplicates: a subsequent import must NEVER reset reviewed published records.
             "Prefer": "resolution=ignore-duplicates,return=minimal"
         })
-        with urlopen(req, timeout=30) as response:
-            if response.status not in (200, 201, 204):
-                raise ValueError("Source import failed")
+        def send():
+            with urlopen(req, timeout=30) as response:
+                if response.status not in (200, 201, 204):
+                    raise ValueError("Source import failed")
+        pacer.run(send)
 
 def main(argv=None):
     p=argparse.ArgumentParser(description="Source-verified Tender CSV staging (dry-run by default)")

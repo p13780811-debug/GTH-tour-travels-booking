@@ -144,6 +144,7 @@ function HotelsContent() {
     const [total, setTotal] = useState(0);
     const queryKey = JSON.stringify([requestedDestination,requestedCity,nameFilter,requestedCountry,category,sort,sourceFilter]);
     const activeQueryRef = useRef(queryKey);
+    const cursorRef=useRef<string|null>(null);
     // Every API page MUST carry the identical search scope and filters.
     const hotelParamsFor = (pageNumber: number) => hotelSearchParams({
         destination:requestedDestination,city:requestedCity,name:nameFilter,
@@ -174,6 +175,7 @@ function HotelsContent() {
         const controller = new AbortController();
         setHotels([]);
         activeQueryRef.current = queryKey;
+        cursorRef.current=null;
         setTotal(0);
         setLoadingMore(false);
         setLoading(true);
@@ -200,6 +202,7 @@ function HotelsContent() {
                 if (!controller.signal.aborted) {
                     const apiTotal = Number(response.headers.get("X-GTH-Total"));
                     setHotels(data as HotelListing[]);
+                    cursorRef.current=response.headers.get("X-GTH-Next-Cursor");
                     setTotal(Number.isSafeInteger(apiTotal) && apiTotal >= 0 ? apiTotal : data.length);
                     setHasMore(response.headers.get("X-GTH-Has-More") === "true");
                     if(response.headers.get("X-GTH-Partial")==="true")
@@ -225,7 +228,9 @@ function HotelsContent() {
         const startedFor = queryKey;
         try {
             const hotelParams = hotelParamsFor(nextPage);
+            if(cursorRef.current)hotelParams.set("cursor",cursorRef.current);
             const response = await fetch(`/api/hotels?${hotelParams}`, { cache: "no-store" });
+            if(response.status===400&&cursorRef.current&&activeQueryRef.current===startedFor){cursorRef.current=null;setRetryCount(n=>n+1);return;}
             if (!response.ok) throw new Error("Hotel page unavailable");
             const incoming: unknown = await response.json();
             if (!Array.isArray(incoming)) throw new Error("Unexpected hotel response");
@@ -235,6 +240,7 @@ function HotelsContent() {
                 for (const item of incoming as HotelListing[]) byId.set(String(item.id),item);
                 return [...byId.values()];
             });
+            cursorRef.current=response.headers.get("X-GTH-Next-Cursor");
             setPage(nextPage);
             setHasMore(response.headers.get("X-GTH-Has-More") === "true" && incoming.length > 0);
             setError("");

@@ -8,6 +8,10 @@ import os
 import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from ingestion_pacing import IngestionPacer
 
 APPROVED_SOURCE_HOST = {
     "World Bank": "projects.worldbank.org",
@@ -68,6 +72,7 @@ def submit_official(records, project_ref):
             raise ValueError("Publication flags failed validation")
         if any(field in record for field in ("owner_id", "bidder_profile", "pointOfContact")):
             raise ValueError("Private fields cannot be published")
+    pacer=IngestionPacer()
     oidc = os.environ.get("GTH_TENDER_OIDC_TOKEN", "")
     if oidc:
         # Short-lived GitHub OIDC identity: service-role secret never leaves Supabase.
@@ -82,13 +87,15 @@ def submit_official(records, project_ref):
             if len(names) != 1:
                 raise ValueError("Mixed source batch")
             payload = json.dumps({"source": chunk[0]["source_name"], "records": chunk}, separators=(",", ":")).encode()
-            req = Request(endpoint, data=payload, method="POST", headers={
-                "Authorization": "Bearer " + fresh_oidc_token(oidc),
-                "Content-Type": "application/json",
-            })
-            with urlopen(req, timeout=30) as response:
-                if response.status != 200:
-                    raise ValueError("OIDC ingestion endpoint failed")
+            def send():
+                req = Request(endpoint, data=payload, method="POST", headers={
+                    "Authorization": "Bearer " + fresh_oidc_token(oidc),
+                    "Content-Type": "application/json",
+                })
+                with urlopen(req, timeout=30) as response:
+                    if response.status != 200:
+                        raise ValueError("OIDC ingestion endpoint failed")
+            pacer.run(send)
         return
     url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     secret = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_INGESTION_KEY")
@@ -103,6 +110,8 @@ def submit_official(records, project_ref):
             # Existing curated notices must not be overwritten by routine sync.
             "Prefer": "resolution=ignore-duplicates,return=minimal",
         })
-        with urlopen(request, timeout=30) as result:
-            if result.status not in (200, 201, 204):
-                raise ValueError("Official-feed database insert failed")
+        def send():
+            with urlopen(request, timeout=30) as result:
+                if result.status not in (200, 201, 204):
+                    raise ValueError("Official-feed database insert failed")
+        pacer.run(send)
