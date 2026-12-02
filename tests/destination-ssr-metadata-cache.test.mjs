@@ -7,7 +7,7 @@ const seo=readFileSync(new URL("../src/lib/seo/large-sitemaps.ts",import.meta.ur
 test("public destination metadata is server rendered and DB reads use shared persistent caching",()=>{
  assert.match(page,/import \{ unstable_cache \} from "next\/cache"/);
  assert.match(page,/const readDestination = unstable_cache\(async \(slug: string, countryFilter: string\)/);
- assert.match(page,/\["gth-destination-public-metadata-identity-v3"\], \{ revalidate: 3600 \}/);
+ assert.match(page,/\["gth-destination-public-metadata-identity-v4"\], \{ revalidate: 3600 \}/);
  assert.match(page,/const place = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/const destination = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/if \(error\) throw/);
@@ -21,5 +21,7 @@ test("crawl requests never promote unapproved AI drafts to indexable metadata",(
  assert.match(page,/robots:\{index,follow:index\}/);
  assert.match(page,/isPublicLaunch\(\)&&place\.seoApproved/);
  assert.match(seo,/view:"gth_seo_destinations_v1"/);
- assert.match(page,/alternates: \{ canonical: `\/destinations\/\$\{slug\}\$\{countryFilter/);
+ assert.match(page,/alternates: \{ canonical: place\.canonicalPath \}/);
+ assert.match(page,/siteUrl\(destination\.canonicalPath\)/);
+ assert.match(page,/item\.name===data\.name\.trim\(\)&&destinationGeography\(item\.slug\)\.country===data\.country/);
 });
