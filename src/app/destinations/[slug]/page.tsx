@@ -76,7 +76,7 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
     // Never overwrite a curated, source-reviewed editorial page with unapproved imported copy.
     // Preserve reviewed editorial copy, but never replace the stored identity.
-    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),cityId:data.id,countryCode:data.country_code??null};
+    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
     const name = typeof data.name === "string" && data.name.trim().length <= 120
       ? data.name.trim()
       : matchingEditorial?.name;
@@ -156,9 +156,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       );
       // Reuse the exact UUID from the country-filtered public destination lookup.
       // Looking up slug alone could bind the wrong country to a supplier hub.
-      if (!countryFilter || destination.cityId) {
+      if (destination.cityId) {
         const matched = await resolveCityContext(
-          db, countryFilter ? {id:destination.cityId} : {slug},
+          db, {id:destination.cityId},
         );
         if (matched.status === "found" && (!countryFilter || matched.city.country === countryFilter)) city = matched.city;
       }

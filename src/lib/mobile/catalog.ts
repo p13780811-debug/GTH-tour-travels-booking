@@ -90,7 +90,7 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
   if(section==="hotels"){
    if(category&&!HOTEL_CATEGORIES.some(c=>c.id===category))return empty(page,"Invalid category");
    const select="source_id,name,city,region,category,country_code,extract_country_hint";
-   let list=db.from("hotel_catalog").select(select,{count:"exact"});
+   let list=db.from("hotel_catalog").select(select,{count:"exact"}).eq("source","osm");
    if(category)list=list.eq("category",category);
    if(country)list=list.or("country_code.eq."+country+",extract_country_hint.eq."+country);
    if(q)list=list.ilike("name","%"+escapeLike(q)+"%");

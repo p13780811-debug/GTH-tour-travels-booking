@@ -105,7 +105,7 @@ export async function GET(req: Request) {
     const nameLike = name ? safeLike(name) : "";
     const ascending = sort !== "name_desc";
     let supplierCountQuery = supabase.from("hotels").select("id", { count: "exact", head: true }).eq("is_public", true).eq("media_rights_verified", true).not("source_name","is",null);
-    let catalogCountQuery = supabase.from("hotel_catalog").select("source_id", { count: "exact", head: true }).not("name","imatch",NON_PROPERTY_NAME_PATTERN);
+    let catalogCountQuery = supabase.from("hotel_catalog").select("source_id", { count: "exact", head: true }).eq("source","osm").not("name","imatch",NON_PROPERTY_NAME_PATTERN);
     const catalogGroups:string[]=[];
     if (matchingCity) {
       supplierCountQuery = supplierCountQuery.ilike("city",cityLike);

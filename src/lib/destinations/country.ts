@@ -21,6 +21,6 @@ export function uniqueDestinationRow<T extends {slug?:unknown;country?:unknown}>
  if(rows.length>1)return {status:"ambiguous"};
  if(!rows.length)return {status:"missing"};
  const row=rows[0];
- if(!row||typeof row!=="object"||row.slug!==slug||country&&row.country!==country)throw Error("Destination identity mismatch");
+ if(!row||typeof row!=="object"||row.slug!==slug||country&&row.country!==country)return {status:"ambiguous"};
  return {status:"found",row:row as T};
 }
