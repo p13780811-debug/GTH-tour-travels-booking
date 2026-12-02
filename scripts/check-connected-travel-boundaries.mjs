@@ -131,15 +131,19 @@ if(task03IdentityScope){
  const task06Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-06-enquiry-conversion-20261202";
  const task06Snapshot="e6cc5d4a9029f6926b557e6c070603df8688fabc";
  const task06Paths=new Set(["src/lib/intelligence/contracts.ts","src/app/api/intelligence/leads/route.ts","src/app/api/admin/intelligence-leads/route.ts","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/admin/EnquiryInbox.tsx","tests/enquiry-source-operations.test.mjs","src/app/api/property/lead/route.ts","src/components/property/LeadModal.tsx","src/app/api/real-estate/enquiries/route.ts","tests/property-production-upgrade.test.mjs","tests/enquiries.test.mjs","docs/task-06-enquiry-conversion.md"]);
+ const task06CiSnapshot="99dfefeaa1e50e4e6c0f7ca97acf4be7c8b3587e";
+ const task06CiPaths=new Set(["tests/real-estate-global-theme.test.mjs",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/gth-hotel-landing-qa.yml"]);
  const task06Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
  function matchesTask06Snapshot(path){
   if(!task06Scope)return false;
   if(task06Guards.has(path))return true;
-  if(!task06Paths.has(path))return false;
-  try{return git("rev-parse",task06Snapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+  if(!task06Paths.has(path)&&!task06CiPaths.has(path))return false;
+  const revision=task06CiPaths.has(path)?task06CiSnapshot:task06Snapshot;
+  try{return git("rev-parse",revision+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
  }
  if(task06Scope){
   git("merge-base","--is-ancestor",task06Snapshot,"HEAD");
+  git("merge-base","--is-ancestor",task06CiSnapshot,"HEAD");
   const drift=[...new Set(changed)].filter(path=>!matchesTask06Snapshot(path));
   if(drift.length)throw Error("TASK-06 unpinned changes: "+drift.join(", "));
   for(const path of ["src/app/globals.css","src/app/layout.tsx","src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","src/lib/media/mediaFactory.ts"]){
