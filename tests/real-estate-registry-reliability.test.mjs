@@ -9,7 +9,8 @@ test("registry caches only successful source-backed anonymous reads",()=>{
  assert.ok(source.includes('unstable_cache(readRegistryUncached'));
  assert.ok(source.includes('revalidate:300'));
  assert.ok(source.includes('super("registry_public_query_failed")'));
- assert.ok(source.includes('return {rows:[],error:true,hasNext:false}'));
+ assert.ok(source.includes('return {rows:[],error:true,hasNext:false,diagnostic:{category:"invalid_filters",status:null}}'));
+ assert.ok(source.includes('return {rows:[],error:true,hasNext:false,diagnostic:cause instanceof RegistryReadFailure?cause.diagnostic:{category:"cache_or_runtime",status:null}}'));
  assert.ok(source.includes('.in("source_type",["registry","rera"])'));
  assert.ok(source.includes('.ilike("ingestion_source","%maharera%")'));
  assert.ok(!source.includes('.from("property_inventory")'));
