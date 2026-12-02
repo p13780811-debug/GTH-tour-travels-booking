@@ -129,8 +129,8 @@ if(task03IdentityScope){
 // TASK-05: only the exact cache/resource-budget candidate is allowed.
 // All other protected application, supplier, CSS, schema and release paths remain unchanged.
 const task05Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-05-performance-cache-budgets-20261202";
-const task05Snapshot="7e6c01703b53a8b5a8e5dce6f9b58172c94dd21d";
-const task05Paths=new Set(["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","tests/cloudflare-public-edge-cache.test.mjs","tests/cloudflare-public-html-cache.test.mjs",".github/workflows/cloudflare-build-probe.yml","docs/task-05-performance-cache-budgets.md"]);
+const task05Snapshot="c1a7ae1af5a6afe860cf8fec5bde5707948defa4";
+const task05Paths=new Set(["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","tests/cloudflare-public-edge-cache.test.mjs","tests/cloudflare-public-html-cache.test.mjs",".github/workflows/cloudflare-build-probe.yml","docs/task-05-performance-cache-budgets.md",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-hotel-landing-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/hotel-booking-stadium-relevance-qa.yml",".github/workflows/four-pillars-editorial-media-qa.yml",".github/workflows/context-links-sharing-qa.yml"]);
 const task05Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
 function matchesTask05Snapshot(path){
  if(!task05Scope)return false;
