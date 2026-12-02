@@ -424,7 +424,10 @@ if(outside.length)throw Error("Unreviewed integration changes or unrelated paths
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
 const rate=readFileSync("src/lib/security/rate-limit.ts","utf8").replace(' | "hotel_content"','').replace('  hotel_content: { minute: 30, day: 1000, globalMinute: 30, globalDay: 1000 },\n','');
-if(deepLinkScope){
+if(task03Scope){
+ const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
+ if(current!==git("show","1cd63ec26227cc1492fa0c3b37a021dd45d15fdb:src/lib/security/rate-limit.ts")||current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-03A cannot change the approved or current main limiter");
+}else if(deepLinkScope){
  const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
  if(current!==git("show",diffBase+":src/lib/security/rate-limit.ts"))throw Error("Deep-link integration cannot change current main limiter");
 }else if(migrationScope){
