@@ -21,5 +21,8 @@ test("crawl requests never promote unapproved AI drafts to indexable metadata",(
  assert.match(page,/robots:\{index,follow:index\}/);
  assert.match(page,/isPublicLaunch\(\)&&place\.seoApproved/);
  assert.match(seo,/view:"gth_seo_destinations_v1"/);
- assert.match(page,/alternates: \{ canonical: `\/destinations\/\$\{slug\}\$\{countryFilter/);
+ assert.match(page,/alternates: \{ canonical: await canonicalDestination\(slug,countryFilter,place\.cityId\)/);
+ assert.match(page,/const bare=await readDestination\(slug,""\)/);
+ assert.match(page,/bare\.status==="found"\?bare\.row\.id:null/);
+ assert.match(page,/siteUrl\(await canonicalDestination\(slug,countryFilter,destination\.cityId\)\)/);
 });
