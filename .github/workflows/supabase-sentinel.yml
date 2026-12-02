@@ -1,0 +1,31 @@
+name: GTH Supabase Sentinel
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  inventory-and-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --legacy-peer-deps
+      - name: Audit source inventory and prevent new wildcard/public secret risks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          node scripts/supabase-sentinel-audit.mjs "$BASE_SHA" | tee /tmp/gth-supabase-sentinel.json
+      - run: node --test tests/supabase-public-read-shield.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supabase-sentinel-inventory
+          path: /tmp/gth-supabase-sentinel.json
+          if-no-files-found: warn
