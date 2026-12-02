@@ -67,7 +67,7 @@ test("Native-feel sections have real marketplace queries, search and compact car
 test("Inner detail routes fetch actual source records without fake booking, qualification or prices",()=>{
  const details=read("src/app/app/[section]/[id]/page.tsx");
  const helper=read("src/lib/mobile/catalog.ts");
- assert.match(details,/loadAppDetail\(section,id\)/);
+ assert.match(details,/loadAppDetail\(section,id,\(await searchParams\)\?\.country\)/);
  assert.match(details,/Official \/ source record/);
  assert.match(details,/No licensed hotel photo/);
  assert.match(helper,/safeTenderSource/);
