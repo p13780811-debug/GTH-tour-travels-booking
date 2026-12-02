@@ -19,7 +19,7 @@ export default async function AppRecordDetail({params,searchParams}:Props){
  const record=await loadAppDetail(section,id,(await searchParams)?.country);
  if(!record)notFound();
  const sectionUrl="/app/"+section;
- const identityHref=record.identityHref??sectionUrl+"/"+encodeURIComponent(id);
+ const identityHref=record.identityHref??sectionUrl+"/"+id;
  const [identityPath,identityQuery]=identityHref.split("?",2);
  const prepareHref=identityPath+"/prepare"+(identityQuery?"?"+identityQuery:"");
  return <main className="min-h-dvh bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">

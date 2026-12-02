@@ -89,7 +89,7 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
  try{
   if(section==="hotels"){
    if(category&&!HOTEL_CATEGORIES.some(c=>c.id===category))return empty(page,"Invalid category");
-   const select="source_id,name,city,region,category,country_code,extract_country_hint";
+   const select="source_id,name,city,region,category,country_code,extract_country_hint,source_url,source_license";
    let list=db.from("hotel_catalog").select(select,{count:"exact"}).eq("source","osm");
    if(category)list=list.eq("category",category);
    if(country)list=list.or("country_code.eq."+country+",extract_country_hint.eq."+country);
@@ -110,7 +110,7 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
    if(!response)return empty(page,"Hotel directory temporarily unavailable");
    const {data,count}=response;
    const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
-     if(!/^(node|way|relation)\/[0-9]{1,19}$/.test(row.source_id))return [];
+     if(!/^(node|way|relation)\/[1-9][0-9]{0,18}$/.test(row.source_id)||row.source_url!=="https://www.openstreetmap.org/"+row.source_id||row.source_license!=="ODbL-1.0")return [];
      return [{id:row.source_id,title:small(row.name,110),
        subtitle:"OSM directory · "+iconName(row.category||"hotel"),detail:small(row.city||row.region||"Location not stated"),
        href:"/app/hotels/osm:"+row.source_id.replace("/","-"),image:null}];
@@ -197,12 +197,12 @@ export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:
    const sourceId=id.slice(4).replace("-","/");
    const data=await detailShields.hotels.run(async bounded=>{
     const {data,error}=await db.from("hotel_catalog")
-     .select("name,city,region,category,source_url,website,address,country_code,extract_country_hint")
+     .select("name,city,region,category,source_url,source_license,website,address,country_code,extract_country_hint")
      .eq("source","osm").eq("source_id",sourceId).abortSignal(bounded).maybeSingle();
     if(error||data!==null&&(!data||typeof data.name!=="string"))throw Error("Hotel source unavailable");
     return data;
    });
-   if(!data)return null;
+   if(!data||data.source_url!=="https://www.openstreetmap.org/"+sourceId||data.source_license!=="ODbL-1.0")return null;
    return {title:small(data.name,160),subtitle:iconName(data.category),
      summary:"OpenStreetMap directory record (© OpenStreetMap contributors, ODbL 1.0). Rates, availability, star rating and booking confirmation have not been verified.",
      kind:"hotel",image:null,

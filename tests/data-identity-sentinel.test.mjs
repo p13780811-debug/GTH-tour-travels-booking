@@ -46,3 +46,9 @@ test("public OSM directory and supplier inventory preserve existing source and b
  assert.match(partner,/row\.source_name\.trim\(\)/);
  for(const file of ["src/lib/mobile/destination-catalog.ts","src/lib/tours/persisted-inventory.ts","src/app/api/hotels/route.ts"])assert.doesNotMatch(read(file),/Math\.random\(|faker\.|SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("OSM attribution is validated before publishing directory cards or detail pages",()=>{
+ for(const file of ["src/app/api/hotels/route.ts","src/lib/mobile/catalog.ts","src/lib/mobile/discovery.ts","src/app/hotels/stay/[id]/page.tsx"]){const source=read(file);assert.match(source,/https:\/\/www\.openstreetmap\.org\//);assert.match(source,/source_license[!=]==?"ODbL-1\.0"/);}
+ const rail=read("src/components/mobile/MobileDiscoveryRail.tsx");assert.match(rail,/key=\{kind==="destination"\?item.href:item.id\}/);assert.match(read("src/lib/mobile/destination-catalog.ts"),/id:row.slug,title:row.name/);
+ assert.match(read("src/app/app/[section]/[id]/page.tsx"),/record\.identityHref\?\?sectionUrl\+"\/"\+id/);
+});

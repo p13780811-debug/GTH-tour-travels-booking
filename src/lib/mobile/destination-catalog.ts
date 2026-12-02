@@ -45,7 +45,7 @@ export async function readMobileDestinations(query:AppQuery,signal?:AbortSignal)
    if(!slugOk(row.slug)||!nameOk(row.name))return [];
    const v=identity(row);
    const href="/app"+storedDestinationHref(row.slug,row.country);
-   return [{id:href,title:row.name.trim(),subtitle:v.country??"Destination directory",detail:"City guide & stays",href,image:v.image,countryCode:v.countryCode}];
+   return [{id:row.slug,title:row.name.trim(),subtitle:v.country??"Destination directory",detail:"City guide & stays",href,image:v.image,countryCode:v.countryCode}];
   });
   return {items,total:result.count,page,size,error:null};
  }catch{return null;}
