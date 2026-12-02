@@ -461,11 +461,13 @@ jobs:
           import json,re,urllib.request,urllib.error,urllib.parse
           from html.parser import HTMLParser
           base="https://www.gthproglobal.com"
-          def get(path):
+          def get(path,agent="GTH-PR284-Live-QA/1.0"):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(base+path,headers={"User-Agent":"GTH-PR284-Live-QA/1.0","Cache-Control":"no-cache"}),timeout=30) as r:
+                  with urllib.request.urlopen(urllib.request.Request(base+path,headers={"User-Agent":agent,"Accept":"text/html" if agent=="bingbot" else "*/*","Cache-Control":"no-cache"}),timeout=30) as r:
                       assert r.url==base+path,(path,r.url)
-                      return r.status,r.headers,r.read(8000000)
+                      body=r.read(16000001)
+                      assert len(body)<=16000000,"Live response exceeds audit budget"
+                      return r.status,r.headers,body
               except urllib.error.HTTPError as e:return e.code,e.headers,e.read(8000000)
           class Metadata(HTMLParser):
               def __init__(self):super().__init__();self.canonical=[];self.robots=[];self.links=[]
@@ -475,8 +477,11 @@ jobs:
                   if tag=="meta" and a.get("name","").lower()=="robots":self.robots.append(a.get("content",""))
                   if tag=="a":self.links.append(a.get("href",""))
           def page(path):
-              status,headers,body=get(path)
+              # Next.js may stream metadata to JS-capable clients. An HTML-limited
+              # crawler must receive the exact server-rendered metadata.
+              status,headers,body=get(path,"bingbot")
               m=Metadata();m.feed(body.decode("utf8","replace"))
+              print("TASK03_CRAWLER_METADATA",path,status,"canonical_count",len(m.canonical),"robots",m.robots,"bytes",len(body),flush=True)
               return status,m
           query=urllib.parse.urlencode(dict(source="directory",country="IN",category="hotel",sort="name_asc",page="1"))
           status,headers,body=get("/api/hotels?"+query)
