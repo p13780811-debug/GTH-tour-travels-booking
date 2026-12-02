@@ -11,8 +11,15 @@ export async function GET(req: Request) {
   }
   const parsed = parseRegistryFilters({q:params.get("q") || ""})
   if (!parsed.ok) return Response.json({error:parsed.error},{status:400,headers:{"Cache-Control":"no-store"}})
+  const started=Date.now()
   const result = await readRegistryRecords(parsed.filters)
-  if (result.error) return Response.json({error:"Registry data service is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}})
+  if (result.error) {
+    const category=result.diagnostic?.category??"cache_or_runtime"
+    const status=result.diagnostic?.status??"none"
+    const id=crypto.randomUUID()
+    const diag=`op=registry_next_query;outcome=${category};elapsed_ms=${Math.max(0,Date.now()-started)};status=${status};id=${id}`
+    return Response.json({error:"Registry data service is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-GTH-Upstream-Diag":diag}})
+  }
   const pulses=await readInfraPulse(result.rows.slice(0,6).map(row=>Number(row.id)))
   const items = result.rows.slice(0,6).map(({id,slug,title,rera_id,developer,builder_name,city,district}) => ({id,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer || builder_name,city:city || district}))
   const response=Response.json({items},{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})

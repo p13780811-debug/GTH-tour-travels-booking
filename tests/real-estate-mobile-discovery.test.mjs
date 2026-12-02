@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 import ts from 'typescript';
 import * as jsx from 'react/jsx-runtime';
 function load(path,imports={},globals={}) {
  const testModule={exports:{}};
- vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module:testModule,exports:testModule.exports,require:n=>{if(n in imports)return imports[n];throw Error(n)},URL,URLSearchParams,Response,AbortSignal,...globals});return testModule.exports;
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module:testModule,exports:testModule.exports,require:n=>{if(n in imports)return imports[n];throw Error(n)},URL,URLSearchParams,Response,AbortSignal,crypto:webcrypto,...globals});return testModule.exports;
 }
 function find(tree,predicate){if(!tree||typeof tree!=='object')return [];if(Array.isArray(tree))return tree.flatMap(n=>find(n,predicate));return [...(predicate(tree)?[tree]:[]),...find(tree.props?.children,predicate)];}
 const search=load('src/lib/real-estate/registry-search.ts');
@@ -19,7 +20,7 @@ test('registry homepage API rejects ambiguous, injected or unsupported filters b
 test('homepage projection limits records, excludes private data and preserves outage/recovery distinction',async()=>{
  let down=true;
  const {GET}=load('src/app/api/real-estate/registry-preview/route.ts',{'@/lib/security/public-edge-cache':{storePublicEdgeCache:async(_request,response)=>response},'@/lib/intelligence/infraPulse':{readInfraPulse:async()=>({})},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/registry-reader':{readRegistryRecords:async f=>{assert.equal(f.page,1);assert.equal(f.q,'Thane');return {error:down,rows:Array.from({length:9},(_,i)=>({slug:'project-'+i,title:'Project '+i,rera_id:'P12345678901',developer:null,builder_name:'Recorded promoter',city:null,district:'Thane',private_email:'private',price:2000000,image:'unapproved'}))}}}});
- const request=new Request('https://example.test?q=Thane');const failure=await GET(request);assert.equal(failure.status,503);assert.equal(failure.headers.get('cache-control'),'no-store');assert.equal((await failure.json()).items,undefined);
+ const request=new Request('https://example.test?q=Thane');const failure=await GET(request);assert.equal(failure.status,503);assert.equal(failure.headers.get('cache-control'),'no-store');assert.match(failure.headers.get('X-GTH-Upstream-Diag'),/^op=registry_next_query;outcome=cache_or_runtime;elapsed_ms=\d+;status=none;id=[a-f0-9-]{36}$/);assert.equal((await failure.json()).items,undefined);
  down=false;const response=await GET(request),body=await response.json();assert.equal(response.status,200);assert.equal(body.items.length,6);assert.equal(body.items[0].city,'Thane');assert.equal(body.items[0].developer,'Recorded promoter');assert.deepEqual(Object.keys(body.items[0]).sort(),['city','developer','rera_id','slug','title']);
 });
 test('compact command search keeps all intents, routes submitted query once and binds quick filters',()=>{
