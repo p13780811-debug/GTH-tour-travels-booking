@@ -19,7 +19,11 @@ test("App detail and workflow stay within mobile route; full website only via ex
  const detail=file("src/app/app/[section]/[id]/page.tsx");
  const prepare=file("src/app/app/[section]/[id]/prepare/page.tsx");
  const workflow=file("src/components/mobile/MobilePreparation.tsx");
- assert.match(detail,/\/prepare"\}/);
+ assert.match(detail,/const \[identityPath,identityQuery\]=identityHref\.split\("\?",2\);/);
+ assert.match(detail,/const prepareHref=identityPath\+"\/prepare"\+\(identityQuery\?"\?"\+identityQuery:""\);/);
+ assert.match(detail,/href=\{prepareHref\}/);
+ assert.match(prepare,/loadAppDetail\(section,id,\(await searchParams\)\?\.country\)/);
+ assert.match(prepare,/backHref=\{record\.identityHref\?\?/);
  assert.match(detail,/Open full website separately/);
  assert.match(detail,/target="_blank" rel="noopener noreferrer"/);
  assert.match(prepare,/MobilePreparation/);

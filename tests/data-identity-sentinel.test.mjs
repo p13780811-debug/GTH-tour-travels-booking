@@ -30,7 +30,7 @@ test("research desk stores both identities, rejects injected extra parameters an
 });
 test("web, app detail and preparation use exact country and reject ambiguous results",()=>{
  const mobile=read("src/lib/mobile/destination-catalog.ts"),web=read("src/app/destinations/[slug]/page.tsx"),app=read("src/app/app/[section]/[id]/page.tsx"),prepare=read("src/app/app/[section]/[id]/prepare/page.tsx");
- for(const s of [mobile,web]){assert.match(s,/uniqueDestinationRow/);assert.match(s,/\.eq\("country",country(?:Filter)?\)/);assert.match(s,/\.limit\(2\)/);}
+ for(const s of [mobile,web]){assert.match(s,/uniqueDestinationRow/);assert.match(s,/\.eq\("country",\s*country(?:Filter)?\)/);assert.match(s,/\.limit\(2\)/);}
  assert.match(web,/match\.status==="ambiguous"\)return null/);
  assert.match(mobile,/fallback:match\.status==="missing"&&!country/);
  assert.match(app,/href=\{identityHref\}/);assert.match(app,/href=\{prepareHref\}/);assert.match(prepare,/record\.identityHref/);

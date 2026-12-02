@@ -17,6 +17,14 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
    assert.doesNotMatch(updated,/hotel\.gthproglobal\.com\/hotels\?language=en&currency=INR/);
    assert.match(updated,/contextualHotelHref\(\{city:market\.supplierCity,country:market\.countryCode\}\)/);
    assert.equal(hash(JSON.stringify([...urls,"https://hotel.gthproglobal.com/hotels?language=en&currency=INR"])),hashes[file].urls,file+" only approved generic URL removed");
+  }else if(file==="src/app/hotels/stay/[id]/page.tsx"){
+   // TASK-03 adds exactly one non-affiliate source-identity literal.
+   // Preserve the original hash and the order of every historical URL.
+   const osm="https://www.openstreetmap.org/";
+   assert.equal(urls.filter(url=>url===osm).length,1,file+" exact single OSM attribution");
+   assert.equal(urls[0],osm,file+" attribution precedes historical URLs");
+   assert.match(updated,/data\.source_url==="https:\/\/www\.openstreetmap\.org\/"\+sourceId&&data\.source_license==="ODbL-1\.0"/);
+   assert.equal(hash(JSON.stringify(urls.slice(1))),hashes[file].urls,file+" preserves every original supplier URL and tracking fingerprint");
   }else if(file==="src/components/tours/TiqetsPartnerWidgets.tsx"||file==="src/components/tours/TourAffiliateMarketplace.tsx"){
    // Exact old URL order reconstructed from the *executed* shared factory,
    // not new hash values. Any tracking mutation still fails the old contract.
