@@ -126,6 +126,27 @@ if(task03IdentityScope){
  for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
 }
 
+
+ // TASK-06: exact owner-selected enquiry scope; no supplier or infrastructure exemption.
+ const task06Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-06-enquiry-conversion-20261202";
+ const task06Snapshot="e6cc5d4a9029f6926b557e6c070603df8688fabc";
+ const task06Paths=new Set(["src/lib/intelligence/contracts.ts","src/app/api/intelligence/leads/route.ts","src/app/api/admin/intelligence-leads/route.ts","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/admin/EnquiryInbox.tsx","tests/enquiry-source-operations.test.mjs","src/app/api/property/lead/route.ts","src/components/property/LeadModal.tsx","src/app/api/real-estate/enquiries/route.ts","tests/property-production-upgrade.test.mjs","tests/enquiries.test.mjs","docs/task-06-enquiry-conversion.md"]);
+ const task06Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ function matchesTask06Snapshot(path){
+  if(!task06Scope)return false;
+  if(task06Guards.has(path))return true;
+  if(!task06Paths.has(path))return false;
+  try{return git("rev-parse",task06Snapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+ }
+ if(task06Scope){
+  git("merge-base","--is-ancestor",task06Snapshot,"HEAD");
+  const drift=[...new Set(changed)].filter(path=>!matchesTask06Snapshot(path));
+  if(drift.length)throw Error("TASK-06 unpinned changes: "+drift.join(", "));
+  for(const path of ["src/app/globals.css","src/app/layout.tsx","src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","src/lib/media/mediaFactory.ts"]){
+   if(git("rev-parse",task06Snapshot+":"+path).trim()!==git("hash-object","--",path).trim())throw Error("TASK-06 protected source changed: "+path);
+  }
+ }
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -135,6 +156,7 @@ if(task03IdentityScope){
   path==="src/app/globals.css") &&
   !matchesTask03Snapshot(path) &&
   !matchesTask03IdentitySnapshot(path) &&
+  !matchesTask06Snapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
