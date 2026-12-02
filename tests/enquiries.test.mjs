@@ -140,3 +140,9 @@ test('business enquiry refuses no-consent and honeypot submissions without write
  assert.equal((await partner.POST(requestFor({...minimal,consent_to_contact:true,website_check:'robot'}))).status,400);
  assert.equal(writes,0);
 });
+
+test('legacy property enquiry rejects cross-origin traffic before persistence',async()=>{
+ const api=route({from(){throw Error('Must not access DB');}},async()=>{throw Error('Must not rate limit');});
+ const res=await api.POST(new Request('https://gth.test/api/real-estate/enquiries',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://foreign.test'},body:JSON.stringify({property_id:8,phone:'+919876543210'})}));
+ assert.equal(res.status,403);
+});
