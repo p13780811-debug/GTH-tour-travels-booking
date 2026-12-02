@@ -79,7 +79,7 @@ jobs:
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
       - name: Run original PWA and canonical redirect regression tests
-        run: node --test tests/mobile-app-install.test.mjs tests/legal-urls-and-universal-search-resilience.test.mjs tests/cloudflare-native-public-reads.test.mjs tests/cloudflare-native-tender.test.mjs tests/tender-read-budget.test.mjs tests/cloudflare-static-shells.test.mjs tests/cloudflare-cache-ingress.test.mjs tests/cloudflare-sitemap-cache.test.mjs tests/cloudflare-public-html-cache.test.mjs tests/seo-domain-launch.test.mjs
+        run: node --test tests/mobile-app-install.test.mjs tests/legal-urls-and-universal-search-resilience.test.mjs tests/cloudflare-native-public-reads.test.mjs tests/cloudflare-native-tender.test.mjs tests/tender-read-budget.test.mjs tests/cloudflare-static-shells.test.mjs tests/cloudflare-cache-ingress.test.mjs tests/cloudflare-public-edge-cache.test.mjs tests/cloudflare-sitemap-cache.test.mjs tests/cloudflare-public-html-cache.test.mjs tests/seo-domain-launch.test.mjs
       - name: OpenNext build (compile-only fixtures; never deployed)
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -200,7 +200,11 @@ jobs:
               f.write("## Restored application bundle audit (compile-only)\n\n" + message + "\n")
           if upper > 64 * 1024 * 1024:
               raise SystemExit("Worker exceeds current Cloudflare 64 MiB uncompressed limit")
-          print("PASS: current Cloudflare Worker size limit; runtime audit remains required.")
+          # Internal regression ceiling, not a Cloudflare plan entitlement.
+          gzip_upper = (gzip + decimal.Decimal("0.005")) * 1024
+          if gzip_upper > 5 * 1024 * 1024:
+              raise SystemExit("TASK-05 internal Worker compressed-size budget exceeded (5 MiB)")
+          print("PASS: 64 MiB raw platform limit and 5 MiB internal gzip budget; runtime audit remains required.")
           PY
       - name: TASK02 local workerd codec and dossier smoke test (no upload or secrets)
         if: github.head_ref == 'fix/static-photography-worker-runtime-20261201'

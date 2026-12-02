@@ -40,7 +40,7 @@ export function htmlCacheEntry(request,env,version){
 }
 
 function safeHtml(response,preview=false){
- if(response.status!==200||!response.body||response.headers.has("set-cookie")||response.headers.has("www-authenticate")||response.headers.has("content-range")||!/^(?:text\/html)(?:;|$)/i.test(response.headers.get("content-type")||""))return false;
+ if(response.status!==200||!response.body||Number(response.headers.get("content-length"))>LIMIT||response.headers.has("set-cookie")||response.headers.has("www-authenticate")||response.headers.has("content-range")||!/^(?:text\/html)(?:;|$)/i.test(response.headers.get("content-type")||""))return false;
  if(!preview&&/noindex|none/i.test(response.headers.get("x-robots-tag")||""))return false;
  if(response.headers.get("content-encoding")&&!/^identity$/i.test(response.headers.get("content-encoding")))return false;
  if(response.headers.get("content-security-policy")?.includes("'nonce-"))return false;
@@ -72,8 +72,8 @@ function cacheBackground(ctx,task){
  ctx.waitUntil(Promise.resolve().then(()=>task(controller.signal)).catch(()=>{}).finally(()=>clearTimeout(timer)));
 }
 async function boundedHTML(response,signal){
- const reader=response.body.getReader(),decoder=new TextDecoder();let bytes=0,html="",cancelled;
- const cancel=()=>{cancelled??=reader.cancel().catch(()=>{});};
+ const reader=response.body.getReader(),decoder=new TextDecoder();let bytes=0,html="",cancelled=false;
+ const cancel=()=>{if(!cancelled){cancelled=true;void reader.cancel().catch(()=>{});}};
  signal.addEventListener("abort",cancel,{once:true});
  try{
   if(signal.aborted||Number(response.headers.get("content-length"))>LIMIT){cancel();return null;}
@@ -83,7 +83,7 @@ async function boundedHTML(response,signal){
    html+=decoder.decode(value,{stream:true});
   }
   return html+decoder.decode();
- }catch{return null;}finally{signal.removeEventListener("abort",cancel);if(cancelled)await cancelled;reader.releaseLock();}
+ }catch{return null;}finally{signal.removeEventListener("abort",cancel);reader.releaseLock();}
 }
 
 export function catalogueHTMLTTL(html,path,now=Date.now(),preview=false){
@@ -144,7 +144,13 @@ export async function publicHtmlResponse(request,env,ctx,version,render,cache=gl
  if(!safeHtml(response,entry.preview)||(!entry.localized&&(response.headers.get("vary")||"").toLowerCase().includes("accept-language")))return response;
  const ttl=staticHtmlTTL(response,entry);
  if(ttl>0){
-  try{const copy=response.clone();cacheBackground(ctx,signal=>store(cache,entry,copy,ttl,signal));}catch{}
+  try{
+   const copy=response.clone();
+   cacheBackground(ctx,async signal=>{
+    const html=await boundedHTML(copy,signal);
+    if(html!==null&&!signal.aborted)await store(cache,entry,new Response(html,{status:200,headers:copy.headers}),ttl,signal);
+   });
+  }catch{}
   return outward(response,entry,ttl,false);
  }
  if(STATIC.has(entry.path))return response;
