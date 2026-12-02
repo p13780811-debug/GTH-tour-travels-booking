@@ -1,0 +1,21 @@
+{
+  "snapshot_date": "2026-12-02",
+  "source": "read-only PostgreSQL aggregate SELECTs",
+  "destinations": {
+    "active": 38671,
+    "blank_or_null_country": 99,
+    "blank_or_null_country_code": 100,
+    "affected_unique": 100,
+    "affected_without_source_url": 100,
+    "punctuation_only_country": 1
+  },
+  "hotel_catalog": {
+    "source": "osm",
+    "total": 33929,
+    "missing_country_code": 33483,
+    "missing_city": 26221,
+    "affected_unique": 33513,
+    "affected_valid_numeric_coordinates": 33513,
+    "affected_without_valid_numeric_coordinates": 0
+  }
+}

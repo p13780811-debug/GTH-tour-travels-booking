@@ -95,7 +95,7 @@ export async function GET(req: Request) {
     let geoAvailable=true;
     if (matchingCity) {
       const labels=cityLabels(matchingCity);
-      let seeds=supabase.from("hotel_catalog").select("latitude,longitude");
+      let seeds=supabase.from("hotel_catalog").select("latitude,longitude").eq("source","osm");
       if(labels.length===1)seeds=seeds.ilike("city",labels[0]);
       else seeds=seeds.or(labels.map(label=>"city.ilike."+label).join(","));
       const geo=await bounded(signal=>seeds.limit(100).abortSignal(signal));
@@ -172,7 +172,7 @@ export async function GET(req: Request) {
     let catalogRows: Array<{ source_id: string; name: string; city: string | null; region:string|null; category: string; image_url: string | null; country_code:string|null;extract_country_hint:string|null;source_url:string;website:string|null;address:string|null;latitude:number;longitude:number;updated_at:string }> = [];
     const catalogTake=cursor?PAGE_SIZE-supplierRows.length:window.catalogTake;
     if (catalogTake > 0 && !catalogFailed && source!=="partner" && (cursor||window.catalogStart < catalogCount)) {
-      let catalogQuery = supabase.from("hotel_catalog").select("source_id,name,city,region,category,image_url,country_code,extract_country_hint,source_url,website,address,latitude,longitude,updated_at").not("name","imatch",NON_PROPERTY_NAME_PATTERN);
+      let catalogQuery = supabase.from("hotel_catalog").select("source_id,name,city,region,category,image_url,country_code,extract_country_hint,source_url,website,address,latitude,longitude,updated_at").eq("source","osm").not("name","imatch",NON_PROPERTY_NAME_PATTERN);
       const groups=[...catalogGroups];
       if (name) catalogQuery = catalogQuery.ilike("name", nameLike);
       if (category) catalogQuery = catalogQuery.eq("category",category);
