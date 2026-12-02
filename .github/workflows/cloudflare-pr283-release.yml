@@ -1,0 +1,559 @@
+name: GTH PR283 guarded production release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cloudflare-pr283-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-public-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Confirm private runtime bundle is configured
+        id: gate
+        env:
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Required private deployment configuration unavailable."
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+          ref: b431dd721157eee5f7bc5444186941d9cb44e2d2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: "24"
+      - name: Verify merged PR283, identical tested tree and every exact-SHA gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def gh(path):return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path]))
+          source="b431dd721157eee5f7bc5444186941d9cb44e2d2"
+          approved="048fe6ec229dd5fc2ab0991393060a4cc84eb143"
+          workflow=os.environ["GITHUB_SHA"]
+          p=gh("pulls/283")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["head"]["ref"]=="hardening/task-03a-supabase-edge-shield-20261202"
+          assert p["head"]["repo"]["full_name"]==repo and p["merge_commit_sha"]==source and p["head"]["sha"]==approved
+          merged=gh("git/commits/"+source)
+          tested=gh("git/commits/"+approved)
+          assert merged["tree"]["sha"]==tested["tree"]["sha"]=="31a0d9b73520499726abe248579de743c6abe61a"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
+          delta=gh("compare/"+source+"..."+workflow)
+          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
+          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr283-release.yml" and delta["files"][0]["status"]=="added","Release-only workflow must be the sole difference"
+          required=[46820595653,46820595787,46820595562,46820595799,46820595584,46820595770,46820595594,46820595776,46820595647,46820595713,46820595812,46820595592,46820595798,46820595589,46820595690,46820595775,46820595762,46820595574]
+          assert len(required)==18 and len(set(required))==18
+          baseline="1cd63ec26227cc1492fa0c3b37a021dd45d15fdb"
+          old=gh("git/trees/"+gh("git/commits/"+baseline)["tree"]["sha"]+"?recursive=1")
+          new=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
+          assert not old.get("truncated") and not new.get("truncated")
+          a={f["path"]:f["sha"] for f in old["tree"] if f["type"]=="blob"}
+          b={f["path"]:f["sha"] for f in new["tree"] if f["type"]=="blob"}
+          allowed=set([".github/workflows/supabase-sentinel.yml","docs/review/task-03a-index-rls-review.sql","docs/task-03a-supabase-shield.md","scripts/attractions/import_osm_attractions.py","scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs","scripts/import_osm_hotels.py","scripts/import_tenders.py","scripts/ingestion_pacing.py","scripts/supabase-sentinel-audit.mjs","scripts/tenders/official_publication.py","scripts/tours/india_first_sync.py","src/app/api/destination/route.ts","src/app/api/hotels/route.ts","src/app/hotels/page.tsx","src/app/hotels/results/HotelResults.tsx","src/lib/mobile/catalog.ts","src/lib/mobile/destination-catalog.ts","src/lib/mobility/catalog.ts","src/lib/real-estate/public-property-page.ts","src/lib/real-estate/registry-reader.ts","src/lib/supabase.ts","src/lib/supabase/public-client.ts","src/lib/supabase/public-read-shield.ts","src/lib/tender/catalog.ts","src/lib/tender/public-reader.ts","src/lib/travel/hotel-read-pagination.ts","src/lib/travel/osm-place-reader.ts","tests/cloudflare-mobility-recovery.test.mjs","tests/hotel-read-pagination.test.mjs","tests/osm-place-cache.test.mjs","tests/property-crawler-false404.test.mjs","tests/real-estate-buyer-upgrade.test.mjs","tests/real-estate-registry-reliability.test.mjs","tests/registry-preview-upstream-diagnostics.test.mjs","tests/supabase-public-read-shield.test.mjs","tests/tender-read-cache.test.mjs","tests/test_ingestion_pacing.py"])
+          assert {path for path in set(a)|set(b) if a.get(path)!=b.get(path)}==allowed,"Unauthorized TASK-03A delta"
+          protected=lambda path: path in ("src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts") or path.startswith("supabase/") or path.startswith("scripts/cloudflare-") or path.startswith(".github/workflows/cloudflare-") or path.endswith(("/deepLinkFactory.ts","/mediaFactory.ts","/RootLayout.tsx")) or re.match(r"wrangler(?:\.|$)",path)
+          assert all(a.get(path)==b.get(path) for path in set(a)|set(b) if protected(path)),"Protected source changed"
+          for i in required:
+              r=gh("actions/runs/"+str(i))
+              assert r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success",str(i)+" not green"
+              print("VERIFIED",r["name"],i,flush=True)
+          checks=gh("commits/"+approved+"/check-runs?per_page=100")
+          from collections import Counter
+          assert checks["total_count"]==25 and len(checks["check_runs"])==25
+          assert Counter(c["conclusion"] for c in checks["check_runs"] if c["status"]=="completed")=={"success":22,"skipped":3}
+          assert {c["name"] for c in checks["check_runs"] if c["conclusion"]=="skipped"}=={"repair","maharera-authorized-daily-ingestion","Supabase Preview"}
+          previous=gh("actions/runs/46794180038")
+          assert previous["head_sha"]==baseline and previous["status"]=="completed" and previous["conclusion"]=="success"
+          assert gh("compare/"+baseline+"..."+source)["status"]=="ahead"
+          prior=gh("pulls/282")
+          assert prior["merged"] and prior["merge_commit_sha"]=="aefd90cae47c43b45d97dcbc9f8a5296a371567f"
+          assert gh("compare/"+prior["merge_commit_sha"]+"..."+source)["status"]=="ahead"
+          print("EXACT_TESTED_MERGED_TREE_VERIFIED",source,flush=True)
+          PY
+      - name: Install locked app dependencies
+        if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Install pinned adapter outside locked app dependency tree
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Generate production configuration preserving dashboard routes
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-production",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": false,
+            "preview_urls": false,
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+            "observability": {
+              "enabled": true,
+              "head_sampling_rate": 1,
+              "redact_query_string": false,
+              "logs": {
+                "enabled": true,
+                "head_sampling_rate": 1,
+                "invocation_logs": true,
+                "persist": true
+              },
+              "traces": {
+                "enabled": false,
+                "head_sampling_rate": 1,
+                "persist": true
+              },
+              "issues": {
+                "enabled": true
+              }
+            }
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Snapshot existing DNS and Worker binding metadata without values in logs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/gth-pr283-infra-audit.py" <<'PY'
+          import hashlib,json,os,sys,urllib.request,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          def get(path):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              return d
+          def digest(obj):
+              return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          zones=get("/zones?account.id="+account+"&name=gthproglobal.com")["result"]
+          assert len(zones)==1 and zones[0]["name"]=="gthproglobal.com"
+          zone=zones[0]["id"]
+          # The existing release token has zone and Worker-route read access,
+          # not DNS Records:Read. Do not change its permissions. Compare the
+          # exact authorized route inventory and stable public DNS records.
+          # No DNS write endpoint is called by this release.
+          import subprocess
+          routes=get("/zones/"+zone+"/workers/routes")
+          assert routes.get("result_info",{}).get("total_pages",1)<=1
+          records=[{k:r.get(k) for k in ("id","pattern","script")} for r in routes["result"]]
+          assert sorted(r["pattern"] for r in records if r["script"]=="gth-pro-production")==["gthproglobal.com/*","www.gthproglobal.com/*"]
+          records.sort(key=lambda x:x["id"])
+          def dig(host,kind):
+              out=subprocess.check_output(["dig","+short","+time=3","+tries=2",host,kind],text=True,timeout=12)
+              return sorted(x.strip() for x in out.splitlines() if x.strip())
+          dns={}
+          for host,kind in [("gthproglobal.com","NS"),("gthproglobal.com","MX"),("www.gthproglobal.com","CNAME"),("hotel.gthproglobal.com","CNAME"),("transport.gthproglobal.com","CNAME")]:
+              dns[host+":"+kind]=dig(host,kind)
+          assert dns["gthproglobal.com:NS"]
+          print("DNS_PRIVATE_RECORD_LIST_UNAVAILABLE; public DNS and authorized routes compared")
+
+          settings=get("/accounts/"+account+"/workers/scripts/gth-pro-production/settings")["result"]
+          bindings=settings.get("bindings")
+          assert isinstance(bindings,list) and bindings
+          safe=[{k:b.get(k) for k in ("name","type","class_name","script_name","service","environment","namespace_id","id","bucket_name","database_id","queue","index_name")} for b in bindings]
+          state={"public_dns":digest(dns),"routes":digest(records),"bindings":digest(sorted(safe,key=lambda x:x["name"]))}
+          path=root/"gth-pr283-infra-before.json"
+          if sys.argv[1]=="before":
+              path.write_text(json.dumps(state))
+              print("PROTECTED_INFRA_SNAPSHOT_RECORDED")
+          else:
+              assert json.loads(path.read_text())==state,"Public DNS, route or binding metadata changed"
+              print("PUBLIC_DNS_ROUTES_AND_BINDING_METADATA_UNCHANGED")
+          PY
+          python3 "$RUNNER_TEMP/gth-pr283-infra-audit.py" before
+      - name: Deploy approved merged application to existing public Worker
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GTH_CF_DEPLOY_TARGET: production-release
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: GITHUB_SHA=b431dd721157eee5f7bc5444186941d9cb44e2d2 node scripts/cloudflare-release-pr273.mjs
+      - name: Verify unchanged DNS and Worker binding metadata
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 "$RUNNER_TEMP/gth-pr283-infra-audit.py" after
+      - name: Record non-secret deployed version identifiers for verification
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gth-pr283-version"
+          cp "$RUNNER_TEMP/gth-release-previous-version" "$RUNNER_TEMP/gth-release-new-version" "$RUNNER_TEMP/gth-pr283-version/"
+          cp wrangler.jsonc "$RUNNER_TEMP/gth-pr283-version/"
+          printf '%s' 'b431dd721157eee5f7bc5444186941d9cb44e2d2' > "$RUNNER_TEMP/gth-pr283-version/source-sha"
+      - name: Transfer deployment receipt to post-deployment job
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr283-production-version
+          path: ${{ runner.temp }}/gth-pr283-version
+          if-no-files-found: error
+          retention-days: 1
+      - name: Roll back failed release to recorded prior version
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/gth-release-upload-attempted" ]; then
+            echo "No upload attempted; existing production unchanged."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          previous=(root/"gth-release-previous-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          def active():
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              v=d["result"]["deployments"][0]["versions"]
+              assert len(v)==1 and v[0]["percentage"]==100
+              return v[0]["version_id"]
+          current=active()
+          if current==previous:
+              print("Prior version still active; no rollback needed.")
+          else:
+              recorded=root/"gth-release-new-version"
+              if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR283 release smoke rollback"],capture_output=True)
+              assert r.returncode==0,"Rollback command failed"
+              assert active()==previous,"Rollback active version not verified"
+              print("ROLLBACK_VERIFIED")
+          PY
+
+  post-deployment-verification:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: b431dd721157eee5f7bc5444186941d9cb44e2d2
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr283-production-version
+          path: ${{ runner.temp }}/gth-pr283-version
+      - name: Verify deployed version matches this run
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr283-version"
+          assert (root/"source-sha").read_text()=="b431dd721157eee5f7bc5444186941d9cb44e2d2"
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
+          assert d["success"]
+          v=d["result"]["deployments"][0]["versions"]
+          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
+          print("EXACT_PRODUCTION_VERSION_VERIFIED")
+          PY
+      - name: Live production metadata, robots, sitemap, private route and cache audit
+        run: python3 scripts/audit-production-recovery.py
+      - name: Live production route and booking smoke audit
+        run: |
+          # PR283 intentionally redirects a context-free /go/transport request
+          # to the first-party planner. Preserve the historical direct TLS
+          # probe and every other live route assertion in disposable copies.
+          python3 - <<'PY'
+          import os,pathlib,subprocess
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          source=pathlib.Path("scripts/qa-transport-https.py").read_text()
+          old='probe("https://www.gthproglobal.com/go/transport")'
+          assert source.count(old)==1
+          # Keep the supplier's independent TLS+HTTPS probe. Require the
+          # first-party planner redirect separately, not a generic supplier.
+          new='''url="https://www.gthproglobal.com/go/transport"
+          try:
+              with opener.open(urllib.request.Request(url,headers={"User-Agent":"GTH-ReadOnly-Transport-QA/1.0"}),timeout=20) as r:
+                  raise AssertionError("Expected planner redirect")
+          except urllib.error.HTTPError as e:
+              assert e.code==307
+              assert "no-store" in e.headers.get("Cache-Control","")
+              assert urllib.parse.urljoin(url,e.headers["Location"])=="https://www.gthproglobal.com/transport"
+          with opener.open(urllib.request.Request("https://www.gthproglobal.com/transport",headers={"User-Agent":"GTH-ReadOnly-Transport-QA/1.0"}),timeout=20) as r:
+              assert r.status==200 and b"12go" in r.read(2000000).lower()
+          print("CONTEXT_FREE_TRANSPORT_PLANNER_VERIFIED",flush=True)'''
+          target=tmp/"qa-transport-pr283.py"
+          target.write_text(source.replace(old,new))
+          subprocess.run(["python3",str(target)],check=True)
+          source=pathlib.Path("scripts/qa-public-pr261.py").read_text()
+          old='assert status==307 and urllib.parse.urlsplit(h.get("Location","")).hostname=="transport.gthproglobal.com",path'
+          assert source.count(old)==1
+          new='assert status==307 and urllib.parse.urljoin(base+path,h.get("Location",""))==base+"/transport" and "no-store" in h.get("Cache-Control",""),path'
+          source=source.replace(old,new)
+          # Capture only allowlisted diagnostics from the exact failed request;
+          # keep the HTTP 200 assertion and all original smoke gates intact.
+          old="  assert status==200,(path,status)"
+          assert source.count(old)==1
+          new="""  if path=="/api/real-estate/registry-preview?q=Mumbai":
+              diag=h.get("X-GTH-Upstream-Diag","")
+              if not re.fullmatch(r"op=registry_(?:native_(?:config|query|pulse)|next_query);outcome=[a-z_]{1,40};elapsed_ms=[0-9]{1,12};status=(?:none|[1-5][0-9]{2});id=(?:[a-f0-9-]{36}|unavailable)",diag):diag="absent_or_invalid"
+              ray=h.get("CF-Ray","")
+              if not re.fullmatch(r"[a-fA-F0-9]{8,32}-[A-Z]{3}",ray):ray="absent_or_invalid"
+              cache=h.get("X-GTH-Read-Cache","")
+              if cache not in ("HIT","STALE"):cache="none"
+              print("LIVE_REGISTRY_DIAGNOSTIC",status,diag,"ray="+ray,"cache="+cache,flush=True)
+          """+old
+          # Preserve exact indentation of the disposable Python probe.
+          source=source.replace(old,new)
+          target=tmp/"qa-public-pr283.py"
+          target.write_text(source)
+          subprocess.run(["python3",str(target)],check=True)
+          PY
+      - name: PR283 exact live booking handoff contracts (no referral clicks)
+        run: |
+          python3 - <<'PY'
+          import base64,datetime,json,urllib.request,urllib.error,urllib.parse
+          base="https://www.gthproglobal.com"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(NoRedirect())
+          def get(path):
+              try:
+                  with op.open(urllib.request.Request(base+path,headers={"User-Agent":"GTH-PR283-Live-QA/1.0","Cache-Control":"no-cache"}),timeout=25) as r:return r.status,r.headers,r.read(2000000)
+              except urllib.error.HTTPError as e:return e.code,e.headers,e.read(100000)
+          def redirect(path,status):
+              actual,h,_=get(path)
+              assert actual==status,(path.split("?")[0],actual)
+              assert "no-store" in h.get("Cache-Control","")
+              u=urllib.parse.urlsplit(h.get("Location",""))
+              assert u.scheme=="https" and not u.username and not u.password and not u.port and not u.fragment
+              q=urllib.parse.parse_qs(u.query)
+              assert all(len(v)==1 for v in q.values())
+              return u,{k:v[0] for k,v in q.items()}
+          now=datetime.date.today()
+          start=(now+datetime.timedelta(days=10)).isoformat()
+          end=(now+datetime.timedelta(days=12)).isoformat()
+          for city,country,currency,place in [
+              ("London","GB","INR","ChIJdd4hrwug2EcRmSrV3Vo6llI"),
+              ("Mumbai","IN","GBP","ChIJwe1EZjDG5zsRaYxkjY_tpF0")]:
+              q=urllib.parse.urlencode(dict(mode="hotels",city=city,country=country,start=start,end=end,people="3",currency=currency,locale="en",surface="app"))
+              u,p=redirect("/go/marketplace?"+q,303)
+              assert u.hostname=="hotel.gthproglobal.com" and u.path=="/hotels"
+              assert p["placeId"]==place and p["checkin"]==start and p["checkout"]==end and p["currency"]==currency and p["language"]=="en"
+              rooms=json.loads(base64.b64decode(p["occupancies"]+"==="))
+              assert len(rooms)==1 and rooms[0]["adults"]==3
+              print("LIVE_NUITEE_HANDOFF",city,currency,"PASS",flush=True)
+          q=urllib.parse.urlencode({"mode":"flights","from":"BOM","to":"LHR","start":start,"end":end,"people":"3","surface":"app"})
+          u,p=redirect("/go/marketplace?"+q,303)
+          assert u.hostname=="www.aviasales.com" and u.path=="/search/BOM"+start[8:10]+start[5:7]+"LHR"+end[8:10]+end[5:7]+"3" and p["marker"].isdigit()
+          print("LIVE_AVIASALES_EXACT_ROUND_TRIP_PASS",flush=True)
+          q=urllib.parse.urlencode({"mode":"train","from":"Bangkok","to":"Chiang Mai","date":start,"people":"3"})
+          u,p=redirect("/go/12go?"+q,307)
+          assert u.hostname in ("transport.gthproglobal.com","12go.asia") and u.path=="/en/train/bangkok/chiang-mai"
+          assert p["date"]==start and p["people"]=="3"
+          if u.hostname=="12go.asia": assert p["z"]=="17380992"
+          print("LIVE_12GO_EXACT_ROUTE_PASS",flush=True)
+          print("PR283_LIVE_HANDOFF_CONTRACTS_PASSED",flush=True)
+          PY
+      - name: TASK-03A live read-only hotel cursor and validation contract
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error,urllib.parse
+          base="https://www.gthproglobal.com"
+          def get(params):
+              url=base+"/api/hotels?"+urllib.parse.urlencode(params)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"GTH-PR283-Live-QA/1.0","Cache-Control":"no-cache"}),timeout=25) as r:
+                      assert r.url==url
+                      return r.status,r.headers,json.loads(r.read(2000000))
+              except urllib.error.HTTPError as e:
+                  return e.code,e.headers,json.loads(e.read(100000))
+          query={"source":"directory","country":"IN","category":"hotel","sort":"name_asc","page":"1"}
+          status,h,rows=get(query)
+          assert status==200 and isinstance(rows,list) and 0<len(rows)<=24
+          assert h.get("X-GTH-Partial")=="false" and h.get("X-GTH-Page")=="1" and h.get("X-GTH-Page-Size")=="24"
+          assert "no-store" in h.get("Cache-Control","")
+          assert all(isinstance(row,dict) and isinstance(row.get("id"),str) and row["id"].startswith("osm:") and row.get("name") and row.get("affiliate_link") is None for row in rows)
+          ids={row["id"] for row in rows}
+          assert len(ids)==len(rows)
+          cursor=h.get("X-GTH-Next-Cursor")
+          assert h.get("X-GTH-Has-More")=="true" and cursor,"Expected real directory continuation"
+          print("LIVE_HOTEL_PAGE_1",status,len(rows),flush=True)
+          status,h,rows=get(dict(query,page="2",cursor=cursor))
+          assert status==200 and isinstance(rows,list) and 0<len(rows)<=24
+          assert h.get("X-GTH-Page")=="2" and h.get("X-GTH-Partial")=="false"
+          assert all(isinstance(row,dict) and isinstance(row.get("id"),str) and row["id"].startswith("osm:") and row.get("name") and row.get("affiliate_link") is None for row in rows)
+          second={row["id"] for row in rows}
+          assert len(second)==len(rows) and not ids.intersection(second)
+          print("LIVE_HOTEL_CURSOR_PAGE_2",status,len(rows),flush=True)
+          status,h,_=get(dict(query,page="2",cursor="invalid"))
+          assert status==400 and "no-store" in h.get("Cache-Control","")
+          status,h,_=get(dict(query,page="101"))
+          assert status==400 and "no-store" in h.get("Cache-Control","")
+          print("TASK03A_LIVE_HOTEL_CONTRACT_PASS",flush=True)
+          PY
+      - name: Live 12-route HTTP 200 and transport asset integrity
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request
+          base="https://www.gthproglobal.com"
+          paths=["/","/app","/hotels","/flights","/transport","/transfers","/cruises","/tours","/destinations","/stadiums","/real-estate","/tender"]
+          for path in paths:
+              req=urllib.request.Request(base+path,headers={"User-Agent":"GTH-PR283-Live-QA/1.0","Cache-Control":"no-cache"})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  assert r.status==200 and r.url==base+path,(path,r.status,r.url)
+                  assert "text/html" in r.headers.get("Content-Type",""),path
+                  print("LIVE_HTTP",path,r.status,flush=True)
+          assets=json.loads(pathlib.Path("src/lib/media/transport-assets.json").read_text())["assets"]
+          assert len(assets)>=14 and len({a["sha256"] for a in assets})==len(assets)
+          for a in assets:
+              path="/images/transport/"+a["file"]
+              with urllib.request.urlopen(urllib.request.Request(base+path,headers={"User-Agent":"GTH-PR283-Live-QA/1.0"}),timeout=25) as r:
+                  data=r.read(5000001)
+                  assert r.status==200 and r.url==base+path and r.headers.get_content_type()=="image/webp",path
+                  assert len(data)<=5000000 and data[:4]==b"RIFF" and data[8:12]==b"WEBP",path
+                  assert hashlib.sha256(data).hexdigest()==a["sha256"],path
+                  print("LIVE_TRANSPORT_ASSET",path,"PASS",flush=True)
+          PY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Run real production Chromium media audit (read-only, no supplier clicks)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gth-live-browser"
+          npm install --prefix "$RUNNER_TEMP/gth-live-browser" --no-audit --no-fund --save-exact playwright@1.56.0
+          "$RUNNER_TEMP/gth-live-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          source=Path("scripts/media-sentinel-browser.mjs").read_text()
+          def patch(old,new):
+              global source
+              assert source.count(old)==1,old
+              source=source.replace(old,new)
+          package=Path(os.environ["RUNNER_TEMP"])/"gth-live-browser/node_modules/playwright/index.mjs"
+          patch('from "playwright"', 'from '+repr(package.as_uri()))
+          patch('const origin="http://127.0.0.1:3000"', 'const origin="https://www.gthproglobal.com"')
+          patch('return u.origin===origin||r.request().resourceType()==="image"?r.continue():r.abort();','return ["GET","HEAD"].includes(r.request().method())&&(u.origin===origin||r.request().resourceType()==="image")?r.continue():r.abort();')
+          patch('assert.ok(res&&res.ok(),"HTTP response");','assert.ok(res&&res.status()===200&&page.url()===origin+path,"Exact live HTTP 200 response");')
+          patch('return entries;','await Promise.all(entries.filter(e=>e.background).map(async e=>{const image=new Image();image.src=e.src;try{await Promise.race([image.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error("CSS image timeout")),15000))]);e.broken=image.naturalWidth===0;}catch{e.broken=true;}}));return entries;')
+          patch('scenarios.push(row);await page.close();','console.log("LIVE_MEDIA",JSON.stringify({path,width,theme,images:row.images,broken:row.broken.length,duplicates:row.duplicates.length,clipped:row.clipped.length,error:row.error||null}));scenarios.push(row);await page.close();')
+          Path(os.environ["RUNNER_TEMP"],"gth-pr283-media-live.mjs").write_text(source)
+          PY
+          node "$RUNNER_TEMP/gth-pr283-media-live.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr283-live-media-evidence
+          path: /tmp/gth-media-audit/
+          if-no-files-found: ignore
+      - name: Reconfirm exact active version after live audits
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr283-version"
+          assert (root/"source-sha").read_text()=="b431dd721157eee5f7bc5444186941d9cb44e2d2"
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
+          assert d["success"]
+          v=d["result"]["deployments"][0]["versions"]
+          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
+          print("TASK03A_LIVE_VERIFIED","b431dd721157eee5f7bc5444186941d9cb44e2d2",v[0]["version_id"],flush=True)
+          PY
+      - name: Restore guarded rollback receipt and pinned CLI if verification failed
+        if: failure()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/gth-pr283-version"
+          test "$(cat "$root/source-sha")" = "b431dd721157eee5f7bc5444186941d9cb44e2d2"
+          cp "$root/gth-release-previous-version" "$root/gth-release-new-version" "$RUNNER_TEMP/"
+          cp "$root/wrangler.jsonc" wrangler.jsonc
+          printf 1 > "$RUNNER_TEMP/gth-release-upload-attempted"
+          npm install --prefix "$RUNNER_TEMP/pr283-rollback-tools" --no-audit --no-fund --save-exact wrangler@4.168.0
+          mkdir -p node_modules/.bin
+          ln -s "$RUNNER_TEMP/pr283-rollback-tools/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+      - name: Roll back failed release to recorded prior version
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/gth-release-upload-attempted" ]; then
+            echo "No upload attempted; existing production unchanged."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          previous=(root/"gth-release-previous-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          def active():
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              v=d["result"]["deployments"][0]["versions"]
+              assert len(v)==1 and v[0]["percentage"]==100
+              return v[0]["version_id"]
+          current=active()
+          if current==previous:
+              print("Prior version still active; no rollback needed.")
+          else:
+              recorded=root/"gth-release-new-version"
+              if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR283 release smoke rollback"],capture_output=True)
+              assert r.returncode==0,"Rollback command failed"
+              assert active()==previous,"Rollback active version not verified"
+              print("ROLLBACK_VERIFIED")
+          PY
