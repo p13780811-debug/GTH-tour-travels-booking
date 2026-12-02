@@ -22,6 +22,10 @@ export function hotelKeysetFilter(c:Cursor,column:"id"|"source_id",ascending:boo
  const op=ascending?"gt":"lt",name=literal(c.name),id=literal(c.id);
  return "name."+op+"."+name+",and(name.eq."+name+","+column+"."+op+"."+id+")";
 }
+/** Combine independent alternatives without repeated PostgREST or keys. */
+export function combineHotelOrGroups(groups:string[]):string{
+ return groups.length>1?"and("+groups.map(group=>"or("+group+")").join(",")+")":groups[0]??"";
+}
 /** Isolate-local, success-only count cache. Bounded keys, no promises, sessions,
  * records, stale values or paid storage. Counts are a short-lived snapshot. */
 export function createHotelCountCache(){

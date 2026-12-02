@@ -230,6 +230,7 @@ function HotelsContent() {
             const hotelParams = hotelParamsFor(nextPage);
             if(cursorRef.current)hotelParams.set("cursor",cursorRef.current);
             const response = await fetch(`/api/hotels?${hotelParams}`, { cache: "no-store" });
+            if(response.status===400&&cursorRef.current&&activeQueryRef.current===startedFor){cursorRef.current=null;setRetryCount(n=>n+1);return;}
             if (!response.ok) throw new Error("Hotel page unavailable");
             const incoming: unknown = await response.json();
             if (!Array.isArray(incoming)) throw new Error("Unexpected hotel response");

@@ -65,6 +65,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
   setLoadingMore(true);
   try{
    const r=await fetch(query(page+1),{cache:"no-store"});
+   if(r.status===400&&cursorRef.current&&activeKey.current===startedFor){cursorRef.current=null;setRetryCount(n=>n+1);return;}
    if(!r.ok)throw Error("Hotel page unavailable");
    const data:unknown=await r.json();if(!Array.isArray(data))throw Error("Invalid data");
    if(activeKey.current!==startedFor)return;

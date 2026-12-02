@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { cleanString } from "@/lib/security/validators";
 import { hotelPageWindow } from "@/lib/travel/hotel-page-window";
 import { createPublicReadShield } from "@/lib/supabase/public-read-shield";
-import { decodeHotelCursor,encodeHotelCursor,hotelKeysetFilter,createHotelCountCache } from "@/lib/travel/hotel-read-pagination";
+import { decodeHotelCursor,encodeHotelCursor,hotelKeysetFilter,combineHotelOrGroups,createHotelCountCache } from "@/lib/travel/hotel-read-pagination";
 import {NON_PROPERTY_NAME_PATTERN,isDescriptiveHotelName} from "@/lib/travel/hotel-name-quality";
 import {hotelSourceImageUrl} from "@/lib/travel/hotel-source-image";
 import {cityLabels,hotelBounds,hotelLocationFilter,isInHotelBounds} from "@/lib/travel/hotel-geo-bounds";
@@ -106,14 +106,16 @@ export async function GET(req: Request) {
     const ascending = sort !== "name_desc";
     let supplierCountQuery = supabase.from("hotels").select("id", { count: "exact", head: true }).eq("is_public", true).eq("media_rights_verified", true).not("source_name","is",null);
     let catalogCountQuery = supabase.from("hotel_catalog").select("source_id", { count: "exact", head: true }).not("name","imatch",NON_PROPERTY_NAME_PATTERN);
+    const catalogGroups:string[]=[];
     if (matchingCity) {
       supplierCountQuery = supplierCountQuery.ilike("city",cityLike);
-      catalogCountQuery = catalogCountQuery.or(hotelLocationFilter(cityLike,nearCity));
+      catalogGroups.push(hotelLocationFilter(cityLike,nearCity));
     }
     if (name) { supplierCountQuery = supplierCountQuery.ilike("name", nameLike); catalogCountQuery = catalogCountQuery.ilike("name", nameLike); }
     if (source === "partner") catalogCountQuery = catalogCountQuery.eq("source","__excluded__");
     if (source === "directory") supplierCountQuery = supplierCountQuery.eq("city","__excluded__");
-    if (country) catalogCountQuery = catalogCountQuery.or("country_code.eq."+country+",extract_country_hint.eq."+country);
+    if (country) catalogGroups.push("country_code.eq."+country+",extract_country_hint.eq."+country);
+    if(catalogGroups.length)catalogCountQuery=catalogCountQuery.or(combineHotelOrGroups(catalogGroups));
     if (category) catalogCountQuery = catalogCountQuery.eq("category",category);
     if (country) supplierCountQuery = supplierCountQuery.eq("country_code",country);
     if (category) supplierCountQuery = category === "hotel"
@@ -150,11 +152,12 @@ export async function GET(req: Request) {
       if (matchingCity) supplierQuery = supplierQuery.ilike("city", cityLike);
       if (name) supplierQuery = supplierQuery.ilike("name", nameLike);
       if (country) supplierQuery=supplierQuery.eq("country_code",country);
-      if (category) supplierQuery = category === "hotel"
-        ? supplierQuery.or("category.eq.hotel,category.is.null")
-        : supplierQuery.eq("category",category);
-      let ordered=supplierQuery.order("name",{ascending}).order("id",{ascending});
-      if(cursor?.phase==="supplier")ordered=ordered.or(hotelKeysetFilter(cursor,"id",ascending));
+      const supplierGroups:string[]=[];
+      if(category==="hotel")supplierGroups.push("category.eq.hotel,category.is.null");
+      else if(category)supplierQuery=supplierQuery.eq("category",category);
+      if(cursor?.phase==="supplier")supplierGroups.push(hotelKeysetFilter(cursor,"id",ascending));
+      if(supplierGroups.length)supplierQuery=supplierQuery.or(combineHotelOrGroups(supplierGroups));
+      const ordered=supplierQuery.order("name",{ascending}).order("id",{ascending});
       const result=await bounded(signal=>(cursor?ordered.limit(PAGE_SIZE):ordered.range(firstWindow.supplierStart,firstWindow.supplierStart+firstWindow.supplierTake-1)).abortSignal(signal));
       if(!result||!Array.isArray(result.data)||result.data.length>PAGE_SIZE||result.data.some(row=>!row||typeof row!=="object"))supplierFailed=true;
       else supplierRows=result.data;
@@ -170,12 +173,12 @@ export async function GET(req: Request) {
     const catalogTake=cursor?PAGE_SIZE-supplierRows.length:window.catalogTake;
     if (catalogTake > 0 && !catalogFailed && source!=="partner" && (cursor||window.catalogStart < catalogCount)) {
       let catalogQuery = supabase.from("hotel_catalog").select("source_id,name,city,region,category,image_url,country_code,extract_country_hint,source_url,website,address,latitude,longitude,updated_at").not("name","imatch",NON_PROPERTY_NAME_PATTERN);
-      if (matchingCity) catalogQuery = catalogQuery.or(hotelLocationFilter(cityLike,nearCity));
+      const groups=[...catalogGroups];
       if (name) catalogQuery = catalogQuery.ilike("name", nameLike);
-      if (country) catalogQuery = catalogQuery.or("country_code.eq."+country+",extract_country_hint.eq."+country);
       if (category) catalogQuery = catalogQuery.eq("category",category);
-      let ordered=catalogQuery.order("name",{ascending}).order("source_id",{ascending});
-      if(cursor?.phase==="catalog")ordered=ordered.or(hotelKeysetFilter(cursor,"source_id",ascending));
+      if(cursor?.phase==="catalog")groups.push(hotelKeysetFilter(cursor,"source_id",ascending));
+      if(groups.length)catalogQuery=catalogQuery.or(combineHotelOrGroups(groups));
+      const ordered=catalogQuery.order("name",{ascending}).order("source_id",{ascending});
       const result=await bounded(signal=>(cursor?ordered.limit(catalogTake):ordered.range(window.catalogStart,window.catalogStart+window.catalogTake-1)).abortSignal(signal));
       if(!result||!Array.isArray(result.data)||result.data.length>catalogTake||result.data.some(row=>!row||typeof row!=="object"))catalogFailed=true;
       else catalogRows=result.data;

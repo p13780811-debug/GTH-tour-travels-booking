@@ -21,6 +21,8 @@ test("Worker mobility uses static cities and settled snapshots during DB failure
  time+=3600001;fail=true;
  const stale=await lookup("tokyo");assert.equal(stale.city.slug,"tokyo");assert.equal(stale.unavailable,true);
  time+=7*86400000;assert.equal((await lookup("tokyo")).city,null);assert.equal((await lookup("tokyo")).unavailable,true);
- fail=false;missing=true;assert.equal((await lookup("tokyo")).unavailable,false);
+ fail=false;missing=true;
+ const duringCooldown=reads;assert.equal((await lookup("tokyo")).unavailable,true);assert.equal(reads,duringCooldown);
+ time+=15001;assert.equal((await lookup("tokyo")).unavailable,false);assert.equal(reads,duringCooldown+1);
  const before=reads;assert.equal((await lookup("../private")).city,null);assert.equal(reads,before);
 });
