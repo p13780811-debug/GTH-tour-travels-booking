@@ -8,8 +8,8 @@ const read = (path) => readFileSync(resolve(root, path), "utf8");
 
 test("visual Transfer Hub keeps all existing supplier-facing functionality", () => {
   const page = read("src/app/transfers/page.tsx");
-  assert.match(page, /<TravelServicePage\s+searchFirstLayout/);
-  assert.match(page, /<TransferHubShowcase\s*\/>/);
+  assert.match(page, /<TravelServicePage\s+mediaSession=\{mediaSession\}\s+searchFirstLayout/);
+  assert.match(page, /<TransferHubShowcase mediaSession=\{mediaSession\}\s*\/>/);
   for (const component of [
     "TransferAirportFinder",
     "TransferProviderWidgets",
@@ -75,7 +75,7 @@ test("Mumbai card shows an actual credited airport photo and no misleading Gatew
   assert.match(view, /<TransferSpotlightImage/);
   assert.match(view, /<TourCarousel/);
   assert.match(view, /Transfers in \{destination\.city\}/);
-  assert.match(fallback, /\/images\/mega\/transfers\.jpg/);
+  assert.doesNotMatch(fallback, /\/images\/mega\/transfers\.jpg/); assert.match(fallback,/if\(failed\)return null/);
   assert.match(fallback, /unoptimized=\{external && !failed\}/);
 });
 

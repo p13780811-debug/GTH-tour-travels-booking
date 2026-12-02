@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import MediaCredits from "@/components/media/MediaCredits";
 import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
@@ -48,10 +50,11 @@ const faqs = [
 ] as const;
 
 export default function CarsPage() {
+  const photo=createMediaResolverSession().resolve({slug:"cars:hero",category:"cars",alt:"Representative rental car"});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
-      <Image src="/images/mega/transfers.jpg" alt="" fill priority sizes="100vw"
-        className="absolute inset-0 -z-20 object-cover opacity-25"/>
+      {photo&&<Image src={photo.url} alt="" fill priority sizes="100vw"
+        className="absolute inset-0 -z-20 object-cover opacity-25"/>}
       <div className="absolute inset-0 -z-10 bg-[var(--bg)]/80"/>
       <div className="mx-auto max-w-7xl px-4 py-3 sm:py-16 sm:px-6 md:py-24">
         <p className="hidden sm:inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold)]">
@@ -69,6 +72,7 @@ export default function CarsPage() {
         </nav>
       </div>
     </section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
       <TravelSectionNav />
 
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-3 sm:py-12 sm:px-6 md:py-16">

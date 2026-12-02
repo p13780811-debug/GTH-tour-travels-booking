@@ -1,5 +1,6 @@
 // OpenNext custom Worker: keep full framework fallback, bypass SSR only for
 // reviewed anonymous read contracts and build-verified public page shells.
+import "../packages/media-codec/register-workerd.mjs";
 import handler from "../.open-next/worker.js";
 export {HotelContentCache} from "./cloudflare-hotel-content.mjs";
 export * from "../.open-next/worker.js";

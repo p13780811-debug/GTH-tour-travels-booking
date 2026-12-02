@@ -1,3 +1,6 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {destinationCountryCode} from "@/lib/destinations/ecosystem";
+import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
@@ -213,6 +216,11 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const rails = railNames.map(name=>({name,items:visible.filter(item=>(item.region||"Other regions")===name)}));
   const countryParam = country || "";
   const regionParam = region || "";
+  const mediaSession=createMediaResolverSession([MODULE_HEROES.destinations.image]);
+  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{const image=destinationVisual(item.slug,destinationCountryCode(item.country,item.countryCode),item.image);return {...item,resolvedVisual:mediaSession.claimExisting("destination:"+section+":"+index,[isIllustrativeVisual(image)?null:image])};});
+  const mediaVisible=selectImages(visible,"results");
+  const mediaFeatured=selectImages(featuredDestinations,"featured");
+  const mediaRails=rails.map(rail=>({...rail,items:selectImages(rail.items,"region:"+rail.name)}));
 
   return (
    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -288,7 +296,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </aside>
       <div className="min-w-0">
        {visible.length>0?(
-        <DestinationExplorerResults items={visible} initialView={view} page={page}/>
+        <DestinationExplorerResults items={mediaVisible} initialView={view} page={page}/>
        ):(
         <div role="status" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center">
          <p className="text-base font-semibold">No matching destinations</p>
@@ -309,13 +317,13 @@ export default async function DestinationsPage({ searchParams }: Props) {
     {featuredDestinations.length>0&&<section aria-labelledby="featured-destinations-heading" className="mx-auto max-w-7xl min-w-0 border-t border-[var(--border)] px-4 pb-4 pt-8 sm:px-6">
      <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 id="featured-destinations-heading" className="text-lg font-bold">Featured destination guides</h2><span className="text-xs text-[var(--text-soft)]">Scroll horizontally <ArrowRight size={14} className="inline"/></span></div>
      <div role="region" aria-label="Featured destinations horizontal rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
-      {featuredDestinations.map(destination=><DestinationCard key={destination.slug} destination={destination}/>)}
+      {mediaFeatured.map(destination=><DestinationCard key={destination.slug} destination={destination}/>)}
      </div>
     </section>}
 
     {rails.length>0&&<section className="mx-auto max-w-7xl px-4 py-8 sm:px-6" aria-label="Browse destinations by region">
      <h2 className="mb-4 text-xl font-bold">Browse by region</h2>
-     {rails.map(rail=><section key={rail.name} aria-label={rail.name+" destinations"} className="mb-7">
+     {mediaRails.map(rail=><section key={rail.name} aria-label={rail.name+" destinations"} className="mb-7">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-semibold">{rail.name}</h3><span className="text-xs text-[var(--text-soft)]">{rail.items.length} on this page · Scroll horizontally</span></div>
       <div role="region" tabIndex={0} aria-label={rail.name+" destination cards"} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
        {rail.items.map((destination)=><DestinationCard key={destination.slug} destination={destination}/>)}

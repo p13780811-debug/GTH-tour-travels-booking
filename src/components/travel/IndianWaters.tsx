@@ -1,3 +1,4 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import {reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
 import Image from "next/image";
 import {ArrowUpRight,Check,MapPin,Waves} from "lucide-react";
@@ -75,7 +76,7 @@ export function filterIndianWaters(destination:string,type:string):IndianWaterOp
 }
 function commonsPhotoUrl(file:string):string{return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+"?width=800";}
 function commonsSourceUrl(file:string):string{return "https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file).replace(/%20/g,"_");}
-export default function IndianWaters({options=indianWaterOptions}:{options?:readonly IndianWaterOption[]}){
+export default function IndianWaters({options=indianWaterOptions,mediaSession=createMediaResolverSession()}:{options?:readonly IndianWaterOption[];mediaSession?:MediaResolverSession}){
  if(options.length===0)return null;
  return <section id="indian-waters" aria-labelledby="indian-waters-title" className="mt-10 scroll-mt-24">
   <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold)]"><Waves size={16} aria-hidden="true"/>GTH PRO · India cruise discovery</p>
@@ -85,13 +86,14 @@ export default function IndianWaters({options=indianWaterOptions}:{options?:read
    {options.map(option=>{
     const isGuide=Boolean(option.sourceUrl?.startsWith("https://www.getyourguide.com/"));
     const href=indianCruiseHref(option);
+    const image=mediaSession.claimExisting("cruise:india:"+option.slug,[commonsPhotoUrl(option.photo.file)]);
     return <article key={option.slug} data-india-cruise={option.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-     <div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
-      <Image src={commonsPhotoUrl(option.photo.file)} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
+     {image&&<div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
+      <Image src={image} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
       {href&&<a href={href} target="_blank" rel="noopener noreferrer sponsored" aria-label={`View ${option.title} on the provider`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]"/>}
-     </div>
+     </div>}
      <div className="flex flex-1 flex-col p-5">
-      <p className="text-xs leading-5 text-[var(--text-soft)]">{option.photo.caption}</p>
+      {image&&<p className="text-xs leading-5 text-[var(--text-soft)]">{option.photo.caption}</p>}
       <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gold)]"><MapPin size={13} aria-hidden="true"/>{option.city} · {option.region}</p>
       <h3 className="mt-3 text-xl font-bold leading-snug">{href?<a href={href} target="_blank" rel="noopener noreferrer sponsored" className="hover:underline focus-visible:underline">{option.title}</a>:option.title}</h3>
       <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{option.description}</p>

@@ -7,9 +7,14 @@ const nextConfig: NextConfig = {
   },
   // Only the isolated Cloudflare build experiment externalizes the duplicated
   // Supabase SDK. OpenNext must still bundle the real runtime implementation.
-  ...(typeof process !== "undefined" && process.env.GTH_CLOUDFLARE_EXTERNALS_PROBE === "1"
-    ? { serverExternalPackages: ["@supabase/supabase-js"] }
-    : {}),
+  // OpenNext resolves the local codec's static workerd WASM entrypoint.
+  serverExternalPackages: ["@gth/media-codec",
+    ...(typeof process !== "undefined" && process.env.GTH_CLOUDFLARE_EXTERNALS_PROBE === "1" ? ["@supabase/supabase-js"] : [])],
+  // The local package is installed as a symlink. Trace the conditional WASM
+  // entry and resources explicitly for the server upload/dossier routes.
+  outputFileTracingIncludes: {
+    "/api/**": ["./packages/media-codec/**/*", "./node_modules/@jsquash/jpeg/codec/**/*", "./node_modules/@jsquash/png/codec/**/*", "./node_modules/@jsquash/webp/codec/**/*"],
+  },
   outputFileTracingExcludes: {
     "/*": ["./docs/**/*", "./tests/**/*", "./.github/**/*"],
   },
@@ -40,6 +45,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Serve original supplier images and pre-compressed static assets on Workers.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

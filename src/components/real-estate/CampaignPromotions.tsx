@@ -20,7 +20,7 @@ const footerPromotions=[
   {id:"car-rentals",title:"Find a rental car",description:"Explore rental car options for your London journey.",kind:"cars",destination:"London",image:"/images/cities/london.jpg"},
 ] as const
 
-export default function CampaignPromotions({slot}:{slot:"discovery"|"planning"}) {
+export default function CampaignPromotions({slot,textOnly=false}:{slot:"discovery"|"planning";textOnly?:boolean}) {
   const promotions=slot==="discovery"?discoveryPromotions:footerPromotions
   const slides=promotions.flatMap(item=>{
     const isHotel=item.kind==="hotels"
@@ -29,8 +29,8 @@ export default function CampaignPromotions({slot}:{slot:"discovery"|"planning"})
     return [{id:item.id,label:item.title,content:<a href={href}
       {...(isHotel?{}:{target:"_blank",rel:"sponsored nofollow noopener noreferrer"})}
       aria-label={isHotel?`${item.title} on GTH PRO`:`${item.title} (opens in a new tab)`}
-      className="relative block min-h-44 overflow-hidden rounded-2xl">
-      <Image src={item.image} alt={`${item.destination} destination imagery`} fill sizes="(max-width: 768px) 100vw, 1200px" className="object-cover"/>
+      className="relative block min-h-44 overflow-hidden rounded-2xl bg-[var(--card)]">
+      {!textOnly&&<Image src={item.image} alt={`${item.destination} destination imagery`} fill sizes="(max-width: 768px) 100vw, 1200px" className="object-cover"/>}
       <div className="gth-glass relative m-3 max-w-lg rounded-xl p-4">
         <p className="text-xs font-semibold">{isHotel?"GTH PRO · Hotel search":"GTH PRO · Travel search"}</p>
         <h3 className="mt-1 text-xl font-semibold">{item.title}</h3>

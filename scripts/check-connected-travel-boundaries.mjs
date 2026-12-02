@@ -62,6 +62,28 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   ])if(git("show",base+":"+path)!==readFileSync(path,"utf8"))throw Error("Sentinel cannot modify protected Travel source: "+path);
   if([...changed].some(path=>path.startsWith("src/components/hotel/")||path.startsWith("supabase/")||/^wrangler(?:\.|$)/.test(path)))throw Error("Sentinel cannot modify hotel SDK, schema or Worker bindings");
  }
+ // TASK-02: only the owner's reviewed media-codec routes and dossier may
+ // cross the historical Connected Travel boundary. Pin exact reviewed bytes.
+ const mediaScope=process.env.GITHUB_HEAD_REF==="fix/static-photography-worker-runtime-20261201"&&process.env.GITHUB_BASE_REF==="main";
+ const mediaSnapshot="7ff98f9a03a37ac366773b9bf55ab921c948be16";
+ const mediaApproved=new Set([
+  "src/app/api/upload/route.ts","src/app/api/hotels/partner/photos/route.ts",
+  "src/app/api/property-claims/media/route.ts","src/lib/real-estate/dossier-pdf.ts"
+ ]);
+ const matchesMediaSnapshot=path=>mediaScope&&git("show",mediaSnapshot+":"+path)===readFileSync(path,"utf8");
+ // TASK-02 page-level allocation changes only these Flight presentation files.
+ // Supplier, SDK, fare and route contracts retain the existing strict guard.
+ const pageMediaSnapshot="d20458668f28c106d21527fa43ef52eedd976170";
+ const pageMediaApproved=new Set(["src/app/flights/page.tsx","src/components/flights/FlightJourneyServices.tsx","src/components/flights/PopularDestinations.tsx"]);
+ const matchesPageMediaSnapshot=path=>mediaScope&&pageMediaApproved.has(path)&&git("show",pageMediaSnapshot+":"+path)===readFileSync(path,"utf8");
+ if(mediaScope){
+  git("merge-base","--is-ancestor",mediaSnapshot,"HEAD");
+  git("merge-base","--is-ancestor",pageMediaSnapshot,"HEAD");
+  for(const path of pageMediaApproved)if(changed.has(path)&&!matchesPageMediaSnapshot(path))throw Error("Unreviewed TASK-02 page media change: "+path);
+  for(const path of mediaApproved)if(changed.has(path)&&!matchesMediaSnapshot(path))throw Error("Unreviewed TASK-02 codec change: "+path);
+  const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","scripts/cloudflare-shell-routing.mjs","scripts/cloudflare-public-html-cache.mjs","scripts/cloudflare-sitemap-cache.mjs"]);
+  for(const path of changed)if(protectedPaths.has(path)||path.startsWith("supabase/")||/^wrangler(?:\\.|$)/.test(path))throw Error("TASK-02 cannot modify protected source: "+path);
+ }
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -69,6 +91,8 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   path.startsWith("src/components/flights/")||
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
+  !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
+  !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
   !(worldwideScope&&approvedWorldwide.has(path)) &&
   !(hotelHandoffScope&&allowedHotelFixes.has(path)) &&
@@ -118,14 +142,14 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
   const expected=original("src/app/travel/page.tsx")
    .replace('import TravelSectionNav from "@/components/travel/TravelSectionNav";','import TravelSectionNav from "@/components/travel/TravelSectionNav";\nimport ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";')
    .replace('      <TravelSectionNav />','      <TravelSectionNav />\n      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6"><div className="gth-glass rounded-2xl border border-[var(--border)] p-4 sm:p-6"><h2 className="text-lg font-semibold">Plan a trip with friends</h2><p className="mt-2 text-xs text-[var(--text-soft)]">Choose a city and share a ready-to-send trip invitation with hotel and flight research links. No live deal or price is claimed.</p><ShareTripPlanButton title="Weekend / festival group trip" path="/travel"/></div></div>');
-  if(read("src/app/travel/page.tsx")!==expected)throw Error("Travel page may add only the reviewed self-contained trip share entry");
+  if(read("src/app/travel/page.tsx")!==expected&&!matchesMediaSnapshot("src/app/travel/page.tsx"))throw Error("Travel page may add only the reviewed self-contained trip share entry");
  }
  if(changed.has("src/app/flights/page.tsx")){
   const expected=original("src/app/flights/page.tsx")
    .replace('import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";','import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";\nimport ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";')
    .replace('      <TravelSectionNav />','      <TravelSectionNav />\n      {city&&<div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><ShareTripPlanButton title={"Flight trip to "+city} city={city} airportCode={destination} path="/flights"/></div>}');
   const approvedFlightPage=worldwideScope?original("src/app/flights/page.tsx").replace('import AviasalesWhiteLabel',"import {tripDirectHref} from \"@/lib/travel/trip-direct-affiliate\";\nimport AviasalesWhiteLabel").replace('<AviasalesWhiteLabel isResultsView={isResultsView} />',"<AviasalesWhiteLabel isResultsView={isResultsView} /><div className=\"mx-auto max-w-7xl px-4 py-3 sm:px-6\"><a href={tripDirectHref(\"flights\")??\"/flights\"} rel=\"sponsored noopener noreferrer\" className=\"gth-btn inline-flex min-h-11 items-center rounded-xl px-4\">Search another flight network</a><p className=\"mt-2 text-xs text-[var(--text-soft)]\">Enter your itinerary on the booking site to check current options.</p></div>"):expected;
-  if(read("src/app/flights/page.tsx")!==approvedFlightPage)throw Error("Flight page may add only the reviewed non-provider trip share entry");
+  if(read("src/app/flights/page.tsx")!==approvedFlightPage&&!matchesPageMediaSnapshot("src/app/flights/page.tsx"))throw Error("Flight page may add only the reviewed non-provider trip share entry");
  }
  if(hotelHandoffScope){
   // This branch repairs explicitly reviewed hotel handoffs only. Protect the

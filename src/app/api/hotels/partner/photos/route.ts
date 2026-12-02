@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import {normalizeUploadImage} from "@/lib/media/image-codec";
 import {randomUUID} from "node:crypto";
 import {authenticatedStorage} from "@/lib/security/auth";
 import {enforceRateLimit} from "@/lib/security/rate-limit";
@@ -35,15 +35,7 @@ export async function POST(request:Request){
     .select("id").eq("submission_id",submissionId).eq("slot",slot).maybeSingle();
   if(photoError)throw new RequestError("Hotel photo status unavailable",503);
   if(occupied)throw new RequestError("This photo slot is already filled. Choose an empty slot.",409);
-  let processed:Buffer;
-  try{
-   processed=await sharp(Buffer.from(await file.arrayBuffer()),{
-     failOn:"warning",limitInputPixels:30_000_000,animated:false,
-   }).rotate().resize({width:1600,height:1600,fit:"inside",withoutEnlargement:true})
-     .webp({quality:78,effort:4}).toBuffer();
-  }catch{throw new RequestError("Invalid or unsupported image file",400);}
-  if(!processed.length||processed.byteLength>MAX_OUTPUT)
-   throw new RequestError("Photo is too large after processing. Try a smaller photo.",413);
+  const processed=await normalizeUploadImage(new Uint8Array(await file.arrayBuffer()),file.type,{maxInput:MAX_INPUT,maxOutput:MAX_OUTPUT,maxSide:1600});
   // No public exposure before approval; metadata/EXIF removed by WebP re-encoding.
   const privatePath=`${user.id}/${submissionId}/${slot}-${randomUUID()}.webp`;
   const upload=await writer.storage.from(PRIVATE_BUCKET).upload(privatePath,processed,{

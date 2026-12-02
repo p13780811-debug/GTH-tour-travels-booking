@@ -1,3 +1,4 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
@@ -81,13 +82,13 @@ const categories = [
   },
 ] as const;
 
-type CardItem = {name:string;description:string;category?:string;image:string;imageAlt:string;href:string;external:boolean;action?:string;current?:boolean};
+type CardItem = {name:string;description:string;category?:string;image:string|null;imageAlt:string;href:string;external:boolean;action?:string;current?:boolean};
 
 function TourImageCard({ item }: { item: CardItem }) {
   const cardClass = "group flex w-[188px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] sm:w-[206px]";
   const body = (
     <>
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
+      {item.image&&<div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
         <Image
           src={item.image} alt={item.imageAlt} fill
           sizes="(max-width: 640px) 188px, 206px"
@@ -95,7 +96,7 @@ function TourImageCard({ item }: { item: CardItem }) {
           className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" aria-hidden="true" />
-      </div>
+      </div>}
       <span className="flex min-h-[93px] flex-col px-3 pb-3 pt-2.5">
         <span className="flex items-start justify-between gap-1.5 text-[14px] font-bold leading-[19px]">
           <span className="line-clamp-2">{item.category||item.name}</span>
@@ -119,10 +120,11 @@ function TourImageCard({ item }: { item: CardItem }) {
   );
 }
 
-export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,basePath="/tours"}:{search?:TourSearch;basePath?:"/tours"|"/activities"}) {
+export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,basePath="/tours",mediaSession=createMediaResolverSession()}:{search?:TourSearch;basePath?:"/tours"|"/activities";mediaSession?:MediaResolverSession}) {
   const mode=EXPERIENCE_MODES[basePath];
   const allowed=experienceCategories(basePath);
   const programs:Record<string,ExperienceProgram>={WeGoTrip:"wegotrip",Klook:"klook","Go City":"gocity",KKday:"kkday"};
+  function imageCard(item:CardItem,section:string):CardItem{return {...item,image:mediaSession.claimExisting("tour:"+section+":"+item.name,[item.image])};}
   function partnerCard(item:CardItem):CardItem{
     const program=programs[item.name];if(!program)return item;
     const exact=item.name==="Klook"?partnerSearchHref(basePath==="/tours"?"tours":"activities",search.city):null;
@@ -148,7 +150,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
       </div>
 
       <TourCarousel label="Tour booking partners">
-        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={partnerCard(item)} />)}
+        {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={imageCard(partnerCard(item),"partner")} />)}
       </TourCarousel>
 
       <div className="mb-3 mt-7">
@@ -157,7 +159,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
       </div>
       <TourCarousel label="Tour experience categories">
         {categories.flatMap((item,index) => allowed.some(category=>category.value===TOUR_CATEGORIES[index].value)?[{item,index}]:[]).map(({item,index}) => <TourImageCard key={item.name} item={{
-          ...item, external:false,
+          ...imageCard(item,"category"), external:false,
           href:tourDiscoveryHref(basePath,search,"rail",{category:TOUR_CATEGORIES[index].value,page:1}),
           current:search.category===TOUR_CATEGORIES[index].value, action:"Choose this experience type",
         }} />)}

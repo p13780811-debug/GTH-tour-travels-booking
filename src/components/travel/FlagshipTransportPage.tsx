@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
 import localFont from "next/font/local";
 import FlagshipTransportConsole from "./FlagshipTransportConsole";
@@ -14,6 +16,7 @@ const titles: Record<TransportConsoleMode,string> = {
 };
 
 export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:TransportConsoleMode;title?:string}) {
+  const photo=createMediaResolverSession().resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-16 sm:px-6">
       <nav aria-label="Transport page navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)] py-3 text-sm">
@@ -28,12 +31,13 @@ export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:Tr
           <h1 className={heading.className+" max-w-2xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl"}>{title}</h1>
           <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner.</p>
         </div>
-        <figure className="relative hidden aspect-[2.45/1] overflow-hidden rounded-3xl border border-[var(--border)] sm:block">
+        {photo&&<figure className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-[var(--border)]">
           {/* The local WebP is already optimized and keeps the hero free of inline styles. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/luxury/transport.webp" alt="Illustrative train at a covered station platform" fetchPriority="high" className="size-full object-cover object-center"/>
-        </figure>
+          <img src={photo.url} alt={photo.alt} fetchPriority="high" className="size-full object-cover object-center"/>
+          <figcaption className="absolute bottom-0 left-0 rounded-tr bg-[var(--card)] px-2 py-1 text-xs text-[var(--text)]">Representative transport photograph</figcaption>
+        </figure>}
       </header>
+      <MediaCredits selections={[photo]}/>
       <FlagshipTransportConsole initialMode={mode} headingClass={heading.className}/>
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
         <summary className="cursor-pointer font-semibold">Route planning guides</summary>

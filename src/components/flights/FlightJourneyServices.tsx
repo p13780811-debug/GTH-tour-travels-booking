@@ -8,7 +8,7 @@ import { flightPartnerPrograms } from "@/lib/flights/partners";
 
 import {flightServiceCategories as categories} from "@/lib/flights/service-categories";
 
-export default function FlightJourneyServices() {
+export default function FlightJourneyServices({mediaUrls}:{mediaUrls?:Readonly<Record<string,string|null>>}={}) {
   const [selected, setSelected] = useState<(typeof categories)[number]["group"]>("Airport transfers");
   const activeCategory = categories.find((category) => category.group === selected) ?? categories[1];
   const activeProviders = flightPartnerPrograms.filter((partner) => partner.group === selected);
@@ -28,15 +28,15 @@ export default function FlightJourneyServices() {
       </div>
 
       <nav aria-label="Travel services and extras" className="mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto bg-transparent pb-3 shadow-none">
-        {categories.map((category) => (
+        {categories.map((category) => {const image=mediaUrls?mediaUrls[category.group]??null:category.image;return (
           <button type="button" key={category.group} aria-pressed={selected === category.group}
             onClick={() => setSelected(category.group)}
             className={"group flex w-[166px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-[var(--card)] text-left shadow-sm transition hover:border-[var(--gold)] sm:w-[194px] " + (selected === category.group ? "border-[var(--gold)] ring-1 ring-[var(--gold)]" : "border-[var(--border)]")}>
-            <span className="relative block aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
-              <Image src={category.image} alt="" fill
+            {image&&<span className="relative block aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
+              <Image src={image} alt="" fill
                 sizes="(max-width: 640px) 166px, 194px"
                 className="object-cover transition-transform duration-300 group-hover:scale-105" />
-            </span>
+            </span>}
             <span className="flex min-h-[79px] flex-col px-3 pb-3 pt-2.5">
               <span className="inline-flex items-center justify-between gap-1 text-[13px] font-bold leading-5">
                 {category.title} <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
@@ -44,7 +44,7 @@ export default function FlightJourneyServices() {
               <span className="mt-1 text-[11px] leading-4 text-[var(--text-soft)]">{category.tagline}</span>
             </span>
           </button>
-        ))}
+        )})}
       </nav>
 
       <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">

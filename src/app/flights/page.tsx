@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {flightServiceCategories} from "@/lib/flights/service-categories";
 import {ModuleHomeHero,ModuleSearchLink} from "@/components/mobile/LuxuryMarketplace";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
@@ -26,6 +28,10 @@ export default async function FlightsPage({ searchParams }: Props) {
 
   const useAlternative = isResultsView || query.engine === "alternative";
   const searchAnchor = useAlternative ? "#flight-search" : "#journey-search";
+  // Responsive hero variants are one logical visual; reserve it once for both.
+  const mediaSession=createMediaResolverSession([MODULE_HEROES.flights.image]);
+  const popularMedia=Object.fromEntries(flightDestinations.map(item=>[item.destination,mediaSession.claimExisting("flight:city:"+item.destination,[item.image])]));
+  const serviceMedia=Object.fromEntries(flightServiceCategories.map(item=>[item.group,mediaSession.claimExisting("flight:service:"+item.group,[item.image])]));
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]" data-gth-flight-page="true">
@@ -89,8 +95,8 @@ export default async function FlightsPage({ searchParams }: Props) {
         </section>}
         <div className="px-4 sm:px-6">
           <NuiteeFlightHandoff />
-          <FlightJourneyServices />
-          <PopularDestinations destinations={flightDestinations} origin={origin} />
+          <FlightJourneyServices mediaUrls={serviceMedia} />
+          <PopularDestinations destinations={flightDestinations} origin={origin} mediaUrls={popularMedia} />
 
           <section className="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4 shadow-sm">
             <h2 className="flex items-center gap-2"><Compass size={18} aria-hidden="true" /> About flight bookings</h2>

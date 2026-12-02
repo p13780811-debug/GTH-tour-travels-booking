@@ -1,10 +1,11 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import Link from "next/link";
 import {createClient} from "@supabase/supabase-js";
 import {ArrowRight,Compass,ImageOff,MapPin} from "lucide-react";
 import {safeCommonsMedia} from "@/lib/travel/open-attractions";
 type Card={wikidata_qid:string;name:string;category:string;region_slug:string;image_url:string|null;
  commons_page:string|null;image_author:string|null;image_license:string|null;image_license_url:string|null};
-export default async function OpenAttractionsRail({region}:{region:"goa"|"maharashtra"}){
+export default async function OpenAttractionsRail({region,mediaSession=createMediaResolverSession()}:{region:"goa"|"maharashtra";mediaSession?:MediaResolverSession}){
  if(process.env.GTH_OPEN_ATTRACTIONS_ENABLED==="false")return null;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  if(!url||!key)return null;
@@ -24,7 +25,8 @@ export default async function OpenAttractionsRail({region}:{region:"goa"|"mahara
   </div>
   <div role="region" tabIndex={0} aria-label="Attractions horizontal cards" className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
   {places.map(place=>{
-   const picture=place.commons_page&&place.image_author&&place.image_license&&place.image_license_url?safeCommonsMedia(place.image_url):null;
+   const reviewed=place.commons_page&&place.image_author&&place.image_license&&place.image_license_url?safeCommonsMedia(place.image_url):null;
+   const picture=mediaSession.claimExisting("attractions:"+region+":"+place.wikidata_qid,[reviewed]);
    return <article key={place.wikidata_qid} className="flex h-64 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
     <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden bg-[var(--bg)]">
      {picture?<img src={picture} loading="lazy" alt={place.name+" — licensed Wikimedia Commons picture"} className="h-full w-full object-cover"/>:
