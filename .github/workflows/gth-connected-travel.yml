@@ -10,6 +10,7 @@ on:
       - "src/components/travel/NuiteeFlightHandoff.tsx"
       - "src/lib/travel/connected-trip.ts"
       - "scripts/qa-connected-travel.mjs"
+      - "scripts/check-connected-travel-boundaries.mjs"
       - ".github/workflows/gth-connected-travel.yml"
 permissions:
   contents: read

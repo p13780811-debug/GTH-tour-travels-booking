@@ -10,6 +10,7 @@ on:
       - "src/components/hotel/NuiteeHotelsListWidget*"
       - "src/components/hotel/nuitee-widget-theme.ts"
       - "scripts/qa-hotel-landing.mjs"
+      - "scripts/check-hotel-landing-boundaries.mjs"
       - ".github/workflows/gth-hotel-landing-qa.yml"
 permissions:
   contents: read
