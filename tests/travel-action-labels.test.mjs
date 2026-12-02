@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {experienceProgramHref} from "../src/lib/router/deepLinkFactory.ts";
+import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
 test("owner-requested neutral action labels preserve all supplier URLs, routing and booking handlers",()=>{
  const changes=JSON.parse(readFileSync("scripts/travel-action-copy.json","utf8"));
  const hashes=JSON.parse(readFileSync("scripts/travel-action-preserved-sha256.json","utf8"));
@@ -16,7 +17,11 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
    // CTA. The historical hash still protects every other URL in this file.
    assert.doesNotMatch(updated,/hotel\.gthproglobal\.com\/hotels\?language=en&currency=INR/);
    assert.match(updated,/contextualHotelHref\(\{city:market\.supplierCity,country:market\.countryCode\}\)/);
-   assert.equal(hash(JSON.stringify([...urls,"https://hotel.gthproglobal.com/hotels?language=en&currency=INR"])),hashes[file].urls,file+" only approved generic URL removed");
+   // Reconstruct the removed historical fixture from the protected origin.
+   // It is never used as a live handoff; the unchanged hash pins its exact bytes.
+   const removedFixture=new URL("/hotels",HOTEL_BOOKING_ORIGIN);
+   removedFixture.search=new URLSearchParams({language:"en",currency:"INR"}).toString();
+   assert.equal(hash(JSON.stringify([...urls,removedFixture.href])),hashes[file].urls,file+" only approved generic URL removed");
   }else if(file==="src/app/hotels/stay/[id]/page.tsx"){
    // TASK-03 adds exactly one non-affiliate source-identity literal.
    // Preserve the original hash and the order of every historical URL.
