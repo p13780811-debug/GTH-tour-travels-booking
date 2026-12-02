@@ -8,9 +8,10 @@ from urllib.error import HTTPError,URLError
 from urllib.request import Request,urlopen
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from import_osm_hotels import point_coords
+from ingestion_pacing import IngestionPacer, MIN_GAP_SECONDS
 
 EDGE="https://dqprqjmhxjnrllczqyhz.supabase.co/functions/v1/gth-osm-attractions-ingest"
-BATCH_GAP_SECONDS=5.5
+BATCH_GAP_SECONDS=MIN_GAP_SECONDS
 MAX_PER_RUN=18000  # Max 180 paced uploads; safely below the 90-minute GitHub job cap.
 REGION_ID=re.compile(r"^[a-z0-9-]+(?:/[a-z0-9-]+){0,5}$")
 COUNTRY_CODE=re.compile(r"^[A-Z]{2}$")
@@ -98,21 +99,14 @@ def fresh_github_oidc_token(fallback):
 
 def ingest(batch,url,token):
  body=json.dumps({"rows":batch},ensure_ascii=False,separators=(",",":")).encode()
- for attempt in range(3):
-  # A large PBF can take >5 minutes to parse. Tokens minted before the parse
-  # expire; refreshing immediately before EACH request prevents HTTP 401.
+ def send():
+  # Refresh short-lived GitHub identity before each bounded attempt.
   active_token=fresh_github_oidc_token(token)
   req=Request(url,method="POST",headers={"Content-Type":"application/json","Authorization":"Bearer "+active_token},data=body)
-  try:
-   with urlopen(req,timeout=40) as res:
-    doc=json.load(res)
-    if doc.get("accepted")!=len(batch):raise RuntimeError("Signed ingestion rejected source batch")
-    return
-  except HTTPError as e:
-   if e.code not in (429,500,502,503,504) or attempt==2:raise RuntimeError("OSM upload failed: HTTP "+str(e.code)) from None
-  except (URLError,TimeoutError):
-   if attempt==2:raise RuntimeError("OSM upload unavailable") from None
-  time.sleep(BATCH_GAP_SECONDS*(attempt+1))
+  with urlopen(req,timeout=40) as res:
+   doc=json.load(res)
+   if doc.get("accepted")!=len(batch):raise RuntimeError("Signed ingestion rejected source batch")
+ IngestionPacer().run(send)
 
 
 def paced_ingest(batch,url,token,last_finished_at=None):

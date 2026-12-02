@@ -62,7 +62,7 @@ export async function GET(req: Request) {
   }
   const page = Number(rawPage);
   const cursorRaw=searchParams.get("cursor");
-  if(searchParams.getAll("cursor").length>1||cursorRaw&&page===1)return NextResponse.json({error:"Invalid cursor"},{status:400,headers:safeHeaders});
+  if(searchParams.getAll("cursor").length>1||cursorRaw!==null&&(!cursorRaw||cursorRaw.length>2400||page===1))return NextResponse.json({error:"Invalid cursor"},{status:400,headers:safeHeaders});
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
@@ -94,6 +94,7 @@ export async function GET(req: Request) {
     // proximity search from existing explicitly city-tagged properties.
     // Never write a guessed city into hotel_catalog.
     let nearCity = null as ReturnType<typeof hotelBounds>;
+    let geoAvailable=true;
     if (matchingCity) {
       const labels=cityLabels(matchingCity);
       let seeds=supabase.from("hotel_catalog").select("latitude,longitude");
@@ -101,6 +102,7 @@ export async function GET(req: Request) {
       else seeds=seeds.or(labels.map(label=>"city.ilike."+label).join(","));
       const geo=await bounded(signal=>seeds.limit(100).abortSignal(signal));
       if(geo&&Array.isArray(geo.data))nearCity=hotelBounds(matchingCity,geo.data);
+      else geoAvailable=false;
     }
     const nameLike = name ? safeLike(name) : "";
     const ascending = sort !== "name_desc";
@@ -121,18 +123,19 @@ export async function GET(req: Request) {
       : supplierCountQuery.eq("category",category);
     const scope=JSON.stringify([destination??"",matchingCity??"",name??"",country,category,source,sort,nearCity]);
     const cursor=cursorRaw?decodeHotelCursor(cursorRaw,scope,page):null;
+    if(cursorRaw&&!geoAvailable)return NextResponse.json({error:"Hotel location source unavailable"},{status:503,headers:safeHeaders});
     if(cursorRaw&&!cursor)return NextResponse.json({error:"Invalid or expired cursor"},{status:400,headers:safeHeaders});
-    const cacheable=!["cookie","authorization","cf-access-jwt-assertion"].some(h=>req.headers.has(h));
-    const count=async(query:typeof supplierCountQuery,cache:ReturnType<typeof createHotelCountCache>,excluded:boolean)=>{
+    const cacheable=geoAvailable&&!["cookie","authorization","cf-access-jwt-assertion"].some(h=>req.headers.has(h));
+    const count=async(work:(signal:AbortSignal)=>PromiseLike<{count:number|null;error:unknown}>,cache:ReturnType<typeof createHotelCountCache>,excluded:boolean)=>{
       if(excluded)return {count:0,error:false};
       const cached=cacheable?cache.get(scope):undefined;
       if(cached!==undefined)return {count:cached,error:false};
-      const result=await bounded(signal=>query.abortSignal(signal));
+      const result=await bounded(work);
       if(!result||!Number.isSafeInteger(result.count)||result.count===null||result.count<0)return {count:0,error:true};
       if(cacheable)cache.set(scope,result.count);
       return {count:result.count,error:false};
     };
-    const [supplierCountResult,catalogCountResult]=await Promise.all([count(supplierCountQuery,supplierCountCache,source==="directory"),count(catalogCountQuery,catalogCountCache,source==="partner")]);
+    const [supplierCountResult,catalogCountResult]=await Promise.all([count(signal=>supplierCountQuery.abortSignal(signal),supplierCountCache,source==="directory"),count(signal=>catalogCountQuery.abortSignal(signal),catalogCountCache,source==="partner")]);
     const supplierCount=supplierCountResult.count;
     const catalogCount=catalogCountResult.count;
     if (supplierCountResult.error && catalogCountResult.error) {
@@ -146,7 +149,6 @@ export async function GET(req: Request) {
       let supplierQuery = supabase.from("hotels")
         .select("id,name,city,image_url,affiliate_link,is_public,category,country_code,source_name")
         .eq("is_public", true).eq("media_rights_verified",true).not("source_name","is",null);
-      if (source === "directory") supplierQuery = supplierQuery.eq("city","__excluded__");
       if (matchingCity) supplierQuery = supplierQuery.ilike("city", cityLike);
       if (name) supplierQuery = supplierQuery.ilike("name", nameLike);
       if (country) supplierQuery=supplierQuery.eq("country_code",country);
@@ -170,7 +172,6 @@ export async function GET(req: Request) {
     const catalogTake=cursor?PAGE_SIZE-supplierRows.length:window.catalogTake;
     if (catalogTake > 0 && !catalogFailed && source!=="partner" && (cursor||window.catalogStart < catalogCount)) {
       let catalogQuery = supabase.from("hotel_catalog").select("source_id,name,city,region,category,image_url,country_code,extract_country_hint,source_url,website,address,latitude,longitude,updated_at").not("name","imatch",NON_PROPERTY_NAME_PATTERN);
-      if (source === "partner") catalogQuery = catalogQuery.eq("source","__excluded__");
       if (matchingCity) catalogQuery = catalogQuery.or(hotelLocationFilter(cityLike,nearCity));
       if (name) catalogQuery = catalogQuery.ilike("name", nameLike);
       if (country) catalogQuery = catalogQuery.or("country_code.eq."+country+",extract_country_hint.eq."+country);
@@ -261,7 +262,7 @@ export async function GET(req: Request) {
       return NextResponse.json({error:"Hotel directory source temporarily unavailable"}, {status:503,headers:safeHeaders});
     }
     const lastCatalog=catalogRows.at(-1),lastSupplier=supplierRows.at(-1);
-    const nextCursor=!partial&&page<100?(lastCatalog?encodeHotelCursor(scope,page+1,"catalog",lastCatalog.name,lastCatalog.source_id):lastSupplier?encodeHotelCursor(scope,page+1,"supplier",lastSupplier.name,String(lastSupplier.id)):null):null;
+    const nextCursor=geoAvailable&&!partial&&page<100?(lastCatalog?encodeHotelCursor(scope,page+1,"catalog",lastCatalog.name,lastCatalog.source_id):lastSupplier?encodeHotelCursor(scope,page+1,"supplier",lastSupplier.name,String(lastSupplier.id)):null):null;
     return NextResponse.json(results, { headers: {
       ...(nextCursor?{"X-GTH-Next-Cursor":nextCursor}:{}),
       ...safeHeaders, "X-GTH-Country":country, "X-GTH-Total":String(visibleTotal), "X-GTH-Partial":String(partial), "X-GTH-Page": String(page), "X-GTH-Page-Size": String(PAGE_SIZE),

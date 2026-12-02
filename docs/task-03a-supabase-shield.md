@@ -18,3 +18,9 @@ The previous production smoke verified registry upstream 2088 ms and a repeat ed
 4. Verify all CI, review the exact diff, and obtain separate release approval. No direct production deployment of TASK-03A.
 
 No live schema/record changes were made by this checkpoint.
+
+## Second checkpoint — hotel pagination and sync safety
+- Sequential hotel pages carry a validated, scoped keyset cursor; legacy page-number clients remain capped at 100. Anonymous successful exact counts are cached for 60 seconds in bounded isolate-local maps, not shared across authenticated/cookie requests; totals are short-lived snapshots, not an exact live inventory guarantee. All hotel API DB operations use a composed request deadline and operation timeout. UI changes are data-loading only, no styling changes.
+- Hotel OSM imports cap batches at 100; CSV tender and official tender imports retain 50, supplier tours retain 30, attractions retain 100. Existing auth/project gates remain in place. Serial pacing (5.5s minimum after completed write), bounded retry/backoff, Retry-After support and stop-on-long-throttle are covered by offline tests. No new ingestion was executed. Separate runners can still contend: this is per-process pacing, not a global throttle guarantee.
+- Review-only SQL: docs/review/task-03a-index-rls-review.sql. All DDL is commented. Duplicate definitions inspected read-only; primary and constraint-owned indexes preserved. Targeted trigram/ordered index candidates require plan verification and separately approved maintenance. RLS was enabled across all returned public base tables, but full policy/grant/view verification remains review work.
+- Shared browser/auth Supabase client remains unchanged in behavior; importing server-only guards there would break client bundles and mutation/auth semantics. Server readers must opt into the shield separately.
