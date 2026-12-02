@@ -11,7 +11,8 @@ from import_osm_hotels import point_coords
 from ingestion_pacing import IngestionPacer, MIN_GAP_SECONDS
 
 EDGE="https://dqprqjmhxjnrllczqyhz.supabase.co/functions/v1/gth-osm-attractions-ingest"
-BATCH_GAP_SECONDS=MIN_GAP_SECONDS
+BATCH_GAP_SECONDS=5.5
+assert BATCH_GAP_SECONDS == MIN_GAP_SECONDS
 MAX_PER_RUN=18000  # Max 180 paced uploads; safely below the 90-minute GitHub job cap.
 REGION_ID=re.compile(r"^[a-z0-9-]+(?:/[a-z0-9-]+){0,5}$")
 COUNTRY_CODE=re.compile(r"^[A-Z]{2}$")

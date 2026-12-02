@@ -1,21 +1,25 @@
 import "server-only";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
-import {createClient} from "@supabase/supabase-js";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import {MOBILITY_CITIES,mobilityCity,validMobilitySlug} from "./city";
 
-const readCatalogCity=async (slug:string)=>{
-  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if(!url||!key)throw Error("Mobility catalog unavailable");
-  const supabase=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+const cityShield=createPublicReadShield({deadlineMs:2500});
+const readCatalogCity=async (slug:string)=>cityShield.run(async signal=>{
+  const supabase=createAnonymousPublicClient();
+  if(!supabase)throw Error("Mobility catalog unavailable");
   const {data,error}=await supabase.from("destinations").select("slug,name,country,country_code")
-    .eq("slug",slug).is("is_active",true).limit(1).abortSignal(AbortSignal.timeout(2500)).maybeSingle();
-  if(error)throw new Error("Mobility catalog unavailable");
-  if(!data)return null;
-  return mobilityCity({name:data.name,slug:data.slug,country:data.country,
+    .eq("slug",slug).is("is_active",true).limit(1).abortSignal(signal).maybeSingle();
+  if(error)throw Error("Mobility catalog unavailable");
+  if(data===null)return null;
+  if(!data||data.slug!==slug||typeof data.name!=="string")throw Error("Mobility catalog malformed");
+  const city=mobilityCity({name:data.name,slug:data.slug,country:data.country,
     countryCode:data.country_code??countryCodeForDestinationName(data.country)});
-};
+  if(!city)throw Error("Mobility catalog malformed");
+  return city;
+});
 const findCatalogCity=unstable_cache(readCatalogCity,["mobility-catalog-city-v1"],{revalidate:3600,tags:["public-destination-catalog"]});
 // Only completed, validated public city records cross Worker request boundaries.
 const snapshots=new Map<string,{city:NonNullable<ReturnType<typeof mobilityCity>>;at:number}>();

@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 test("Worker mobility uses static cities and settled snapshots during DB failure",async()=>{
  let time=1000000,reads=0,fail=false,missing=false;
  const city={slug:"tokyo",name:"Tokyo",country:"Japan",country_code:"JP"};
  const known={slug:"mumbai",name:"Mumbai",country:"India"};
  const chain={select(){return this},eq(){return this},is(){return this},limit(){return this},abortSignal(signal){assert.equal(signal.timeoutMs,2500);return this},async maybeSingle(){reads++;return fail?{error:{message:"private"}}:{data:missing?null:city,error:null}}};
- const dependencies={"server-only":{},"react":{cache:fn=>fn},"next/cache":{unstable_cache:()=>()=>{throw Error("Unexpected background cache")}},"@supabase/supabase-js":{createClient:()=>({from:()=>chain})},"@/lib/travel/osmCountryCodes":{countryCodeForDestinationName:()=> "JP"},"./city":{MOBILITY_CITIES:[known],mobilityCity:x=>x,validMobilitySlug:s=>/^[a-z-]+$/.test(s)}};
+ const abort={timeout:timeoutMs=>({timeoutMs})};
+ const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{AbortSignal:abort,Date:class extends Date{static now(){return time}}});
+ const dependencies={"@/lib/supabase/public-read-shield":shield,"@/lib/supabase/public-client":{createAnonymousPublicClient:()=>({from:()=>chain})},"server-only":{},"react":{cache:fn=>fn},"next/cache":{unstable_cache:()=>()=>{throw Error("Unexpected background cache")}},"@supabase/supabase-js":{createClient:()=>({from:()=>chain})},"@/lib/travel/osmCountryCodes":{countryCodeForDestinationName:()=> "JP"},"./city":{MOBILITY_CITIES:[known],mobilityCity:x=>x,validMobilitySlug:s=>/^[a-z-]+$/.test(s)}};
  const mod={exports:{}};
  vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/mobility/catalog.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,require:n=>dependencies[n],process:{env:{GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_SUPABASE_URL:"https://example.test",NEXT_PUBLIC_SUPABASE_ANON_KEY:"test"}},Date:class extends Date{static now(){return time}},AbortSignal:{timeout:timeoutMs=>({timeoutMs})}});
  const lookup=mod.exports.getMobilityLookup;

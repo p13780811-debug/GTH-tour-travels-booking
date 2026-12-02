@@ -44,3 +44,18 @@ test("mobile destination catalog keeps narrow projections, page cap, bounded sig
  assert.match(source,/\.abortSignal\(boundedSignal\)/);assert.match(source,/\.abortSignal\(signal\)/);
  assert.match(source,/unstable_cache\(/);assert.match(source,/if\(!row\)throw Error/);
 });
+
+test("server-only public client is isolated from browser auth and rejects recognizable privileged keys",()=>{
+ const calls=[];
+ const make=key=>loadTenderTs("src/lib/supabase/public-client.ts",{"server-only":{},"@supabase/supabase-js":{createClient:(...args)=>{calls.push(args);return {fixture:true}}}},{process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://fixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:key}},atob}).createAnonymousPublicClient();
+ assert.equal(make("sb_secret_fixture"),null);
+ const jwt=role=>"header."+Buffer.from(JSON.stringify({role})).toString("base64url")+".signature";
+ assert.equal(make(jwt("service_role")),null);
+ assert.equal(make(jwt("authenticated")),null);
+ assert.equal(calls.length,0);
+ assert.equal(make(jwt("anon")).fixture,true);
+ assert.equal(make("sb_publishable_fixture").fixture,true);
+ assert.equal(calls[0][2].auth.persistSession,false);
+ assert.equal(calls[0][2].auth.autoRefreshToken,false);
+ assert.equal(calls[0][2].auth.detectSessionInUrl,false);
+});

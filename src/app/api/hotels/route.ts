@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import { NextResponse } from "next/server";
 import { cleanString } from "@/lib/security/validators";
 import { hotelPageWindow } from "@/lib/travel/hotel-page-window";
@@ -63,13 +63,11 @@ export async function GET(req: Request) {
   const page = Number(rawPage);
   const cursorRaw=searchParams.get("cursor");
   if(searchParams.getAll("cursor").length>1||cursorRaw!==null&&(!cursorRaw||cursorRaw.length>2400||page===1))return NextResponse.json({error:"Invalid cursor"},{status:400,headers:safeHeaders});
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
+  const supabase=createAnonymousPublicClient();
+  if (!supabase) {
     return NextResponse.json({ error: "Hotel listings are temporarily unavailable" }, { status: 503, headers: safeHeaders });
   }
   try {
-    const supabase = createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const deadline=AbortSignal.any([req.signal,AbortSignal.timeout(10000)]);
     // All operations are awaited; no shared pending requests or authenticated cache.
     const bounded=async<T extends {error:unknown}>(work:(signal:AbortSignal)=>PromiseLike<T>):Promise<T|null>=>{

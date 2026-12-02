@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -15,13 +16,14 @@ function harness(outcome) {
     eq(field,value) { assert.equal(field,"slug"); seenSlug=value; return this; },
     limit(value) { assert.equal(value,1); return this; },
     async abortSignal(signal) {
-      assert.equal(signal.timeoutMs,8000);
+      assert.equal(signal.timeoutMs,5000);
       calls++;
       if (outcome.throwError) throw Error("transient network failure");
       return {data:outcome.data,error:outcome.error||null};
     },
   };
   const client = {from(table) {assert.equal(table,"properties");return query;}};
+  const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{AbortSignal:{timeout:ms=>({timeoutMs:ms})}});
   const compiled = {exports:{}};
   const js = ts.transpileModule(read("src/lib/real-estate/public-property-page.ts"),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
@@ -40,7 +42,8 @@ function harness(outcome) {
           return value;
         };
       }};
-      if(name==="@/lib/supabase")return {supabase:client};
+      if(name==="@/lib/supabase/public-client")return {createAnonymousPublicClient:()=>client};
+      if(name==="@/lib/supabase/public-read-shield")return shield;
       if(name==="@/lib/real-estate/propertyService")return {
         PUBLIC_PROPERTY_FIELDS:"id,title,slug",
         transformProperty:row=>({...row,transformed:true}),

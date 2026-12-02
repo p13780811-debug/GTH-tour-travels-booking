@@ -1,5 +1,5 @@
 import "server-only";
-import {createClient} from "@supabase/supabase-js";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {unstable_cache} from "next/cache";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {storedDestinationHref} from "@/lib/destinations/country-identity";
@@ -14,7 +14,7 @@ const detailShield=createPublicReadShield({deadlineMs:3500});
 const slugOk=(slug:unknown):slug is string=>typeof slug==="string"&&slug.length<=140&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 const nameOk=(value:unknown):value is string=>typeof value==="string"&&value.trim().length>=2&&value.trim().length<=120;
 const esc=(value:string)=>value.replace(/[\\%_]/g,c=>"\\"+c);
-function db(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)throw Error("Public catalogue unavailable");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
+function db(){const client=createAnonymousPublicClient();if(!client)throw Error("Public catalogue unavailable");return client;}
 type Row={slug:string;name:string;country:string|null;country_code:string|null;description?:string|null};
 function identity(row:Row){
  const geography=destinationGeography(row.slug,row.country);
