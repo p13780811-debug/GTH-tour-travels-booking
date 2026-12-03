@@ -513,12 +513,37 @@ if(task05Scope){
   }
  }
 
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path));
+// TASK-04 tender runtime correction: exact reviewed blobs, no general exemption.
+const tenderRuntimeScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/task-04-tender-detail-runtime-20261203";
+const tenderRuntimeSnapshot="dea7ef52f8834bc95665ca93446f30071fa59482";
+const tenderRuntimePaths=new Set([".github/workflows/cloudflare-build-probe.yml","src/lib/tender/public-reader.ts","tests/tender-read-cache.test.mjs"]);
+const tenderRuntimeGuard="scripts/check-hotel-landing-boundaries.mjs";
+function matchesTenderRuntimeSnapshot(path){
+ if(!tenderRuntimeScope)return false;
+ if(path===tenderRuntimeGuard)return true;
+ if(!tenderRuntimePaths.has(path))return false;
+ try{return git("rev-parse",tenderRuntimeSnapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(tenderRuntimeScope){
+ git("merge-base","--is-ancestor",tenderRuntimeSnapshot,"HEAD");
+ const drift=[...new Set(paths)].filter(path=>!matchesTenderRuntimeSnapshot(path));
+ if(drift.length)throw Error("Tender runtime correction contains unpinned paths: "+drift.join(", "));
+ for(const path of tenderRuntimePaths)if(!matchesTenderRuntimeSnapshot(path))throw Error("Tender runtime candidate blob drift: "+path);
+ const after=git("diff","--name-only",tenderRuntimeSnapshot,"HEAD").trim().split("\n").filter(Boolean);
+ if(after.some(path=>path!==tenderRuntimeGuard))throw Error("Tender runtime candidate snapshot must remain immutable");
+ const limiter="src/lib/security/rate-limit.ts";
+ if(readFileSync(limiter,"utf8")!==git("show","origin/main:"+limiter)||readFileSync(limiter,"utf8")!==git("show",tenderRuntimeSnapshot+":"+limiter))throw Error("Tender runtime correction cannot modify rate policies");
+}
+
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
 const rate=readFileSync("src/lib/security/rate-limit.ts","utf8").replace(' | "hotel_content"','').replace('  hotel_content: { minute: 30, day: 1000, globalMinute: 30, globalDay: 1000 },\n','');
-if(task06Scope){
+if(tenderRuntimeScope){
+ const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
+ if(current!==git("show","origin/main:src/lib/security/rate-limit.ts")||current!==git("show",tenderRuntimeSnapshot+":src/lib/security/rate-limit.ts"))throw Error("Tender runtime correction cannot change approved or current main limiter");
+}else if(task06Scope){
  const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
  if(current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-06 cannot change current main limiter");
 }else if(task05Scope){
