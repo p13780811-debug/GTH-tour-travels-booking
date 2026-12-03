@@ -88,3 +88,18 @@ test("protected preview Access-only cookie permits real public read but never sh
  assert.equal(api.nativeTenderInput(allowed,{...env,VERCEL_ENV:"production"}),null);
  assert.equal(api.nativeTenderInput(new Request("https://www.gthproglobal.com/api/tender?scope=world&country=IN",{headers:accessHeaders}),env),null);
 });
+
+test("quota and source have independent bounded deadlines; no extra reads or unbudgeted fallback",async()=>{
+ const api=make(async()=>{});
+ let quotaSignal,sourceSignal,reads=0,reservations=0;
+ const response=await api.nativeTenderRead(req(),env,async(_table,_params,_body,options)=>{
+  reads++;sourceSignal=options.signal;assert.notEqual(sourceSignal,quotaSignal);
+  assert.equal(sourceSignal.aborted,false);return result();
+ },{cache:null,reserveRead:async(_env,_report,signal)=>{reservations++;quotaSignal=signal;return 200;}});
+ assert.equal(response.status,200);assert.equal(reads,1);assert.equal(reservations,1);
+ const failure=await api.nativeTenderRead(req(),env,async()=>{throw Error("secret fixture");},{cache:null,reserveRead:async()=>200});
+ assert.equal(failure.status,503);assert.equal(failure.headers.get("X-GTH-Tender-Failure"),"catalogue_request_failed");
+ assert.doesNotMatch(await failure.text(),/secret fixture/);
+ const deny=await api.nativeTenderRead(req(),env,async()=>{assert.fail("no read after denied quota");},{cache:null,reserveRead:async()=>429});
+ assert.equal(deny.status,429);
+});
