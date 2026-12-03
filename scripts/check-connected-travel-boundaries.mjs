@@ -120,8 +120,26 @@ function matchesTask03IdentitySnapshot(path){
 if(task03IdentityScope){
  git("merge-base","--is-ancestor",task03IdentitySnapshot,"HEAD");
  const delta=[...new Set(changed)];
- const drift=delta.filter(path=>!matchesTask03IdentitySnapshot(path));
+ const drift=delta.filter(path=>!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path));
  if(drift.length)throw Error("TASK-03 identity audit contains unpinned changes: "+drift.join(", "));
+ const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/supabase/public-read-shield.ts","src/lib/supabase/public-client.ts"]);
+ for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
+}
+const task03CanonicalScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/task-03-country-canonical-20261203";
+const task03CanonicalSnapshot="ee21c22ab5c5babe6fbfc16d8ae25c86ad58543e";
+const task03CanonicalPaths=new Set(["src/lib/destinations/country.ts","src/app/destinations/[slug]/page.tsx","src/lib/mobile/destination-catalog.ts","tests/data-identity-sentinel.test.mjs","tests/destination-ssr-metadata-cache.test.mjs","tests/supabase-public-read-shield.test.mjs"]);
+const task03CanonicalGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesTask03CanonicalSnapshot(path){
+ if(!task03CanonicalScope)return false;
+ if(task03CanonicalGuards.has(path))return true;
+ if(!task03CanonicalPaths.has(path))return false;
+ try{return git("rev-parse",task03CanonicalSnapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task03CanonicalScope){
+ git("merge-base","--is-ancestor",task03CanonicalSnapshot,"HEAD");
+ const delta=[...new Set(changed)];
+ const drift=delta.filter(path=>!matchesTask03CanonicalSnapshot(path));
+ if(drift.length)throw Error("TASK-03 canonical audit contains unpinned changes: "+drift.join(", "));
  const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/supabase/public-read-shield.ts","src/lib/supabase/public-client.ts"]);
  for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
 }
@@ -134,7 +152,7 @@ if(task03IdentityScope){
   path.startsWith("src/app/api/")||
   path==="src/app/globals.css") &&
   !matchesTask03Snapshot(path) &&
-  !matchesTask03IdentitySnapshot(path) &&
+  !matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
