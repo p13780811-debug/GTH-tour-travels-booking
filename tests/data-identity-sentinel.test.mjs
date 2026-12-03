@@ -30,7 +30,7 @@ test("research desk stores both identities, rejects injected extra parameters an
 });
 test("web, app detail and preparation use exact country and reject ambiguous results",()=>{
  const mobile=read("src/lib/mobile/destination-catalog.ts"),web=read("src/app/destinations/[slug]/page.tsx"),app=read("src/app/app/[section]/[id]/page.tsx"),prepare=read("src/app/app/[section]/[id]/prepare/page.tsx");
- for(const s of [mobile,web]){assert.match(s,/uniqueDestinationRow/);assert.match(s,/\.eq\("country",\s*country(?:Filter)?\)/);assert.match(s,/\.limit\(2\)/);}
+ for(const s of [mobile,web]){assert.match(s,/resolveDestinationRow/);assert.match(s,/\.eq\("country",\s*country(?:Filter)?\)/);assert.match(s,/\.limit\(2\)/);}
  assert.match(web,/match\.status==="ambiguous"\)return null/);
  assert.match(mobile,/fallback:match\.status==="missing"&&!country/);
  assert.match(app,/href=\{identityHref\}/);assert.match(app,/href=\{prepareHref\}/);assert.match(prepare,/record\.identityHref/);
@@ -51,4 +51,20 @@ test("OSM attribution is validated before publishing directory cards or detail p
  for(const file of ["src/app/api/hotels/route.ts","src/lib/mobile/catalog.ts","src/lib/mobile/discovery.ts","src/app/hotels/stay/[id]/page.tsx"]){const source=read(file);assert.match(source,/https:\/\/www\.openstreetmap\.org\//);assert.match(source,/source_license[!=]==?"ODbL-1\.0"/);}
  const rail=read("src/components/mobile/MobileDiscoveryRail.tsx");assert.match(rail,/key=\{kind==="destination"\?item.href:item.id\}/);assert.match(read("src/lib/mobile/destination-catalog.ts"),/id:row.slug,title:row.name/);
  assert.match(read("src/app/app/[section]/[id]/page.tsx"),/record\.identityHref\?\?sectionUrl\+"\/"\+id/);
+});
+
+test("exact lookup then verified country suffix, never unfiltered or ambiguous fallback",async()=>{
+ const calls=[];const record={slug:"mumbai-in",country:"India",country_code:"IN"};
+ const read=async(...args)=>{calls.push(args);return args[0]==="mumbai-in"?[record]:[];};
+ assert.equal((await identity.resolveDestinationRow("mumbai","India",read)).row,record);
+ assert.deepEqual(calls,[["mumbai","India"],["mumbai-in","India","IN"]]);
+ calls.length=0;assert.equal((await identity.resolveDestinationRow("mumbai","Canada",read)).status,"missing");
+ assert.deepEqual(calls,[["mumbai","Canada"],["mumbai-ca","Canada","CA"]]);
+ calls.length=0;assert.equal((await identity.resolveDestinationRow("mumbai","",read)).status,"missing");assert.equal(calls.length,1);
+ assert.equal((await identity.resolveDestinationRow("mumbai","India",async()=>[{slug:"mumbai",country:"India"},{slug:"mumbai",country:"India"}])).status,"ambiguous");
+ assert.equal((await identity.resolveDestinationRow("mumbai","India",async(slug)=>slug==="mumbai"?[]:[{...record,country_code:"CA"}])).status,"ambiguous");
+ await assert.rejects(identity.resolveDestinationRow("mumbai","India",async()=>{throw Error("source outage")}));
+ assert.deepEqual(identity.destinationCountrySuffix("santiago","Chile"),{slug:"santiago-cl",code:"CL"});
+ assert.equal(identity.destinationCountrySuffix("mumbai-in","India"),null);
+ assert.equal(identity.destinationCountrySuffix("city","Unknown Country"),null);
 });
