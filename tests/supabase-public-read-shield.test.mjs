@@ -59,3 +59,13 @@ test("server-only public client is isolated from browser auth and rejects recogn
  assert.equal(calls[0][2].auth.autoRefreshToken,false);
  assert.equal(calls[0][2].auth.detectSessionInUrl,false);
 });
+
+test("country-qualified mobile lookup uses one bounded exact-country query and retains fallback guard",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const s=readFileSync("src/lib/mobile/destination-catalog.ts","utf8");
+ assert.match(s,/detailShield=createPublicReadShield\(\{deadlineMs:5000\}\)/);
+ assert.match(s,/resolveDestinationRowBatched<Row>\(id,country,/);
+ assert.match(s,/\.in\("slug",\[\.\.\.slugs\]\)\.eq\("country",country\)\.limit\(5\)\.abortSignal\(signal\)/);
+ assert.match(s,/gth-mobile-world-city-identity-v4/);
+ assert.match(s,/fallback:match\.status==="missing"&&!country/);
+});
