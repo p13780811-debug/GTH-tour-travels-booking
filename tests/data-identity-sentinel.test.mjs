@@ -64,7 +64,10 @@ test("exact lookup then verified country suffix, never unfiltered or ambiguous f
  assert.equal((await identity.resolveDestinationRow("mumbai","India",async()=>[{slug:"mumbai",country:"India"},{slug:"mumbai",country:"India"}])).status,"ambiguous");
  assert.equal((await identity.resolveDestinationRow("mumbai","India",async(slug)=>slug==="mumbai"?[]:[{...record,country_code:"CA"}])).status,"ambiguous");
  await assert.rejects(identity.resolveDestinationRow("mumbai","India",async()=>{throw Error("source outage")}));
- assert.deepEqual(identity.destinationCountrySuffix("santiago","Chile"),{slug:"santiago-cl",code:"CL"});
+ const chile=identity.destinationCountrySuffix("santiago","Chile");
+ assert.equal(chile?.slug,"santiago-cl");assert.equal(chile?.code,"CL");
+ const multiWord=[];await identity.resolveDestinationRow("new-york","United States",async(...args)=>{multiWord.push(args);return [];});
+ assert.deepEqual(multiWord,[["new-york","United States"],["new-york-us","United States","US"]]);
  assert.equal(identity.destinationCountrySuffix("mumbai-in","India"),null);
  assert.equal(identity.destinationCountrySuffix("city","Unknown Country"),null);
 });
