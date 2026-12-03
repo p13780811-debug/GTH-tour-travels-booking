@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("GTH PRO Home reuses full approved design and keeps private research, installation and all services",()=>{
  const page=read("src/app/app/page.tsx");
  for(const expected of [
-  "GTH PRO Home","FlagshipHubRail","EcosystemUnifiedSearch appHome",
+  "GTH PRO Home","AppDestinationRail","EcosystemUnifiedSearch appHome",
   "MarketplaceServices","MobileSupplierShowcase",
   "AppResearchQuickAccess","AppInstall",'MobileAppDashboard mode="tools" compactHome',
   // App header and Research Desk quick access own those links now.

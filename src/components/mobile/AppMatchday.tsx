@@ -42,7 +42,7 @@ export default function AppMatchday({initialQuery="",initialVenue=""}:{initialQu
   <MobileAppHeader/>
   <div className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6">
    <header>
-    <h1 className="text-lg! font-semibold! leading-tight!">Matchday & Events</h1>
+    <h1 className="font-heading text-lg! font-semibold! leading-tight!">Matchday & Events</h1>
     <nav aria-label="Matchday travel" className="mt-3 flex gap-2 overflow-x-auto pb-2">
      {tripLinks.map(({label,href})=><Link key={label} href={href} prefetch={false} aria-current={label==="Match Tickets"?"page":undefined} className={(label==="Match Tickets"?"gth-btn":"gth-glass")+" inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold"}>{label}</Link>)}
     </nav>

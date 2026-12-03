@@ -4,7 +4,7 @@ import {mkdir} from "node:fs/promises";
 
 const base="http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa/";
 await mkdir(folder,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 try{
  // Regression: users arriving on the public mobile flagship or Ecosystem can
  // visibly enter the unified app and their device-local Research Desk.
@@ -15,7 +15,9 @@ try{
  assert.ok(await flagshipLinks.getByRole("link",{name:"Open GTH PRO App Home"}).isVisible());
  assert.ok(await flagshipLinks.getByRole("link",{name:"My Research Desk"}).isVisible());
  await flagshipLinks.getByRole("link",{name:"Open GTH PRO App Home"}).click();
+ await linksPage.waitForURL(url=>url.pathname==="/app");
  await linksPage.getByRole("heading",{name:"GTH PRO Home"}).waitFor({timeout:25000});
+ await linksPage.getByLabel("App currency",{exact:true}).waitFor({state:"visible"});
  assert.ok(await linksPage.getByLabel("App currency",{exact:true}).isVisible());
  await linksPage.getByRole("link",{name:"Website homepage",exact:true}).click();
  await linksPage.waitForURL(base+"/");
@@ -24,7 +26,7 @@ try{
  await browserNav.getByRole("link",{name:"App Home",exact:true}).click();
  await linksPage.waitForURL(base+"/app");
  const appNav=linksPage.getByRole("navigation",{name:"GTH PRO app navigation",exact:true});
- assert.equal(await appNav.getByRole("link",{name:"Home",exact:true}).getAttribute("aria-current"),"page");
+ assert.equal(await appNav.getByRole("link",{name:"Explore",exact:true}).getAttribute("aria-current"),"page");
  await linksPage.goto(base+"/mega-aggregator",{waitUntil:"domcontentloaded",timeout:60000});
  const ecosystemLinks=linksPage.getByRole("navigation",{name:"GTH PRO app and Research Desk"});
  assert.ok(await ecosystemLinks.getByRole("link",{name:"Open GTH PRO App Home"}).isVisible());
@@ -110,19 +112,22 @@ try{
  await page.getByRole("heading",{name:"Properties"}).waitFor({timeout:25000});
  assert.ok(page.url().includes("/app/property?q=Lodha+project"),page.url());
  await page.goto(base+"/app/search?q=cricket+stadium+tickets&category=ticket",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Worldwide Tickets"}).waitFor({timeout:25000});
+ await page.getByRole("heading",{name:"Matchday & Events",exact:true}).waitFor({timeout:25000});
  assert.ok(page.url().includes("/app/services/tickets?q=cricket+stadium+tickets"),page.url());
- const ticketWebsite=page.getByRole("link",{name:"Explore worldwide tickets on GTH PRO website"});
- assert.equal(await ticketWebsite.getAttribute("target"),"_blank");
- assert.equal(await ticketWebsite.getAttribute("href"),"/tickets?q=cricket+stadium+tickets");
+ assert.ok(await page.getByRole("heading",{name:"Discover event sources",exact:true}).isVisible());
+ assert.equal(await page.getByRole("searchbox",{name:"Event, artist, team, city or venue"}).inputValue(),"cricket stadium tickets");
  await page.goto(base+"/app/property?city=Thane",{waitUntil:"domcontentloaded",timeout:60000});
+ await page.getByRole("button",{name:"Refine filters",exact:true}).click();
  assert.equal(await page.getByRole("textbox",{name:"City",exact:true}).inputValue(),"Thane");
+ await page.keyboard.press("Escape");
  await page.getByRole("link",{name:"List a property",exact:true}).click();
  const listingWebsite=page.getByRole("link",{name:"Start a property submission on GTH PRO website"});
  assert.equal(await listingWebsite.getAttribute("href"),"/real-estate/post-property");
  await page.goto(base+"/app/tenders?country=IN&closing=7",{waitUntil:"domcontentloaded",timeout:60000});
- assert.equal(await page.getByRole("textbox",{name:"Country code"}).inputValue(),"IN");
+ await page.getByRole("button",{name:"Refine filters",exact:true}).click();
+ assert.equal(await page.getByRole("combobox",{name:"Country",exact:true}).inputValue(),"IN");
  assert.equal(await page.getByRole("combobox",{name:"Closing within"}).inputValue(),"7");
+ await page.keyboard.press("Escape");
  await page.getByRole("link",{name:"Request a tender quote",exact:true}).click();
  await page.getByRole("heading",{name:"Request a service quote"}).waitFor();
  assert.equal(new URL(page.url()).pathname,"/app/tenders/quote");

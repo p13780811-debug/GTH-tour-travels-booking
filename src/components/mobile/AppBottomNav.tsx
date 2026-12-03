@@ -25,7 +25,7 @@ export default function AppBottomNav({pathname}:{pathname:string}){
   {id:"menu",label:"Menu and saved research",text:"menu",Icon:Grid2X2,active:isMenu},
  ] as const;
  return <>
-  <nav aria-label="GTH PRO app navigation" className="gth-app-navigation fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom,0px)] text-[var(--text)] shadow-[var(--shadow)] md:hidden">
+  <nav aria-label="GTH PRO app navigation" className="gth-app-navigation fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom,0px)] text-[var(--text)] shadow-[var(--shadow)] backdrop-blur-xl md:hidden">
    <div className="mx-auto grid max-w-lg grid-cols-5 px-2">{tabs.map(tab=>{
     const className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-[var(--gold)] "+(tab.active?"border-t-2 border-[var(--gold)] text-[var(--text)]":"text-[var(--text-soft)]");
     const content=<><tab.Icon size={20} aria-hidden="true"/><span className="max-w-full truncate"><AppText id={tab.text}/></span></>;

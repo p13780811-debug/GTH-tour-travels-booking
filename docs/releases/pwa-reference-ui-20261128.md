@@ -1,5 +1,7 @@
 # GTH PRO PWA reference UI — 28 November 2026
 
+Historical draft. The current scope, engineering baseline, validation and owner-merge instructions are recorded in [the 3 December release report](pwa-superapp-ui-20261203.md).
+
 Target: the existing Cloudflare application, based on `infra/cloudflare-preflight-20261125` at `edd6d65`. PRs #268 and #269 are already ancestors of this baseline. This release does not target the older Vercel/main application.
 
 ## Result

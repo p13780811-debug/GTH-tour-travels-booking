@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {loadTenderTs as load} from "./helpers/tender-upgrade-loader.mjs";
 const m=load("src/lib/destinations/visual-media.ts");
+test("app hero photography is bounded WebP and does not need runtime image transformation",()=>{
+ const app=load("src/lib/mobile/editorial-media.ts");
+ for(const hero of Object.values(m.MODULE_HEROES)){
+  const path=app.appHeroImage(hero.image),bytes=readFileSync("public"+path);
+  assert.ok(path.startsWith("/images/app/")||m.isIllustrativeVisual(path));
+  assert.equal(bytes.subarray(0,4).toString(),"RIFF");assert.equal(bytes.subarray(8,12).toString(),"WEBP");
+  assert.ok(bytes.length<200000,"Oversized app hero: "+path);
+ }
+ assert.match(readFileSync("src/components/mobile/LuxuryMarketplace.tsx","utf8"),/unoptimized=\{compact\|\|/);
+});
 test("all 21 AI editorial assets are real mobile-sized WebP files, not placeholders",()=>{
  const images=Object.values(m.LUXURY_VISUALS);
  assert.equal(images.length,21);assert.equal(new Set(images).size,21);

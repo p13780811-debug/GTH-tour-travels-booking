@@ -1,5 +1,5 @@
 import AppText from "@/components/mobile/AppText";
-import {FlagshipHubRail,MarketplaceServices} from "@/components/mobile/LuxuryMarketplace";
+import {AppDestinationRail,MarketplaceServices} from "@/components/mobile/LuxuryMarketplace";
 import type {Metadata} from "next";
 import {Suspense} from "react";
 import Link from "next/link";
@@ -24,9 +24,9 @@ export default function MobileAppHome(){
  return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
   <header className="gth-app-home-hero mx-auto w-full max-w-6xl bg-[var(--card)] px-4 pb-3 pt-2">
-   <h1 aria-label="GTH PRO Home" className="mb-3 text-lg! font-semibold! leading-tight!"><AppText id="homeHub"/></h1>
+   <h1 aria-label="GTH PRO Home" className="mb-3 font-heading text-lg! font-semibold! leading-tight!"><AppText id="homeHub"/></h1>
    <EcosystemUnifiedSearch appHome/>
-   <FlagshipHubRail/>
+   <AppDestinationRail/>
   </header>
   <div className="gth-app-home-sheet mx-auto w-full max-w-6xl rounded-t-3xl bg-[var(--bg)]">
    <MarketplaceServices/>

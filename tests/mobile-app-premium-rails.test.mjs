@@ -73,5 +73,5 @@ test("App navigation still provides direct real product flows and safe-area bott
  assert.match(nav,/env\(safe-area-inset-bottom/);
  const home=f("src/app/app/page.tsx");
  assert.match(home,/env\(safe-area-inset-bottom\)/);
- assert.match(home,/<FlagshipHubRail\/>/);
+ assert.match(home,/<AppDestinationRail\/>/);
 });

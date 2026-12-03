@@ -16,7 +16,7 @@ test("mobile Home, app logo and PWA launch resolve to one preserved dashboard",(
  const logo=read("src/components/mobile/MobileAppHeader.tsx");
  const manifest=read("src/app/manifest.ts");
  const legacy=read("src/app/app/ecosystem/page.tsx");
- assert.match(page,/<FlagshipHubRail\/>/);
+ assert.match(page,/<AppDestinationRail\/>/);
  assert.match(page,/<MobileAppDashboard mode="tools" compactHome\/>/);
  assert.match(nav,/href: "\/app", appHref: "\/app", name: "Home"/);
  assert.match(logo,/href="\/app" aria-label="GTH PRO Home"/);

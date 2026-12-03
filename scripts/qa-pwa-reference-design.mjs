@@ -10,7 +10,7 @@ const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PA
 const results=[];
 const errors=[];
 try{
- for(const width of [320,390,768])for(const theme of ['day','night']){
+ for(const width of [320,390,768,1440])for(const theme of ['day','night']){
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:width<640,hasTouch:true});
   await context.addInitScript(value=>localStorage.setItem('theme-mode',value),theme);
   // Supplier checkout is outside the scope of a local visual test.
@@ -32,15 +32,43 @@ try{
    await page.waitForFunction(value=>document.documentElement.classList.contains('dark')===(value==='night'),theme);
    const measured=await page.evaluate(()=>({screen:innerWidth,document:document.documentElement.scrollWidth,nav:document.querySelector('.gth-app-navigation')?.getBoundingClientRect().height}));
    assert.ok(measured.document<=measured.screen+1,`${name}/${width}/${theme} overflow: ${JSON.stringify(measured)}`);
-   assert.ok(measured.nav>=64,`${name}: app navigation touch targets`);
-   assert.equal(await page.getByRole('navigation',{name:'GTH PRO app navigation',exact:true}).count(),1);
+   if(width<768)assert.ok(measured.nav>=64,`${name}: app navigation touch targets`);else assert.ok(await page.getByRole('navigation',{name:'Desktop app sections',exact:true}).isVisible());
+   assert.equal(await page.getByRole('navigation',{name:'GTH PRO app navigation',exact:true}).count(),width<768?1:0);
    assert.equal(await page.locator('.gth-app').count(),1,'One global app style boundary');
-   const surfaces=await page.locator('.gth-app-header-actions').evaluate(root=>[...root.querySelectorAll('button,label')].map(node=>({shadow:getComputedStyle(node).boxShadow,radius:getComputedStyle(node).borderRadius})));
+   const surfaces=await page.locator('.gth-app-header-actions').evaluate(root=>[...root.querySelectorAll(':scope > button,:scope > label')].map(node=>({shadow:getComputedStyle(node).boxShadow,radius:getComputedStyle(node).borderRadius})));
    assert.equal(surfaces.length,3,'One theme toggle and two preference controls');
    assert.ok(surfaces.every(surface=>surface.shadow===surfaces[0].shadow&&surface.radius===surfaces[0].radius),'Locale controls inherit the existing theme toggle surface');
    assert.ok(await page.getByLabel('App currency',{exact:true}).isVisible());
    assert.ok(await page.getByLabel('App language',{exact:true}).isVisible());
    if(name==='home'){
+    await page.getByLabel('App currency',{exact:true}).click();
+    const sheet=page.getByRole('dialog',{name:'Your currency',exact:true});
+    assert.ok(await sheet.evaluate(el=>el.matches(':modal')),'Native modal traps focus');
+    for(let i=0;i<4;i++)await page.keyboard.press('Tab');
+    assert.ok(await sheet.evaluate(el=>el.contains(document.activeElement)),'Keyboard focus stays inside the panel');
+    if(width===390)await page.screenshot({path:`${output}/currency-sheet-${theme}.png`});
+    await sheet.getByLabel('Choose currency',{exact:true}).selectOption('USD');
+    await sheet.getByRole('button',{name:'Done',exact:true}).click();
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='App currency');
+    assert.equal(await page.getByLabel('App currency',{exact:true}).textContent(),'USD');
+    assert.ok(await page.getByLabel('App currency',{exact:true}).evaluate(el=>el===document.activeElement),'Focus returns to the trigger');
+    await page.getByLabel('App currency',{exact:true}).click();
+    await page.getByLabel('Choose currency',{exact:true}).selectOption('INR');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    assert.equal(await page.getByRole('dialog').count(),0,'Escape closes the modal');
+    await page.getByRole('group',{name:'Search service',exact:true}).getByRole('button',{name:'Hotels',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('form[action="/app/search"] input[name="category"]')?.value==='hotel');
+    assert.equal(await page.locator('form[action="/app/search"] input[name="category"]').inputValue(),'hotel');
+    await page.getByRole('group',{name:'Search service',exact:true}).getByRole('button',{name:'All',exact:true}).click();
+    if(width<768){
+     const appNav=page.getByRole('navigation',{name:'GTH PRO app navigation',exact:true});
+     assert.equal(await appNav.locator('a,button').count(),5,'Five thumb-zone destinations');
+     await appNav.getByRole('button',{name:'Menu and saved research',exact:true}).click();
+     assert.equal(await page.getByRole('dialog').getByRole('link',{name:'Research Desk',exact:true}).getAttribute('href'),'/app/board');
+     await page.keyboard.press('Escape');
+     await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    }
     assert.equal(await page.getByRole('search',{name:'GTH PRO Home search',exact:true}).count(),1);
     assert.equal(await page.getByRole('link',{name:'GTH PRO Home',exact:true}).getAttribute('href'),'/app');
     assert.ok(await page.getByRole('searchbox',{name:'What would you like to find?'}).isVisible());
@@ -95,11 +123,18 @@ try{
     await page.goto(base+route,{waitUntil:'domcontentloaded'});
    }
    if(name==='destinations'){
-    await page.locator('.gth-app-advanced-filters > summary').click();
+    await page.getByRole('button',{name:'Refine filters',exact:true}).click();
     await page.getByLabel('Country',{exact:true}).selectOption('IN');
-    await page.getByRole('button',{name:'Search',exact:true}).click();
+    await page.getByRole('button',{name:'Apply filters',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('country')==='IN');
     assert.equal(await page.getByLabel('Country',{exact:true}).inputValue(),'IN');
+    await page.getByRole('button',{name:'Refine filters',exact:true}).click();
+    await page.getByLabel('Country',{exact:true}).selectOption('JP');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    await page.getByRole('button',{name:'Search',exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get('country')==='JP');
+    assert.equal(await page.getByLabel('Country',{exact:true}).inputValue(),'JP','Closing a filter sheet preserves values in the native GET form');
     assert.ok(await page.locator('.gth-app-records-grid').count()>0,'Destination result grid survives filtering');
    }
    if(name==='hotels'){
@@ -115,6 +150,7 @@ try{
    }
    if(width===390)await page.screenshot({path:`${output}/${name}-${theme}.png`,fullPage:name!=='home'});
    results.push({page:name,width,theme,status:response.status(),...measured});
+   console.log('UI_PASS',width,theme,name);
   }
   // Existing service preference editing remains a real device-local action.
   await page.goto(base+'/app',{waitUntil:'domcontentloaded'});
@@ -127,7 +163,7 @@ try{
   await page.waitForURL(url=>url.pathname==='/app/tenders');
   assert.ok(new URL(page.url()).searchParams.get('q')?.includes('construction'));
   const nav=page.getByRole('navigation',{name:'GTH PRO app navigation',exact:true});
-  assert.equal(await nav.getByRole('link',{name:'Tenders',exact:true}).getAttribute('aria-current'),'page');
+  if(width<768)assert.equal(await nav.getByRole('button',{name:'Property and Tenders',exact:true}).getAttribute('aria-current'),'page');
   // Verify a real catalogue card can still be saved and resumed without a server write.
   await page.goto(base+'/app/destinations',{waitUntil:'domcontentloaded'});
   const save=page.getByRole('button',{name:/^Save .* to Research Desk$/}).first();
