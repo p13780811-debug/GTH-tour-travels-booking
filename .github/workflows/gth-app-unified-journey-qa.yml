@@ -38,6 +38,7 @@ on:
       - "tests/cloudflare-public-edge-cache.test.mjs"
       - "tests/cloudflare-public-html-cache.test.mjs"
       - ".github/workflows/cloudflare-build-probe.yml"
+      - "scripts/cloudflare-release-evidence.mjs"
   push:
     branches: [main]
     paths:

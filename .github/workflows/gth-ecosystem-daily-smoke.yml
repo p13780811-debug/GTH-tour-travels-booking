@@ -9,6 +9,7 @@ on:
     paths:
       - scripts/monitor-ecosystem.mjs
       - .github/workflows/gth-ecosystem-daily-smoke.yml
+      - "scripts/cloudflare-release-evidence.mjs"
   workflow_dispatch:
   schedule:
     - cron: "0 6 * * *"

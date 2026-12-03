@@ -1,0 +1,63 @@
+name: TASK08 Cross-pillar acceptance evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/cloudflare-release-evidence.mjs
+      - tests/task-08-release-evidence.test.mjs
+      - .github/workflows/task08-cross-pillar-acceptance.yml
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Merged acceptance PR number
+        required: true
+        type: string
+      candidate_sha:
+        description: Exact tested PR head SHA
+        required: true
+        type: string
+      release_sha:
+        description: Exact guarded release source SHA
+        required: true
+        type: string
+      release_run_id:
+        description: Guarded production release run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: node --test tests/task-08-release-evidence.test.mjs
+  verify-release-evidence:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: evidence-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Validate exact candidate and guarded release evidence (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+        run: node scripts/cloudflare-release-evidence.mjs "$PR_NUMBER" "$CANDIDATE_SHA" "$RELEASE_SHA" "$RELEASE_RUN_ID"
