@@ -38,12 +38,12 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
-          ref: 5808a1cb059a759f02b7317aa23c73df012b7b00
+          ref: 496e24bd1f2e17d65b3c7125e879c60938f75ef1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
         with:
           node-version: "24"
-      - name: Verify TASK-03, TASK-04 and airport corrective exact-SHA gates
+      - name: Verify all predecessor and Tender corrective exact-SHA gates
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -239,11 +239,6 @@ jobs:
           merged=gh("git/commits/"+source)
           tested=gh("git/commits/"+approved)
           assert merged["tree"]["sha"]==tested["tree"]["sha"]=="6e72042cb24951b14fc926e1e7d9dd4079ec3842"
-          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
-          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
-          delta=gh("compare/"+source+"..."+workflow)
-          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
-          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml" and delta["files"][0]["status"]=="modified","Release-only workflow must be the sole difference"
           old=gh("git/trees/"+gh("git/commits/"+baseline)["tree"]["sha"]+"?recursive=1")
           new=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
           assert not old.get("truncated") and not new.get("truncated")
@@ -267,6 +262,50 @@ jobs:
           jobs=gh("actions/runs/47133352003/jobs?per_page=100")["jobs"]
           assert any(step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success" for job in jobs for step in job["steps"])
           print("EXACT_COMBINED_TASK04_05_06_TREE_VERIFIED",source,flush=True)
+
+          # Tender correction: exact independently tested merged tree, prior
+          # rollback receipt, and the sole explicitly reviewed CI probe delta.
+          source="496e24bd1f2e17d65b3c7125e879c60938f75ef1"
+          approved="c3c6d5696bffa902d948eae9ed155ce96769103d"
+          baseline="98c4a8ec4eab760c6fa2c2afadc56e8b49600b6d"
+          p=gh("pulls/293")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["head"]["ref"]=="fix/task-04-tender-detail-runtime-20261203"
+          assert p["head"]["repo"]["full_name"]==repo and p["merge_commit_sha"]==source and p["head"]["sha"]==approved
+          merged=gh("git/commits/"+source)
+          tested=gh("git/commits/"+approved)
+          assert merged["tree"]["sha"]==tested["tree"]["sha"]=="efddfd00e4d0fa3f6a70637ea0c158709242a495"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
+          delta=gh("compare/"+source+"..."+workflow)
+          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
+          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml" and delta["files"][0]["status"]=="modified","Release-only workflow must be the sole difference"
+          earlier=gh("compare/5808a1cb059a759f02b7317aa23c73df012b7b00..."+baseline)
+          assert earlier["status"]=="ahead" and len(earlier["files"])==1 and earlier["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml"
+          change=gh("compare/"+baseline+"..."+source)
+          assert change["status"]=="ahead" and change["merge_base_commit"]["sha"]==baseline
+          old=gh("git/trees/f35a550d18dc9a0d6fafa4903583308bf8e2bcc3?recursive=1")
+          new=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
+          assert not old.get("truncated") and not new.get("truncated")
+          a={f["path"]:f["sha"] for f in old["tree"] if f["type"]=="blob"}
+          b={f["path"]:f["sha"] for f in new["tree"] if f["type"]=="blob"}
+          allowed={".github/workflows/cloudflare-build-probe.yml","scripts/check-hotel-landing-boundaries.mjs","src/lib/tender/public-reader.ts","tests/tender-read-cache.test.mjs"}
+          assert {path for path in set(a)|set(b) if a.get(path)!=b.get(path)}==allowed,"Unauthorized Tender delta"
+          assert {path for path in set(a)|set(b) if protected(path) and a.get(path)!=b.get(path)}=={".github/workflows/cloudflare-build-probe.yml"},"Protected source changed"
+          required=[47153600892,47153600608,47153600621,47153600787,47153600664,47153600665,47153600752,47153600629,47153600717,47153600732,47153600721,47153600729,47153600607,47153600750,47153601109]
+          assert len(required)==15 and len(set(required))==15
+          for i in required:
+              r=gh("actions/runs/"+str(i))
+              assert r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success"
+              print("VERIFIED_TENDER_CORRECTION",r["name"],i,flush=True)
+          checks=gh("commits/"+approved+"/check-runs?per_page=100")
+          assert checks["total_count"]==22 and len(checks["check_runs"])==22
+          assert Counter(c["conclusion"] for c in checks["check_runs"] if c["status"]=="completed")=={"success":19,"skipped":3}
+          assert {c["name"] for c in checks["check_runs"] if c["conclusion"]=="skipped"}=={"repair","maharera-authorized-daily-ingestion","Supabase Preview"}
+          previous=gh("actions/runs/47137052670")
+          assert previous["head_sha"]==baseline and previous["status"]=="completed" and previous["conclusion"]=="failure"
+          jobs=gh("actions/runs/47137052670/jobs?per_page=100")["jobs"]
+          assert any(step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success" for job in jobs for step in job["steps"])
+          print("EXACT_TENDER_CORRECTED_TREE_VERIFIED",source,flush=True)
           PY
       - name: Confirm previously verified production version before deployment
         env:
@@ -409,7 +448,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=5808a1cb059a759f02b7317aa23c73df012b7b00 node scripts/cloudflare-release-pr273.mjs
+        run: GITHUB_SHA=496e24bd1f2e17d65b3c7125e879c60938f75ef1 node scripts/cloudflare-release-pr273.mjs
       - name: Verify unchanged DNS and Worker binding metadata
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -421,7 +460,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gth-pr284-version"
           cp "$RUNNER_TEMP/gth-release-previous-version" "$RUNNER_TEMP/gth-release-new-version" "$RUNNER_TEMP/gth-pr284-version/"
           cp wrangler.jsonc "$RUNNER_TEMP/gth-pr284-version/"
-          printf '%s' '5808a1cb059a759f02b7317aa23c73df012b7b00' > "$RUNNER_TEMP/gth-pr284-version/source-sha"
+          printf '%s' '496e24bd1f2e17d65b3c7125e879c60938f75ef1' > "$RUNNER_TEMP/gth-pr284-version/source-sha"
       - name: Transfer deployment receipt to post-deployment job
         uses: actions/upload-artifact@v4
         with:
@@ -471,7 +510,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 5808a1cb059a759f02b7317aa23c73df012b7b00
+          ref: 496e24bd1f2e17d65b3c7125e879c60938f75ef1
       - uses: actions/download-artifact@v4
         with:
           name: pr284-production-version
@@ -484,7 +523,7 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="5808a1cb059a759f02b7317aa23c73df012b7b00"
+          assert (root/"source-sha").read_text()=="496e24bd1f2e17d65b3c7125e879c60938f75ef1"
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
@@ -767,20 +806,20 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="5808a1cb059a759f02b7317aa23c73df012b7b00"
+          assert (root/"source-sha").read_text()=="496e24bd1f2e17d65b3c7125e879c60938f75ef1"
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
-          print("TASK04_05_06_LIVE_VERIFIED","5808a1cb059a759f02b7317aa23c73df012b7b00",v[0]["version_id"],flush=True)
+          print("TASK04_05_06_LIVE_VERIFIED","496e24bd1f2e17d65b3c7125e879c60938f75ef1",v[0]["version_id"],flush=True)
           PY
       - name: Restore guarded rollback receipt and pinned CLI if verification failed
         if: failure()
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/gth-pr284-version"
-          test "$(cat "$root/source-sha")" = "5808a1cb059a759f02b7317aa23c73df012b7b00"
+          test "$(cat "$root/source-sha")" = "496e24bd1f2e17d65b3c7125e879c60938f75ef1"
           cp "$root/gth-release-previous-version" "$root/gth-release-new-version" "$RUNNER_TEMP/"
           cp "$root/wrangler.jsonc" wrangler.jsonc
           printf 1 > "$RUNNER_TEMP/gth-release-upload-attempted"
