@@ -16,7 +16,13 @@ test("destination index preserves curated places when provider is offline", () =
 
 test("destination detail keeps complete multi-word slug", () => {
   const page = read("src/app/destinations/[slug]/page.tsx");
-  assert.match(page, /\.eq\("slug", slug\)/);
+  const resolver = read("src/lib/destinations/identity-lookup.ts");
+  assert.match(page, /resolveDestinationIdentity\(slug,countryFilter,async \(candidate,countryFilter,countryCode\)=>/);
+  assert.match(page, /\.eq\("slug", candidate\)/);
+  assert.match(resolver, /await read\(slug,country\)/);
+  assert.match(resolver, /const candidate=slug\+"-"\+code\.toLowerCase\(\)/);
+  assert.match(resolver, /await read\(candidate,country,code\)/);
+  assert.doesNotMatch(resolver, /slug\.split\("-"\)\[0\]/);
   assert.doesNotMatch(page, /slug\.split\("-"\)\[0\]/);
   assert.match(page, /notFound\(\)/);
   assert.match(page, /generateStaticParams/);
@@ -95,7 +101,11 @@ test("worldwide directory uses source-backed active rows, geographic filters and
 test("destination briefing shows accurate country context and valid existing hotel, tour and flight handoffs",()=>{
  const detail=read("src/app/destinations/[slug]/page.tsx");
  assert.match(detail,/\.eq\("is_active", true\)/);
- assert.match(detail,/destinationGeography\(slug, data\.country\)/);
+ assert.match(detail,/destinationGeography\(match\.canonicalSlug, data\.country\)/);
+ assert.match(detail,/slug:data\.slug/);
+ assert.match(detail,/match\.canonicalCountry===data\.country/);
+ assert.match(detail,/\.eq\("country", countryFilter\)/);
+ assert.match(detail,/\.eq\("country_code",countryCode\)/);
  assert.match(detail,/destination\.country/);
  assert.match(detail,/aria-label="Destination page sections"/);
  assert.ok(detail.includes("href={hotelsHref}"));
