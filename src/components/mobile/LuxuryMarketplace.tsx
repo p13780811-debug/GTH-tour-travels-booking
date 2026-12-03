@@ -1,23 +1,13 @@
+import AppEssentials from "./AppEssentials";
+import AppHomeDiscovery from "./AppHomeDiscovery";
 import type {ReactNode} from "react";
-import {APP_QUIET_PILL} from "@/lib/mobile/presentation";
 import {appHeroImage} from "@/lib/mobile/editorial-media";
 import type {AppTextKey} from "@/lib/mobile/display-preferences";
 import AppText from "./AppText";
 import {LUXURY_VISUALS,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import Image from "next/image";
-import {ArrowRight,ArrowUpRight,BriefcaseBusiness,Building2,Compass,Globe2,Hotel,LockKeyhole,Plane,Route,Search,ShieldCheck,Ticket} from "lucide-react";
-
-const services=[
- {name:"Hotels",text:"hotels",detail:"Find your next stay",hint:"findStay",href:"/app/hotels",Icon:Hotel},
- {name:"Flights",text:"flights",detail:"Explore every route",hint:"findFlight",href:"/app/flights",Icon:Plane},
- {name:"Real Estate",text:"property",detail:"Discover your next move",hint:"findHome",href:"/app/property",Icon:Building2},
- {name:"Tenders",text:"tenders",detail:"Business opportunities",hint:"findTender",href:"/app/tenders",Icon:BriefcaseBusiness},
- {name:"Experiences",text:"experiences",detail:"Make more memories",hint:"findStay",href:"/app/services/activities",Icon:Compass},
- {name:"Tickets",text:"tickets",detail:"Events & match passes",hint:"findStay",href:"/app/services/tickets",Icon:Ticket},
- {name:"Packages",text:"packages",detail:"Build your own journey",hint:"findStay",href:"/app/packages",Icon:Globe2},
- {name:"Transport",text:"transport",detail:"Transfers & car rentals",hint:"findStay",href:"/app/services/transfers",Icon:Route},
-] as const;
+import {ArrowRight,ArrowUpRight,BriefcaseBusiness,Building2,Compass,Globe2,Hotel,Search,Ticket} from "lucide-react";
 
 const headingKeys:Record<string,AppTextKey>={"Hotels & Stays":"hotels","Flights":"flights","Real Estate":"property","Tenders & Business":"tenders","Destinations":"destinations","Build your trip":"packages"};
 /** Shared app hero. Presentation stays in globals.css; supplier content is untouched. */
@@ -33,38 +23,8 @@ export function MarketplaceHero({title,subtitle,image,compact=false}:{title:stri
  </section>;
 }
 
-export function MarketplaceServices(){
- return <section data-marketplace-services="true" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-2" aria-label="Explore the marketplace">
-  <div className="gth-app-section-heading mb-2 flex min-h-10 items-center justify-between gap-2"><h2 className="text-base! font-semibold! leading-tight!"><AppText id="essentials"/></h2><Link href="/app/explore" prefetch={false} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"><AppText id="all"/> <ArrowRight size={14} aria-hidden="true"/></Link></div>
-  <div className="gth-app-service-grid grid auto-rows-[4rem] grid-cols-2 gap-2 sm:grid-cols-4">{services.slice(0,4).map(({text,hint,href,Icon})=><Link key={href} href={href} prefetch={false} className="gth-app-service flex h-16 min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-[var(--text)]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-soft)] text-[var(--gold)]"><Icon size={19} strokeWidth={1.6} aria-hidden="true"/></span><span className="min-w-0"><strong className="block whitespace-nowrap text-xs font-semibold"><AppText id={text}/></strong><small className="mt-1 block whitespace-nowrap text-[10px] leading-4 text-[var(--text-soft)]"><AppText id={hint}/></small></span></Link>)}</div>
-  <div data-app-trust className="gth-app-trust mt-3 grid grid-cols-3 gap-2 pb-3 text-[9px] text-[var(--text-soft)] min-[360px]:text-[10px]"><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><LockKeyhole size={11} className="shrink-0" aria-hidden="true"/> Private research</span><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><ShieldCheck size={11} className="shrink-0" aria-hidden="true"/> Secure handoffs</span><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><Globe2 size={11} className="shrink-0" aria-hidden="true"/> Global discovery</span></div>
-  <nav className="gth-app-more-services mt-6 flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>a]:focus-visible:outline-offset-[-2px]!" aria-label="More travel services">{services.slice(4).map(({text,href,Icon})=><Link key={href} href={href} prefetch={false} className={APP_QUIET_PILL+" inline-flex min-h-11 min-w-0 shrink-0 basis-[calc((100%_-_0.5rem)/2)] snap-start sm:basis-auto items-center justify-center gap-2 px-2 text-xs font-semibold whitespace-nowrap"}><Icon size={15} className="shrink-0" aria-hidden="true"/><AppText id={text}/></Link>)}</nav>
- </section>;
-}
-
-const hubs=[
- {name:"Tokyo",subtitle:"Japan",href:"/app/destinations/tokyo",image:"/images/app/tokyo-420.webp",position:"object-center"},
- {name:"Mumbai",subtitle:"India",href:"/app/destinations/mumbai",image:"/images/app/mumbai-420.webp",position:"object-center"},
- {name:"London",subtitle:"UK",href:"/app/destinations/london",image:"/images/app/london-420.webp",position:"object-right"},
-] as const;
-
-export function AppDestinationRail(){
- return <section data-marketplace-destinations="true" aria-label="Featured destinations" className="gth-app-section mx-auto w-full max-w-6xl pt-2">
-  <div className="gth-app-section-heading mb-2 flex min-h-10 items-center justify-between gap-2">
-   <h2 className="text-base! font-semibold! leading-tight!"><AppText id="trending"/></h2>
-   <Link prefetch={false} href="/app/destinations" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"><AppText id="viewAll"/> <ArrowRight size={14} aria-hidden="true"/></Link>
-  </div>
-  <div className="gth-app-destination-rail flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-   {hubs.map(hub=><Link key={hub.href} href={hub.href} aria-label={`Explore ${hub.name}, ${hub.subtitle}`} prefetch={false} className="gth-app-destination-card group relative h-40 min-w-0 shrink-0 basis-[calc((100%_-_0.75rem)/2)] snap-start overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--gold)] focus-visible:outline-offset-[-3px] md:basis-[calc((100%_-_1.5rem)/3)]">
-    <Image src={hub.image} alt="" fill unoptimized className={"object-cover transition-transform duration-150 group-hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none "+hub.position} sizes="(max-width:768px) 50vw,384px"/>
-    <span data-app-destination-caption className="gth-glass absolute! inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl! border! border-[var(--border)]! bg-[var(--bg)]/95! bg-none! px-3 py-2 shadow-none! backdrop-blur-md before:hidden">
-     <span className="min-w-0"><strong className="block whitespace-nowrap text-sm font-semibold text-[var(--text)]">{hub.name}</strong><small className="mt-0.5 block whitespace-nowrap text-[10px] text-[var(--text-soft)]">{hub.subtitle}</small></span>
-     <ArrowUpRight size={17} className="shrink-0 text-[var(--text)]" aria-hidden="true"/>
-    </span>
-   </Link>)}
-  </div>
- </section>;
-}
+export function MarketplaceServices(){return <AppEssentials/>;}
+export function AppDestinationRail(){return <AppHomeDiscovery/>;}
 
 /** Existing original visual catalogue remains shared with the website. */
 export const marketplaceVisuals=LUXURY_VISUALS;

@@ -9,13 +9,13 @@ test("Mobile home is source-backed and hero is compact, without 3 giant vertical
  assert.match(page,/<MarketplaceServices\/>/);
  assert.doesNotMatch(f("src/app/app/page.tsx"),/<EcosystemHub appHome\/>/);
  assert.match(page,/<MobileAppDashboard mode="tools" compactHome\/>/);
- assert.match(page,/<MobileSupplierShowcase\/>/);
+ assert.match(page,/<MobileSupplierShowcase area=\{area\}/);
  assert.match(page,/MobileDiscoveryRail kind="destination"/);
  assert.match(page,/MobileDiscoveryRail kind="hotel"/);
  assert.match(page,/MobileDiscoveryRail kind="property"/);
  assert.match(page,/MobileDiscoveryRail kind="tender"/);
  assert.match(page,/MobileAppHeader/);
- assert.match(readFileSync(new URL("../src/components/mobile/MobileAppHeader.tsx",import.meta.url),"utf8"),/name="logo-motion"/);
+ assert.match(readFileSync(new URL("../src/components/mobile/MobileAppHeader.tsx",import.meta.url),"utf8"),/AppMonogram/);
  assert.match(page,/One world\. Your next move\./);
  assert.match(page,/action="\/app\/search"/);
  assert.match(page,/href="\/app\/board"/);
@@ -73,5 +73,5 @@ test("App navigation still provides direct real product flows and safe-area bott
  assert.match(nav,/env\(safe-area-inset-bottom/);
  const home=f("src/app/app/page.tsx");
  assert.match(home,/env\(safe-area-inset-bottom\)/);
- assert.match(home,/<AppDestinationRail\/>/);
+ assert.match(home,/<AppDestinationRail area=\{area\}\/>/);
 });

@@ -85,5 +85,7 @@ test("all hotel gateways retain existing genuine supplier widget and fixed-origi
   assert.match(route,/resolveHotelRoute/);
   assert.match(route,/parseHotelBookingSearch/);
   assert.doesNotMatch(route,/SUPABASE_SERVICE_ROLE_KEY|NUITEE_API_KEY|fetch\(/);
-  assert.match(supplierCards,/NuiteeHotelsListWidget/);
+  assert.match(supplierCards,/AppHotelDiscovery/);
+  assert.match(read("src/components/mobile/AppHotelBooking.tsx"),/HotelBookingExperience/);
+  assert.match(read("src/components/mobile/AppHotelDiscovery.tsx"),/NearbyHotelDiscovery/);
 });

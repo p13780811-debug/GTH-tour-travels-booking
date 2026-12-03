@@ -24,7 +24,7 @@ test("PWA launches the ecosystem-and-dashboard unified Home without provider dup
  const alias=read("src/app/app/ecosystem/page.tsx");
  const approved=read("src/app/mega-aggregator/page.tsx");
  const manifest=read("src/app/manifest.ts");
- assert.match(page,/<AppDestinationRail\/>/);
+ assert.match(page,/<AppDestinationRail area=\{area\}\/>/);
  assert.match(page,/<MobileAppDashboard mode="tools" compactHome\/>/);
  assert.match(page,/<a href="\/"[^>]*>\s*Website homepage/);
  assert.match(alias,/redirect\("\/app"\)/);

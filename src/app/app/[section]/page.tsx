@@ -1,3 +1,5 @@
+import AppExperienceProvider from "@/components/mobile/AppExperienceProvider";
+import {appHomeAudience} from "@/lib/mobile/home-audience";
 import {COUNTRY_CODES} from "@/lib/tender/localization";
 import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {destinationServicePhoto} from "@/lib/destinations/visual-media";
@@ -33,7 +35,10 @@ type Props={params:Promise<{section:string}>;searchParams:Promise<Record<string,
 export default async function MobileAppSection({params,searchParams}:Props){
  const {section}=await params;
  if(!isMobileSection(section))notFound();
- const q=normalizeAppQuery(await searchParams,section);
+ const raw=await searchParams,area=await appHomeAudience();
+ const q=normalizeAppQuery(raw,section);
+ if(!Object.hasOwn(raw,"country")&&["destinations","tenders","hotels"].includes(section))q.country=area.country;
+ if(section==="property"&&!Object.hasOwn(raw,"city")&&!q.q)q.city=area.city;
  const current=sections[section];
  const Icon=current.Icon;
  const result=await listAppRecords(section,q);
@@ -51,7 +56,7 @@ export default async function MobileAppSection({params,searchParams}:Props){
  const title=q.category?(facets.find(t=>t.id===q.category)?.name||current.name):current.name;
  const destination=appQueryHref(section,q,{page:1});
  const pages=Math.min(section==="destinations"?2000:100,Math.ceil(result.total/result.size));
- return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">
+ return <AppExperienceProvider area={area} countries={countryOptions}><main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
   <ModuleHomeHero compact module={current.name} title={section==="property"?"Real Estate":section==="tenders"?"Tenders & Business":section==="destinations"?"Destinations":current.name} subtitle={current.subtitle} image={destinationServicePhoto(section==="property"?"properties":section)}>
   <nav className="sr-only" aria-label="App section">
@@ -132,5 +137,5 @@ export default async function MobileAppSection({params,searchParams}:Props){
    <Link href="/app" className="underline">Mobile home</Link>
    <Link href="/" className="underline">Website homepage</Link>
   </footer>
- </main>;
+ </main></AppExperienceProvider>;
 }

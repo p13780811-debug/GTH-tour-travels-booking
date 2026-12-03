@@ -56,6 +56,7 @@ try{
     await page.getByLabel('Choose currency',{exact:true}).selectOption('INR');
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    await page.getByRole('dialog').waitFor({state:'hidden'});
     assert.equal(await page.getByRole('dialog').count(),0,'Escape closes the modal');
     await page.getByRole('group',{name:'Search service',exact:true}).getByRole('button',{name:'Hotels',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('form[action="/app/search"] input[name="category"]')?.value==='hotel');
@@ -83,7 +84,7 @@ try{
     assert.ok(await page.locator('[data-app-editorial-hero] img').isVisible(),'The app has one static editorial hero');
     assert.equal(await page.locator('.gth-app-service').count(),4);
     assert.ok((await page.locator('.gth-app-service').last().boundingBox()).y<700,'All four main services stay in the first mobile screen');
-    assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),1,'Preserve actual supplier widget mount');
+    assert.equal(await page.getByRole("region",{name:"GTH Worldwide Stays hotel cards",exact:true}).count(),1,"Home keeps real geo-scoped supplier content, without a fixed-city rate widget");
     const links=await page.locator('.gth-app-service').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')));
     assert.ok(links.every(href=>href.startsWith('/app/')),'Service shortcuts remain inside installed scope');
    }

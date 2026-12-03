@@ -44,7 +44,7 @@ async function run(path,width,mode){
    const hubs=page.locator("[data-marketplace-destinations]"),services=page.locator("[data-marketplace-services]");
    await hubs.waitFor();await services.waitFor();
    assert.equal(await page.locator('form[action="/app/search"]').count(),1);
-   assert.equal(await hubs.locator('a[href="/app/destinations/tokyo"]').count(),1);
+   assert.equal(await hubs.locator(".gth-app-destination-card").count(),3,"The global fallback remains clearly editorial; geo contexts are tested separately");
    assert.equal(await services.locator('a[href="/app/packages"]').count(),1);
    assert.equal(await services.locator('a[href="/app/services/transfers"]').count(),1);
    await decode(page,hubs.locator("img"));await decode(page,services.locator("img"));

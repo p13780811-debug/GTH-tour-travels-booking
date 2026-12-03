@@ -19,7 +19,7 @@ export default function AppResearchQuickAccess(){
      </p>
     </div>
    </div>
-   <Link href="/app/board" className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[var(--border)] px-3 text-xs font-bold text-[var(--gold)]">
+   <Link prefetch={false} href="/app/board" className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[var(--border)] px-3 text-xs font-bold text-[var(--gold)]">
     My desk <ArrowUpRight size={15} aria-hidden="true"/>
    </Link>
    {ready&&items.length>0&&<div className="flex w-full gap-2 overflow-x-auto border-t border-[var(--border)] pt-2">

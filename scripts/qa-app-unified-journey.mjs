@@ -69,12 +69,12 @@ try{
   const dimensions=await page.evaluate(()=>({screen:window.innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(dimensions.document<=dimensions.screen+2,`Root horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`);
   if(width===390){
-   const hero=page.locator(".gth-app-home-hero");
+   const hero=page.locator("[data-app-editorial-hero]");
    const rect=await hero.boundingBox();
    assert.ok(rect&&rect.height>50,"Home hero must be visible");
    await page.evaluate(()=>window.scrollTo(0,0));
-   const y=Math.min(760,Math.max(170,Math.round(rect.y+rect.height*0.6)));
-   const x=Math.round(rect.x+rect.width*0.5);
+   const y=Math.round(rect.y+rect.height*0.45);
+   const x=Math.round(rect.x+rect.width-20);
    const session=await context.newCDPSession(page);
    await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
    for(let step=1;step<=8;step++){
@@ -84,13 +84,12 @@ try{
    await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    await page.waitForTimeout(450);
    const moved=await page.evaluate(()=>window.scrollY);
-   assert.ok(moved>15,"Finger drag on the Mumbai/Goa hero must scroll vertically; received "+moved);
+   assert.ok(moved>15,"Finger drag on the editorial hero must scroll vertically; received "+moved);
    await page.getByRole("region",{name:"GTH Worldwide Stays hotel cards"}).waitFor({state:"visible",timeout:30000});
-   assert.ok(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count()>0,
-     "Actual Nuitee hotel list must be mounted on mobile; never replace with editorial/demo card");
-   assert.equal(await page.locator('[data-gth-compact-hotel-booking="true"]').count(),0,
-     "The unwanted editorial hotel replacement must not reappear");
-   assert.ok((await page.getByRole("region",{name:"Hotel destination shortcuts — swipe horizontally"}).count())>0);
+   assert.equal(await page.getByRole("region",{name:"Hotels around your area",exact:true}).count(),1,
+     "Home must use genuine geo-aware supplier content instead of a fixed-city widget or editorial hotel replacement");
+   assert.equal(await page.locator('[data-gth-compact-hotel-booking="true"]').count(),0);
+   assert.ok(await page.getByRole("link",{name:"Find stays",exact:true}).count()>0,"The genuine booking search remains reachable");
    await page.screenshot({path:folder+"app-home-390.png",fullPage:true});
   }
   await context.close();
