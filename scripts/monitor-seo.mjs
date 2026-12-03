@@ -3,6 +3,7 @@
  * A successful run is NOT proof of Google indexing, ranking, or traffic.
  * Do not fetch private dashboards, session links, credentials or search queries.
  */
+import privateRoutes from "../src/lib/seo/private-crawl-routes.json" with {type:"json"};
 const origin = "https://www.gthproglobal.com";
 const seedPaths = ["/", "/travel", "/flights", "/hotels", "/tours", "/tender", "/real-estate", "/destinations/mumbai", "/blog/how-to-compare-flight-fares"];
 const errors = [];
@@ -14,7 +15,16 @@ const indexingDiagnostics = Object.fromEntries([
   "canonical_mismatch", "content_quality",
 ].map(category => [category, []]));
 const responseHeaders = new Map();
-let publicDisallow = [];
+let publicDisallow = [...privateRoutes];
+const blockedPath = path => publicDisallow.some(prefix => path.startsWith(prefix));
+const publicUrl = value => {
+  try {
+    const parsed = new URL(value);
+    if (parsed.origin !== origin || parsed.username || parsed.password || parsed.search || parsed.hash ||
+        blockedPath(parsed.pathname) || /%2f|%5c/i.test(parsed.pathname)) return null;
+    return parsed;
+  } catch { return null; }
+};
 const recordIssue = (category, detail) => {
   if (indexingDiagnostics[category]) indexingDiagnostics[category].push(detail);
 };
@@ -32,11 +42,11 @@ function tag(html, regex) { return decode(html.match(regex)?.[1] || ""); }
 let sitemapPaths = [];
 try {
   const robots = await get("/robots.txt");
-  publicDisallow = robots.split("\n")
+  publicDisallow = [...new Set([...privateRoutes, ...robots.split("\n")
     .map(line => line.trim())
     .filter(line => line.toLowerCase().startsWith("disallow:"))
     .map(line => line.slice("disallow:".length).trim().split(" ")[0].split("#")[0])
-    .filter(value => value.startsWith("/"));
+    .filter(value => value.startsWith("/"))])];
   if (!robots.includes("Sitemap: " + origin + "/sitemap.xml")) errors.push("robots.txt: missing correct Sitemap");
   if (!robots.includes("Sitemap: " + origin + "/sitemap-index.xml")) errors.push("robots.txt: missing property sitemap index");
   const xml = await get("/sitemap.xml");
@@ -45,8 +55,8 @@ try {
   if (urls.length !== new Set(urls).size) errors.push("sitemap.xml: duplicate URL entries");
   for (const u of urls) {
     try {
-      const parsed = new URL(u);
-      if (parsed.origin !== origin || parsed.search || parsed.hash || parsed.username || parsed.password) {
+      const parsed = publicUrl(u);
+      if (!parsed) {
         errors.push("sitemap.xml: invalid canonical origin/URL");
         continue;
       }
@@ -69,7 +79,7 @@ try {
     try {
       const parsed = new URL(u);
       if (parsed.origin !== origin || parsed.search || parsed.hash ||
-        !/^\/seo-sitemaps\/(hotels|tours|destinations|attractions|tenders|properties)\/[0-9]+\.xml$/.test(parsed.pathname)) {
+        !/^\/seo-sitemaps\/(hotels|tours|destinations|attractions|tenders|properties|mobility)\/[0-9]+\.xml$/.test(parsed.pathname)) {
         errors.push("sitemap-index.xml: invalid shard URL");
         continue;
       }
@@ -80,23 +90,21 @@ try {
     current.push(path);
     groups.set(kind, current);
   }
-  const sampled = [...groups.values()].flatMap(v => v.length > 1 ? [v[0], v[v.length - 1]] : v).slice(0, 12);
+  const sampled = [...groups.values()].flatMap(v => v.length > 1 ? [v[0], v[v.length - 1]] : v).slice(0, 14);
   for (const shard of sampled) {
     const xml = await get(shard);
     if (!/<urlset\b/.test(xml)) { errors.push(shard + ": invalid sitemap root"); continue; }
     const found = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => decode(m[1]));
     if (!found.length || found.length > 1000) { errors.push(shard + ": empty/oversized shard"); continue; }
     if (found.length !== new Set(found).size) errors.push(shard + ": duplicate canonical URLs");
-    for (const u of [found[0],found[Math.floor(found.length/2)],found[found.length-1]]) {
-      try {
-        const parsed = new URL(u);
-        if (parsed.origin !== origin || parsed.search || parsed.hash) errors.push(shard + ": invalid destination URL");
-        else {
-          if (shard.startsWith("/seo-sitemaps/properties/") && rootPaths.has(parsed.pathname)) errors.push(shard + ": duplicated root property sitemap canonical URL");
-          sitemapPaths.push(parsed.pathname);
-        }
-      } catch { errors.push(shard + ": invalid listed URL"); }
+    const safe = [];
+    for (const u of found) {
+      const parsed = publicUrl(u);
+      if (!parsed) { errors.push(shard + ": invalid or excluded listed URL"); continue; }
+      if (shard.startsWith("/seo-sitemaps/properties/") && rootPaths.has(parsed.pathname)) errors.push(shard + ": duplicated root property sitemap canonical URL");
+      safe.push(parsed.pathname);
     }
+    for (const path of [safe[0],safe[Math.floor(safe.length/2)],safe[safe.length-1]]) if (path) sitemapPaths.push(path);
   }
   // Independent OSM index preserves every existing category shard. Sample at
   // most two OSM shards + two detail pages, never crawl the imported directory.
@@ -123,7 +131,8 @@ try {
           if (u.origin !== origin || u.search || u.hash || !/^\/attractions\/osm\/(node|way|relation)-[1-9][0-9]{0,18}$/.test(u.pathname)) errors.push("OSM sitemap: invalid canonical URL");
         } catch { errors.push("OSM sitemap: invalid canonical URL"); }
       }
-      if (urls[0] && urls[0].startsWith(origin + "/attractions/osm/")) sitemapPaths.push(new URL(urls[0]).pathname);
+      const sample=urls.map(publicUrl).find(u=>u&&/^\/attractions\/osm\/(node|way|relation)-[1-9][0-9]{0,18}$/.test(u.pathname));
+      if (sample) sitemapPaths.push(sample.pathname);
     }
     console.log("OSM sitemap: " + validOsmShards.length + " shards; at most two sampled");
   }
@@ -137,19 +146,22 @@ let passed = 0;
 for (let i = 0; i < paths.length; i += 4) {
   await Promise.all(paths.slice(i, i + 4).map(async path => {
     try {
-      const html = await get(path);
-      if (publicDisallow.some(prefix => path === prefix || path.startsWith(prefix + "/"))) {
+      if (blockedPath(path)) {
         recordIssue("robots_blocked", path);
+        errors.push(path + ": robots excluded; not requested");
+        return;
       }
+      const html = await get(path);
       const title = tag(html, /<title>([^<]+)<\/title>/i);
       const description = tag(html, /<meta\s+name="description"\s+content="([^"]+)"/i);
-      const canonical = tag(html, /<link\s+rel="canonical"\s+href="([^"]+)"/i);
+      const canonicalTags = [...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"/gi)];
+      const canonical = decode(canonicalTags[0]?.[1] || "");
       const robots = tag(html, /<meta\s+name="robots"\s+content="([^"]+)"/i);
       const expected = origin + (path === "/" ? "" : path);
       const problems = [];
       if (title.trim().length < 12 || title.trim().length > 120) problems.push("title");
       if (description.trim().length < 60 || description.trim().length > 300) problems.push("description");
-      if ((canonical.endsWith("/") ? canonical.slice(0, -1) : canonical) !==
+      if (canonicalTags.length !== 1 || (canonical.endsWith("/") ? canonical.slice(0, -1) : canonical) !==
           (expected.endsWith("/") ? expected.slice(0, -1) : expected)) {
         problems.push("canonical");
         recordIssue("canonical_mismatch", path + ": " + (canonical || "missing canonical"));

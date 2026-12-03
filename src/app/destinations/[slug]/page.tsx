@@ -18,7 +18,7 @@ import DestinationEcosystem from "@/components/destination/DestinationEcosystem"
 import {destinationServices,destinationCountryCode} from "@/lib/destinations/ecosystem";
 import { destinations, destinationImageForSlug, type DestinationOverview } from "@/data/destinations";
 import { blogs } from "@/data/blogs";
-import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
+import { siteUrl,isPublicLaunch,destinationCanonicalPath } from "@/lib/seo/site";
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
@@ -111,6 +111,16 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
   }
 });
 
+// Reuse the bounded, cached anonymous read; never choose an arbitrary
+// country when a bare slug is ambiguous. On upstream failure keep the exact URL.
+const canonicalDestination=cache(async (slug:string,country:string,selectedId:string|null|undefined)=>{
+  if(!country)return destinationCanonicalPath(slug,country,selectedId,null);
+  try{
+    const bare=await readDestination(slug,"");
+    return destinationCanonicalPath(slug,country,selectedId,bare.status==="found"?bare.row.id:null);
+  }catch{return destinationCanonicalPath(slug,country,selectedId,null);}
+});
+
 export function generateStaticParams() {
   return destinations.map(({ slug }) => ({ slug }));
 }
@@ -126,7 +136,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: place.seoTitle || `Explore ${place.name}${place.country ? `, ${place.country}` : ""} | GTH PRO Destinations`,
     description: place.seoDescription || (place.seoApproved ? place.description.slice(0,175) : `Research ${place.name} and verify destination details with official local sources.`),
     robots:{index,follow:index},
-    alternates: { canonical: `/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}` },
+    alternates: { canonical: await canonicalDestination(slug,countryFilter,place.cityId) },
     openGraph: {
       title: `Explore ${place.name} | GTH PRO Travel`,
       images: [{ url: place.image_url, alt: place.name }],
@@ -183,7 +193,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Destinations", item: siteUrl("/destinations") },
-      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(`/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}`) },
+      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(await canonicalDestination(slug,countryFilter,destination.cityId)) },
     ],
   };
   const links=destinationServices({slug,name:destination.name,country:destination.country,countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});

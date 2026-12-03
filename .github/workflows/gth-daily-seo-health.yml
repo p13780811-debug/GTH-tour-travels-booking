@@ -9,6 +9,9 @@ on:
     paths:
       - scripts/monitor-seo.mjs
       - tests/sitemap-daily-seo-monitor.test.mjs
+      - tests/task-04-seo-contract.test.mjs
+      - src/lib/seo/site.ts
+      - src/app/destinations/[slug]/page.tsx
       - .github/workflows/gth-daily-seo-health.yml
   workflow_dispatch:
   schedule:
@@ -25,7 +28,7 @@ jobs:
         with:
           node-version: 24
       - name: Validate sitemap monitor safety and page coverage
-        run: node --test tests/sitemap-daily-seo-monitor.test.mjs
+        run: node --test tests/sitemap-daily-seo-monitor.test.mjs tests/task-04-seo-contract.test.mjs
       - name: Check live metadata, indexability and full sitemap (schedule or explicit audit)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node scripts/monitor-seo.mjs
