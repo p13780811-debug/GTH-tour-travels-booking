@@ -45,3 +45,30 @@ test("edge read cache rejects errors and cookies, preserves no-store and expires
  await api.invalidateTrafficEdgeCache(request("/api/mobility/traffic",{method:"POST"}),"mumbai");
  assert.equal(await api.readPublicEdgeCache(traffic),null);
 });
+
+
+test("public JSON cache enforces a UTF-8 byte budget before storing without consuming the client response",async()=>{
+ entries.clear();
+ const req=request("/api/mobility/cities?q=Mumbai");
+ const oversized=Response.json({text:"界".repeat(43000)});
+ await api.storePublicEdgeCache(req,oversized);
+ assert.equal(entries.size,0);
+ assert.equal((await oversized.json()).text.length,43000);
+ const declared=Response.json({ok:true},{headers:{"Content-Length":"128001"}});
+ await api.storePublicEdgeCache(req,declared);
+ assert.equal(entries.size,0);
+ assert.deepEqual(await declared.json(),{ok:true});
+ const acceptable=Response.json({text:"界".repeat(1000)});
+ await api.storePublicEdgeCache(req,acceptable);
+ assert.equal(entries.size,1);
+ assert.equal((await (await api.readPublicEdgeCache(req)).json()).text.length,1000);
+});
+test("streaming oversized JSON abandons only the duplicate branch",async()=>{
+ entries.clear();
+ const req=request("/api/mobility/cities?q=Mumbai");
+ const chunk=new TextEncoder().encode("x".repeat(64001));
+ const response=new Response(new ReadableStream({start(c){c.enqueue(chunk);c.enqueue(chunk);c.close();}}),{headers:{"Content-Type":"application/json"}});
+ await api.storePublicEdgeCache(req,response);
+ assert.equal(entries.size,0);
+ assert.equal((await response.arrayBuffer()).byteLength,128002);
+});
