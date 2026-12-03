@@ -17,6 +17,7 @@ function load(path,extra={}){
 }
 const link={default:({children,...props})=>React.createElement('a',props,children)};
 const buyer=load('src/lib/real-estate/buyer-leads.ts');
+const apiResponse=load('src/lib/api-response.ts');
 const buttons=html=>[...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(match=>match[0]);
 function findButton(tags,text){
  const tag=tags.find(tag=>tag.includes(text));
@@ -56,7 +57,7 @@ test('hero purpose tabs and info links stay neutral; Explore properties is the b
 });
 
 test('buyer enquiry modes are tabs, submit is the real CTA, and consent stays required',()=>{
- const {default:Modal}=load('src/components/property/LeadModal.tsx',{'next/link':link,'@/lib/real-estate/buyer-leads':buyer,'./PropertyDialog':{default:({children})=>React.createElement('section',{role:'dialog'},children)}});
+ const {default:Modal}=load('src/components/property/LeadModal.tsx',{'next/link':link,'@/lib/real-estate/buyer-leads':buyer,'@/lib/api-response':apiResponse,'./PropertyDialog':{default:({children})=>React.createElement('section',{role:'dialog'},children)}});
  const html=renderToStaticMarkup(React.createElement(Modal,{property:{id:1,title:'Registered project',slug:'registered-project'},initialIntent:'pricing_enquiry',onClose(){}}));
  const tags=buttons(html);
  assert.equal(tags.length,4);

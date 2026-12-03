@@ -38,7 +38,7 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
-          ref: 5842534717ff44c021faf90364b90437292e80ef
+          ref: 5808a1cb059a759f02b7317aa23c73df012b7b00
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
         with:
@@ -164,18 +164,12 @@ jobs:
           source="5842534717ff44c021faf90364b90437292e80ef"
           approved="fe291a9fe2db603d2c67307395ad008466a636cd"
           baseline="414c78b4394fca12725860b25b85d67e993b77e0"
-          workflow=os.environ["GITHUB_SHA"]
           p=gh("pulls/290")
           assert p["merged"] and p["base"]["ref"]=="main" and p["head"]["ref"]=="fix/task-04-airport-runtime-20261203"
           assert p["head"]["repo"]["full_name"]==repo and p["merge_commit_sha"]==source and p["head"]["sha"]==approved
           merged=gh("git/commits/"+source)
           tested=gh("git/commits/"+approved)
           assert merged["tree"]["sha"]==tested["tree"]["sha"]=="f52adc7441fe35fcccd395559eadd8495420ddb2"
-          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
-          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
-          delta=gh("compare/"+source+"..."+workflow)
-          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
-          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml" and delta["files"][0]["status"]=="modified","Release-only workflow must be the sole difference"
           change=gh("compare/"+baseline+"..."+source)
           assert change["status"]=="ahead" and change["merge_base_commit"]["sha"]==baseline
           old=gh("git/trees/"+gh("git/commits/"+baseline)["tree"]["sha"]+"?recursive=1")
@@ -206,6 +200,73 @@ jobs:
           jobs=gh("actions/runs/47094040804/jobs?per_page=100")["jobs"]
           assert any(step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success" for job in jobs for step in job["steps"]),"Previous rollback not verified"
           print("EXACT_TASK04_AIRPORT_CORRECTED_TREE_VERIFIED",source,flush=True)
+
+          # TASK-05: all fifteen workflows and exact tested application blobs.
+          source="3c365a48b4a7245e164a2ce91a09f4cd43653f4d"
+          approved="92ef84cefe1e74457c1f5600b4060d22e7b5b6e7"
+          p=gh("pulls/286")
+          assert p["merged"] and p["merge_commit_sha"]==source and p["head"]["sha"]==approved and p["base"]["ref"]=="main"
+          assert p["head"]["repo"]["full_name"]==repo
+          merged=gh("git/commits/"+source)
+          tested=gh("git/commits/"+approved)
+          assert merged["tree"]["sha"]=="183bfd2c2bcff61a466c915f3cff504604743dcb"
+          assert tested["tree"]["sha"]=="d5bbf943c6b811a276697644f944697f67d5c40c"
+          old=gh("git/trees/"+tested["tree"]["sha"]+"?recursive=1")
+          new=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
+          assert not old.get("truncated") and not new.get("truncated")
+          a={f["path"]:f["sha"] for f in old["tree"] if f["type"]=="blob"}
+          b={f["path"]:f["sha"] for f in new["tree"] if f["type"]=="blob"}
+          assert {path for path in set(a)|set(b) if a.get(path)!=b.get(path)}=={".github/workflows/cloudflare-pr284-release.yml"},"TASK05 tested application tree drift"
+          required=[47132583106,47132583049,47132583053,47132583134,47132583085,47132583152,47132583111,47132583055,47132583075,47132583087,47132583092,47132583158,47132583137,47132583099,47132583155]
+          assert len(required)==15 and len(set(required))==15
+          for i in required:
+              r=gh("actions/runs/"+str(i))
+              assert r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success"
+              print("VERIFIED_TASK05",r["name"],i,flush=True)
+          checks=gh("commits/"+approved+"/check-runs?per_page=100")
+          assert checks["total_count"]==21 and len(checks["check_runs"])==21
+          assert Counter(c["conclusion"] for c in checks["check_runs"] if c["status"]=="completed")=={"success":18,"skipped":3}
+          assert {c["name"] for c in checks["check_runs"] if c["conclusion"]=="skipped"}=={"repair","maharera-authorized-daily-ingestion","Supabase Preview"}
+
+          # TASK-06 combined candidate: pin exact merged tree and all CI.
+          source="5808a1cb059a759f02b7317aa23c73df012b7b00"
+          approved="2ed0ff2fcb8014d183b43c94535c31408fa881e2"
+          baseline="3c365a48b4a7245e164a2ce91a09f4cd43653f4d"
+          workflow=os.environ["GITHUB_SHA"]
+          p=gh("pulls/287")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["head"]["ref"]=="hardening/task-06-enquiry-conversion-20261202"
+          assert p["head"]["repo"]["full_name"]==repo and p["merge_commit_sha"]==source and p["head"]["sha"]==approved
+          merged=gh("git/commits/"+source)
+          tested=gh("git/commits/"+approved)
+          assert merged["tree"]["sha"]==tested["tree"]["sha"]=="6e72042cb24951b14fc926e1e7d9dd4079ec3842"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
+          delta=gh("compare/"+source+"..."+workflow)
+          assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
+          assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml" and delta["files"][0]["status"]=="modified","Release-only workflow must be the sole difference"
+          old=gh("git/trees/"+gh("git/commits/"+baseline)["tree"]["sha"]+"?recursive=1")
+          new=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
+          assert not old.get("truncated") and not new.get("truncated")
+          a={f["path"]:f["sha"] for f in old["tree"] if f["type"]=="blob"}
+          b={f["path"]:f["sha"] for f in new["tree"] if f["type"]=="blob"}
+          allowed=set([".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/gth-hotel-landing-qa.yml","docs/task-06-enquiry-conversion.md","scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs","src/app/api/admin/intelligence-leads/route.ts","src/app/api/intelligence/leads/route.ts","src/app/api/property/lead/route.ts","src/app/api/real-estate/enquiries/route.ts","src/components/admin/EnquiryInbox.tsx","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/property/LeadModal.tsx","src/lib/destinations/country.ts","src/lib/intelligence/contracts.ts","src/lib/mobile/destination-catalog.ts","tests/data-identity-sentinel.test.mjs","tests/enquiries.test.mjs","tests/enquiry-source-operations.test.mjs","tests/property-production-upgrade.test.mjs","tests/real-estate-global-theme.test.mjs","tests/supabase-public-read-shield.test.mjs"])
+          assert {path for path in set(a)|set(b) if a.get(path)!=b.get(path)}==allowed,"Unauthorized TASK06 delta"
+          assert all(a.get(path)==b.get(path) for path in set(a)|set(b) if protected(path)),"Protected source changed"
+          required=[47135777623,47135777629,47135777639,47135777659,47135777663,47135777664,47135777673,47135777685,47135777710,47135777725,47135777818,47135777842,47135777868,47135778071,47135778253]
+          assert len(required)==15 and len(set(required))==15
+          for i in required:
+              r=gh("actions/runs/"+str(i))
+              assert r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success",str(i)+" not green"
+              print("VERIFIED_TASK06",r["name"],i,flush=True)
+          checks=gh("commits/"+approved+"/check-runs?per_page=100")
+          assert checks["total_count"]==25 and len(checks["check_runs"])==25
+          assert Counter(c["conclusion"] for c in checks["check_runs"] if c["status"]=="completed")=={"success":22,"skipped":3}
+          assert {c["name"] for c in checks["check_runs"] if c["conclusion"]=="skipped"}=={"repair","maharera-authorized-daily-ingestion","Supabase Preview"}
+          previous=gh("actions/runs/47133352003")
+          assert previous["status"]=="completed" and previous["conclusion"]=="failure"
+          jobs=gh("actions/runs/47133352003/jobs?per_page=100")["jobs"]
+          assert any(step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success" for job in jobs for step in job["steps"])
+          print("EXACT_COMBINED_TASK04_05_06_TREE_VERIFIED",source,flush=True)
           PY
       - name: Confirm previously verified production version before deployment
         env:
@@ -348,7 +409,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=5842534717ff44c021faf90364b90437292e80ef node scripts/cloudflare-release-pr273.mjs
+        run: GITHUB_SHA=5808a1cb059a759f02b7317aa23c73df012b7b00 node scripts/cloudflare-release-pr273.mjs
       - name: Verify unchanged DNS and Worker binding metadata
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -360,7 +421,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gth-pr284-version"
           cp "$RUNNER_TEMP/gth-release-previous-version" "$RUNNER_TEMP/gth-release-new-version" "$RUNNER_TEMP/gth-pr284-version/"
           cp wrangler.jsonc "$RUNNER_TEMP/gth-pr284-version/"
-          printf '%s' '5842534717ff44c021faf90364b90437292e80ef' > "$RUNNER_TEMP/gth-pr284-version/source-sha"
+          printf '%s' '5808a1cb059a759f02b7317aa23c73df012b7b00' > "$RUNNER_TEMP/gth-pr284-version/source-sha"
       - name: Transfer deployment receipt to post-deployment job
         uses: actions/upload-artifact@v4
         with:
@@ -410,7 +471,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 5842534717ff44c021faf90364b90437292e80ef
+          ref: 5808a1cb059a759f02b7317aa23c73df012b7b00
       - uses: actions/download-artifact@v4
         with:
           name: pr284-production-version
@@ -423,7 +484,7 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="5842534717ff44c021faf90364b90437292e80ef"
+          assert (root/"source-sha").read_text()=="5808a1cb059a759f02b7317aa23c73df012b7b00"
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
@@ -650,6 +711,24 @@ jobs:
           node-version: "24"
       - name: TASK-04 live bounded sitemap and canonical monitor
         run: node scripts/monitor-seo.mjs
+      - name: TASK-06 live private enquiry authorization and public route rendering (no writes)
+        run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.error
+          base="https://www.gthproglobal.com"
+          def get(path):
+              req=urllib.request.Request(base+path,headers={"User-Agent":"bingbot","Accept":"text/html, application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as r:return r.status,r.headers,r.read(2000000)
+              except urllib.error.HTTPError as e:return e.code,e.headers,e.read(100000)
+          status,headers,body=get("/api/admin/intelligence-leads")
+          assert status in (401,403),(status,"private inbox authorization")
+          assert "no-store" in headers.get("Cache-Control","").lower(),"Private inbox must not cache"
+          for path in ["/intelligence","/real-estate"]:
+              status,headers,body=get(path)
+              assert status==200 and b"<h1" in body.lower(),(path,status)
+          print("TASK06_LIVE_PRIVATE_AUTH_AND_PUBLIC_RENDER_PASS",flush=True)
+          PY
       - name: Run real production Chromium media audit (read-only, no supplier clicks)
         run: |
           set -euo pipefail
@@ -688,20 +767,20 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="5842534717ff44c021faf90364b90437292e80ef"
+          assert (root/"source-sha").read_text()=="5808a1cb059a759f02b7317aa23c73df012b7b00"
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
-          print("TASK04_LIVE_VERIFIED","5842534717ff44c021faf90364b90437292e80ef",v[0]["version_id"],flush=True)
+          print("TASK04_05_06_LIVE_VERIFIED","5808a1cb059a759f02b7317aa23c73df012b7b00",v[0]["version_id"],flush=True)
           PY
       - name: Restore guarded rollback receipt and pinned CLI if verification failed
         if: failure()
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/gth-pr284-version"
-          test "$(cat "$root/source-sha")" = "5842534717ff44c021faf90364b90437292e80ef"
+          test "$(cat "$root/source-sha")" = "5808a1cb059a759f02b7317aa23c73df012b7b00"
           cp "$root/gth-release-previous-version" "$root/gth-release-new-version" "$RUNNER_TEMP/"
           cp "$root/wrangler.jsonc" wrangler.jsonc
           printf 1 > "$RUNNER_TEMP/gth-release-upload-attempted"

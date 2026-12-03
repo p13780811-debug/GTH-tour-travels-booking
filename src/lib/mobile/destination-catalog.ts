@@ -2,7 +2,7 @@ import "server-only";
 import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {unstable_cache} from "next/cache";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
-import {resolveDestinationRow} from "@/lib/destinations/country";
+import {destinationCountrySuffix,resolveDestinationRow,resolveDestinationRowBatched} from "@/lib/destinations/country";
 import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -11,7 +11,7 @@ import type {MobileDiscoveryItem} from "./discovery";
 import type {AppQuery,AppDetail,AppListing} from "./catalog";
 const size=24;
 const pageShield=createPublicReadShield({deadlineMs:3500});
-const detailShield=createPublicReadShield({deadlineMs:3500});
+const detailShield=createPublicReadShield({deadlineMs:5000});
 const slugOk=(slug:unknown):slug is string=>typeof slug==="string"&&slug.length<=140&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 const nameOk=(value:unknown):value is string=>typeof value==="string"&&value.trim().length>=2&&value.trim().length<=120;
 const esc=(value:string)=>value.replace(/[\\%_]/g,c=>"\\"+c);
@@ -53,11 +53,17 @@ export async function readMobileDestinations(query:AppQuery,signal?:AbortSignal)
 const cachedDetail=unstable_cache(async(id:string,country:string)=>{
  const row=await detailShield.run(async signal=>{
   const client=db();
-  const match=await resolveDestinationRow<Row>(id,country,async(candidate,country,code)=>{
-   let lookup=client.from("destinations").select("slug,name,country,country_code").is("is_active",true).eq("slug",candidate);
-   if(country)lookup=lookup.eq("country",country);
-   if(code)lookup=lookup.eq("country_code",code);
-   const {data,error}=await lookup.limit(2).abortSignal(signal);
+  const lookup=()=>client.from("destinations").select("slug,name,country,country_code").is("is_active",true);
+  // Fetch at most five rows in one round trip; five means overflow and fails closed.
+  const match=country&&destinationCountrySuffix(id,country)?await resolveDestinationRowBatched<Row>(id,country,async(slugs,country)=>{
+   const {data,error}=await lookup().in("slug",[...slugs]).eq("country",country).limit(5).abortSignal(signal);
+   if(error)throw Error("Destination lookup failed");
+   return data;
+  }):await resolveDestinationRow<Row>(id,country,async(candidate,country,code)=>{
+   let query=lookup().eq("slug",candidate);
+   if(country)query=query.eq("country",country);
+   if(code)query=query.eq("country_code",code);
+   const {data,error}=await query.limit(2).abortSignal(signal);
    if(error)throw Error("Destination lookup failed");
    return data;
   });
@@ -65,7 +71,7 @@ const cachedDetail=unstable_cache(async(id:string,country:string)=>{
   return match;
  });
  return row;
-},["gth-mobile-world-city-identity-v3"],{revalidate:3600,tags:["public-destination-catalog"]});
+},["gth-mobile-world-city-identity-v4"],{revalidate:3600,tags:["public-destination-catalog"]});
 export async function readMobileDestinationDetail(id:string,country=""):Promise<{record:AppDetail|null;fallback:boolean}>{
  if(!slugOk(id))return {record:null,fallback:false};
  try{

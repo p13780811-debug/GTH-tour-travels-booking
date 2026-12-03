@@ -166,6 +166,38 @@ if(task05Scope){
  if(changedAfterSnapshot.some(path=>!task05Guards.has(path)))throw Error("TASK-05 candidate snapshot must remain immutable");
 }
 
+// TASK-06: exact owner-selected enquiry scope; no supplier or infrastructure exemption.
+ const task06Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-06-enquiry-conversion-20261202";
+ const task06Snapshot="e6cc5d4a9029f6926b557e6c070603df8688fabc";
+ const task06Paths=new Set(["src/lib/intelligence/contracts.ts","src/app/api/intelligence/leads/route.ts","src/app/api/admin/intelligence-leads/route.ts","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/admin/EnquiryInbox.tsx","tests/enquiry-source-operations.test.mjs","src/app/api/property/lead/route.ts","src/components/property/LeadModal.tsx","src/app/api/real-estate/enquiries/route.ts","tests/property-production-upgrade.test.mjs","tests/enquiries.test.mjs","docs/task-06-enquiry-conversion.md"]);
+ const task06CiSnapshot="a1f32ab2d0c75d3c862841fc852d227980984e05";
+ const task06CiPaths=new Set(["tests/real-estate-global-theme.test.mjs",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/gth-hotel-landing-qa.yml"]);
+ const task06RecoverySnapshot="cb8fab4d9184f52cb84720e6a08cbec87db78fd1";
+ const task06RecoveryPaths=new Set(["src/lib/destinations/country.ts","src/lib/mobile/destination-catalog.ts","tests/data-identity-sentinel.test.mjs","tests/supabase-public-read-shield.test.mjs"]);
+ const task06Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ function matchesTask06Snapshot(path){
+  if(!task06Scope)return false;
+  if(task06Guards.has(path))return true;
+  if(!task06Paths.has(path)&&!task06CiPaths.has(path)&&!task06RecoveryPaths.has(path))return false;
+  const revision=task06RecoveryPaths.has(path)?task06RecoverySnapshot:task06CiPaths.has(path)?task06CiSnapshot:task06Snapshot;
+  try{return git("rev-parse",revision+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+ }
+ if(task06Scope){
+  git("merge-base","--is-ancestor",task06Snapshot,"HEAD");
+  git("merge-base","--is-ancestor",task06CiSnapshot,"HEAD");
+  git("merge-base","--is-ancestor",task06RecoverySnapshot,"HEAD");
+  // Verify every approved candidate blob, even when a future merge changes the diff.
+  for(const path of [...task06Paths,...task06CiPaths,...task06RecoveryPaths])if(!matchesTask06Snapshot(path))throw Error("TASK-06 candidate blob drift: "+path);
+  for(const path of ["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","src/app/destinations/[slug]/page.tsx","src/app/travel/airports/[iata]/page.tsx"]){
+   if(git("show","origin/main:"+path)!==readFileSync(path,"utf8"))throw Error("TASK-06 cannot change prior hardening: "+path);
+  }
+  const drift=[...new Set(changed)].filter(path=>!matchesTask06Snapshot(path));
+  if(drift.length)throw Error("TASK-06 unpinned changes: "+drift.join(", "));
+  for(const path of ["src/app/globals.css","src/app/layout.tsx","src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","src/lib/media/mediaFactory.ts"]){
+   if(git("rev-parse",task06Snapshot+":"+path).trim()!==git("hash-object","--",path).trim())throw Error("TASK-06 protected source changed: "+path);
+  }
+ }
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -175,6 +207,7 @@ if(task05Scope){
   path==="src/app/globals.css") &&
   !matchesTask03Snapshot(path) &&
   !matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path) &&
+  !matchesTask06Snapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
