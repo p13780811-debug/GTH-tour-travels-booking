@@ -5,7 +5,7 @@ Zero-Rewrite / Harden-Existing-Modules. Security > working build > architecture 
 - [x] TASK-01 COMPLETE (80d66869) — Central deep-link factory, affiliate routing and strict link sentinel. Production release 46695716941.
 - [x] TASK-02 COMPLETE — Central media factory, licensed real static photography, per-view deduplication, Workers-safe WebP uploads and dossier PDFs; PR #279. Production release 46794180038. Preserve all TASK-01 contracts.
 - [x] TASK-03A COMPLETE (b431dd72) — Supabase Unbreakable Shield application hardening; production release 46833777696. Review-only index maintenance remains on hold.
-- [ ] TASK-03 — Identity audit merged (PR #284, `e048c916`); exact CI 18/18 green, production acceptance still requires verified guarded deployment.
+- [x] TASK-03 COMPLETE (73d144f0) — Destination and supplier identity audit, corrective PR #289; guarded production release 47087563377, verified Worker e85a14d4-e62f-40e9-9929-63b569d0b057 (2026-12-03).
 - [ ] TASK-04 — In progress: SEO crawlability, canonical and sitemap quality; isolated review and live acceptance required.
 - [ ] TASK-05 — Proposed: performance, caching and resource budgets.
 - [ ] TASK-06 — Proposed: existing conversion and enquiry workflows.

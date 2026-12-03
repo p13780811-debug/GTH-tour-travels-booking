@@ -1,6 +1,6 @@
 # TASK-04 — isolated SEO hardening
 
-Base main: `e048c9161534317afce2ad48ddca748c0b934f82`. TASK-03 PR #284 is merged; its live release has not been independently verified in this task.
+Original base: `e048c9161534317afce2ad48ddca748c0b934f82`; reconciled with main `6fba9a6ecf8ce186f07f1bf8b1d33e19daeb7bf5`. TASK-03 corrective PR #289 merged at `73d144f0`, guarded release 47087563377 verified all live gates. Preserve its exact-first country-suffix lookup and keep the approved Mumbai country canonical distinct from the different legacy row.
 
 ## Verified source findings and fixes
 - The daily monitor rejected the approved mobility shard family. Accept all seven existing kinds, validate every URL in sampled shards, and retain the existing bounded first/last shard sampling (up to 14).

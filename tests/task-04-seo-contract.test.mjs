@@ -44,3 +44,31 @@ test("approved index inventory retains mobility and property shards",()=>{
  assert.equal(paths.filter(p=>p.startsWith("/seo-sitemaps/mobility/")).length,39);
  assert.ok(paths.some(p=>p.startsWith("/seo-sitemaps/properties/")));
 });
+
+test("country alias consolidation preserves TASK-03 different-record Mumbai canonical",()=>{
+ assert.equal(destinationCanonicalPath("mumbai","India",a,b),"/destinations/mumbai?country=India");
+ assert.equal(destinationCanonicalPath("mumbai","India",a,null),"/destinations/mumbai?country=India");
+});
+test("actual monitor bounds all seven shard families to first and last",()=>{
+ const code=`
+ const origin="https://www.gthproglobal.com";
+ const kinds=["hotels","tours","destinations","attractions","tenders","properties","mobility"];
+ const xml=(paths,root)=>"<"+root+">"+paths.map(path=>"<loc>"+origin+path+"</loc>").join("")+"</"+root+">";
+ const seen=[];
+ globalThis.fetch=async input=>{
+  const path=new URL(input).pathname;
+  if(path==="/robots.txt")return new Response("User-agent: *\\nSitemap: "+origin+"/sitemap.xml\\nSitemap: "+origin+"/sitemap-index.xml");
+  if(path==="/sitemap.xml")return new Response(xml(["/"],"urlset"));
+  if(path==="/sitemap-index.xml")return new Response(xml(kinds.flatMap(k=>[0,1,2].map(i=>"/seo-sitemaps/"+k+"/"+i+".xml")),"sitemapindex"));
+  if(path.startsWith("/seo-sitemaps/")){seen.push(path);return new Response(xml(["/guide/"+path.split("/")[2]+path.split("/")[3]],"urlset"));}
+  return new Response('<title>Source-backed public city guide</title><meta name="description" content="A public destination guide with transport information and independently reviewed source links."><link rel="canonical" href="'+origin+path+'"><h1>Public guide</h1>');
+ };
+ await import("./scripts/monitor-seo.mjs");
+ console.log("SHARDS="+JSON.stringify(seen));
+ `;
+ const run=spawnSync(process.execPath,["--input-type=module","-e",code],{encoding:"utf8",timeout:15000});
+ assert.equal(run.status,0,run.stdout+run.stderr);
+ const seen=JSON.parse(run.stdout.match(/^SHARDS=(.*)$/m)[1]);
+ assert.equal(seen.length,14);
+ assert.deepEqual(seen,["hotels","tours","destinations","attractions","tenders","properties","mobility"].flatMap(k=>[0,2].map(i=>"/seo-sitemaps/"+k+"/"+i+".xml")));
+});

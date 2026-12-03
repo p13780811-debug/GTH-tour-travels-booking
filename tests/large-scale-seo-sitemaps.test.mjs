@@ -69,7 +69,9 @@ test("SEO monitor samples shards and verifies source canonical URLs without craw
  const monitor=read("scripts/monitor-seo.mjs");
  assert.match(monitor,/sitemap-index\.xml/);
  assert.match(monitor,/const sampled =/);
- assert.match(monitor,/\.slice\(0, 12\)/);
+ assert.match(monitor,/\.slice\(0, 14\)/); // seven categories, at most two shards each
+ assert.match(monitor,/hotels\|tours\|destinations\|attractions\|tenders\|properties\|mobility/);
+ assert.match(monitor,/v\.length > 1 \? \[v\[0\], v\[v\.length - 1\]\] : v/);
  assert.match(monitor,/invalid shard URL/);
  assert.match(monitor,/duplicate canonical URLs/);
  assert.match(monitor,/not Google indexing proof/);
