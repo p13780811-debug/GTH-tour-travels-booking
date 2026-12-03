@@ -6,10 +6,10 @@ Zero-Rewrite / Harden-Existing-Modules. Security > working build > architecture 
 - [x] TASK-02 COMPLETE — Central media factory, licensed real static photography, per-view deduplication, Workers-safe WebP uploads and dossier PDFs; PR #279. Production release 46794180038. Preserve all TASK-01 contracts.
 - [x] TASK-03A COMPLETE (b431dd72) — Supabase Unbreakable Shield application hardening; production release 46833777696. Review-only index maintenance remains on hold.
 - [x] TASK-03 COMPLETE (73d144f0) — Destination and supplier identity audit, corrective PR #289; guarded production release 47087563377, verified Worker e85a14d4-e62f-40e9-9929-63b569d0b057 (2026-12-03).
-- [ ] TASK-04 — In progress: SEO crawlability, canonical and sitemap quality; isolated review and live acceptance required.
-- [ ] TASK-05 — Proposed: performance, caching and resource budgets.
-- [ ] TASK-06 — Proposed: existing conversion and enquiry workflows.
-- [ ] TASK-07 — Proposed: operational observability, access and security review.
+- [x] TASK-04 COMPLETE — SEO crawlability, canonical and sitemap quality; PRs #285, #290, #293, #295; live bounded sitemap/canonical and route audits passed; guarded release 47187982392; verified deployed source 97a5f2d0, Worker 5d3bee86-4fdd-43df-949d-42458ea84a62 (2026-12-03 UTC / 2026-12-04 IST).
+- [x] TASK-05 COMPLETE — Performance, caching and resource budgets; PR #286, merged 3c365a48, 18/18 active checks GREEN; guarded release 47187982392; verified deployed source 97a5f2d0, Worker 5d3bee86-4fdd-43df-949d-42458ea84a62 (2026-12-03 UTC / 2026-12-04 IST).
+- [x] TASK-06 COMPLETE — Existing conversion and enquiry workflows; PR #287, merged 5808a1cb, 22/22 active checks GREEN, live private authorization and public rendering passed (no writes); guarded release 47187982392; verified deployed source 97a5f2d0, Worker 5d3bee86-4fdd-43df-949d-42458ea84a62 (2026-12-03 UTC / 2026-12-04 IST).
+- [ ] TASK-07 — Merged PR #291 (c1a7a20b), candidate 28595778 with 11/11 active CI checks GREEN; scheduled/manual live access monitor acceptance pending.
 - [ ] TASK-08 — Proposed: full cross-pillar regression and production acceptance.
 - [ ] TASK-09 — Global GeoIP Currency, Locale & Multi-Market Pricing Engine: Edge GeoIP (`cf.country`) + cached zero-cost FX rates, consistent currency/locale rendering and affiliate handoff preservation across flights, hotels, tours, and real estate.
 - [ ] TASK-10 — City Mobility & White-Label Transport Hardening: End-to-end hardening of `transport.gthproglobal.com`, `/transport`, `/transfers`, 12Go/Bookaway handoffs, and Mumbai/Kolkata/global mobility route verification.
