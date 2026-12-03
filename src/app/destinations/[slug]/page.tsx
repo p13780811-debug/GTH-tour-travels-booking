@@ -22,7 +22,7 @@ import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {parseDestinationCountry,uniqueDestinationRow} from "@/lib/destinations/country";
+import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -47,17 +47,20 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
     const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    const lookup = client.from("destinations")
-      .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
-      .eq("slug", slug)
-      .eq("is_active", true);
-    // A city slug may exist in multiple countries. Never choose an arbitrary match.
-    const { data, error } = await (countryFilter ? lookup.eq("country", countryFilter) : lookup)
-      .limit(2).abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000));
-
-    if (error) throw new Error("Destination could not be read");
-    return uniqueDestinationRow<NonNullable<typeof data>[number]>(data,slug,countryFilter);
-}, ["gth-destination-public-metadata-identity-v3"], { revalidate: 3600 });
+    const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
+    // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
+    type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
+    return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
+      let lookup=client.from("destinations")
+        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .eq("slug",candidate).eq("is_active",true);
+      if(countryFilter)lookup=lookup.eq("country", countryFilter);
+      if(code)lookup=lookup.eq("country_code",code);
+      const {data,error}=await lookup.limit(2).abortSignal(signal);
+      if (error) throw new Error("Destination could not be read");
+      return data;
+    });
+}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
