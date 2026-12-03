@@ -18,6 +18,7 @@ try{
   await page.waitForFunction(mode=>document.documentElement.classList.contains('dark')===(mode==='night'),theme);
   await page.locator('[data-app-editorial-hero] img').evaluate(image=>image.decode());
   await page.evaluate(()=>document.fonts.ready);
+  await page.locator('.gth-app-destination-card img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   const metrics=await page.evaluate(()=>{
    const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom,right:r.right};};
    const hero=document.querySelector('[data-app-editorial-hero]');
@@ -32,6 +33,7 @@ try{
    return {
     overflow:document.documentElement.scrollWidth>innerWidth,
     hero:box(hero),search:box(search),trust:box(document.querySelector('[data-app-trust]')),nav:box(nav),
+    gallery:[...document.querySelectorAll('.gth-app-destination-card')].map(card=>({box:box(card),caption:box(card.querySelector('[data-app-destination-caption]')),image:card.querySelector('img').getAttribute('src')})),
     headlineFont:getComputedStyle(title).fontFamily,
     image:hero.querySelector('img').getAttribute('src'),
     controls:buttons.map(node=>({box:box(node),shadow:getComputedStyle(node).boxShadow,border:getComputedStyle(node).borderTopWidth})),
@@ -46,6 +48,10 @@ try{
   assert.equal(metrics.overflow,false,'No page overflow');
   assert.ok(metrics.search.y<metrics.hero.bottom&&metrics.search.bottom>metrics.hero.bottom,'Search docks across the hero lower edge');
   assert.ok(metrics.image.startsWith('/images/app/')&&metrics.image.endsWith('.webp'),'Bundled static WebP');
+  assert.equal(metrics.gallery.length,3,'All three city guides remain available');
+  assert.ok(metrics.gallery.every(card=>card.box.height>=160&&card.box.bottom-card.caption.bottom>=6&&card.box.bottom-card.caption.bottom<=12),'Full-bleed photos have correctly docked lower glass captions');
+  assert.ok(metrics.gallery.every(card=>card.image.startsWith('/images/app/')&&card.image.endsWith('.webp')),'The gallery stays on existing bounded static WebPs');
+  if(width<768)assert.equal(metrics.gallery.filter(card=>card.box.x>=0&&card.box.right<=width).length,2,'Two complete large destination cards fit the first view');
   assert.ok(metrics.controls.every(control=>transparentShadow(control.shadow)&&control.border==='1px'),'Header controls use hairline borders without heavy shadows');
   assert.equal(new Set(metrics.cards.map(card=>card.box.height)).size,1,'All four essential cards have identical height');
   assert.ok(metrics.cards.every(card=>card.lines.every(line=>line.scroll<=line.width+1&&line.whiteSpace==='nowrap')),'No card title or subtitle clips or wraps');
@@ -68,6 +74,17 @@ try{
     assert.ok(state.scroll<=state.width+1,'Every pill has enough space for its whole label');
     assert.ok(transparentShadow(state.shadow),'No rectangular shadow clipping in a scroll rail');
    }
+  }
+  for(const card of await page.locator('.gth-app-destination-card').all()){
+   await card.scrollIntoViewIfNeeded();
+   const unclipped=await card.locator('strong,small').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1));
+   assert.ok(unclipped,'Every city and country caption fits after swiping');
+  }
+  if(width===390){
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.locator('.gth-app-destination-rail').evaluate(rail=>rail.scrollTo({left:rail.scrollWidth,behavior:'instant'}));
+   await page.waitForFunction(()=>{const rail=document.querySelector('.gth-app-destination-rail');return rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-1;});
+   await page.screenshot({path:`${output}/app-gallery-${theme}-390.png`});
   }
   assert.deepEqual(errors,[]);
   results.push({width,theme,...metrics});
