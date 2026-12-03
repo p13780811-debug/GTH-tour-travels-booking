@@ -22,6 +22,8 @@ Review target: existing app PR #264, into `infra/cloudflare-preflight-20261125`.
 
 No animation library, npm dependency, paid API, cron, database migration, secret, DNS record, Cloudflare product or billing setting is added. New preference state is device-local and separate from favourites/research. The picker translates navigation into the existing four supported languages; source content and supplier checkout retain their supported languages.
 
+Existing draft app links are retained: `/app/travel` opens the single app Home and `/app/venues/[slug]` opens the exact reviewed native stadium guide. Unknown venues return 404. The existing public stadium rail stays separate from the app's destination rail; its venue links and illustrations are preserved. These compatibility pages reuse the existing engines rather than adding a second marketplace or booking flow.
+
 ## Verification and limits
 
 Completed local checks: **1,149 Node regression tests passed**, TypeScript passed, and the **72-render viewport/theme matrix passed with zero client errors**. The isolated OpenNext build and upload-free Wrangler dry run passed: approximately **18.89 MiB raw / 4.13 MiB compressed**. Global CSS and protected backend/Worker files match the integration baseline. The shared app-journey checks additionally verify website-to-app navigation; CI validates the final PR head.
