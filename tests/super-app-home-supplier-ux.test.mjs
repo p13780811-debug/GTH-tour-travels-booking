@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("GTH PRO Home reuses full approved design and keeps private research, installation and all services",()=>{
- const page=read("src/app/app/page.tsx");
+ const page=read("src/app/app/page.tsx")+read("src/components/mobile/AppHomeHero.tsx");
  for(const expected of [
   "GTH PRO Home","AppDestinationRail","EcosystemUnifiedSearch appHome",
   "MarketplaceServices","MobileSupplierShowcase",

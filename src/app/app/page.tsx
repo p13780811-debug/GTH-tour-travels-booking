@@ -1,4 +1,4 @@
-import AppText from "@/components/mobile/AppText";
+import AppHomeHero from "@/components/mobile/AppHomeHero";
 import {AppDestinationRail,MarketplaceServices} from "@/components/mobile/LuxuryMarketplace";
 import type {Metadata} from "next";
 import {Suspense} from "react";
@@ -8,7 +8,6 @@ import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import MobileAppDashboard from "@/components/mobile/MobileAppDashboard";
 import AppInstall from "@/components/mobile/AppInstall";
 import AppResearchQuickAccess from "@/components/mobile/AppResearchQuickAccess";
-import EcosystemUnifiedSearch from "@/app/mega-aggregator/EcosystemUnifiedSearch";
 import MobileSupplierShowcase from "@/components/mobile/MobileSupplierShowcase";
 
 export const dynamic="force-dynamic";
@@ -21,14 +20,11 @@ export const metadata:Metadata={
 
 /** GTH PRO · Global Technical Hub. One installed Home, existing search and supplier engines, one global design system. */
 export default function MobileAppHome(){
- return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
+ return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(7rem+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
-  <header className="gth-app-home-hero mx-auto w-full max-w-6xl bg-[var(--card)] px-4 pb-3 pt-2">
-   <h1 aria-label="GTH PRO Home" className="mb-3 font-heading text-lg! font-semibold! leading-tight!"><AppText id="homeHub"/></h1>
-   <EcosystemUnifiedSearch appHome/>
-   <AppDestinationRail/>
-  </header>
+  <AppHomeHero/>
   <div className="gth-app-home-sheet mx-auto w-full max-w-6xl rounded-t-3xl bg-[var(--bg)]">
+   <div className="px-4"><AppDestinationRail/></div>
    <MarketplaceServices/>
    <div className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">
     <nav aria-label="GTH PRO Home and Research Desk shortcuts" className="gth-app-home-shortcuts grid grid-cols-2 gap-2 rounded-2xl p-1">

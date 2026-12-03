@@ -17,7 +17,8 @@ const vercel = JSON.parse(read("vercel.json"));
 test("Installed GTH Home displays one service grid and one global bottom bar", () => {
   assert.equal((app.match(/<MarketplaceServices\/>/g) || []).length, 1);
   assert.equal((app.match(/<MobileAppDashboard mode="tools" compactHome\/>/g) || []).length, 1);
-  assert.match(app, /<EcosystemUnifiedSearch appHome\/>/);
+  assert.match(app, /<AppHomeHero\/>/);
+  assert.match(read("src/components/mobile/AppHomeHero.tsx"), /<EcosystemUnifiedSearch appHome\/>/);
   assert.doesNotMatch(app, /<EcosystemHub appHome\/>|Super App quick access/);
   assert.match(dashboard, /!compactHome && <div role="tablist"/);
   assert.match(pillars, /!appHome && <nav aria-label="Popular ecosystem destinations"/);

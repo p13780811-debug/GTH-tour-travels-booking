@@ -1,11 +1,12 @@
 import type {ReactNode} from "react";
+import {APP_QUIET_PILL} from "@/lib/mobile/presentation";
 import {appHeroImage} from "@/lib/mobile/editorial-media";
 import type {AppTextKey} from "@/lib/mobile/display-preferences";
 import AppText from "./AppText";
 import {LUXURY_VISUALS,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import Image from "next/image";
-import {ArrowRight,BriefcaseBusiness,Building2,Compass,Globe2,Hotel,LockKeyhole,MapPin,Plane,Route,Search,ShieldCheck,Ticket} from "lucide-react";
+import {ArrowRight,BriefcaseBusiness,Building2,Compass,Globe2,Hotel,LockKeyhole,Plane,Route,Search,ShieldCheck,Ticket} from "lucide-react";
 
 const services=[
  {name:"Hotels",text:"hotels",detail:"Find your next stay",hint:"findStay",href:"/app/hotels",Icon:Hotel},
@@ -33,24 +34,24 @@ export function MarketplaceHero({title,subtitle,image,compact=false}:{title:stri
 }
 
 export function MarketplaceServices(){
- return <section data-marketplace-services="true" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3" aria-label="Explore the marketplace">
+ return <section data-marketplace-services="true" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-2" aria-label="Explore the marketplace">
   <div className="gth-app-section-heading mb-2 flex min-h-10 items-center justify-between gap-2"><h2 className="text-base! font-semibold! leading-tight!"><AppText id="essentials"/></h2><Link href="/app/explore" prefetch={false} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"><AppText id="all"/> <ArrowRight size={14} aria-hidden="true"/></Link></div>
-  <div className="gth-app-service-grid grid grid-cols-2 gap-2 sm:grid-cols-4">{services.slice(0,4).map(({text,hint,href,Icon})=><Link key={href} href={href} prefetch={false} className="gth-app-service flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-[var(--text)]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-soft)] text-[var(--gold)]"><Icon size={19} strokeWidth={1.6} aria-hidden="true"/></span><span className="min-w-0"><strong className="block text-xs font-semibold"><AppText id={text}/></strong><small className="mt-1 block text-[10px] leading-4 text-[var(--text-soft)]"><AppText id={hint}/></small></span></Link>)}</div>
-  <nav className="gth-app-more-services mt-2 flex gap-2 overflow-x-auto py-1" aria-label="More travel services">{services.slice(4).map(({text,href,Icon})=><Link key={href} href={href} prefetch={false} className="gth-glass inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[11px]"><Icon size={15} aria-hidden="true"/><AppText id={text}/></Link>)}</nav>
-  <div className="gth-app-trust mt-2 flex flex-wrap items-center justify-center gap-3 text-[10px] text-[var(--text-soft)]"><span className="inline-flex items-center gap-1"><LockKeyhole size={13} aria-hidden="true"/> Private research</span><span className="inline-flex items-center gap-1"><ShieldCheck size={13} aria-hidden="true"/> Secure handoffs</span><span className="inline-flex items-center gap-1"><Globe2 size={13} aria-hidden="true"/> Global discovery</span></div>
+  <div className="gth-app-service-grid grid auto-rows-[4rem] grid-cols-2 gap-2 sm:grid-cols-4">{services.slice(0,4).map(({text,hint,href,Icon})=><Link key={href} href={href} prefetch={false} className="gth-app-service flex h-16 min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-[var(--text)]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-soft)] text-[var(--gold)]"><Icon size={19} strokeWidth={1.6} aria-hidden="true"/></span><span className="min-w-0"><strong className="block whitespace-nowrap text-xs font-semibold"><AppText id={text}/></strong><small className="mt-1 block whitespace-nowrap text-[10px] leading-4 text-[var(--text-soft)]"><AppText id={hint}/></small></span></Link>)}</div>
+  <div data-app-trust className="gth-app-trust mt-3 grid grid-cols-3 gap-2 pb-3 text-[9px] text-[var(--text-soft)] min-[360px]:text-[10px]"><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><LockKeyhole size={11} className="shrink-0" aria-hidden="true"/> Private research</span><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><ShieldCheck size={11} className="shrink-0" aria-hidden="true"/> Secure handoffs</span><span className="inline-flex items-center justify-center gap-1 whitespace-nowrap"><Globe2 size={11} className="shrink-0" aria-hidden="true"/> Global discovery</span></div>
+  <nav className="gth-app-more-services flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>a]:focus-visible:outline-offset-[-2px]!" aria-label="More travel services">{services.slice(4).map(({text,href,Icon})=><Link key={href} href={href} prefetch={false} className={APP_QUIET_PILL+" inline-flex min-h-11 min-w-0 shrink-0 basis-[calc((100%_-_0.5rem)/2)] snap-start sm:basis-auto items-center justify-center gap-2 px-2 text-xs font-semibold whitespace-nowrap"}><Icon size={15} className="shrink-0" aria-hidden="true"/><AppText id={text}/></Link>)}</nav>
  </section>;
 }
 
 const hubs=[
  {name:"Tokyo",subtitle:"Japan",href:"/app/destinations/tokyo",image:"/images/app/tokyo-420.webp"},
  {name:"Mumbai",subtitle:"India",href:"/app/destinations/mumbai",image:"/images/app/mumbai-420.webp"},
- {name:"London",subtitle:"United Kingdom",href:"/app/destinations/london",image:"/images/app/london-420.webp"},
+ {name:"London",subtitle:"UK",href:"/app/destinations/london",image:"/images/app/london-420.webp"},
 ] as const;
 
 export function AppDestinationRail(){
- return <section data-marketplace-destinations="true" aria-label="Featured destinations" className="gth-app-section mx-auto w-full max-w-6xl py-3">
+ return <section data-marketplace-destinations="true" aria-label="Featured destinations" className="gth-app-section mx-auto w-full max-w-6xl py-2">
   <div className="gth-app-section-heading mb-2 flex min-h-10 items-center justify-between gap-2"><h2 className="text-base! font-semibold! leading-tight!"><AppText id="trending"/></h2><Link prefetch={false} href="/app/destinations" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"><AppText id="viewAll"/> <ArrowRight size={14} aria-hidden="true"/></Link></div>
-  <div className="gth-app-destination-rail flex snap-x snap-mandatory gap-2 overflow-x-auto touch-auto pb-2">{hubs.map(hub=><Link key={hub.href} href={hub.href} prefetch={false} className="gth-app-destination-card relative flex h-32 w-[38%] min-w-[118px] max-w-52 shrink-0 snap-start items-end overflow-hidden rounded-xl bg-[var(--bg-soft)]"><Image src={hub.image} alt="" fill unoptimized className="object-cover" sizes="(max-width:640px) 40vw,210px"/><span className="relative z-10 block w-full bg-[var(--card-strong)] px-2 py-1.5 text-xs font-semibold text-[var(--text)]">{hub.name}<small className="mt-0.5 block text-[10px] font-normal text-[var(--text-soft)]"><MapPin size={10} className="inline" aria-hidden="true"/> {hub.subtitle}</small></span></Link>)}</div>
+  <div className="gth-app-destination-rail grid grid-cols-3 gap-2">{hubs.map(hub=><Link key={hub.href} href={hub.href} prefetch={false} className="gth-app-destination-card relative flex h-28 min-w-0 items-end overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"><Image src={hub.image} alt="" fill unoptimized className="object-cover" sizes="(max-width:640px) 33vw,384px"/><span className="relative z-10 block w-full border-t border-[var(--border)] bg-[var(--bg)]/95 px-2 py-2 text-[11px] font-semibold text-[var(--text)] backdrop-blur-md">{hub.name}<small className="mt-0.5 block whitespace-nowrap text-[10px] font-normal text-[var(--text-soft)]">{hub.subtitle}</small></span></Link>)}</div>
  </section>;
 }
 

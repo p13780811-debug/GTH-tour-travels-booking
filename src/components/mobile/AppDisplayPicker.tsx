@@ -4,6 +4,7 @@ import AppSheet from "./AppSheet";
 import {APP_LANGUAGES} from "@/lib/mobile/display-preferences";
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
 import useAppDisplay from "./useAppDisplay";
+import {APP_QUIET_PILL} from "@/lib/mobile/presentation";
 
 /** The exact same global glass control as ThemeToggle. The native select
  * provides its keyboard/menu behavior; no second button palette or stylesheet.
@@ -12,7 +13,7 @@ export default function AppDisplayPicker(){
  const {currency,language,ready,update}=useAppDisplay();
  const [panel,setPanel]=useState<"currency"|"language"|null>(null);
  const selectedLanguage=APP_LANGUAGES.find(item=>item.code===language)!;
- const control="gth-glass relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--gold)]";
+ const control=APP_QUIET_PILL+" relative flex h-11 w-11 shrink-0 items-center justify-center";
  return <>
   <button type="button" aria-label="App currency" aria-haspopup="dialog" aria-expanded={panel==="currency"} onClick={()=>setPanel("currency")} disabled={!ready} className={control} title={`Currency: ${currency}`}>
    <span aria-hidden="true" className="text-[11px] font-semibold">{currency}</span>

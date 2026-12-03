@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {mkdir} from "node:fs/promises";
 
-const base="http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa/";
+const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa/";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 try{
@@ -162,4 +162,4 @@ try{
  assert.equal(await external.getAttribute("href"),"/transfers");
  await ctx.close();
  console.log("PASS: app search routes to Nuitee booking/tenders/property/tickets, four Android widths, federated Goa search, save/revisit/delete and safe handoff");
-}finally{await browser.close();}
+}catch(error){let index=0;for(const context of browser.contexts())for(const page of context.pages())await page.screenshot({path:folder+"failure-"+(index++)+".png",fullPage:true}).catch(()=>{});throw error;}finally{await browser.close();}

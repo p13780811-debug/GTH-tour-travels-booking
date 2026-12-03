@@ -3,7 +3,7 @@ import {mkdir,readdir} from "node:fs/promises";
 import {chromium} from "playwright";
 import {loadTenderTs as load} from "../tests/helpers/tender-upgrade-loader.mjs";
 const {appHeroImage}=load("src/lib/mobile/editorial-media.ts");
-const base="http://127.0.0.1:3000",folder="/tmp/gth-package-qa";
+const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-package-qa";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 const modulePhotos={travel:"/maldives-bg.jpg",hotels:"/images/mega/hotels.jpg",flights:"/images/mega/flights.jpg",tours:"/images/mega/tours.jpg",packages:"/images/cities/dubai.jpg",tickets:"/images/luxury/tickets.webp",property:"/images/real-estate.jpg",tenders:"/images/tender.jpg",transport:"/images/mega/transfers.jpg",destinations:"/images/global-city.jpg"};
@@ -56,6 +56,7 @@ async function run(path,width,mode){
   for(const section of await page.locator("[data-module-home]:visible").all()){const photo=await section.locator("[data-module-photo]").boundingBox(),floating=section.locator("[data-module-floating]");if(await floating.count()){const panel=await floating.boundingBox();assert.ok(photo&&panel&&panel.y<photo.y+photo.height&&panel.y+panel.height>photo.y+photo.height,"Module search must float on its photo "+path);}}
   const expected=path==="/app/services/tickets"||path==="/app/services/stadiums"?"/images/luxury/melbourne.webp":path.startsWith("/app")&&path!=="/app/destinations/accra"?appHeroImage(expectedPagePhotos[path]):expectedPagePhotos[path];
   const images=path==="/app"?page.locator("[data-marketplace-destinations] img"):imageFor(page,expected);
+  await images.first().waitFor({state:"visible",timeout:30000});
   assert.ok(await images.count()>0,"Expected approved photo missing: "+path+" "+expected);
   await decode(page,images);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Overflow "+path+" "+width);

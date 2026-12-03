@@ -77,10 +77,10 @@ try{
      const global=getComputedStyle(probe),button=getComputedStyle(document.querySelector('button[aria-label="Search GTH PRO"]'));
      const match=global.backgroundImage===button.backgroundImage&&global.color===button.color;probe.remove();return match;
     });
-    const pictures=page.locator('.gth-app-home-hero .gth-app-destination-rail');
-    assert.equal(await pictures.locator('img').count(),3,'Three real local editorial pictures remain inside the hero');
+    const pictures=page.locator('.gth-app-destination-rail');
+    assert.equal(await pictures.locator('img').count(),3,'Three complete local destination cards remain available');
     assert.ok((await pictures.locator('img').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src')))).every(src=>src.startsWith('/images/app/')),'Home photos are bounded static thumbnails without runtime transforms');
-    if(width<640)assert.ok(await pictures.evaluate(el=>el.scrollWidth>el.clientWidth),'Mobile hero pictures support horizontal scrolling');
+    assert.ok(await page.locator('[data-app-editorial-hero] img').isVisible(),'The app has one static editorial hero');
     assert.equal(await page.locator('.gth-app-service').count(),4);
     assert.ok((await page.locator('.gth-app-service').last().boundingBox()).y<700,'All four main services stay in the first mobile screen');
     assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),1,'Preserve actual supplier widget mount');
@@ -148,7 +148,7 @@ try{
     assert.ok(handoff.includes('/hotels/lp-qa-preview'),'Supplier hotel identity survives handoff');
     assert.ok(!handoff.includes('api-key'),'No private credential in booking link');
    }
-   if(width===390)await page.screenshot({path:`${output}/${name}-${theme}.png`,fullPage:name!=='home'});
+   if(width===390){if(name==='home')await page.goto(base+'/app',{waitUntil:'networkidle'});await page.screenshot({path:`${output}/${name}-${theme}.png`,fullPage:name!=='home'});}
    results.push({page:name,width,theme,status:response.status(),...measured});
    console.log('UI_PASS',width,theme,name);
   }
