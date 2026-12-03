@@ -12,6 +12,11 @@ on:
       - "scripts/qa-connected-travel.mjs"
       - "scripts/check-connected-travel-boundaries.mjs"
       - ".github/workflows/gth-connected-travel.yml"
+      - "src/lib/security/public-edge-cache.ts"
+      - "scripts/cloudflare-public-html-cache.mjs"
+      - "tests/cloudflare-public-edge-cache.test.mjs"
+      - "tests/cloudflare-public-html-cache.test.mjs"
+      - ".github/workflows/cloudflare-build-probe.yml"
 permissions:
   contents: read
 concurrency:

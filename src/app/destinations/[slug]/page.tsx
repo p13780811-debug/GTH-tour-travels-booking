@@ -18,11 +18,11 @@ import DestinationEcosystem from "@/components/destination/DestinationEcosystem"
 import {destinationServices,destinationCountryCode} from "@/lib/destinations/ecosystem";
 import { destinations, destinationImageForSlug, type DestinationOverview } from "@/data/destinations";
 import { blogs } from "@/data/blogs";
-import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
+import { siteUrl,isPublicLaunch,destinationCanonicalPath } from "@/lib/seo/site";
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {parseDestinationCountry,uniqueDestinationRow} from "@/lib/destinations/country";
+import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -47,17 +47,20 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
     const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    const lookup = client.from("destinations")
-      .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
-      .eq("slug", slug)
-      .eq("is_active", true);
-    // A city slug may exist in multiple countries. Never choose an arbitrary match.
-    const { data, error } = await (countryFilter ? lookup.eq("country", countryFilter) : lookup)
-      .limit(2).abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000));
-
-    if (error) throw new Error("Destination could not be read");
-    return uniqueDestinationRow<NonNullable<typeof data>[number]>(data,slug,countryFilter);
-}, ["gth-destination-public-metadata-identity-v3"], { revalidate: 3600 });
+    const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
+    // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
+    type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
+    return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
+      let lookup=client.from("destinations")
+        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .eq("slug",candidate).eq("is_active",true);
+      if(countryFilter)lookup=lookup.eq("country", countryFilter);
+      if(code)lookup=lookup.eq("country_code",code);
+      const {data,error}=await lookup.limit(2).abortSignal(signal);
+      if (error) throw new Error("Destination could not be read");
+      return data;
+    });
+}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
@@ -108,6 +111,16 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
   }
 });
 
+// Reuse the bounded, cached anonymous read; never choose an arbitrary
+// country when a bare slug is ambiguous. On upstream failure keep the exact URL.
+const canonicalDestination=cache(async (slug:string,country:string,selectedId:string|null|undefined)=>{
+  if(!country)return destinationCanonicalPath(slug,country,selectedId,null);
+  try{
+    const bare=await readDestination(slug,"");
+    return destinationCanonicalPath(slug,country,selectedId,bare.status==="found"?bare.row.id:null);
+  }catch{return destinationCanonicalPath(slug,country,selectedId,null);}
+});
+
 export function generateStaticParams() {
   return destinations.map(({ slug }) => ({ slug }));
 }
@@ -123,7 +136,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: place.seoTitle || `Explore ${place.name}${place.country ? `, ${place.country}` : ""} | GTH PRO Destinations`,
     description: place.seoDescription || (place.seoApproved ? place.description.slice(0,175) : `Research ${place.name} and verify destination details with official local sources.`),
     robots:{index,follow:index},
-    alternates: { canonical: `/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}` },
+    alternates: { canonical: await canonicalDestination(slug,countryFilter,place.cityId) },
     openGraph: {
       title: `Explore ${place.name} | GTH PRO Travel`,
       images: [{ url: place.image_url, alt: place.name }],
@@ -180,7 +193,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Destinations", item: siteUrl("/destinations") },
-      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(`/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}`) },
+      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(await canonicalDestination(slug,countryFilter,destination.cityId)) },
     ],
   };
   const links=destinationServices({slug,name:destination.name,country:destination.country,countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});

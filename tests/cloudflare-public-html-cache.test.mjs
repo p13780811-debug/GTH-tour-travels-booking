@@ -121,3 +121,19 @@ test("protected preview dynamic catalogues cannot bypass readiness markers throu
  const e={path:"/tours",preview:true};
  assert.equal(staticHtmlTTL(html("incomplete",{"Cache-Control":"public, s-maxage=120","X-Robots-Tag":"noindex"}),e),0);
 });
+
+
+test("static HTML cache skips oversized declared and streamed copies while preserving original delivery",async()=>{
+ const m=memory();
+ const headers={"Cache-Control":"public, s-maxage=120"};
+ const large=html("x".repeat(1500001),headers);
+ const first=await publicHtmlResponse(req("/hotels"),env,m.ctx,version,()=>large,m.cache);
+ assert.ok((await first.text()).length>1500000);
+ await Promise.all(m.tasks);
+ assert.equal(m.entries.size,0);
+ const declared=html("test",{...headers,"Content-Length":"1500001"});
+ const second=await publicHtmlResponse(req("/hotels"),env,m.ctx,version,()=>declared,m.cache);
+ assert.match(await second.text(),/test/);
+ await Promise.all(m.tasks);
+ assert.equal(m.entries.size,0);
+});

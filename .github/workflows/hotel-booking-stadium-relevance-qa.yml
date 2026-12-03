@@ -15,6 +15,11 @@ on:
       - "tests/mobile-universal-search-routing.test.mjs"
       - "tests/stadium-partner-discovery.test.mjs"
       - ".github/workflows/hotel-booking-stadium-relevance-qa.yml"
+      - "src/lib/security/public-edge-cache.ts"
+      - "scripts/cloudflare-public-html-cache.mjs"
+      - "tests/cloudflare-public-edge-cache.test.mjs"
+      - "tests/cloudflare-public-html-cache.test.mjs"
+      - ".github/workflows/cloudflare-build-probe.yml"
   workflow_dispatch:
 permissions:
   contents: read

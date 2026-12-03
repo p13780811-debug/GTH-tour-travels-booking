@@ -66,6 +66,35 @@ export async function readPublicEdgeCache(req:Request,trustedIngress?:boolean,al
 }
 /** Call only with a successful, anonymous, source-backed response after validation.
  * Payload expiry (if any) is a hard cap, never extended by a cache hit. */
+const CACHE_BODY_BYTES=128_000;
+const CACHE_BODY_TIMEOUT_MS=2500;
+// Bound bytes before allocating a contiguous buffer. A cloned response is a
+// tee: awaiting cancellation can wait for the caller's original stream.
+async function boundedCacheBody(response:Response):Promise<Uint8Array<ArrayBuffer>|null>{
+ const length=response.headers.get("content-length");
+ if(length!==null&&Number(length)>CACHE_BODY_BYTES)return null;
+ if(!response.body)return null;
+ const reader=response.clone().body!.getReader();
+ let timedOut=false,bytes=0,finished=false;
+ const chunks:Uint8Array[]=[];
+ const cancel=()=>{void reader.cancel().catch(()=>{});};
+ const timer=setTimeout(()=>{timedOut=true;cancel();},CACHE_BODY_TIMEOUT_MS);
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(timedOut)return null;
+   if(done){finished=true;break;}
+   bytes+=value.byteLength;
+   if(bytes>CACHE_BODY_BYTES)return null;
+   chunks.push(value);
+  }
+  const body=new Uint8Array(bytes);
+  let offset=0;
+  for(const chunk of chunks){body.set(chunk,offset);offset+=chunk.byteLength;}
+  return body;
+ }catch{return null;}
+ finally{clearTimeout(timer);if(!finished&&!timedOut)cancel();reader.releaseLock();}
+}
 export async function storePublicEdgeCache(req:Request,response:Response,expiresAt=Infinity,trustedIngress?:boolean):Promise<Response>{
  try{
   const cache=regionalCache(trustedIngress),entry=publicReadCacheKey(req);
@@ -79,8 +108,8 @@ export async function storePublicEdgeCache(req:Request,response:Response,expires
    headers.set("X-GTH-Valid-Until",String(now+ttl*1000));
   }
   // Limit cached JSON and avoid accidentally persisting a large response.
-  const body=await response.clone().text();
-  if(body.length>128000)return response;
+  const body=await boundedCacheBody(response);
+  if(!body)return response;
   await cache.put(entry.key,new Response(body,{status:200,headers}));
  }catch{/* Cache availability must not change application behavior. */}
  return response;

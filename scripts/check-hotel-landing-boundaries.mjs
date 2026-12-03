@@ -435,45 +435,63 @@ function matchesTask03IdentitySnapshot(path){
 if(task03IdentityScope){
  git("merge-base","--is-ancestor",task03IdentitySnapshot,"HEAD");
  const delta=[...new Set(paths)];
- const drift=delta.filter(path=>!matchesTask03IdentitySnapshot(path));
+ const drift=delta.filter(path=>!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path));
  if(drift.length)throw Error("TASK-03 identity audit contains unpinned changes: "+drift.join(", "));
  const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/supabase/public-read-shield.ts","src/lib/supabase/public-client.ts"]);
  for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
 }
+const task03CanonicalScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/task-03-country-canonical-20261203";
+const task03CanonicalSnapshot="6e67ea5836b1b3b2675953596c0a9b583e41276c";
+const task03CanonicalPaths=new Set(["src/lib/destinations/country.ts","src/app/destinations/[slug]/page.tsx","src/lib/mobile/destination-catalog.ts","tests/data-identity-sentinel.test.mjs","tests/destination-ssr-metadata-cache.test.mjs","tests/supabase-public-read-shield.test.mjs","tests/destination-marketplace.test.mjs"]);
+const task03CanonicalGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesTask03CanonicalSnapshot(path){
+ if(!task03CanonicalScope)return false;
+ if(task03CanonicalGuards.has(path))return true;
+ if(!task03CanonicalPaths.has(path))return false;
+ try{return git("rev-parse",task03CanonicalSnapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task03CanonicalScope){
+ git("merge-base","--is-ancestor",task03CanonicalSnapshot,"HEAD");
+ const delta=[...new Set(paths)];
+ const drift=delta.filter(path=>!matchesTask03CanonicalSnapshot(path));
+ if(drift.length)throw Error("TASK-03 canonical audit contains unpinned changes: "+drift.join(", "));
+ const protectedPaths=new Set(["src/app/globals.css","src/app/layout.tsx","src/components/LayoutWrapper.tsx","src/lib/router/deepLinkFactory.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts","src/lib/travel/partner-search.ts","src/lib/travel/connected-trip.ts","src/lib/security/rate-limit.ts","src/lib/security/public-edge-cache.ts","src/lib/supabase/public-read-shield.ts","src/lib/supabase/public-client.ts"]);
+ for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
+}
 
+// TASK-05: only the exact cache/resource-budget candidate is allowed.
+// All other protected application, supplier, CSS, schema and release paths remain unchanged.
+const task05Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-05-performance-cache-budgets-20261202";
+const task05Snapshot="ab15ab8efbeb8f23cfb571392e097a1564931813";
+const task05Paths=new Set(["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","tests/cloudflare-public-edge-cache.test.mjs","tests/cloudflare-public-html-cache.test.mjs",".github/workflows/cloudflare-build-probe.yml","docs/task-05-performance-cache-budgets.md",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-hotel-landing-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/hotel-booking-stadium-relevance-qa.yml",".github/workflows/four-pillars-editorial-media-qa.yml",".github/workflows/context-links-sharing-qa.yml"]);
+const task05Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesTask05Snapshot(path){
+ if(!task05Scope)return false;
+ if(task05Guards.has(path))return true;
+ if(!task05Paths.has(path))return false;
+ try{return git("rev-parse",task05Snapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task05Scope){
+ git("merge-base","--is-ancestor",task05Snapshot,"HEAD");
+ const delta=[...new Set(paths)];
+ const drift=delta.filter(path=>!matchesTask05Snapshot(path));
+ if(drift.length)throw Error("TASK-05 contains unpinned changes: "+drift.join(", "));
+ for(const path of task05Paths)if(!matchesTask05Snapshot(path))throw Error("TASK-05 candidate blob drift: "+path);
+ const changedAfterSnapshot=git("diff","--name-only",task05Snapshot,"HEAD").trim().split("\n").filter(Boolean);
+ if(changedAfterSnapshot.some(path=>!task05Guards.has(path)))throw Error("TASK-05 candidate snapshot must remain immutable");
+}
 
- // TASK-06: exact owner-selected enquiry scope; no supplier or infrastructure exemption.
- const task06Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-06-enquiry-conversion-20261202";
- const task06Snapshot="e6cc5d4a9029f6926b557e6c070603df8688fabc";
- const task06Paths=new Set(["src/lib/intelligence/contracts.ts","src/app/api/intelligence/leads/route.ts","src/app/api/admin/intelligence-leads/route.ts","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/admin/EnquiryInbox.tsx","tests/enquiry-source-operations.test.mjs","src/app/api/property/lead/route.ts","src/components/property/LeadModal.tsx","src/app/api/real-estate/enquiries/route.ts","tests/property-production-upgrade.test.mjs","tests/enquiries.test.mjs","docs/task-06-enquiry-conversion.md"]);
- const task06CiSnapshot="99dfefeaa1e50e4e6c0f7ca97acf4be7c8b3587e";
- const task06CiPaths=new Set(["tests/real-estate-global-theme.test.mjs",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/gth-hotel-landing-qa.yml"]);
- const task06Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
- function matchesTask06Snapshot(path){
-  if(!task06Scope)return false;
-  if(task06Guards.has(path))return true;
-  if(!task06Paths.has(path)&&!task06CiPaths.has(path))return false;
-  const revision=task06CiPaths.has(path)?task06CiSnapshot:task06Snapshot;
-  try{return git("rev-parse",revision+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
- }
- if(task06Scope){
-  git("merge-base","--is-ancestor",task06Snapshot,"HEAD");
-  git("merge-base","--is-ancestor",task06CiSnapshot,"HEAD");
-  const drift=[...new Set(paths)].filter(path=>!matchesTask06Snapshot(path));
-  if(drift.length)throw Error("TASK-06 unpinned changes: "+drift.join(", "));
-  for(const path of ["src/app/globals.css","src/app/layout.tsx","src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","src/lib/media/mediaFactory.ts"]){
-   if(git("rev-parse",task06Snapshot+":"+path).trim()!==git("hash-object","--",path).trim())throw Error("TASK-06 protected source changed: "+path);
-  }
- }
-
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask06Snapshot(path));
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
 const rate=readFileSync("src/lib/security/rate-limit.ts","utf8").replace(' | "hotel_content"','').replace('  hotel_content: { minute: 30, day: 1000, globalMinute: 30, globalDay: 1000 },\n','');
-if(task06Scope){
+if(task05Scope){
  const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
- if(current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-06 cannot change current main limiter");
+ if(current!==git("show","48b2a9e30dfdd12edcdfa3175903210be49e5545:src/lib/security/rate-limit.ts")||current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-05 cannot change the approved or current main limiter");
+}else if(task03CanonicalScope){
+ const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
+ if(current!==git("show","b0790f86b6413ae833fac17c252a9aa13df063c2:src/lib/security/rate-limit.ts")||current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-03 canonical cannot change the approved or current main limiter");
 }else if(task03IdentityScope){
  const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
  if(current!==git("show","149c0049dd7a0e84c5c7649284c457ff612a94c4:src/lib/security/rate-limit.ts")||current!==git("show","origin/main:src/lib/security/rate-limit.ts"))throw Error("TASK-03 cannot change the approved or current main limiter");

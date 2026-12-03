@@ -79,7 +79,7 @@ jobs:
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
       - name: Run original PWA and canonical redirect regression tests
-        run: node --test tests/mobile-app-install.test.mjs tests/legal-urls-and-universal-search-resilience.test.mjs tests/cloudflare-native-public-reads.test.mjs tests/cloudflare-native-tender.test.mjs tests/tender-read-budget.test.mjs tests/cloudflare-static-shells.test.mjs tests/cloudflare-cache-ingress.test.mjs tests/cloudflare-sitemap-cache.test.mjs tests/cloudflare-public-html-cache.test.mjs tests/seo-domain-launch.test.mjs
+        run: node --test tests/mobile-app-install.test.mjs tests/legal-urls-and-universal-search-resilience.test.mjs tests/cloudflare-native-public-reads.test.mjs tests/cloudflare-native-tender.test.mjs tests/tender-read-budget.test.mjs tests/cloudflare-static-shells.test.mjs tests/cloudflare-cache-ingress.test.mjs tests/cloudflare-public-edge-cache.test.mjs tests/cloudflare-sitemap-cache.test.mjs tests/cloudflare-public-html-cache.test.mjs tests/seo-domain-launch.test.mjs
       - name: OpenNext build (compile-only fixtures; never deployed)
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -114,6 +114,47 @@ jobs:
           git restore -- "$ICON" "$INTEL"
           git diff --exit-code -- src tests
           trap - EXIT
+      - name: TASK04 local workerd airport route acceptance (no upload)
+        if: github.head_ref == 'fix/task-04-airport-runtime-20261203'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/wrangler dev --local --port 8787 > /tmp/task04-workerd.log 2>&1 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 90); do
+            if ! kill -0 "$worker" 2>/dev/null; then break; fi
+            if curl -fsS --max-time 3 -o /dev/null http://127.0.0.1:8787/robots.txt; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then tail -80 /tmp/task04-workerd.log; exit 1; fi
+          python3 - <<'PY'
+          import re,pathlib,urllib.request,urllib.error,concurrent.futures
+          from html.parser import HTMLParser
+          codes=re.findall(r'code: "([A-Z]{3})"',pathlib.Path("src/lib/travel/nuiteeAirportDirectory.ts").read_text())
+          assert len(codes)==16 and len(set(codes))==16
+          class Meta(HTMLParser):
+              def __init__(self):super().__init__();self.canonical=[];self.h1=0
+              def handle_starttag(self,t,a):
+                  d=dict(a)
+                  if t=="link" and d.get("rel")=="canonical":self.canonical.append(d.get("href"))
+                  if t=="h1":self.h1+=1
+          def check(code):
+              path="/travel/airports/"+code.lower()
+              url="http://127.0.0.1:8787"+path
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"bingbot","Accept":"text/html"}),timeout=40) as r:
+                  assert r.status==200 and r.url==url,(code,r.status,r.url)
+                  m=Meta();m.feed(r.read(2000000).decode("utf8","replace"))
+                  assert len(m.canonical)==1 and m.canonical[0].endswith(path) and m.h1>=1,(code,m.canonical,m.h1)
+              print("AIRPORT_WORKER_PASS",code,flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as e:list(e.map(check,codes))
+          for bad in ["zzz","BOM","abcd"]:
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8787/travel/airports/"+bad,timeout=25)
+                  raise AssertionError("Unknown or noncanonical route must not succeed: "+bad)
+              except urllib.error.HTTPError as e:assert e.code==404,(bad,e.code)
+          PY
       - name: Verify Worker bundle without uploading
         run: |
           test -f .open-next/worker.js
@@ -200,7 +241,11 @@ jobs:
               f.write("## Restored application bundle audit (compile-only)\n\n" + message + "\n")
           if upper > 64 * 1024 * 1024:
               raise SystemExit("Worker exceeds current Cloudflare 64 MiB uncompressed limit")
-          print("PASS: current Cloudflare Worker size limit; runtime audit remains required.")
+          # Internal regression ceiling, not a Cloudflare plan entitlement.
+          gzip_upper = (gzip + decimal.Decimal("0.005")) * 1024
+          if gzip_upper > 5 * 1024 * 1024:
+              raise SystemExit("TASK-05 internal Worker compressed-size budget exceeded (5 MiB)")
+          print("PASS: 64 MiB raw platform limit and 5 MiB internal gzip budget; runtime audit remains required.")
           PY
       - name: TASK02 local workerd codec and dossier smoke test (no upload or secrets)
         if: github.head_ref == 'fix/static-photography-worker-runtime-20261201'
