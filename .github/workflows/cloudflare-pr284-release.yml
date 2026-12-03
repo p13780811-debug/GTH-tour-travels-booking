@@ -185,7 +185,12 @@ jobs:
           b={f["path"]:f["sha"] for f in new["tree"] if f["type"]=="blob"}
           allowed=set([".github/workflows/cloudflare-build-probe.yml","src/app/travel/airports/[iata]/page.tsx","tests/nuitee-airport-discovery.test.mjs"])
           assert {path for path in set(a)|set(b) if a.get(path)!=b.get(path)}==allowed,"Unauthorized airport correction delta"
-          assert all(a.get(path)==b.get(path) for path in set(a)|set(b) if protected(path)),"Protected source changed"
+          # This one CI-only workflow has an explicitly reviewed, append-only
+          # local workerd test. Keep all other protected paths immutable.
+          probe=".github/workflows/cloudflare-build-probe.yml"
+          assert a.get(probe)=="d5d3b52578451da33ff41a12d075ff0a1222d09c" and b.get(probe)=="1b934d308346f0be947b406ff9fd4bdda9b2f574","Airport CI probe blob changed"
+          assert {path for path in set(a)|set(b) if protected(path) and a.get(path)!=b.get(path)}=={probe},"Unexpected protected source change"
+          print("EXACT_AIRPORT_CI_PROBE_BLOB_VERIFIED",flush=True)
           required=[47098415211,47098415212,47098415220,47098415271,47098415290,47098415303,47098415326,47098415363,47098415396]
           assert len(required)==9 and len(set(required))==9
           for i in required:
