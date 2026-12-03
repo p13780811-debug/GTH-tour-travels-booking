@@ -32,13 +32,13 @@ export default function MobileDiscoveryRail({heading,description,href,items,kind
     tabIndex={carousel?0:undefined} className={carousel?"gth-app-rail-track flex snap-x snap-mandatory gap-3 overflow-x-auto touch-auto px-4 pb-3":layout==="grid"?"gth-app-records-grid grid grid-cols-2 gap-3 px-4 sm:grid-cols-3":"gth-app-records-list grid gap-3 px-4 sm:grid-cols-2"}>
     {items.map((item,i)=><article key={item.id} role="group" aria-roledescription={carousel?"slide":undefined} aria-label={String(i+1)+" of "+items.length} className={"gth-app-record flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] "+(carousel?"w-[44vw] min-w-[144px] max-w-[218px] shrink-0 snap-start":"")}>
      <Link className={"flex flex-1 "+(layout==="list"?"flex-row":"flex-col")} href={appLinks?mobileAppHref(item.href):item.href} aria-label={"Explore "+item.title}>
-      <div className={"gth-app-record-visual relative shrink-0 overflow-hidden bg-[var(--bg-soft)] "+(layout==="list"?"w-20":"h-[112px]")}>
+      <div className={"gth-app-record-visual relative shrink-0 overflow-hidden bg-[var(--bg-soft)] "+(layout==="list"?"w-20":"aspect-[16/10] w-full")}>
        {kind==="tender"?<div className="gth-app-record-placeholder flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-[var(--text-soft)]"><FileSearch size={30} strokeWidth={1.4} aria-hidden="true"/><span>Procurement notice</span></div>:
         <DiscoveryCardPhoto source={kind==="destination"?destinationVisual(item.id,item.countryCode,item.image):item.image} fallback={destinationServicePhoto(kind==="destination"?"packages":kind==="hotel"?"hotels":"properties")} title={item.title}/>}
        {!item.image&&kind==="hotel"&&<span className="sr-only">No licensed photo of this listing</span>}
        {kind!=="tender"&&<span className="gth-app-record-label absolute bottom-2 left-2 rounded-md bg-[var(--card-strong)] px-2 py-1 text-[10px] text-[var(--text)]">{labels[kind]}</span>}
       </div>
-      <div className="gth-app-record-body flex min-w-0 flex-1 flex-col gap-2 p-3"><h3 className="text-sm! font-semibold! leading-snug!">{item.title}</h3><p className="text-xs text-[var(--text-soft)]">{item.subtitle||labels[kind]}</p><p className="text-xs text-[var(--text-soft)]">{item.detail}</p>
+      <div className="gth-app-record-body flex min-w-0 flex-1 flex-col gap-2 p-3"><h3 className="line-clamp-2 min-h-9 text-sm! font-semibold! leading-snug!">{item.title}</h3><p className="line-clamp-1 text-xs text-[var(--text-soft)]">{item.subtitle||labels[kind]}</p><p className="line-clamp-1 tabular-nums text-xs text-[var(--text-soft)]">{item.detail}</p>
        <span className="gth-app-record-action mt-auto inline-flex items-center justify-between gap-1 pt-2 text-xs font-semibold text-[var(--text)]">{kind==="tender"?"Review opportunity":kind==="property"?"Explore property":kind==="hotel"?"Explore stay":"Discover destination"}<ArrowUpRight size={14} aria-hidden="true"/></span>
       </div>
      </Link>

@@ -9,6 +9,7 @@ export default function MobileAppHeader(){
     <span className="gth-app-logo flex size-9 shrink-0 overflow-hidden rounded-full"><BrandVideo name="logo-motion" label="GTH PRO animated logo" className="h-full w-full object-cover" controls={false}/></span>
     <span className="gth-app-wordmark min-w-0 leading-tight"><strong className="block text-lg font-bold">GTH <span className="text-[10px] text-[var(--gold)]">PRO</span></strong><small className="hidden text-[10px] text-[var(--text-soft)] sm:block">Your world, connected.</small></span>
    </Link>
+   <nav aria-label="Desktop app sections" className="hidden items-center gap-4 text-xs font-semibold md:flex">{[["/app","Explore"],["/app/hotels","Hotels"],["/app/flights","Flights"],["/app/services/stadiums","Stadiums"],["/app/property","Real Estate"],["/app/tenders","Tenders"]].map(([href,label])=><Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center">{label}</Link>)}</nav>
    <div className="gth-app-header-actions flex shrink-0 items-center gap-1">
     <ThemeToggle/>
     <AppDisplayPicker/>

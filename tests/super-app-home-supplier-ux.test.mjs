@@ -78,7 +78,7 @@ test("Native horizontal rails preserve vertical gestures and image swipe uses do
 test("Existing route engines and app/search entry preserved; supplier category blog not misrouted",()=>{
  const search=read("src/app/mega-aggregator/EcosystemUnifiedSearch.tsx");
  const hub=read("src/app/mega-aggregator/EcosystemHub.tsx");
- assert.match(search,/action="\/app\/search" method="get"/);
+ assert.match(read("src/components/mobile/AppCommandSearch.tsx"),/action="\/app\/search" method="get"/);
  assert.match(search,/appHome\?"\/app\/search":"\/search"/);
  assert.match(search,/!appHome\|\|option\.value!=="blog"/);
  assert.match(hub,/mobileAppHref\(service\.href\)/);

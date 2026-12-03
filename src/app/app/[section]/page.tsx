@@ -1,11 +1,12 @@
 import {COUNTRY_CODES} from "@/lib/tender/localization";
-import {MarketplaceHero} from "@/components/mobile/LuxuryMarketplace";
+import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {destinationServicePhoto} from "@/lib/destinations/visual-media";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {ArrowLeft,ArrowRight,Building2,FileSearch,Globe2,Hotel,Plane,ShieldCheck,Search} from "lucide-react";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import AppFiltersPanel from "@/components/mobile/AppFiltersPanel";
 import MobileDiscoveryRail from "@/components/mobile/MobileDiscoveryRail";
 import MobileFlightSearch from "@/components/mobile/MobileFlightSearch";
 import {appQueryHref,HOTEL_CATEGORIES,PROPERTY_CATEGORIES,TENDER_CATEGORIES,
@@ -52,7 +53,7 @@ export default async function MobileAppSection({params,searchParams}:Props){
  const pages=Math.min(section==="destinations"?2000:100,Math.ceil(result.total/result.size));
  return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
-  <MarketplaceHero compact title={section==="property"?"Real Estate":section==="tenders"?"Tenders & Business":section==="destinations"?"Destinations":current.name} subtitle={current.subtitle} image={destinationServicePhoto(section==="property"?"properties":section)}/>
+  <ModuleHomeHero compact module={current.name} title={section==="property"?"Real Estate":section==="tenders"?"Tenders & Business":section==="destinations"?"Destinations":current.name} subtitle={current.subtitle} image={destinationServicePhoto(section==="property"?"properties":section)}>
   <nav className="sr-only" aria-label="App section">
    <Link href="/app"><ArrowLeft size={15} aria-hidden="true"/> App home</Link>
    <h1 className="sr-only">{current.name}</h1><span><Icon size={16} aria-hidden="true"/> {current.name}</span>
@@ -74,9 +75,7 @@ export default async function MobileAppSection({params,searchParams}:Props){
      {q.category&&<input type="hidden" name="category" value={q.category}/>}
      {q.country&&section!=="tenders"&&section!=="destinations"&&<input type="hidden" name="country" value={q.country}/>}
      <button type="submit" className="gth-btn-gold min-h-11 px-4 text-xs font-semibold">Search</button>
-     <details className="gth-app-advanced-filters col-span-2 min-w-0" open={Boolean(q.country||q.city||q.closing)}>
-      <summary className="min-h-11 cursor-pointer py-3 text-xs text-[var(--text-soft)]">Filters{q.country||q.city||q.closing?" · Active":" · Refine your search"}</summary>
-      <div className="grid gap-3 sm:grid-cols-2">
+     <AppFiltersPanel active={Boolean(q.country||q.city||q.closing)}>
        {(section==="destinations"||section==="tenders")&&<label>Country
         <select name="country" aria-label="Country" defaultValue={q.country} className="gth-input mt-1 w-full scheme-light dark:scheme-dark"><option value="">Worldwide</option>{countryOptions.map(country=><option key={country.code} value={country.code}>{country.name}</option>)}</select>
        </label>}
@@ -84,13 +83,13 @@ export default async function MobileAppSection({params,searchParams}:Props){
        {section==="tenders"&&<label>Closing within
         <select name="closing" defaultValue={q.closing??""} className="gth-input mt-1 w-full scheme-light dark:scheme-dark"><option value="">Any time</option><option value="7">7 days</option><option value="30">30 days</option></select>
        </label>}
-      </div>
-     </details>
+     </AppFiltersPanel>
      {q.destination&&<input type="hidden" name="destination" value={q.destination}/>}
 
    </form>}
+  </ModuleHomeHero>
   {section==="destinations"&&<div className="mx-4 mt-3 text-xs text-[var(--text-soft)] sm:mx-6"><Link href="/destinations" prefetch={false} className="underline">Full worldwide directory and regional filters</Link></div>}
-  {facets.length>0?<nav aria-label={section+" categories"} className="mt-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
+  {facets.length>0?<nav aria-label={section+" categories"} className="sticky top-14 z-20 mt-4 flex gap-2 overflow-x-auto bg-[var(--bg)] px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
     {facets.map(f=><Link key={f.id} href={appQueryHref(section,q,{category:f.id,page:1})}
      aria-current={q.category===f.id?"page":undefined}
      className={"flex min-h-10 shrink-0 items-center rounded-full border px-4 text-xs font-semibold "+

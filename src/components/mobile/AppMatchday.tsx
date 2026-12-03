@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {ArrowRight, ArrowUpRight, CalendarDays, Compass, Hotel, MapPin, Plane, Search, Ticket, TrainFront} from "lucide-react";
 import MobileAppHeader from "./MobileAppHeader";
+import AppJourneyStrip from "./AppJourneyStrip";
 import WorldwideTicketExplorer from "@/app/tickets/WorldwideTicketExplorer";
 import {filterStadiums, findStadium, stadiums} from "@/lib/travel/stadiums";
 import {stadiumAffiliateHref} from "@/lib/travel/stadium-affiliates";
@@ -77,6 +78,7 @@ export default function AppMatchday({initialQuery="",initialVenue=""}:{initialQu
     <p className="mt-4 text-xs leading-5 text-[var(--text-soft)]">Calendars and venue tours do not include match admission unless stated. The organizer or seller confirms dates, seats, prices and booking terms.</p>
     <Link href={stayHref} prefetch={false} className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 px-3 text-xs">Find stays in {venue.city}<ArrowRight size={15} aria-hidden="true"/></Link>
    </section>
+   <AppJourneyStrip city={venue.city} countryCode={venue.countryCode} flightCity={venue.flightCity}/>
    <details className="gth-glass mt-4 rounded-2xl p-4" open={Boolean(initialQuery)}><summary className="min-h-11 cursor-pointer text-sm font-semibold">Worldwide sports, concerts & theatre</summary><WorldwideTicketExplorer compact appMode initialQuery={initialQuery}/></details>
    <p className="mt-4 text-center text-xs text-[var(--text-soft)]">One trip, connected services · <Link href="/affiliate-disclosure" prefetch={false} className="underline">Affiliate disclosure</Link></p>
   </div>

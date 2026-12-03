@@ -25,7 +25,7 @@ test("Mobile home is source-backed and hero is compact, without 3 giant vertical
 test("All app card categories use same compact size and functional horizontal navigation",()=>{
  const rail=f("src/components/mobile/MobileDiscoveryRail.tsx")+f("src/app/globals.css");
  assert.match(rail,/w-\[44vw\]/);
- assert.match(rail,/h-\[112px\]/);
+ assert.match(rail,/aspect-\[16\/10\]/);
  assert.match(rail,/snap-x snap-mandatory/);
  assert.match(rail,/overflow-x-auto/);
  assert.match(rail,/touch/);

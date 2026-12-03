@@ -1,8 +1,6 @@
 "use client";
 
-import AppText from "@/components/mobile/AppText";
-import useAppDisplay from "@/components/mobile/useAppDisplay";
-import {APP_TEXT} from "@/lib/mobile/display-preferences";
+import AppCommandSearch from "@/components/mobile/AppCommandSearch";
 import {useState} from "react";
 import Link from "next/link";
 import {ArrowRight,BriefcaseBusiness, Building2, Globe2, Plane, Search, Sparkles, Ticket} from "lucide-react";
@@ -41,7 +39,6 @@ const categories:Record<Pillar, readonly {value:SearchCategory;label:string}[]>=
   ticket:[{value:"ticket",label:"Events, sports, concerts and stadiums"}],
 };
 export default function EcosystemUnifiedSearch({appHome=false}:{appHome?:boolean}={}) {
-  const {language}=useAppDisplay();
   const [pillar,setPillar]=useState<Pillar>("all");
   const [category,setCategory]=useState<SearchCategory>("all");
   const [query,setQuery]=useState("");
@@ -54,24 +51,7 @@ export default function EcosystemUnifiedSearch({appHome=false}:{appHome?:boolean
   // The installed Home has ONE lightweight site-wide search. The four
   // platform cards below it navigate directly to their dedicated gateways;
   // tabs here previously only switched search categories and were confusing.
-  if (appHome) return (
-    <section id="ecosystem-search" aria-labelledby="ecosystem-search-title"
-      className="gth-app-search gth-glass rounded-2xl border border-[var(--border)] bg-[var(--bg-soft)] p-3">
-      <div className="gth-app-search-title flex items-center justify-between gap-2"><h2 id="ecosystem-search-title" className="text-sm! font-semibold!"><AppText id="ask"/></h2><span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-soft)]"><Sparkles size={14} aria-hidden="true"/> <AppText id="guided"/></span></div>
-      <form action="/app/search" method="get" role="search" aria-label="GTH PRO Home search"
-        className="mt-2 flex min-w-0 items-center gap-2">
-        <label htmlFor="ecosystem-universal-keyword" className="sr-only">Search all platforms</label>
-          <input id="ecosystem-universal-keyword" aria-label="What would you like to find?"
-            type="search" name="q" minLength={2} maxLength={100} required
-            autoComplete="off" placeholder={APP_TEXT[language].placeholder} className="h-11 min-w-0 flex-1 rounded-full bg-[var(--bg)] px-3 text-base text-[var(--text)]"/>
-        <input type="hidden" name="category" value="all"/>
-        <button type="submit" aria-label="Search GTH PRO" className="gth-btn-gold inline-flex size-11 shrink-0 items-center justify-center">
-          <ArrowRight size={20} aria-hidden="true"/>
-        </button>
-      </form>
-      {/* Existing validated intent routing; no generative API calls. */}
-    </section>
-  );
+  if (appHome) return <AppCommandSearch/>;
 
   return (
     <section id="ecosystem-search" aria-labelledby="ecosystem-search-title"

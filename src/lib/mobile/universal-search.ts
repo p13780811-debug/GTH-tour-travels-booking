@@ -107,6 +107,7 @@ export function resolveUniversalTarget(raw:unknown,requested?:unknown):Universal
 export function appSearchHref(target:UniversalTarget, raw:unknown):string {
  const q=clean(raw);
  if(target.href.startsWith("/app/"))return target.href;
+ if(target.category==="ticket"&&/^\/stadiums\/[a-z0-9-]{1,55}$/.test(target.href))return "/app/services/stadiums?"+queryString({venue:target.href.split("/").pop()!});
  const service=target.category==="property"
    ? target.href.startsWith("/real-estate/registry?") ? "property-registry" : "property-search"
    : target.category==="ticket" ? "tickets" : "tours";

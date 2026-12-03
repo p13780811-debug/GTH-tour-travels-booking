@@ -1,4 +1,4 @@
-name: GTH PR 261 guarded production release
+name: GTH PR 271 guarded production release
 on:
   push:
     branches: [infra/cloudflare-preflight-20261125]
@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: steps.gate.outputs.ready == 'true'
         with:
+          ref: a1c5ae3b3d9c81ac601764fad743b35428479de6
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
@@ -50,14 +51,31 @@ jobs:
           import subprocess,json
           repo="p13780811-debug/GTH-tour-travels-booking"
           def gh(p):return json.loads(subprocess.check_output(["gh","api",p]))
-          p=gh("repos/"+repo+"/pulls/261")
-          assert p["merged"] and p["merge_commit_sha"]=="ea5ecc1e04a04878ddbaa63382e7254206a93469" and p["head"]["sha"]=="957b514f6edec40adba418b1bd279855070fad5d"
-          for i in [45898944407,45898944364,45898944426,45898944390,45898944365]:
+          approved="a1c5ae3b3d9c81ac601764fad743b35428479de6"
+          staged="e9b20237b581a4007942b2b0a4467ecd096bdaeb"
+          p=gh("repos/"+repo+"/pulls/271")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==approved and p["head"]["sha"]==staged
+          for i in [46191702265,46191702266,46191702276,46191702300,46191702251]:
               r=gh("repos/"+repo+"/actions/runs/"+str(i))
-              assert r["head_sha"]==p["head"]["sha"] and r["status"]=="completed" and r["conclusion"]=="success"
+              assert r["head_sha"]==staged and r["status"]=="completed" and r["conclusion"]=="success",i
+          # The staging event runs from an orchestration commit. Its checked-out
+          # application revision is recorded separately in the pinned workflow.
+          import base64
+          staging_trigger="965d96c141805be514b9585380cb304b058645ab"
+          staging_run="46191715775"
+          run=gh("repos/"+repo+"/actions/runs/"+staging_run)
+          assert run["head_sha"]==staging_trigger and run["run_attempt"]==2 and run["status"]=="completed" and run["conclusion"]=="success"
+          file=gh("repos/"+repo+"/contents/.github/workflows/cloudflare-staging.yml?ref="+staging_trigger)
+          workflow=base64.b64decode(file["content"]).decode()
+          assert "          ref: "+staged in workflow
+          assert "GITHUB_SHA="+staged+" node scripts/cloudflare-stage.mjs" in workflow
+          steps=[step for job in gh("repos/"+repo+"/actions/runs/"+staging_run+"/attempts/2/jobs")["jobs"] for step in job["steps"]]
+          for expected in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated route audit after protected redeployment"):
+              assert any(step["name"]==expected and step["conclusion"]=="success" for step in steps),expected
           PY
-          git fetch --depth=1 origin ea5ecc1e04a04878ddbaa63382e7254206a93469
-          git diff --exit-code FETCH_HEAD HEAD -- src public tests package.json package-lock.json next.config.ts
+          test "$(git rev-parse HEAD)" = "a1c5ae3b3d9c81ac601764fad743b35428479de6"
+          git fetch --depth=1 origin e9b20237b581a4007942b2b0a4467ecd096bdaeb
+          git diff --exit-code FETCH_HEAD HEAD
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
@@ -92,11 +110,79 @@ jobs:
             "compatibility_date": "2026-11-18",
             "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
             "assets": {"directory": ".open-next/assets", "binding": "ASSETS"},
-            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}]
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache","script_name":"gth-pro-hotel-content-production"}]}
           }
           EOF
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Provision the isolated SQLite hotel cache Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess,tempfile,urllib.request
+          worker="gth-pro-hotel-content-production"
+          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          assert re.fullmatch(r"[a-fA-F0-9]{32}",account)
+          api="https://api.cloudflare.com/client/v4"
+          base="/accounts/"+account
+          headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}
+          def read(path):
+              req=urllib.request.Request(api+path,headers=headers)
+              with urllib.request.urlopen(req,timeout=25) as response: data=json.load(response)
+              assert data["success"] and (data.get("result_info") or {}).get("total_pages",1)<=1
+              return data["result"]
+          def verify_isolated():
+              assert not any(d.get("service")==worker for d in read(base+"/workers/domains"))
+              zones=read("/zones?account.id="+account+"&per_page=50")
+              assert any(zone["name"]=="gthproglobal.com" for zone in zones)
+              for zone in zones:
+                  assert zone["account"]["id"]==account and re.fullmatch(r"[a-fA-F0-9]{32}",zone["id"])
+                  assert not any(route.get("script")==worker for route in read("/zones/"+zone["id"]+"/workers/routes"))
+          def verify_worker():
+              sub=read(base+"/workers/scripts/"+worker+"/subdomain")
+              assert sub.get("enabled") is False and sub.get("previews_enabled") is False
+              bindings=read(base+"/workers/scripts/"+worker+"/settings")["bindings"]
+              required={("GTH_HOTEL_CONTENT","durable_object_namespace"),("VERCEL_ENV","plain_text"),("NUITEE_PRODUCTION_API_KEY","secret_text")}
+              assert required<=set((b.get("name"),b.get("type")) for b in bindings)
+              assert any(b.get("name")=="GTH_HOTEL_CONTENT" and b.get("class_name")=="HotelContentCache" and b.get("script_name") in (None,worker) for b in bindings)
+              assert any(b.get("name")=="VERCEL_ENV" and b.get("text")=="production" for b in bindings)
+              verify_isolated()
+          verify_isolated()
+          if any(script.get("id")==worker for script in read(base+"/workers/scripts")):
+              verify_worker()
+              print("Existing isolated hotel cache Worker verified")
+          else:
+              with tempfile.TemporaryDirectory(prefix=".gth-hotel-deployment-",dir=".") as directory:
+                  root=pathlib.Path(directory)
+                  (root/"worker.mjs").write_text('export {HotelContentCache} from "../scripts/cloudflare-hotel-content.mjs";\nexport default {fetch(){return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});}};\n')
+                  (root/"wrangler.json").write_text(json.dumps({
+                      "name":worker,"main":"worker.mjs","minify":True,
+                      "compatibility_date":"2026-11-18","compatibility_flags":["nodejs_compat","global_fetch_strictly_public"],
+                      "workers_dev":False,"preview_urls":False,
+                      "vars":{"VERCEL_ENV":"production"},
+                      "durable_objects":{"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+                      "migrations":[{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+                  }))
+                  secret=root/"private.json"
+                  secret.write_text(json.dumps({"NUITEE_PRODUCTION_API_KEY":os.environ["NUITEE_PRODUCTION_API_KEY"]}))
+                  env={k:v for k,v in os.environ.items() if k!="NUITEE_PRODUCTION_API_KEY"}
+                  cmd=["./node_modules/.bin/wrangler","deploy","--config",str(root/"wrangler.json")]
+                  dry=subprocess.run(cmd+["--dry-run","--outdir",str(root/"dry-run")],env=env,capture_output=True,timeout=120)
+                  assert dry.returncode==0,"Hotel cache Worker dry-run build failed"
+                  deployed=subprocess.run(cmd+["--secrets-file",str(secret)],env=env,capture_output=True,timeout=180)
+                  if deployed.returncode:
+                      output=(deployed.stdout+deployed.stderr).decode("utf-8","replace")
+                      codes=sorted(set(re.findall(r"\[code:\s*(\d+)\]",output)))
+                      raise SystemExit("Hotel cache Worker upload failed. Cloudflare codes: "+",".join(codes))
+              verify_worker()
+              print("Isolated SQLite hotel cache Worker deployed and verified")
+          PY
       - name: Deploy approved merged application to existing public Worker
         if: steps.gate.outputs.ready == 'true'
         env:
@@ -111,9 +197,107 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: node scripts/cloudflare-release-pr261.mjs
+        run: GITHUB_SHA=a1c5ae3b3d9c81ac601764fad743b35428479de6 node scripts/cloudflare-release-pr261.mjs
       - name: Live production route and booking smoke audit
         run: |
+          python3 - <<'PY'
+          import datetime,json,re,statistics,time,urllib.error,urllib.parse,urllib.request,xml.etree.ElementTree as ET
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          browser=urllib.request.build_opener(NoRedirect())
+          base="https://www.gthproglobal.com"
+          def get(path,origin=base):
+              request=urllib.request.Request(origin+path,headers={"User-Agent":"GTH-PR271-Live-QA/1.0"})
+              start=time.monotonic()
+              try: response=browser.open(request,timeout=25)
+              except urllib.error.HTTPError as error: response=error
+              elapsed=round((time.monotonic()-start)*1000)
+              with response: status,headers,body=response.status,response.headers,response.read(2_000_000)
+              print("LIVE_SMOKE",path,status,"headers_ms",elapsed,flush=True)
+              if status>=500:
+                  lower=body.lower()
+                  kind=next((name for name,markers in (
+                      ("worker_resource_limit",(b"error 1102",b"exceeded resource limits",b"cpu time")),
+                      ("worker_exception",(b"error 1101",b"worker threw exception")),
+                      ("tender_catalogue_unavailable",(b"tender catalog temporarily unavailable",)),
+                      ("hotel_profiles_unavailable",(b"local hotel previews could not be checked",)),
+                  ) if any(marker in lower for marker in markers)),"unclassified")
+                  ray=headers.get("CF-Ray","")
+                  edge=headers.get("X-GTH-Edge-Read","")
+                  print("LIVE_FAILURE_CLASS",path,kind,headers.get("Content-Type","").split(";")[0] if headers.get("Content-Type","").split(";")[0] in ("text/plain","text/html","application/json") else "other",ray if re.fullmatch(r"[a-fA-F0-9]+-[A-Z]+",ray) else "",edge if edge in ("native-tender","native") else "",flush=True)
+              return status,headers,body,elapsed
+          def ok(path):
+              status,headers,body,_=get(path)
+              assert status==200,(path,status)
+              assert b"application error: a server-side exception" not in body.lower(),path
+              return headers,body
+          def redirects():
+              for path in ("/","/app?release_check=1"):
+                  status,headers,_,_=get(path,"https://gthproglobal.com")
+                  assert status==308 and headers.get("Location")==base+path,path
+          def homepage():
+              samples=[]
+              for _ in range(3):
+                  status,_,body,elapsed=get("/")
+                  assert status==200 and b"<html" in body.lower()
+                  samples.append(elapsed)
+              print("HOMEPAGE_HEADER_LATENCY_MS",samples,"median",statistics.median(samples),flush=True)
+          def app():
+              _,body=ok("/app")
+              assert all(value in body for value in (b'data-app-floating-search="true"',b'href="/app/explore"',b'href="/app/board"'))
+          def tender():
+              for attempt in range(3):
+                  audit("tender-"+str(attempt+1),tender_check)
+                  time.sleep(1)
+          def tender_check():
+                  _,body=ok("/api/tender?scope=world&country=IN")
+                  result=json.loads(body)
+                  items=result["items"]
+                  assert result.get("country")=="IN" and len(items)==12 and len({item["id"] for item in items})==12
+                  now=datetime.datetime.now(datetime.timezone.utc)
+                  assert all(item["title"] and urllib.parse.urlsplit(item["source_url"]).scheme in ("http","https") and datetime.datetime.fromisoformat(item["deadline_at"].replace("Z","+00:00"))>now for item in items)
+                  print("LIVE_TENDER_RECORDS",len(items),flush=True)
+          def hotels():
+              for city,country in (("Mumbai","IN"),("Kolkata","IN"),("Tokyo","JP")):
+                  audit("hotels-"+city,lambda: hotel_check(city,country))
+          def hotel_check(city,country):
+                  _,body=ok("/api/hotels/discovery?"+urllib.parse.urlencode({"country":country,"city":city}))
+                  result=json.loads(body)
+                  assert result.get("available") is True and result["scope"]["city"]==city and result["scope"]["country"]==country
+                  rows=result["items"]+result["nearby"]
+                  assert rows and all(item.get("id") and item.get("name") for item in rows),city
+                  print("LIVE_HOTEL_PROFILES",city,len(rows),flush=True)
+          def registry():
+              _,body=ok("/api/real-estate/registry-preview?q=Mumbai")
+              rows=json.loads(body)["items"]
+              assert 0<len(rows)<=6 and all(row.get("rera_id") or row.get("reraId") for row in rows)
+              print("LIVE_REGISTRY_RECORDS",len(rows),flush=True)
+          def sitemap():
+              headers,body=ok("/sitemap-index.xml")
+              assert "xml" in headers.get("Content-Type","")
+              root=ET.fromstring(body)
+              ns="{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              urls=[loc.text or "" for loc in root.findall(ns+"sitemap/"+ns+"loc")]
+              with open("src/lib/seo/verified-sitemap-index.json") as manifest:
+                  expected={base+path for path in json.load(manifest)}
+              assert root.tag==ns+"sitemapindex" and len(urls)==len(expected)==53 and set(urls)==expected
+              assert headers.get("X-GTH-Sitemap-Cache")=="SNAPSHOT"
+              print("LIVE_SITEMAP_CHILDREN",len(urls),flush=True)
+          def robots():
+              headers,body=ok("/robots.txt")
+              assert headers.get("Content-Type","").startswith("text/plain")
+              assert re.search(rb"(?im)^user-agent:\s*\*\s*$",body) and b"https://www.gthproglobal.com/sitemap-index.xml" in body
+          failures=[]
+          def audit(name,check):
+              try: check()
+              except Exception as error:
+                  failures.append(name)
+                  print("LIVE_CHECK_FAILED",name,type(error).__name__,flush=True)
+          for check in (redirects,homepage,app,tender,hotels,registry,sitemap,robots):
+              audit(check.__name__,check)
+          assert not failures,failures
+          print("REQUESTED_PR271_PRODUCTION_CHECKS_PASSED",flush=True)
+          PY
           python3 scripts/qa-transport-https.py
           python3 scripts/qa-public-pr261.py
       - name: Roll back failed release to recorded prior version
@@ -144,7 +328,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR261 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR271 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")

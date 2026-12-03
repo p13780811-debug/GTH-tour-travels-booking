@@ -45,13 +45,15 @@ test("Travel, Real Estate, Tenders and Tickets open full dedicated platform page
   assert.match(pillars, /after:absolute after:inset-0/);
 });
 
-test("App home has one accessible first-party search, no false platform-filter buttons", () => {
-  const mobile = search.slice(search.indexOf("if (appHome) return"), search.indexOf("\n  return (", search.indexOf("if (appHome) return")));
+test("App home has one accessible search whose service buttons change the submitted category", () => {
+  assert.match(search,/if \(appHome\) return <AppCommandSearch\/>/);
+  const mobile = readFileSync("src/components/mobile/AppCommandSearch.tsx","utf8");
   assert.match(mobile, /action="\/app\/search" method="get"/);
   assert.match(mobile, /name="q"/);
   assert.match(mobile, /aria-label="What would you like to find\?"/);
-  assert.match(mobile, /name="category" value="all"/);
-  assert.doesNotMatch(mobile, /setPillar|setCategory|tabs\.map|Select GTH PRO platform/);
+  assert.match(mobile, /name="category" value=\{category\}/);
+  assert.match(mobile, /aria-pressed=\{category===tab.id\}/);
+  assert.match(mobile, /onClick=\{\(\)=>setCategory\(tab.id\)\}/);
   // Non-app Ecosystem search continues to use its existing validated routing.
   assert.match(search, /action=\{appHome\?"\/app\/search":"\/search"\} method="get"/);
   assert.match(app, /AppResearchQuickAccess/);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {ArrowLeft,ArrowUpRight,CalendarCheck,ClipboardCheck,MapPin,ShieldCheck} from "lucide-react";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import AppJourneyStrip from "@/components/mobile/AppJourneyStrip";
 import {loadAppDetail} from "@/lib/mobile/catalog";
 import EnquiryForm from "@/components/real-estate/EnquiryForm";
 import AppSaveRecord from "@/components/mobile/AppSaveRecord";
@@ -34,6 +35,7 @@ export default async function AppRecordDetail({params}:Props){
      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">GTH PRO · {record.subtitle}</p>
      <h1 className="mt-2 text-xl font-semibold leading-7 tracking-tight">{record.title}</h1>
      <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{record.summary}</p>
+     {record.kind==="destination"&&<AppJourneyStrip city={record.title} countryCode={record.countryCode}/>}
      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <AppSaveRecord kind={record.kind} href={"/app/"+section+"/"+id}
        title={record.title} subtitle={record.subtitle}/>

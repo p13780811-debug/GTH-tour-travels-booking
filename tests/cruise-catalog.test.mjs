@@ -43,7 +43,7 @@ test('every statically generated app service, including cruises, has a renderabl
   '@/components/mobile/MobileAppHeader':{default:'header'},
   '@/components/mobile/AppMatchday':{default:'matchday'},
   '@/lib/travel/stadiums':load('src/lib/travel/stadiums.ts'),
-  '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero'},
+  '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero',ModuleHomeHero:'module-hero'},
   '@/lib/destinations/visual-media':load('src/lib/destinations/visual-media.ts'),
   '@/lib/mobile/app-dashboard':dashboard,
   '@/lib/mobile/universal-search':{appServiceWebsiteHref:(_id,href)=>href},

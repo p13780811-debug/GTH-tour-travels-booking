@@ -44,3 +44,29 @@ Private staging validation of the intact application under current Cloudflare 64
 2026-11-28: Re-audit protected preview after narrow native public Tender world/country page-one fast path, preserved shared Redis+database refresh quota, exact RLS-filtered result count, and mandatory first/repeat HTTP 200 native route marker. No production/DNS changes; owner approval required for cutover.
 
 2026-11-28: Recheck protected preview native Tender eligibility; previous 26/26 HTTP checks were healthy but required native marker was absent. Preserve the strict native gate; capture only fixed credential-presence booleans, never values. No production changes.
+
+2026-11-28: Validate native Tender public RLS reads under protected preview Access-only cookie; cookie must exactly match Access assertion, no application cookie/auth and no cache lookup/write. Retain strict first/repeat native marker and all other 26-route gates; production unchanged.
+
+2026-11-28: PR #266 merged after 9/9 workflows, including 1,145 unit tests and both destination-image themes. Verify the combined release under protected staging; retain all strict native Tender and route gates, no production changes.
+
+2026-11-28: Recheck the mobile hotel search layout and record the protected native Tender failure stage when the catalogue is unavailable. Retain the existing release gates and preview Access policy.
+
+2026-11-28: Recheck native Tender fallback when the Redis client fails before returning a response. A real shared quota reservation remains required before any catalogue read.
+
+2026-11-28: Retry the protected deployment after the standalone audit occupied the shared preview queue. Deploy the reviewed Tender fallback before auditing it.
+
+2026-11-28: Verify Worker-compatible redirect handling for native public reads, shared quotas and free hotel metadata. Redirect responses remain rejected. Protected preview only.
+
+2026-11-29 IST: Audit the public-read resilience PR #271 at e9b20237b581a4007942b2b0a4467ecd096bdaeb on the protected preview.
+
+2026-11-29 IST: Render and audit the transport booking console at 11f9a4a02f648088a6b0463ddd384e080fc78d25 on protected Cloudflare preview.
+
+2026-11-29 IST: Verify transport and the search-first app hotels page at 37c3443fc68bf86ce1e5cb42753dfc11ed1e4849 on protected preview. Pin the preview runner to Ubuntu 24.04 for Chromium compatibility.
+
+2026-11-29 IST: Verify the photo-led app and Hotels booking journey at 08b2b20d726ecdc87d763999cccb44120e01719f on the owner-protected preview.
+
+2026-11-30 IST: Verify shared storefront search, affiliate offers and photo cards on owner-protected staging.
+
+2026-11-30 IST: Recheck dark-gold and light storefronts, verified Bookaway routes, and hydrated booking tabs.
+
+2026-11-30 IST: Owner rejected the inserted marketplace sections on the cinematic public homepage. Redeploy PR #272 corrected commit 23cb81410cfd25abda9e1b749254d160ae30668e on existing protected preview only; verify original flagship, app marketplace retained, no production or DNS changes.
