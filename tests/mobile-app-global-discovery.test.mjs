@@ -66,7 +66,7 @@ test("unified search uses existing public catalogue and a hard abort deadline",(
 test("app is an actual search-to-record-to-research journey, not cloned service cards",()=>{
  const explorer=read("src/app/app/explore/page.tsx");
  const home=read("src/components/mobile/MobileAppDashboard.tsx");
- const header=read("src/components/mobile/MobileAppHeader.tsx");
+ const header=read("src/components/mobile/MobileAppHeader.tsx")+read("src/components/mobile/AppConnectedServices.tsx");
  const rail=read("src/components/mobile/MobileDiscoveryRail.tsx");
  const detail=read("src/app/app/[section]/[id]/page.tsx");
  const desk=read("src/components/mobile/MobileResearchDesk.tsx");

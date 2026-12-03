@@ -6,7 +6,7 @@ const f=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("Mobile home is source-backed and hero is compact, without 3 giant vertical pillars",()=>{
  const page=f("src/app/app/page.tsx")+f("src/components/mobile/MobileAppDashboard.tsx");
  assert.doesNotMatch(f("src/app/app/page.tsx"),/loadMobileDiscovery\(\)/);
- assert.match(page,/<EcosystemPillars appHome\/>/);
+ assert.match(page,/<MarketplaceServices\/>/);
  assert.doesNotMatch(f("src/app/app/page.tsx"),/<EcosystemHub appHome\/>/);
  assert.match(page,/<MobileAppDashboard mode="tools" compactHome\/>/);
  assert.match(page,/<MobileSupplierShowcase\/>/);
@@ -23,7 +23,7 @@ test("Mobile home is source-backed and hero is compact, without 3 giant vertical
  assert.doesNotMatch(page,/h-44 overflow-hidden sm:h-52/);
 });
 test("All app card categories use same compact size and functional horizontal navigation",()=>{
- const rail=f("src/components/mobile/MobileDiscoveryRail.tsx");
+ const rail=f("src/components/mobile/MobileDiscoveryRail.tsx")+f("src/app/globals.css");
  assert.match(rail,/w-\[44vw\]/);
  assert.match(rail,/h-\[112px\]/);
  assert.match(rail,/snap-x snap-mandatory/);
@@ -68,10 +68,10 @@ test("Destination list uses the same equal-size horizontal cards on mobile and d
  assert.doesNotMatch(page,/md:overflow-visible/);
 });
 test("App navigation still provides direct real product flows and safe-area bottom inset",()=>{
- const nav=f("src/components/MobileNav.tsx");
+ const nav=f("src/components/MobileNav.tsx")+f("src/app/globals.css");
  for(const link of ["/app","/flights","/hotels","/real-estate","/tender"])assert.ok(nav.includes('href: "'+link+'"'));
  assert.match(nav,/env\(safe-area-inset-bottom/);
  const home=f("src/app/app/page.tsx");
  assert.match(home,/env\(safe-area-inset-bottom\)/);
- assert.match(home,/<EcosystemHeroCarousel embedded\/>/);
+ assert.match(home,/<FlagshipHubRail\/>/);
 });

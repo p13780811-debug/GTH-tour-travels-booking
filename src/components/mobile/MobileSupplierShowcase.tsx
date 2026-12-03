@@ -2,7 +2,7 @@ import {Suspense} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {ArrowUpRight,Hotel,Ticket} from "lucide-react";
-import NuiteeHotelsListWidget from "@/components/hotel/NuiteeHotelsListWidget";
+import NuiteeHotelsListWidget from "@/components/mobile/AppHotelList";
 import SupplierTourCard from "@/components/tours/SupplierTourCard";
 import {getSupplierCatalog} from "@/lib/tours/supplier-catalog";
 import {uniqueSupplierProducts,type SupplierProduct} from "@/lib/tours/supplier-products";

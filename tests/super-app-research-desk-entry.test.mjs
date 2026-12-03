@@ -23,13 +23,13 @@ test("ecosystem and installed PWA expose saved research directly with no additio
  assert.match(ecosystem,/href="\/app\/board"/);
  assert.match(app,/<AppResearchQuickAccess\/>/);
  assert.match(app,/<MobileAppHeader\/>/);
- const header=source("src/components/mobile/MobileAppHeader.tsx");
+ const header=source("src/components/mobile/MobileAppHeader.tsx")+source("src/components/mobile/AppConnectedServices.tsx");
  const quick=source("src/components/mobile/AppResearchQuickAccess.tsx");
- assert.match(header,/href="\/app\/board"/);
+ assert.match(header,/href:"\/app\/board"/);
  assert.match(header,/href="\/app\/explore"/);
  assert.match(quick,/href="\/app\/board"/);
  assert.doesNotMatch(app,/Super App quick access/);
- assert.match(app,/<EcosystemHeroCarousel embedded\/>/);
+ assert.match(app,/<FlagshipHubRail\/>/);
  assert.match(app,/<MobileAppDashboard mode="tools" compactHome\/>/);
  assert.match(manifest,/name: "Research Desk", short_name: "Desk", url: "\/app\/board"/);
  for(const p of ["src/app/app/page.tsx","src/app/app/board/page.tsx"])assert.ok(existsSync(new URL("../"+p,import.meta.url)));

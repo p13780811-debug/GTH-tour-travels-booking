@@ -41,6 +41,8 @@ test('every statically generated app service, including cruises, has a renderabl
   'next/link':{default:'link'},'next/navigation':{notFound:()=>{throw Error('not found');}},
   'lucide-react':{ArrowLeft:'icon',ArrowUpRight:'icon',ExternalLink:'icon',ShieldCheck:'icon'},
   '@/components/mobile/MobileAppHeader':{default:'header'},
+  '@/components/mobile/AppMatchday':{default:'matchday'},
+  '@/lib/travel/stadiums':load('src/lib/travel/stadiums.ts'),
   '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero'},
   '@/lib/destinations/visual-media':load('src/lib/destinations/visual-media.ts'),
   '@/lib/mobile/app-dashboard':dashboard,
@@ -48,6 +50,11 @@ test('every statically generated app service, including cruises, has a renderabl
  });
  const params=gateway.generateStaticParams();assert.ok(params.some(p=>p.id==='cruises'));
  for(const p of params)assert.ok(await gateway.default({params:Promise.resolve(p),searchParams:Promise.resolve({})}));
+ const matchday=await gateway.default({params:Promise.resolve({id:'stadiums'}),searchParams:Promise.resolve({venue:'wankhede-stadium'})});
+ assert.equal(matchday.type,'matchday');assert.equal(matchday.props.initialVenue,'wankhede-stadium');
+ for(const venue of ['unknown-venue',['wankhede-stadium','tokyo-dome'],'https://example.com']){
+  await assert.rejects(()=>gateway.default({params:Promise.resolve({id:'stadiums'}),searchParams:Promise.resolve({venue})}),/not found/);
+ }
 });
 
 test('cruise photos have local files and retained commercial-use attribution',()=>{

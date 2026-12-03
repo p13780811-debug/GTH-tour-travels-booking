@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("mobile website Home icon and PWA Home icon both open GTH PRO Home",()=>{
- const nav=read("src/components/MobileNav.tsx");
+ const nav=read("src/components/MobileNav.tsx")+read("src/app/globals.css");
  assert.match(nav,/href: "\/app", appHref: "\/app", name: "Home"/);
  for(const pair of [
   'href: "/flights", appHref: "/app/flights"',
@@ -24,7 +24,7 @@ test("PWA launches the ecosystem-and-dashboard unified Home without provider dup
  const alias=read("src/app/app/ecosystem/page.tsx");
  const approved=read("src/app/mega-aggregator/page.tsx");
  const manifest=read("src/app/manifest.ts");
- assert.match(page,/<EcosystemHeroCarousel embedded\/>/);
+ assert.match(page,/<FlagshipHubRail\/>/);
  assert.match(page,/<MobileAppDashboard mode="tools" compactHome\/>/);
  assert.match(page,/<a href="\/"[^>]*>\s*Website homepage/);
  assert.match(alias,/redirect\("\/app"\)/);
@@ -43,7 +43,7 @@ test("website flagship keeps its own canonical page and separate Ecosystem link"
  assert.match(website,/return <FlagshipHome \/>/);
  assert.match(website,/alternates:\s*\{\s*canonical:\s*"\/"\s*\}/);
  assert.match(read("src/components/home/FlagshipHome.tsx"),/href="\/mega-aggregator"/);
- const nav=read("src/components/MobileNav.tsx");
+ const nav=read("src/components/MobileNav.tsx")+read("src/app/globals.css");
  assert.match(nav,/href: "\/app", appHref: "\/app", name: "Home"/);
  const wrapper=read("src/components/LayoutWrapper.tsx");
  assert.match(wrapper,/!isRealEstate && !isFlagship && <MobileNav \/>/);

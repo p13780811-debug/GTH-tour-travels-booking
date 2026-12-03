@@ -15,7 +15,7 @@ const flagship = read("src/components/home/FlagshipHome.tsx");
 const vercel = JSON.parse(read("vercel.json"));
 
 test("Installed GTH Home displays one service grid and one global bottom bar", () => {
-  assert.equal((app.match(/<EcosystemPillars appHome\/>/g) || []).length, 1);
+  assert.equal((app.match(/<MarketplaceServices\/>/g) || []).length, 1);
   assert.equal((app.match(/<MobileAppDashboard mode="tools" compactHome\/>/g) || []).length, 1);
   assert.match(app, /<EcosystemUnifiedSearch appHome\/>/);
   assert.doesNotMatch(app, /<EcosystemHub appHome\/>|Super App quick access/);
@@ -31,7 +31,7 @@ test("App Home restores paired Research Desk and service-navigation shortcuts wi
   assert.match(app, /href="\/app\/explore" prefetch=\{false\}/);
   assert.match(app, /href="\/app\/board" prefetch=\{false\}/);
   assert.match(app, />\s*Explore All Services\s*</);
-  assert.match(app, />\s*My Research Desk\s*</);
+  assert.match(app, /My Research Desk</);
   assert.equal((app.match(/<MobileNav/g)||[]).length, 0);
   assert.doesNotMatch(app, /display:\s*none|hidden\s+.*My Research Desk/);
 });

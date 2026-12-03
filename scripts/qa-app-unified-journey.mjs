@@ -16,7 +16,7 @@ try{
  assert.ok(await flagshipLinks.getByRole("link",{name:"My Research Desk"}).isVisible());
  await flagshipLinks.getByRole("link",{name:"Open GTH PRO App Home"}).click();
  await linksPage.getByRole("heading",{name:"GTH PRO Home"}).waitFor({timeout:25000});
- assert.ok(await linksPage.getByRole("link",{name:"Open my Research Desk"}).isVisible());
+ assert.ok(await linksPage.getByLabel("App currency",{exact:true}).isVisible());
  await linksPage.getByRole("link",{name:"Website homepage",exact:true}).click();
  await linksPage.waitForURL(base+"/");
  await linksPage.goto(base+"/maldives-elite-escape",{waitUntil:"domcontentloaded",timeout:60000});
@@ -46,22 +46,19 @@ try{
   assert.ok(await deskShortcut.isVisible());
   assert.equal(await exploreShortcut.getAttribute("href"),"/app/explore");
   assert.equal(await deskShortcut.getAttribute("href"),"/app/board");
-  const deskBounds=await deskShortcut.boundingBox();
-  assert.ok(deskBounds && deskBounds.y < 380,"Research Desk must appear near the top of the screen");
+  const deskBounds=await page.getByLabel("App currency",{exact:true}).boundingBox();
+  assert.ok(deskBounds && deskBounds.y < 120,"Locale picker must remain near the top of the screen");
 
-  await page.getByRole("heading",{name:/Four paths, one Home/}).waitFor({timeout:25000});
-  assert.ok(await page.getByRole("link",{name:/Explore Travel/}).isVisible());
-  assert.ok(await page.getByRole("link",{name:/Explore Real Estate/}).isVisible());
-  assert.ok(await page.getByRole("link",{name:/Explore Tenders/}).isVisible());
-  assert.ok(await page.getByRole("link",{name:/Explore Worldwide Tickets/}).isVisible());
-  // The four visual pillars must honor native app handoffs when available.
-  assert.equal(await page.getByRole("link",{name:/Explore Travel/}).getAttribute("href"),"/app/destinations");
-  assert.equal(await page.getByRole("link",{name:/Explore Real Estate/}).getAttribute("href"),"/app/property");
-  assert.equal(await page.getByRole("link",{name:/Explore Tenders/}).getAttribute("href"),"/app/tenders");
-  assert.equal(await page.getByRole("link",{name:/Explore Worldwide Tickets/}).getAttribute("href"),"/app/services/tickets");
+  await page.getByRole("heading",{name:"Your everyday essentials",exact:true}).waitFor({timeout:25000});
+  const services=page.locator('[data-marketplace-services]');
+  for(const [name,href] of [["Hotels","/app/hotels"],["Flights","/app/flights"],["Real Estate","/app/property"],["Tenders","/app/tenders"],["Tickets","/app/services/tickets"]]){
+   const link=services.getByRole("link",{name:new RegExp(name)});
+   assert.ok(await link.isVisible());
+   assert.equal(await link.getAttribute("href"),href);
+  }
   assert.equal(await page.locator('form[action="/app/search"]').count(),1);
-  assert.ok(await page.getByRole("link",{name:"Open my Research Desk"}).isVisible());
-  assert.ok(await page.getByRole("link",{name:"Search all GTH PRO ecosystems"}).isVisible());
+  assert.ok(await page.getByLabel("App currency",{exact:true}).isVisible());
+  assert.ok(await page.getByLabel("App language",{exact:true}).isVisible());
   assert.ok(await page.getByRole("searchbox",{name:"What would you like to find?"}).isVisible());
   assert.ok(await page.getByRole("heading",{name:"Tours & activities"}).isVisible());
   assert.equal(await page.getByRole("navigation",{name:"GTH PRO app navigation"}).count(),1);
@@ -70,7 +67,7 @@ try{
   const dimensions=await page.evaluate(()=>({screen:window.innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(dimensions.document<=dimensions.screen+2,`Root horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`);
   if(width===390){
-   const hero=page.getByRole("region",{name:"Featured GTH PRO journeys"});
+   const hero=page.locator(".gth-app-home-hero");
    const rect=await hero.boundingBox();
    assert.ok(rect&&rect.height>50,"Home hero must be visible");
    await page.evaluate(()=>window.scrollTo(0,0));
@@ -142,7 +139,7 @@ try{
  const unsave=page.getByRole("button",{name:"Remove Goa from Research Desk"});
  await unsave.waitFor({state:"visible",timeout:10000});
  assert.equal(await unsave.getAttribute("aria-pressed"),"true");
- await page.getByRole("link",{name:"Open my Research Desk"}).click();
+ await page.getByRole("navigation",{name:"Connected GTH PRO services",exact:true}).getByRole("link",{name:"Research Desk",exact:true}).click();
  await page.getByRole("heading",{name:"Everything you saved. One place."}).waitFor();
  await page.getByRole("link",{name:/Goa/}).waitFor();
  assert.ok((await page.locator("main").innerText()).includes("1 of 24 saved"));

@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("city/hotel URLs default to Nuitee booking, local directory only explicitly selected",()=>{
  const hotel=read("src/app/hotels/page.tsx");
- const app=read("src/app/app/hotels/page.tsx");
+ const app=read("src/app/app/hotels/page.tsx")+read("src/components/mobile/AppHotelBooking.tsx");
  // The landing itself now selects booking for city/name inputs; Next config
  // continues to support old links. Only explicit directory mode opens OSM.
  const config=read("next.config.ts");

@@ -6,15 +6,15 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("GTH PRO Home reuses full approved design and keeps private research, installation and all services",()=>{
  const page=read("src/app/app/page.tsx");
  for(const expected of [
-  "GTH PRO Home","EcosystemHeroCarousel embedded","EcosystemUnifiedSearch appHome",
-  "EcosystemPillars appHome","MobileSupplierShowcase",
+  "GTH PRO Home","FlagshipHubRail","EcosystemUnifiedSearch appHome",
+  "MarketplaceServices","MobileSupplierShowcase",
   "AppResearchQuickAccess","AppInstall",'MobileAppDashboard mode="tools" compactHome',
   // App header and Research Desk quick access own those links now.
  ])assert.ok(page.includes(expected),"Missing "+expected);
  assert.doesNotMatch(page,/loadMobileDiscovery\(\)|createClient\(|SERVICE_ROLE_KEY|NEXT_PUBLIC_.*SECRET/);
- const header=read("src/components/mobile/MobileAppHeader.tsx");
+ const header=read("src/components/mobile/MobileAppHeader.tsx")+read("src/components/mobile/AppConnectedServices.tsx");
  const quick=read("src/components/mobile/AppResearchQuickAccess.tsx");
- assert.match(header,/href="\/app\/board"/);
+ assert.match(header,/href:"\/app\/board"/);
  assert.match(header,/href="\/app\/explore"/);
  assert.match(quick,/href="\/app\/board"/);
  assert.doesNotMatch(page,/<EcosystemHub appHome\/>|Super App/);

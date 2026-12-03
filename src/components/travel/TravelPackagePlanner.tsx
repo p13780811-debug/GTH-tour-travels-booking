@@ -1,4 +1,5 @@
 "use client";
+import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import {LUXURY_VISUALS,destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import {useEffect,useRef,useState} from "react";
 import Image from "next/image";
@@ -8,8 +9,12 @@ import TravelAirportField,{airportCode,airportLabel} from "./TravelAirportField"
 import {PACKAGE_DESTINATIONS,PACKAGE_SERVICES,buildPackagePlan,packageEstimate,packageContextAirport,type PackageDraft,type PackagePlan,type PackageServiceId} from "@/lib/travel/package-planner";
 const initial:PackageDraft={origin:"",destination:"",start:"",end:"",adults:"2",rooms:"1",currency:"INR",experience:true,transfer:true};
 const field="mt-2 block min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[var(--text)]";
-export default function TravelPackagePlanner(){
- const [draft,setDraft]=useState(initial),[airportText,setAirportText]=useState({origin:"",destination:""}),[plan,setPlan]=useState<PackagePlan|null>(null),[error,setError]=useState(""),[amounts,setAmounts]=useState<Partial<Record<PackageServiceId,string>>>({});
+export default function TravelPackagePlanner({initialCurrency="INR",onCurrencyChange}:{initialCurrency?:string;onCurrencyChange?:(value:string)=>void}={}){
+ const [draft,setDraft]=useState({...initial,currency:hotelCurrency(initialCurrency)}),[airportText,setAirportText]=useState({origin:"",destination:""}),[plan,setPlan]=useState<PackagePlan|null>(null),[error,setError]=useState(""),[amounts,setAmounts]=useState<Partial<Record<PackageServiceId,string>>>({});
+ useEffect(()=>{
+  const currency=hotelCurrency(initialCurrency);
+  setDraft(current=>current.currency===currency?current:{...current,currency});setPlan(null);setAmounts({});
+ },[initialCurrency]);
  const form=useRef<HTMLFormElement>(null),result=useRef<HTMLElement>(null);
  const [context,setContext]=useState("");
  const [ready,setReady]=useState(false);
@@ -45,7 +50,7 @@ export default function TravelPackagePlanner(){
      <label>Return / check-out<input className={field} type="date" required min={draft.start||undefined} value={draft.end} onChange={e=>edit({end:e.target.value})}/></label>
      <label>Adults per room<input className={field} type="number" min="1" max="20" required value={draft.adults} onChange={e=>edit({adults:e.target.value})}/></label>
      <label>Rooms<input className={field} type="number" min="1" max="8" required value={draft.rooms} onChange={e=>edit({rooms:e.target.value})}/></label>
-     <label>Planning currency<select className={field} value={draft.currency} onChange={e=>edit({currency:e.target.value})}>{["INR","USD","EUR","GBP","AED","SGD","AUD","CAD","JPY"].map(c=><option key={c}>{c}</option>)}</select></label>
+     <label>Planning currency<select aria-label="Planning currency" className={field} value={draft.currency} onChange={e=>{edit({currency:e.target.value});setAmounts({});onCurrencyChange?.(e.target.value);}}>{["INR","USD","EUR","GBP","AED","SGD","AUD","CAD","JPY"].map(c=><option key={c}>{c}</option>)}</select></label>
     </div>
     <p className="mt-3 text-xs text-[var(--text-soft)]">Plan for up to 20 adults in total. Confirm any child travelers and actual arrival/check-out times separately with each provider.</p>
     <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">{PACKAGE_SERVICES.map(service=><div key={service.id} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"><div className="relative aspect-[16/10]"><Image src={service.id==="flight"?LUXURY_VISUALS.flights:service.id==="hotel"?LUXURY_VISUALS.hotels:service.image} alt="" fill sizes="(max-width:768px) 50vw,25vw" className="object-cover"/></div><div className="p-3 text-sm font-semibold"><span className="mb-1 block text-[10px] font-normal text-[var(--text-soft)]">Illustrative visual</span>{service.id==="flight"||service.id==="hotel"?<span>{service.title} · Included in plan</span>:<label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={service.id==="experience"?draft.experience:draft.transfer} onChange={e=>edit(service.id==="experience"?{experience:e.target.checked}:{transfer:e.target.checked})}/>{service.title}</label>}</div></div>)}</div>

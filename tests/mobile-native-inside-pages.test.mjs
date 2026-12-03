@@ -12,7 +12,7 @@ test("All app main sections keep standalone app layout, horizontal rails and bra
  assert.match(home,/MobileDiscoveryRail kind="tender"/);
  assert.match(section,/MobileDiscoveryRail appLinks/);
  assert.match(rail,/snap-x snap-mandatory/);
- assert.match(rail,/<Link href=\{destination\} className="flex w-\[116px\]/);
+ assert.match(rail,/<Link href=\{destination\} className="gth-app-record/);
  assert.match(header,/name="logo-motion"/);
 });
 test("App detail and workflow stay within mobile route; full website only via explicit external handoff",()=>{

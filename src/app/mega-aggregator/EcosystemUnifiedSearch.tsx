@@ -1,8 +1,11 @@
 "use client";
 
+import AppText from "@/components/mobile/AppText";
+import useAppDisplay from "@/components/mobile/useAppDisplay";
+import {APP_TEXT} from "@/lib/mobile/display-preferences";
 import {useState} from "react";
 import Link from "next/link";
-import {BriefcaseBusiness, Building2, Globe2, Plane, Search, Ticket} from "lucide-react";
+import {ArrowRight,BriefcaseBusiness, Building2, Globe2, Plane, Search, Sparkles, Ticket} from "lucide-react";
 
 /** Uses the existing /search route and its validated pillar-specific routing.
  * No duplicate provider API, invented results, client token or CSS theme.
@@ -38,6 +41,7 @@ const categories:Record<Pillar, readonly {value:SearchCategory;label:string}[]>=
   ticket:[{value:"ticket",label:"Events, sports, concerts and stadiums"}],
 };
 export default function EcosystemUnifiedSearch({appHome=false}:{appHome?:boolean}={}) {
+  const {language}=useAppDisplay();
   const [pillar,setPillar]=useState<Pillar>("all");
   const [category,setCategory]=useState<SearchCategory>("all");
   const [query,setQuery]=useState("");
@@ -52,26 +56,20 @@ export default function EcosystemUnifiedSearch({appHome=false}:{appHome?:boolean
   // tabs here previously only switched search categories and were confusing.
   if (appHome) return (
     <section id="ecosystem-search" aria-labelledby="ecosystem-search-title"
-      className="gth-glass scroll-mt-24 rounded-2xl border border-[var(--border)] p-3 text-[var(--text)] sm:p-5">
-      <h2 id="ecosystem-search-title" className="text-base font-bold sm:text-xl">Find anything on GTH PRO</h2>
-      <p className="mt-1 text-xs text-[var(--text-soft)]">Ask GTH · Guided search and planning</p>
+      className="gth-app-search gth-glass rounded-2xl border border-[var(--border)] bg-[var(--bg-soft)] p-3">
+      <div className="gth-app-search-title flex items-center justify-between gap-2"><h2 id="ecosystem-search-title" className="text-sm! font-semibold!"><AppText id="ask"/></h2><span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-soft)]"><Sparkles size={14} aria-hidden="true"/> <AppText id="guided"/></span></div>
       <form action="/app/search" method="get" role="search" aria-label="GTH PRO Home search"
-        className="mt-3 flex min-w-0 flex-wrap items-end gap-2">
-        <label htmlFor="ecosystem-universal-keyword" className="min-w-0 flex-1 text-xs font-semibold text-[var(--text-soft)]">
-          Search all platforms
+        className="mt-2 flex min-w-0 items-center gap-2">
+        <label htmlFor="ecosystem-universal-keyword" className="sr-only">Search all platforms</label>
           <input id="ecosystem-universal-keyword" aria-label="What would you like to find?"
             type="search" name="q" minLength={2} maxLength={100} required
-            autoComplete="off" placeholder="Hotels, properties, tenders, events…"
-            className="gth-input mt-1 block min-h-12 w-full min-w-0"/>
-        </label>
+            autoComplete="off" placeholder={APP_TEXT[language].placeholder} className="h-11 min-w-0 flex-1 rounded-full bg-[var(--bg)] px-3 text-base text-[var(--text)]"/>
         <input type="hidden" name="category" value="all"/>
-        <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">
-          <Search size={16} aria-hidden="true"/> Search
+        <button type="submit" aria-label="Search GTH PRO" className="gth-btn-gold inline-flex size-11 shrink-0 items-center justify-center">
+          <ArrowRight size={20} aria-hidden="true"/>
         </button>
       </form>
-      <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">
-        Search is guided by existing service rules; no generative API calls. <Link href="/app/packages" prefetch={false} className="underline">Build a multi-service travel plan</Link>.
-      </p>
+      {/* Existing validated intent routing; no generative API calls. */}
     </section>
   );
 
