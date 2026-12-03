@@ -49,3 +49,14 @@ export async function resolveDestinationRow<T extends {slug?:unknown;country?:un
  if(match.status==="found"&&match.row.country_code!==fallback.code)return {status:"ambiguous" as const};
  return match;
 }
+
+/** One bounded anonymous read for both possible slugs. Exact identity wins;
+ * the suffixed row is eligible only with the exact country and ISO code.
+ * Reject over-limit, unexpected or truncated results instead of guessing. */
+export async function resolveDestinationRowBatched<T extends {slug?:unknown;country?:unknown;country_code?:unknown}>(slug:string,country:string,read:(slugs:readonly string[],country:string)=>Promise<unknown>){
+ const fallback=destinationCountrySuffix(slug,country);
+ if(!fallback)throw Error("Country suffix unavailable");
+ const rows=await read([slug,fallback.slug],country);
+ if(!Array.isArray(rows)||rows.length>=5||rows.some(row=>!row||typeof row!=="object"||row.country!==country||![slug,fallback.slug].includes(row.slug)))throw Error("Destination source unavailable");
+ return resolveDestinationRow<T>(slug,country,async(candidate,filter,code)=>rows.filter(row=>row.slug===candidate&&row.country===filter&&(!code||row.country_code===code)));
+}

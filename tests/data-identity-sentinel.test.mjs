@@ -71,3 +71,17 @@ test("exact lookup then verified country suffix, never unfiltered or ambiguous f
  assert.equal(identity.destinationCountrySuffix("mumbai-in","India"),null);
  assert.equal(identity.destinationCountrySuffix("city","Unknown Country"),null);
 });
+
+test("one-round-trip country-qualified lookup preserves exact precedence and rejects ambiguity",async()=>{
+ const exact={slug:"mumbai",country:"India",country_code:"IN"},suffix={slug:"mumbai-in",country:"India",country_code:"IN"};
+ let calls=0;
+ const run=rows=>identity.resolveDestinationRowBatched("mumbai","India",async(slugs,country)=>{calls++;assert.equal(slugs.join(","),"mumbai,mumbai-in");assert.equal(country,"India");return rows;});
+ assert.equal((await run([suffix])).row,suffix);assert.equal(calls,1);
+ assert.equal((await run([suffix,exact])).row,exact);assert.equal(calls,2);
+ assert.equal((await run([exact,exact,suffix])).status,"ambiguous");
+ assert.equal((await run([suffix,suffix])).status,"ambiguous");
+ assert.equal((await run([{...suffix,country_code:"CA"}])).status,"missing");
+ await assert.rejects(run([{...suffix,country:"Canada"}]));
+ await assert.rejects(run([exact,exact,exact,suffix,suffix]));
+ await assert.rejects(identity.resolveDestinationRowBatched("mumbai","India",async()=>{throw Error("source unavailable")}));
+});
