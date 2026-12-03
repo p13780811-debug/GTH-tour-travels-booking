@@ -8,6 +8,8 @@ on:
       - main
     paths:
       - scripts/monitor-ecosystem.mjs
+      - scripts/monitor-access-boundaries.mjs
+      - tests/operational-access-monitor.test.mjs
       - .github/workflows/gth-ecosystem-daily-smoke.yml
   workflow_dispatch:
   schedule:
@@ -23,7 +25,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Offline access monitor regression tests
+        run: node --test tests/operational-access-monitor.test.mjs
       - name: Check production public routes without modification
         env:
           GTH_PRO_MONITOR_URL: https://www.gthproglobal.com
         run: node scripts/monitor-ecosystem.mjs
+      - name: Verify anonymous private access boundary (no credentials or body collection)
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: node scripts/monitor-access-boundaries.mjs
