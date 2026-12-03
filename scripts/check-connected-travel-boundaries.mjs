@@ -144,6 +144,28 @@ if(task03CanonicalScope){
  for(const path of delta)if(protectedPaths.has(path)||path.startsWith("supabase/")||path.startsWith("scripts/cloudflare-")||path.startsWith(".github/workflows/cloudflare-")||/^wrangler(?:\.|$)/.test(path)||/(?:^|\/)(?:mediaFactory\.[tj]sx?|RootLayout\.[tj]sx?)$/.test(path))throw Error("TASK-03 protected source changed: "+path);
 }
 
+// TASK-05: only the exact cache/resource-budget candidate is allowed.
+// All other protected application, supplier, CSS, schema and release paths remain unchanged.
+const task05Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="hardening/task-05-performance-cache-budgets-20261202";
+const task05Snapshot="2c88c29f2574cc2fd6aba3dd3bef58eebb23656e";
+const task05Paths=new Set(["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","tests/cloudflare-public-edge-cache.test.mjs","tests/cloudflare-public-html-cache.test.mjs",".github/workflows/cloudflare-build-probe.yml","docs/task-05-performance-cache-budgets.md",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-hotel-landing-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/hotel-booking-stadium-relevance-qa.yml",".github/workflows/four-pillars-editorial-media-qa.yml",".github/workflows/context-links-sharing-qa.yml"]);
+const task05Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesTask05Snapshot(path){
+ if(!task05Scope)return false;
+ if(task05Guards.has(path))return true;
+ if(!task05Paths.has(path))return false;
+ try{return git("rev-parse",task05Snapshot+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
+}
+if(task05Scope){
+ git("merge-base","--is-ancestor",task05Snapshot,"HEAD");
+ const delta=[...new Set(changed)];
+ const drift=delta.filter(path=>!matchesTask05Snapshot(path));
+ if(drift.length)throw Error("TASK-05 contains unpinned changes: "+drift.join(", "));
+ for(const path of task05Paths)if(!matchesTask05Snapshot(path))throw Error("TASK-05 candidate blob drift: "+path);
+ const changedAfterSnapshot=git("diff","--name-only",task05Snapshot,"HEAD").trim().split("\n").filter(Boolean);
+ if(changedAfterSnapshot.some(path=>!task05Guards.has(path)))throw Error("TASK-05 candidate snapshot must remain immutable");
+}
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
