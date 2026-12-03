@@ -30,7 +30,10 @@ test("SEO monitors do not mutate pages, fetch private data or falsely claim inde
 });
 
 test("daily SEO sampling accepts the real-estate property shards advertised by the index",()=>{
- assert.match(read("scripts/monitor-seo.mjs"),/tenders\|properties/);
+ assert.match(read("scripts/monitor-seo.mjs"),/tenders\|properties\|mobility/);
+ assert.match(read("scripts/monitor-seo.mjs"),/for \(const u of found\)/);
+ assert.match(read("scripts/monitor-seo.mjs"),/canonicalTags\.length !== 1/);
+ assert.match(read("scripts/monitor-seo.mjs"),/robots excluded; not requested/);
 });
 
 test("daily SEO monitor categorizes six website failure modes without claiming Google indexing status",()=>{
