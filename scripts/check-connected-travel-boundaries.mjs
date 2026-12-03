@@ -172,19 +172,22 @@ if(task05Scope){
  const task06Paths=new Set(["src/lib/intelligence/contracts.ts","src/app/api/intelligence/leads/route.ts","src/app/api/admin/intelligence-leads/route.ts","src/components/intelligence/IntelligenceLeadForm.tsx","src/components/admin/EnquiryInbox.tsx","tests/enquiry-source-operations.test.mjs","src/app/api/property/lead/route.ts","src/components/property/LeadModal.tsx","src/app/api/real-estate/enquiries/route.ts","tests/property-production-upgrade.test.mjs","tests/enquiries.test.mjs","docs/task-06-enquiry-conversion.md"]);
  const task06CiSnapshot="a1f32ab2d0c75d3c862841fc852d227980984e05";
  const task06CiPaths=new Set(["tests/real-estate-global-theme.test.mjs",".github/workflows/gth-app-unified-journey-qa.yml",".github/workflows/gth-connected-travel.yml",".github/workflows/gth-hotel-landing-qa.yml"]);
+ const task06RecoverySnapshot="cb8fab4d9184f52cb84720e6a08cbec87db78fd1";
+ const task06RecoveryPaths=new Set(["src/lib/destinations/country.ts","src/lib/mobile/destination-catalog.ts","tests/data-identity-sentinel.test.mjs","tests/supabase-public-read-shield.test.mjs"]);
  const task06Guards=new Set(["scripts/check-hotel-landing-boundaries.mjs","scripts/check-connected-travel-boundaries.mjs"]);
  function matchesTask06Snapshot(path){
   if(!task06Scope)return false;
   if(task06Guards.has(path))return true;
-  if(!task06Paths.has(path)&&!task06CiPaths.has(path))return false;
-  const revision=task06CiPaths.has(path)?task06CiSnapshot:task06Snapshot;
+  if(!task06Paths.has(path)&&!task06CiPaths.has(path)&&!task06RecoveryPaths.has(path))return false;
+  const revision=task06RecoveryPaths.has(path)?task06RecoverySnapshot:task06CiPaths.has(path)?task06CiSnapshot:task06Snapshot;
   try{return git("rev-parse",revision+":"+path).trim()===git("hash-object","--",path).trim();}catch{return false;}
  }
  if(task06Scope){
   git("merge-base","--is-ancestor",task06Snapshot,"HEAD");
   git("merge-base","--is-ancestor",task06CiSnapshot,"HEAD");
+  git("merge-base","--is-ancestor",task06RecoverySnapshot,"HEAD");
   // Verify every approved candidate blob, even when a future merge changes the diff.
-  for(const path of [...task06Paths,...task06CiPaths])if(!matchesTask06Snapshot(path))throw Error("TASK-06 candidate blob drift: "+path);
+  for(const path of [...task06Paths,...task06CiPaths,...task06RecoveryPaths])if(!matchesTask06Snapshot(path))throw Error("TASK-06 candidate blob drift: "+path);
   for(const path of ["src/lib/security/public-edge-cache.ts","scripts/cloudflare-public-html-cache.mjs","src/app/destinations/[slug]/page.tsx","src/app/travel/airports/[iata]/page.tsx"]){
    if(git("show","origin/main:"+path)!==readFileSync(path,"utf8"))throw Error("TASK-06 cannot change prior hardening: "+path);
   }
