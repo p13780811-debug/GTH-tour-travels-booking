@@ -20,7 +20,7 @@ test("Legacy Trip.com URL pattern is not eligible for automated itinerary handof
 });
 test("legacy app destinations use stored rather than inferred country in web links",()=>{
  const s=readFileSync(new URL("../src/lib/mobile/destination-catalog.ts",import.meta.url),"utf8");
- assert.match(s,/fullSite:storedDestinationHref\(id,row.country\)/);
+ assert.match(s,/fullSite:storedDestinationHref\(match\.canonicalSlug,row.country\)/);
 });
 
 test("shared legacy URL fallback applies across every slug, not Cape Town only",()=>{

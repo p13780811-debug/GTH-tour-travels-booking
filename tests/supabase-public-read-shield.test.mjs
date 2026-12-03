@@ -40,9 +40,9 @@ test("mobile destination catalog keeps narrow projections, page cap, bounded sig
  const source=readFileSync("src/lib/mobile/destination-catalog.ts","utf8");
  assert.match(source,/pageShield\.run/);assert.match(source,/detailShield\.run/);
  assert.match(source,/const size=24/);assert.match(source,/data\.length>size/);
- assert.equal((source.match(/\.select\("slug,name,country,country_code"/g)||[]).length,2);
+ assert.equal((source.match(/\.select\("slug,name,country,country_code(?:,is_active)?"/g)||[]).length,2);
  assert.match(source,/\.abortSignal\(boundedSignal\)/);assert.match(source,/\.abortSignal\(signal\)/);
- assert.match(source,/unstable_cache\(/);assert.match(source,/uniqueDestinationRow<Row>\(data,id,country\)/);assert.match(source,/match\.status==="missing"&&!country/);
+ assert.match(source,/unstable_cache\(/);assert.match(source,/resolveDestinationIdentity<Row>\(id,country/);assert.match(source,/match\.status==="missing"&&!country/);
 });
 
 test("server-only public client is isolated from browser auth and rejects recognizable privileged keys",()=>{

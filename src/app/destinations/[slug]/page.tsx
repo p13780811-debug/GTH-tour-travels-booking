@@ -22,7 +22,8 @@ import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {parseDestinationCountry,uniqueDestinationRow} from "@/lib/destinations/country";
+import {parseDestinationCountry} from "@/lib/destinations/country";
+import {resolveDestinationIdentity,destinationCanonicalPath} from "@/lib/destinations/identity-lookup";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -39,7 +40,7 @@ type Props = {
     currency?: string | string[];
   }>;
 };
-type DestinationDetail = DestinationOverview & { description: string; country: string | null; region: string | null; seoApproved:boolean; cityId?:string|null;countryCode:string|null; seoTitle?:string|null; seoDescription?:string|null };
+type DestinationDetail = DestinationOverview & { description: string; country: string | null; region: string | null; seoApproved:boolean; canonicalPath:string; cityId?:string|null;countryCode:string|null; seoTitle?:string|null; seoDescription?:string|null };
 
 // Cache successful anonymous reads by both route slug and validated country.
 const readDestination = unstable_cache(async (slug: string, countryFilter: string) => {
@@ -47,17 +48,19 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
     const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    const lookup = client.from("destinations")
-      .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
-      .eq("slug", slug)
-      .eq("is_active", true);
-    // A city slug may exist in multiple countries. Never choose an arbitrary match.
-    const { data, error } = await (countryFilter ? lookup.eq("country", countryFilter) : lookup)
-      .limit(2).abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000));
-
-    if (error) throw new Error("Destination could not be read");
-    return uniqueDestinationRow<NonNullable<typeof data>[number]>(data,slug,countryFilter);
-}, ["gth-destination-public-metadata-identity-v3"], { revalidate: 3600 });
+    const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
+    return resolveDestinationIdentity(slug,countryFilter,async (candidate,countryFilter,countryCode)=>{
+      let lookup = client.from("destinations")
+        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .eq("slug", candidate)
+        .eq("is_active", true);
+      if(countryFilter)lookup=lookup.eq("country", countryFilter);
+      if(countryCode)lookup=lookup.eq("country_code",countryCode);
+      const { data, error } = await lookup.limit(2).abortSignal(signal);
+      if (error) throw new Error("Destination could not be read");
+      return data;
+    });
+}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
@@ -65,25 +68,33 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
   // Supplier-side city-spine behavior remains feature-gated below.
   if (!worldSlug) return null;
   const editorialBase = destinations.find((item) => item.slug === slug) ?? null;
-  const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
+  const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null,canonicalPath:destinationCanonicalPath(slug,countryFilter) } : null;
 
   try {
     const match = await readDestination(slug, countryFilter);
     if(match.status==="ambiguous")return null;
     if(match.status!=="found")return countryFilter?null:editorial;
     const data=match.row;
-    const matchingEditorial=editorial&&(!data.country||data.country===editorial.country)?editorial:null;
+    const canonicalPath=destinationCanonicalPath(match.canonicalSlug,match.canonicalCountry);
+    // Only an independently verified alias may inherit existing reviewed
+    // editorial content. No unapproved imported copy or media is promoted.
+    const aliasEditorial=match.canonicalSlug!==data.slug&&match.canonicalCountry===data.country
+      ? destinations.find(item=>item.slug===match.canonicalSlug&&typeof data.name==="string"&&item.name===data.name.trim()&&destinationGeography(item.slug).country===data.country)??null : null;
+    const matchingEditorial:DestinationDetail|null=aliasEditorial
+      ? {...aliasEditorial,...destinationGeography(aliasEditorial.slug,data.country),seoApproved:true,countryCode:null,canonicalPath}
+      : match.canonicalSlug===data.slug&&editorial&&(!data.country||data.country===editorial.country)?editorial:null;
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
     // Never overwrite a curated, source-reviewed editorial page with unapproved imported copy.
     // Preserve reviewed editorial copy, but never replace the stored identity.
-    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
+    if (!approved && matchingEditorial) return {...matchingEditorial,slug:data.slug,...destinationGeography(match.canonicalSlug,data.country),canonicalPath,cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
     const name = typeof data.name === "string" && data.name.trim().length <= 120
       ? data.name.trim()
       : matchingEditorial?.name;
     if (!name) return null;
     return {
-      slug,
+      slug:data.slug,
       name,
+      canonicalPath,
       seoApproved:approved,
       // Never treat an unreviewed AI draft as approved site copy. City identity
       // and content lengths must match before the sourced fields reach <head>.
@@ -97,8 +108,8 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
         !/[<>]/.test(data.seo_description) ? data.seo_description.trim() : null,
       cityId:typeof data.id==="string"&&/^[a-f0-9-]{36}$/i.test(data.id)?data.id:null,
       countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null,
-      ...destinationGeography(slug, data.country),
-      image_url: destinationImageForSlug(slug),
+      ...destinationGeography(match.canonicalSlug, data.country),
+      image_url: destinationImageForSlug(match.canonicalSlug),
       description: typeof data.description === "string" && data.description.trim()
         ? data.description.slice(0, 5000)
         : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
@@ -123,7 +134,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: place.seoTitle || `Explore ${place.name}${place.country ? `, ${place.country}` : ""} | GTH PRO Destinations`,
     description: place.seoDescription || (place.seoApproved ? place.description.slice(0,175) : `Research ${place.name} and verify destination details with official local sources.`),
     robots:{index,follow:index},
-    alternates: { canonical: `/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}` },
+    alternates: { canonical: place.canonicalPath },
     openGraph: {
       title: `Explore ${place.name} | GTH PRO Travel`,
       images: [{ url: place.image_url, alt: place.name }],
@@ -180,7 +191,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Destinations", item: siteUrl("/destinations") },
-      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(`/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}`) },
+      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(destination.canonicalPath) },
     ],
   };
   const links=destinationServices({slug,name:destination.name,country:destination.country,countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});
