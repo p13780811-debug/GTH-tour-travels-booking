@@ -4,7 +4,7 @@
 
 ## Latest checkpoint
 
-- PR #299: protected preview run [47412712172](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47412712172) verified all 11 distinct photos, explicit A–Z and Goa search at 390px and 1440px. The wider gate still caught an outdated App Home marker, and code CI caught missing loading semantics. Corrected candidate `aadbd283df11a0d62dbcc4cf193e966d852467a4` restores loading status and verifies the current PR264 App Home markers without removing navigation or route checks; the corrected candidate staged but its A–Z click waited for a full load that did not arrive. Latest exact candidate `867c5f61cb60c2e5d9ec275b9f6fcff105a4b9df` rechecks the actual click, expected path/query and all 18 settled directory rows; protected run `47418672321` and CI are required.
+- PR #299: latest exact `04f9355d97c4ac171773e4d43f822ca8e0a7ef1b`, protected run `47422851190`. Prior `47421212996` showed optional A–Z navigation reached the correctly sorted 18-row directory; the test incorrectly counted a secondary Featured Guides rail as the main landing and the new test distinguishes the actual Featured H1. Earlier browser evidence proved 11 unique photos, A–Z and Goa search on 390/1440. All current exact release checks must still pass.
 - PR #297: all 9 observed workflows passed on `b4e97bc3ace2ae022b7f6948ceb1fd21519b85b8`. Not live.
 - PR #298: integrated lodging and experience locality flow; strict Link Sentinel flagged an unreviewed direct Klook constructor. Fixed through the established approved experience route adapter at `335139024d324699b245ce5588d9fce447327aae`, preserving existing links; exact-head CI must be green.
 - None of these fixes were verified live as of this checkpoint.
@@ -54,6 +54,7 @@
 - Verify web and phone, one-way and return, preserved selections, actionable no-fare states and supported partner pages independently.
 
 ## Shared booking options on Hotels and Transport
+- Combined [draft PR #302](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/302), head `aba9d2daee2c97c80a8a22b13e2c21fbdf031a2b`, preserves current primary search routes and adds eligible comparison. Hotel/transport components passed isolated tests; combined and production acceptance are still pending.
 - Hotels: keep Nuitée's verified hotel listings and branded booking engine, offer Klook using only exact verified hotel deep links, and offer HopeGoo where the configured market and actual handoff support it. A generic landing is labelled as supplier search, not a pre-filled city or listing.
 - Transport: keep 12Go primary where supported; supplement it with matching Bookaway and Klook options for the actual bus, train, ferry or transfer route each supports. Do not replace working 12Go links, invent routes, or show an affiliate homepage as if it were an itinerary.
 - Use one first-party search and preserve all supported context across choices: hotel city/property, dates, rooms and guests; transport endpoints, mode, date and passengers. When a partner cannot accept a field, keep it visible in GTH PRO and explicitly label what needs confirmation. Prefer useful verified alternatives over empty results but never guess availability or silently change geography.
