@@ -1,0 +1,84 @@
+name: Thali fresh same-account Cloudflare setup
+on:
+  push:
+    branches: [ops/thali-subdomain-20261204]
+    paths:
+      - '.github/workflows/thali-fresh-cloudflare.yml'
+      - 'scripts/thali-cloudflare-setup.mjs'
+      - 'tests/thali-cloudflare-setup.test.mjs'
+      - 'docs/thali-fresh/**'
+permissions:
+  contents: read
+concurrency:
+  group: thali-fresh-gthproglobal
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: p13780811-debug/thali-treats-palava
+          ref: 66e0fa8958b8de3db04b11b064b84a999bb14b5e
+          path: thali-source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Verify the released app source and frozen dependencies
+        working-directory: thali-source
+        run: |
+          test "$(git rev-parse HEAD)" = '66e0fa8958b8de3db04b11b064b84a999bb14b5e'
+          bun install --frozen-lockfile
+          git diff --exit-code -- package.json bun.lock
+      - name: Existing type, lint, security and functional regression gates
+        working-directory: thali-source
+        run: |
+          bunx tsc --noEmit
+          bun run lint
+          node --test tests/admin-security.test.mjs tests/mobile-menu-layout.test.mjs
+          bun test tests/ops-auth.test.ts
+          bun test tests/ops-ledger.test.ts
+          bun test tests/storefront-requests.test.ts
+          bun test tests/bengali-dish-guide.test.ts
+          bun test tests/marathi-menu.test.ts
+          bun test tests/manual-payment.test.ts
+          bun test tests/kitchen-production.test.ts
+      - name: Verify all six original migrations in isolated local D1, including repeat apply
+        working-directory: thali-source
+        run: |
+          test "$(find db/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 6
+          bunx wrangler@4.168.0 d1 migrations apply THALI_DB --local --config wrangler.jsonc --persist-to "$RUNNER_TEMP/thali-d1-check"
+          bunx wrangler@4.168.0 d1 migrations apply THALI_DB --local --config wrangler.jsonc --persist-to "$RUNNER_TEMP/thali-d1-check"
+          bunx wrangler@4.168.0 d1 execute THALI_DB --local --config wrangler.jsonc --persist-to "$RUNNER_TEMP/thali-d1-check" --command "SELECT COUNT(*) AS ops_tables FROM sqlite_master WHERE type='table' AND name LIKE 'ops_%'"
+      - name: Build the entire existing application without live credentials
+        working-directory: thali-source
+        run: bun run build
+      - name: Package the existing Nitro output for the same-account Worker (no deployment)
+        working-directory: thali-source
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p='.output/server/wrangler.json',c=JSON.parse(fs.readFileSync(p,'utf8'));
+          if(!c.main || !c.assets)throw Error('Expected full Nitro server and static assets');
+          c.name='thali-treats-palava';c.workers_dev=true;c.preview_urls=false;c.routes=[];
+          delete c.d1_databases;
+          fs.writeFileSync('.output/server/wrangler.fresh.json',JSON.stringify(c,null,2));
+          fs.writeFileSync('.output/thali-source.json',JSON.stringify({repository:'p13780811-debug/thali-treats-palava',source:'66e0fa8958b8de3db04b11b064b84a999bb14b5e',databaseIncluded:false,secretsIncluded:false}));
+          JS
+          bunx wrangler@4.168.0 deploy --config .output/server/wrangler.fresh.json --dry-run --outdir "$RUNNER_TEMP/thali-compiled"
+          git diff --exit-code -- package.json bun.lock src db/migrations
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thali-verified-cloudflare-build
+          path: thali-source/.output/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
