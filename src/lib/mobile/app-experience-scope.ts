@@ -1,7 +1,8 @@
 import {nearbyTravelCity,sameTravelCity} from "./nearby-travel-area";
 import {parseTourFilters,tourDiscoveryHref,type TourSearch} from "../tours/discovery";
 import {uniqueSupplierProducts,type SupplierProduct} from "../tours/supplier-products";
-import {partnerSearchHref,trackKlookDestination} from "../travel/partner-search";
+import {partnerSearchHref} from "../travel/partner-search";
+import {reviewedKlookExperienceHref} from "../tours/destination-partner-catalog";
 
 type Area={city:string;country:string};
 type Catalogue={items:SupplierProduct[];status:"ready"|"empty"|"unavailable"|"invalid"};
@@ -31,9 +32,9 @@ export function appExperienceDiscoveryHref(city:string,filters:TourSearch){
 export function appExperiencePartnerLinks(area:Area,nearby:string|null,countryName:string){
  // This is a verified supplier destination, not a tour, availability or dated search.
  const kolkata=area.country==="IN"&&(sameTravelCity(area.city,"Kolkata")||nearby==="Kolkata");
- const city=kolkata?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/c271-kolkata/1-things-to-do/"),"gth_app_experiences_kolkata"):null;
+ const city=kolkata?reviewedKlookExperienceHref("c271-kolkata","activities"):null;
  const country=area.country==="IN"
-  ?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/co1039-india/1-things-to-do/"),"gth_app_experiences_india")
+  ?reviewedKlookExperienceHref("co1039-india","activities")
   :partnerSearchHref("activities",countryName);
  return {city,country};
 }
