@@ -47,7 +47,7 @@ export default function FeaturedDestinations({language,geoIntro=false,navigation
     </form>
     <nav className="mt-4 flex flex-wrap items-center gap-4 text-sm" aria-label="Destination browse modes">
      <a className="inline-flex min-h-11 items-center gap-2 underline" href="#discover">Explore featured places <ArrowDown size={15} aria-hidden="true"/></a>
-     <Link className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-semibold" href="/destinations?sort=name#discover" prefetch={false}>Browse all cities A–Z <ArrowRight size={15} aria-hidden="true"/></Link>
+     <a className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-semibold" href="/destinations?sort=name#discover">Browse all cities A–Z <ArrowRight size={15} aria-hidden="true"/></a>
     </nav>
    </div>
   </section>
