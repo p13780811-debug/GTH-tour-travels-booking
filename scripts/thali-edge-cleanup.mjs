@@ -19,8 +19,8 @@ const routes=await api('GET','/zones/'+zones[0].id+'/workers/routes');
 if(domains.some(d=>d.service==='thali-treats-palava')||routes.some(r=>r.script==='thali-treats-palava'))throw Error('Old staging instance now has a route; preserved');
 const parts=await(await raw('GET',base)).formData();
 for(const[name,hash]of Object.entries(expected)){
- const part=parts.get(name);if(!part||typeof part==='string')throw Error('Old code could not be identified');
- const bytes=await part.arrayBuffer();const actual=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
+ const part=parts.get(name)||[...parts.values()].find(value=>typeof value!=='string'&&value.name===name);if(!part)throw Error('Old code could not be identified');
+ const bytes=typeof part==='string'?new TextEncoder().encode(part):await part.arrayBuffer();const actual=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
  if(actual!==hash)throw Error('Old staging code changed; preserved');
 }
 await api('POST',base+'/subdomain',{enabled:false,previews_enabled:false});
