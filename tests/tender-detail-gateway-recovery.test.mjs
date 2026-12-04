@@ -58,7 +58,7 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
  },{Date:clock,AbortSignal:AbortFixture,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"production"}},
  caches:{default:{match:async key=>cache.get(key.url)?.clone(),put:async(key,value)=>{cache.set(key.url,value.clone());puts++;}}},
  console:{warn:(msg,category)=>diagnostics.push([msg,category]),info:(msg,category)=>diagnostics.push([msg,category])}});
- const seo=loadTenderTs("src/lib/seo/public-listings.ts",{"./site":{siteUrl:path=>"https://gth.test"+path}},{Date:clock});
+ const seo=loadTenderTs("src/lib/seo/public-listings.ts",{"@/lib/seo/site":{siteUrl:path=>"https://gth.test"+path}},{Date:clock});
  return {reader,seo,reads:()=>reads,budget:()=>budget,puts:()=>puts,diagnostics,requests,reservations,timeoutMs};
 }
 const entry={value:success()};
@@ -125,4 +125,26 @@ test("the third failed guarded read still opens the existing circuit and prevent
  assert.equal(f.reads(),3);
  assert.equal(f.diagnostics.at(-1)?.[1],"circuit_open");
  assert.equal(f.puts(),0);
+});
+
+test("retry quota reservation observes the existing limiter and absolute cancellation without DB fallback",async()=>{
+ const parent=new AbortController();let limiterReads=0,databaseReads=0;
+ class RequestError extends Error{constructor(message,status){super(message);this.status=status;}}
+ const budget=loadTenderTs("src/lib/tender/read-budget.ts",{
+  "server-only":{},"@/lib/security/request":{RequestError},
+  "@supabase/supabase-js":{createClient(){databaseReads++;throw Error("unexpected database fallback");}},
+  "@/lib/security/rate-limit":{async enforceRateLimit(_request,scope,identity,_environment,signal){
+   limiterReads++;
+   assert.equal(scope,"tender_reads");assert.equal(identity,"shared-public-catalogue");
+   assert.equal(signal.aborted,false);
+   parent.abort();
+   assert.equal(signal.aborted,true);
+   throw new RequestError(privateFailure,503);
+  }}
+ },{process:{env:{UPSTASH_REDIS_REST_URL:"https://redis.test",UPSTASH_REDIS_REST_TOKEN:"fixture"}}});
+ await assert.rejects(budget.reserveTenderRefresh(parent.signal),error=>error.status===503);
+ assert.equal(limiterReads,1);
+ assert.equal(databaseReads,0);
+ await assert.rejects(budget.reserveTenderRefresh(parent.signal),error=>error.status===503);
+ assert.equal(limiterReads,1,"an already aborted retry consumes no additional quota");
 });
