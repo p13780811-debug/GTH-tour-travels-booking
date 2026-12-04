@@ -26,6 +26,7 @@ export default function AppHotelDiscovery(){
   return ()=>observer.disconnect();
  },[]);
  return <section ref={anchor} aria-label="Hotels around your area" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">
+  {area?.city&&<p className="mb-1 text-sm leading-5 text-[var(--text-soft)]">{area.source==="ingress"?"Approximate location from your connection: ":"Selected location: "}{area.city}. Use the app location picker if this is wrong.</p>}
   {visible?<NearbyHotelDiscovery key={area?.country+":"+area?.city+":"+area?.source} initialArea={area?.country?{country:area.country,city:area.city}:undefined} cityOnly={Boolean(area?.country&&area.city)} nearbyCity={area?nearbyTravelCity(area)??undefined:undefined} currency={currency} onCountry={keepExistingCountryScope}/>:<div><h2>Discover stays near you</h2><p className="text-sm text-[var(--text-soft)]">Explore your area or choose somewhere new.</p><button type="button" className="gth-btn min-h-11 px-4" onClick={()=>setVisible(true)}>Explore hotels</button></div>}
  </section>;
 }
