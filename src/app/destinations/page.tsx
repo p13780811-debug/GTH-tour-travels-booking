@@ -119,11 +119,12 @@ async function loadDirectoryPage(
   // A matching country already narrows the query to the requested region.
   const regionScope = country ? "" : region;
   try {
-    const { total, page, rows, hasNext } = await withDiscoveryDeadline(loadDirectoryWindow(
-      requestedPage,
-      page => readDirectoryPage(page, country, regionScope, sort),
-      () => countDirectory(country, regionScope),
-    ));
+    const { total, page, rows, hasNext } = await withDiscoveryDeadline((async () =>
+      loadDirectoryWindow(
+        requestedPage,
+        page => readDirectoryPage(page, country, regionScope, sort),
+        () => countDirectory(country, regionScope),
+      ))());
     const items: Destination[] = rows.flatMap(item => {
       if (typeof item.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)
           || item.slug.length > 140 || typeof item.name !== "string" || !item.name.trim()) return [];
