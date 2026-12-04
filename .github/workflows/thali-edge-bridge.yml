@@ -14,7 +14,7 @@ concurrency:
 jobs:
   stage-edge:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,10 +34,23 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/thali-edge-bootstrap.mjs
+      - name: Attach the exact branded hostname after existing-app acceptance checks
+        if: startsWith(github.event.head_commit.message, '[thali-edge-activate]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/thali-edge-activate.mjs
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('thali-edge-state/public-key.json') != ''
         with:
           name: thali-edge-public-state
           path: thali-edge-state/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('thali-domain-state/preflight.json') != ''
+        with:
+          name: thali-branded-domain-state
+          path: thali-domain-state/
           if-no-files-found: error
           retention-days: 14

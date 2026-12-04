@@ -7,6 +7,11 @@ const privateKey = Buffer.from(await crypto.subtle.exportKey("pkcs8", pair.priva
 const publicKey = Buffer.from(await crypto.subtle.exportKey("spki", pair.publicKey)).toString("base64url");
 test("proxy serves only the two fixed Thali hosts", async () => assert.equal((await proxy.fetch(new Request("https://unrelated.example/"), {})).status, 404));
 test("unconfigured proxy fails closed", async () => assert.equal((await proxy.fetch(new Request("https://thali.gthproglobal.com/"), {})).status, 503));
+test("HTTP preserves the branded path and query while upgrading to HTTPS", async () => {
+  const response = await proxy.fetch(new Request("http://thali.gthproglobal.com/admin?q=1"), {});
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get("location"), "https://thali.gthproglobal.com/admin?q=1");
+});
 test("proxy streams the existing response, keeps owner cookie flags and public hostname", async () => {
   const before = globalThis.fetch;
   try {

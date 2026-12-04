@@ -3,6 +3,10 @@ import { createRelayRequest, THALI_ORIGIN, THALI_PUBLIC_ORIGINS } from "./thali-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.protocol === "http:" && THALI_PUBLIC_ORIGINS.includes("https://" + url.host)) {
+      url.protocol = "https:";
+      return Response.redirect(url.href, 308);
+    }
     if (!THALI_PUBLIC_ORIGINS.includes(url.origin)) return new Response("Not found", { status: 404 });
     if (!env.THALI_EDGE_PRIVATE_KEY) return new Response("Temporarily unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
     try {
