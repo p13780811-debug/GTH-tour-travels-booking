@@ -115,3 +115,25 @@ jobs:
               if isinstance(rows,list):print('THALI_EXISTING_'+label,json.dumps([{k:x.get(k) for k in ('name','uuid','id')} for x in rows if 'thali' in str(x.get('name',x.get('id',''))).lower()]))
               elif label=='WORKERS_SUBDOMAIN':print('THALI_DOMAIN_ACCOUNT_WORKERS_SUBDOMAIN',rows.get('subdomain'))
           PY
+      - name: Inspect the existing domain-account Thali Worker without changing it
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error
+          token=os.environ['CLOUDFLARE_API_TOKEN'];account=os.environ['CLOUDFLARE_ACCOUNT_ID']
+          for label,suffix in [('SETTINGS','settings'),('VERSIONS','versions'),('SUBDOMAIN','subdomain')]:
+              path='/accounts/'+account+'/workers/scripts/thali-treats-palava/'+suffix
+              try:
+                  with urllib.request.urlopen(urllib.request.Request('https://api.cloudflare.com/client/v4'+path,headers={'Authorization':'Bearer '+token}),timeout=25) as r:d=json.load(r)
+              except urllib.error.HTTPError as e:print('THALI_CURRENT_WORKER_ACCESS',label,e.code);continue
+              result=d.get('result',{})
+              if label=='SETTINGS':
+                  bindings=result.get('bindings',[])
+                  print('THALI_CURRENT_BINDINGS',json.dumps([{k:b.get(k) for k in ('type','name','id','namespace_id','simple')} for b in bindings]))
+                  print('THALI_CURRENT_RUNTIME',json.dumps({k:result.get(k) for k in ('compatibility_date','compatibility_flags','usage_model')}))
+              elif label=='VERSIONS':print('THALI_CURRENT_VERSIONS',json.dumps([{k:x.get(k) for k in ('id','number','metadata')} for x in result.get('items',[])[:3]]))
+              else:print('THALI_CURRENT_SUBDOMAIN',json.dumps(result))
+          PY
