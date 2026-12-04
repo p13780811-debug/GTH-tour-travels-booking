@@ -43,11 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "40effe197a51b6a34957e2c00e7bc7f9264a4c1f"
+          test "$(git rev-parse HEAD^)" = "0f5d0353134a62187274f86d083404459cedad60"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "a93660523505ecf36c8fa4b11b8547a72c1d3673"
           git merge-base --is-ancestor "a93660523505ecf36c8fa4b11b8547a72c1d3673" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr306-preview.yml"
-          test "$(git diff --name-only a93660523505ecf36c8fa4b11b8547a72c1d3673 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr306-preview.yml src/lib/tender/catalog.ts src/lib/tender/public-reader.ts src/lib/tender/read-budget.ts tests/tender-detail-gateway-recovery.test.mjs | LC_ALL=C sort)"
+          test "$(git diff --name-only a93660523505ecf36c8fa4b11b8547a72c1d3673 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr306-preview.yml src/components/destination/DestinationCard.tsx src/components/destination/DestinationExplorerResults.tsx src/lib/tender/catalog.ts src/lib/tender/public-reader.ts src/lib/tender/read-budget.ts tests/destination-text-only-cards.test.mjs tests/tender-detail-gateway-recovery.test.mjs | LC_ALL=C sort)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/306 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/306 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/306 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
@@ -63,7 +63,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Run exact Tender gateway, cache and shared quota regression fixtures
         if: steps.gate.outputs.ready == 'true'
-        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs
+        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs
       - name: Install pinned adapter outside locked app dependency tree
         if: steps.gate.outputs.ready == 'true'
         shell: bash
@@ -190,6 +190,46 @@ jobs:
                           identity_links = rows.locator('h4 a').evaluate_all("links => links.map(link => link.getAttribute('href'))")
                           assert len(identity_links) == len(set(identity_links)) == 18
                           assert all(href and href.startswith("/destinations/") for href in identity_links)
+                          def assert_real_directory_visuals(view):
+                              directory_rows = page.locator('#discover[data-catalog-state="catalog"] article')
+                              assert directory_rows.count() == 18
+                              assert page.locator("#discover").get_by_text("Photo unavailable", exact=False).count() == 0
+                              results = directory_rows.evaluate_all('''async rows => {
+                                return await Promise.all(rows.map(async row => {
+                                  const images = [...row.querySelectorAll('img')];
+                                  const box = row.querySelector('[class*="aspect-[16/9]"]') !== null;
+                                  const sources = [];
+                                  for (const img of images) {
+                                    img.loading = 'eager';
+                                    let deadline;
+                                    try {
+                                      await Promise.race([img.decode(), new Promise((_, reject) => {
+                                        deadline = setTimeout(() => reject(Error('directory image timeout')), 12000);
+                                      })]);
+                                      if (img.naturalWidth > 0 && img.naturalHeight > 0 && img.alt.trim()) {
+                                        sources.push(new URL(img.currentSrc, location.origin).pathname);
+                                      }
+                                    } catch {}
+                                    finally { clearTimeout(deadline); }
+                                  }
+                                  return {box, count: images.length, sources,
+                                    href: row.querySelector('h4 a')?.getAttribute('href')};
+                                }));
+                              }''')
+                              hrefs=[r["href"] for r in results]
+                              assert len(set(hrefs)) == len(hrefs) == 18
+                              assert all(isinstance(href,str) and href.startswith("/destinations/") for href in hrefs)
+                              assert all(isinstance(r["count"],int) and (
+                                  not r["box"] if r["count"]==0 else r["count"]==len(r["sources"])==1
+                              ) for r in results), [(r["box"],r["count"],len(r["sources"])) for r in results]
+                              print("PR306_DIRECTORY_VISUAL_ROWS_OK", width, view, len(results),
+                                    sum(r["count"] for r in results), flush=True)
+                          assert_real_directory_visuals("grid")
+                          list_view=page.get_by_role("button",name="List view",exact=True)
+                          list_view.click()
+                          page.wait_for_function('''() => document.querySelector(
+                              '#discover button[aria-label="List view"]')?.getAttribute("aria-pressed")==="true" ''')
+                          assert_real_directory_visuals("list")
           """
           assert source.count(old)==1
           source=source.replace(old,new,1)
