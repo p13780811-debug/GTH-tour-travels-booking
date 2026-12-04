@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {loadTenderTs as load} from "./helpers/tender-upgrade-loader.mjs";
 const file="public/images/destinations/attribution.json";
 const manifest=JSON.parse(readFileSync(file,"utf8"));
-const m=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":manifest});
+const m=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":{default:manifest}});
 function row(slug,city,countryCode,letter){
  const sha256=letter.repeat(64);
  return {slug,city,countryCode,file:countryCode.toLowerCase()+"/"+slug+"/"+sha256+".webp",sha256,bytes:100,width:960,height:540,
@@ -39,7 +39,7 @@ test("reviewed stored assets have unique original and exact byte hashes",()=>{
 
 test("ten distinct photos rotate per page; exhausted or wrong identity is text-only",()=>{
  const rows=Array.from("0123456789",letter=>row("brisbane-au","Brisbane","AU",letter));
- const pool=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":{assets:rows}});
+ const pool=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":{default:{assets:rows}}});
  const factory=load("src/lib/media/mediaFactory.ts",{"./mediaRegistry":{
   knownLocalAsset:p=>!!pool.destinationPhotoAtPath(p),staticAssetIdentity:p=>pool.destinationPhotoAtPath(p)?.sha256??null,licensedPhotoPool:()=>[]
  }});
