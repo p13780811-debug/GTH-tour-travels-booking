@@ -45,6 +45,13 @@
 - If the exact search yields no confirmed fare, preserve the itinerary and offer concrete alternatives: a verified prefilled partner, flexible dates, nearby airports, or another mode when relevant. Clearly disclose any changed dates or airport before the user chooses; never substitute silently. Track useful-result rate and search-to-next-step completion without logging personal itinerary data unnecessarily.
 - Verify web and phone, one-way and return, preserved selections, actionable no-fare states and supported partner pages independently.
 
+## Shared booking options on Hotels and Transport
+- Hotels: keep Nuitée's verified hotel listings and branded booking engine, offer Klook using only exact verified hotel deep links, and offer HopeGoo where the configured market and actual handoff support it. A generic landing is labelled as supplier search, not a pre-filled city or listing.
+- Transport: keep 12Go primary where supported; supplement it with matching Bookaway and Klook options for the actual bus, train, ferry or transfer route each supports. Do not replace working 12Go links, invent routes, or show an affiliate homepage as if it were an itinerary.
+- Use one first-party search and preserve all supported context across choices: hotel city/property, dates, rooms and guests; transport endpoints, mode, date and passengers. When a partner cannot accept a field, keep it visible in GTH PRO and explicitly label what needs confirmation. Prefer useful verified alternatives over empty results but never guess availability or silently change geography.
+- Present result cards and controls as GTH PRO with descriptive options such as “Check availability” or “Compare another option,” not partner names or logos by default. Disclose who handles booking at handoff, and preserve all mandatory branding, attribution (including existing 12Go attribution wherever required), and affiliate disclosure. A deep link alone is not a listing or live price.
+- Test official links, API/white-label/deep-link behavior, exact itinerary, unavailable-route guidance, clear price disclosures, and phone as well as desktop. Preserve existing partner contracts and no extra spend.
+
 ## Release checklist
 
 1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
