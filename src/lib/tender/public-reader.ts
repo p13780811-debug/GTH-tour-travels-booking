@@ -3,7 +3,9 @@ import {unstable_cache} from "next/cache";
 import {getPublicTender,getPublicTenderBatch,getTenderDiscoveryStats,parseTenderFilters,searchPublicTenders,type TenderFilters,type TenderResult} from "./catalog";
 import {reserveTenderRefresh} from "./read-budget";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
-const searchShield=createPublicReadShield({deadlineMs:5000}),detailShield=createPublicReadShield({deadlineMs:5000}),batchShield=createPublicReadShield({deadlineMs:5000}),statsShield=createPublicReadShield({deadlineMs:5000});
+const DETAIL_READ_DEADLINE_MS=5000;
+const DETAIL_RETRY_MIN_REMAINING_MS=1000;
+const searchShield=createPublicReadShield({deadlineMs:5000}),detailShield=createPublicReadShield({deadlineMs:DETAIL_READ_DEADLINE_MS}),batchShield=createPublicReadShield({deadlineMs:5000}),statsShield=createPublicReadShield({deadlineMs:5000});
 export const TENDER_READ_TTL=60;
 const MAX_SNAPSHOT_AGE=5*60*1000;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -28,9 +30,46 @@ const freshSearch=(filters:TenderFilters)=>singleFill("search:"+JSON.stringify(f
  await reserveTenderRefresh();return searchShield.run(async signal=>{const result=await searchPublicTenders(filters,signal);
  if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
+class TenderGatewayReadError extends Error {
+ constructor(){super("Tender catalogue gateway unavailable");}
+}
+class TenderRetryDeadlineError extends Error {
+ constructor(){super("Tender detail retry deadline reached");}
+}
 const freshDetail=(id:string)=>singleFill("detail:"+id,async()=>{
- await reserveTenderRefresh();return detailShield.run(async signal=>{const result=await getPublicTender(id,signal);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
+ // Preserve the existing full first-read shield and reserve before each
+ // actual upstream attempt. No unmetered fallback to any other source.
+ await reserveTenderRefresh();
+ const started=Date.now();
+ let gatewayFault=false;
+ const attempt=(parent?:AbortSignal)=>detailShield.run(async signal=>{
+  const result=await getPublicTender(id,signal);
+  if(!result.ok){gatewayFault=result.retryableGateway===true&&!signal.aborted;throw Error(result.error);}
+  return {result,readAt:Date.now()};
+ },parent);
+ try{return await attempt();}
+ catch(error){
+  if(!gatewayFault)throw error;
+  const elapsed=Date.now()-started;
+  const remaining=DETAIL_READ_DEADLINE_MS-elapsed;
+  if(elapsed<0||remaining<DETAIL_RETRY_MIN_REMAINING_MS)throw new TenderGatewayReadError();
+  // The remaining envelope also bounds the second quota check. The same
+  // shield counts the first failure and can refuse this second read.
+  const deadline=AbortSignal.timeout(remaining);
+  try{await reserveTenderRefresh(deadline);}
+  catch(retryBudgetError){if(deadline.aborted)throw new TenderRetryDeadlineError();throw retryBudgetError;}
+  if(deadline.aborted)throw new TenderRetryDeadlineError();
+  gatewayFault=false;
+  try{
+   const answer=await attempt(deadline);
+   console.info("Public tender detail recovered","postgrest_gateway_retry");
+   return answer;
+  }catch(retryError){
+   if(deadline.aborted)throw new TenderRetryDeadlineError();
+   if(gatewayFault)throw new TenderGatewayReadError();
+   throw retryError;
+  }
+ }
 });
 const freshBatch=(ids:string[])=>singleFill("batch:"+ids.join(","),async()=>{
  await reserveTenderRefresh();return batchShield.run(async signal=>{const result=await getPublicTenderBatch(ids,signal);
@@ -119,7 +158,13 @@ export async function getCachedPublicTender(id:string):ReturnType<typeof getPubl
  }catch(error){
   const result=failure(error);
   // Fixed categories only; no token, source payload or internal error message.
-  console.warn("Public tender detail unavailable",result.status===429?"quota":"upstream_or_cache");
+  const category=error&&typeof error==="object"&&"category" in error?error.category:null;
+  const diagnostic=result.status===429?"quota":error instanceof TenderGatewayReadError?"postgrest_gateway"
+   :error instanceof TenderRetryDeadlineError||category==="deadline"?"deadline"
+   :category==="circuit_open"?"circuit_open"
+   :error&&typeof error==="object"&&"status" in error&&error.status===503?"quota_service_unavailable"
+   :"upstream_or_cache";
+  console.warn("Public tender detail unavailable",diagnostic);
   return result;
  }
 }
