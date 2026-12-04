@@ -47,8 +47,13 @@ for (const name of Object.keys(base)) {
 }
 let dir;
 async function main() {
+  const featuredPreview = !productionCandidate &&
+    process.env.GITHUB_EVENT_NAME === "push" &&
+    process.env.GITHUB_REF === "refs/heads/fix/destinations-featured-default-20261204" &&
+    process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr299-preview.yml@refs/heads/fix/destinations-featured-default-20261204" &&
+    /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
-      (process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
+      (!featuredPreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
       !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
