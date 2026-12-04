@@ -7,7 +7,7 @@ import {hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whi
 import {resolveHotelDates} from "@/lib/travel/hotel-routing";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import {localHotelAlternativeHref} from "@/lib/travel/klook-hotel-search";
-import {sameTravelCity} from "@/lib/mobile/nearby-travel-area";
+import {countryFallbackAllowed,sameTravelCity} from "@/lib/mobile/nearby-travel-area";
 import type {HotelProfile} from "@/lib/travel/nuitee-free-hotels";
 type Discovery={scope:{country:string;city:string;page:number};countries:{code:string;name:string}[];nearby:HotelProfile[];items:HotelProfile[];hasMore:boolean;available:boolean;partial?:boolean;stale?:boolean};
 export default function NearbyHotelDiscovery({currency,onCountry,initialArea,stayQuery,showAreaForm=true,cityOnly=false,nearbyCity}:{currency:string;onCountry:(country:string)=>void;initialArea?:{country:string;city:string};stayQuery?:string;showAreaForm?:boolean;cityOnly?:boolean;nearbyCity?:string}){
@@ -70,7 +70,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
   };
   const scoped=cityOnly&&Boolean(data?.scope.city);
   const exactHotels=scoped&&data?data.nearby.filter(item=>sameTravelCity(item.city,data.scope.city)):data?.nearby??[];
-  const showCountryFallback=scoped&&!loading&&!error&&data?.available&&!exactHotels.length&&!secondary.length;
+  const showCountryFallback=scoped&&countryFallbackAllowed({checked:!loading&&!error&&data?.available===true,local:exactHotels.length,metro:secondary.length});
   const wideHotels=!scoped||showCountryFallback?data?.items??[]:[];
   const handoff=nearbyCity&&initialArea?.country?(()=>{
     const fields=new URLSearchParams(stayQuery??params.toString());
