@@ -6,10 +6,10 @@ export type PromotionTransportMode="cruise"|"airport-transfer"|"car-rental";
 export type PromotionMarket={city:string;country:string;verified:true};
 export type PromotionContext={
  site:"gth-app";surface:PromotionSurface;placement:PromotionPlacement;
- market?:PromotionMarket;transportMode?:PromotionTransportMode;reviewDisruption?:boolean;
+ market?:PromotionMarket;transportMode?:PromotionTransportMode;reviewDisruption?:boolean;evergreenOnly?:boolean;
 };
 export type PromotionAction="cruise"|"airport-transfer"|"car-rental"|"stays"|"disruption-review";
-export type PromotionHref=`/app/services/${"cruises"|"transfers"|"cars"}`|"/app/hotels"|`/app/hotels?${string}`|"/app/flights#flight-extras";
+export type PromotionHref=`/app/services/${"cruises"|"transfers"|"cars"}`|"#hotel-booking-heading"|"/app/hotels"|`/app/hotels?${string}`|"/app/flights#flight-extras";
 export type PartnerPromotion={
  id:string;tag:string;title:string;description:string;cta:string;assetCategory:MediaCategory;action:PromotionAction;
  priority:number;placements:readonly `${PromotionSurface}:${PromotionPlacement}`[];
@@ -25,7 +25,7 @@ export const PARTNER_PROMOTION_REGISTRY:readonly PartnerPromotion[]=[
  {id:"self-drive",tag:"Car rentals",title:"Explore at your own pace",description:"Compare car rental options and check the provider’s terms.",cta:"Explore car rentals",action:"car-rental",assetCategory:"cars",priority:10,placements:["home:after-primary","transport:after-route"],transportMode:"car-rental",disclosure:PARTNER_PROMOTION_DISCLOSURE},
  {id:"arrival-pickup",tag:"Airport transfers",title:"Plan your airport pickup",description:"Review pickup options and confirm your destination and terminal with the provider.",cta:"Explore airport transfers",action:"airport-transfer",assetCategory:"transfers",priority:30,placements:["flights:after-results"],requireMarket:true,disclosure:PARTNER_PROMOTION_DISCLOSURE},
  {id:"arrival-stays",tag:"Hotels",title:"Find your kind of stay",description:"Check room options and final terms with the booking provider.",cta:"Explore hotel options",action:"stays",assetCategory:"hotel",priority:20,placements:["flights:after-results"],requireMarket:true,disclosure:PARTNER_PROMOTION_DISCLOSURE},
- {id:"app-stays",tag:"Hotels",title:"Find your kind of stay",description:"Check room options and final terms with the booking provider.",cta:"Explore hotel options",action:"stays",assetCategory:"hotel",priority:30,placements:["hotels:after-booking"],disclosure:PARTNER_PROMOTION_DISCLOSURE},
+ {id:"app-stays",tag:"Hotels",title:"Find your kind of stay",description:"Check room options and final terms with the booking provider.",cta:"Back to hotel search",action:"stays",assetCategory:"hotel",priority:30,placements:["hotels:after-booking"],disclosure:PARTNER_PROMOTION_DISCLOSURE},
  {id:"flight-disruption",tag:"Flight protection",title:"Need help after a flight disruption?",description:"Compare independent help and check provider requirements. Eligibility and any fees depend on your circumstances.",cta:"Review flight protection",action:"disruption-review",assetCategory:"flights",priority:10,placements:["flights:after-results"],requireDisruptionReview:true,disclosure:PARTNER_PROMOTION_DISCLOSURE},
 ];
 const normalizedCity=(city:string)=>city.normalize("NFKC").trim().replace(/\s+/g," ");
@@ -48,12 +48,12 @@ function active(candidate:PartnerPromotion,now:number){
  const end=candidate.activeUntil===undefined?Infinity:isoInstant(candidate.activeUntil);
  return typeof start==="number"&&typeof end==="number"&&now>=start&&now<end;
 }
-function approvedHref(action:PromotionAction, market?:PromotionMarket):PromotionHref|null{
+function approvedHref(action:PromotionAction, surface:PromotionSurface, market?:PromotionMarket):PromotionHref|null{
  switch(action){
   case "cruise":return "/app/services/cruises";
   case "airport-transfer":return "/app/services/transfers";
   case "car-rental":return "/app/services/cars";
-  case "stays":return market?`/app/hotels?${new URLSearchParams({view:"booking",city:market.city,country:market.country})}`:"/app/hotels";
+  case "stays":return surface==="hotels"?"#hotel-booking-heading":market?`/app/hotels?${new URLSearchParams({view:"booking",city:market.city,country:market.country})}`:"/app/hotels";
   case "disruption-review":return "/app/flights#flight-extras";
   default:return null;
  }
@@ -66,6 +66,7 @@ export function selectPartnerPromotions(ctx:PromotionContext,now:number,registry
  const place=validMarket(ctx.market),slot=`${ctx.surface}:${ctx.placement}` as const;
  const eligible=registry.filter(item=>{
   if(!item.placements.includes(slot)||!active(item,now)||!item.disclosure.trim()||!Number.isFinite(item.priority))return false;
+  if(ctx.evergreenOnly&&(item.activeFrom!==undefined||item.activeUntil!==undefined))return false;
   if(item.requireMarket&&!place)return false;
   if(item.market&&(!place||item.market.country!==place.country||normalizedCity(item.market.city).toLocaleLowerCase("en")!==place.city.toLocaleLowerCase("en")))return false;
   if(ctx.surface==="transport"&&(!ctx.transportMode||item.transportMode!==ctx.transportMode))return false;
@@ -74,7 +75,7 @@ export function selectPartnerPromotions(ctx:PromotionContext,now:number,registry
  }).sort((a,b)=>b.priority-a.priority||Number(Boolean(b.market))-Number(Boolean(a.market))||a.id.localeCompare(b.id));
  const ids=new Set<string>(),links=new Set<PromotionHref>();
  return eligible.flatMap(item=>{
-  const href=approvedHref(item.action,place);
+  const href=approvedHref(item.action,ctx.surface,place);
   if(!href||ids.has(item.id)||links.has(href))return [];
   ids.add(item.id);links.add(href);
   return [{...item,href,title:item.action==="stays"&&place?`Find a stay in ${place.city}`:item.title}];

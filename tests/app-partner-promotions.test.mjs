@@ -33,7 +33,7 @@ test("vertical, slot, transport mode and unverified arrival context fail closed"
  const transport={site:"gth-app",surface:"transport",placement:"after-route"};
  assert.deepEqual(select(transport,now),[]);
  assert.deepEqual(select({...transport,transportMode:"airport-transfer"},now).map(x=>x.href),["/app/services/transfers"]);
- assert.deepEqual(select({site:"gth-app",surface:"hotels",placement:"after-booking"},now).map(x=>x.href),["/app/hotels"]);
+ assert.deepEqual(select({site:"gth-app",surface:"hotels",placement:"after-booking"},now).map(x=>x.href),["#hotel-booking-heading"]);
 });
 
 test("wrong-city, expired, duplicate and unknown CTA fixtures fail closed",()=>{
@@ -66,4 +66,22 @@ test("a readable disclosure, visible tag, and accessible navigation do not trigg
  assert.match(css,/scroll-snap-type: x mandatory/);
  assert.match(css,/aspect-ratio: 16 \/ 9/);
  assert.match(css,/min-width: 44px; min-height: 44px/);
+});
+
+test("static placement only admits evergreen cards and points back to the in-place hotel search",()=>{
+ const ctx={site:"gth-app",surface:"hotels",placement:"after-booking",evergreenOnly:true};
+ const original=rows.find(row=>row.id==="app-stays");
+ const current={...original,id:"dated",priority:500,activeFrom:"2026-12-03T00:00:00Z",activeUntil:"2026-12-05T00:00:00Z"};
+ assert.deepEqual(select({...ctx,evergreenOnly:false},now,[original,current]).map(x=>x.id),["dated"]);
+ assert.deepEqual(select(ctx,now,[original,current]).map(x=>[x.id,x.href]),[["app-stays","#hotel-booking-heading"]]);
+ const layout=read("src/app/app/hotels/layout.tsx");
+ const page=read("src/app/app/hotels/page.tsx");
+ assert.match(page,/export const dynamic = "force-static"/);
+ assert.match(layout,/\{children\}[\s\S]*<AppVerticalPromotionSlot surface="hotels"/);
+ assert.match(layout,/:has\(\[data-app-hotel-search\]\)/);
+ assert.doesNotMatch(layout,/searchParams|cookies\(|headers\(|force-dynamic|fetch\(/);
+ const slot=read("src/components/mobile/AppVerticalPromotionSlot.tsx");
+ assert.match(slot,/evergreenOnly:true/);
+ assert.match(slot,/if\(!props.verifiedArrival&&!props.reviewDisruption\)return null/);
+ assert.match(slot,/if\(!props.verifiedMode\)return null/);
 });

@@ -7,7 +7,7 @@ import AppPromotionRail, {type PromotionCard} from "./AppPromotionRail";
 
 type PromotionProps={
  surface?:PromotionSurface;
- context?:Pick<PromotionContext,"market"|"transportMode"|"reviewDisruption">;
+ context?:Pick<PromotionContext,"market"|"transportMode"|"reviewDisruption"|"evergreenOnly">;
  reservedPhotoUrls?:readonly string[];
 };
 
