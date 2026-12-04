@@ -5,6 +5,7 @@ on:
     paths:
       - scripts/cloudflare-release-evidence.mjs
       - tests/task-08-release-evidence.test.mjs
+      - scripts/task08-live-media.mjs
       - .github/workflows/task08-cross-pillar-acceptance.yml
   workflow_dispatch:
     inputs:
@@ -61,3 +62,54 @@ jobs:
           RELEASE_SHA: ${{ inputs.release_sha }}
           RELEASE_RUN_ID: ${{ inputs.release_run_id }}
         run: node scripts/cloudflare-release-evidence.mjs "$PR_NUMBER" "$CANDIDATE_SHA" "$RELEASE_SHA" "$RELEASE_RUN_ID"
+  live-media-acceptance:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Confirm active Worker is exact verified release (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as response:
+              data=json.load(response)
+          assert data["success"]
+          versions=data["result"]["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100
+          assert versions[0]["version_id"]=="5d3bee86-4fdd-43df-949d-42458ea84a62","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 97a5f2d047f5debe5bad70c572d13b8fbec2603d",versions[0]["version_id"])
+          PY
+      - run: npm install --no-save --legacy-peer-deps playwright@1.56.0 && npx playwright install --with-deps chromium
+      - run: node scripts/task08-live-media.mjs
+      - name: Reconfirm active Worker after browser acceptance (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as response:
+              data=json.load(response)
+          assert data["success"]
+          versions=data["result"]["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100
+          assert versions[0]["version_id"]=="5d3bee86-4fdd-43df-949d-42458ea84a62","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 97a5f2d047f5debe5bad70c572d13b8fbec2603d",versions[0]["version_id"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task08-live-media
+          path: /tmp/gth-task08-live/
+          if-no-files-found: warn

@@ -9,3 +9,6 @@ Candidate only. Reuse the existing full production build, OpenNext and 5 MiB Wor
 4. Reconfirm current active Worker version via existing read-only Cloudflare access, inspect production route/booking/SEO/private-cache/identity evidence and rollback receipt. A historical successful run does not establish the current active version or supplier booking success. Record the actual evidence before marking TASK-08 complete.
 
 No deployment, production writes, secrets, extra schedule or paid services are authorized by this PR. Fixtures verify the evidence validator and do not impersonate live results.
+
+## TASK-07 dependency and actual production media gate
+Scheduled run 47282018580 on cc5bcffb completed 5 offline tests, 20 public routes and 4 denied/no-store private boundaries with zero failures. TASK-08 live browser gate checks default destination page 1 (City A–Z), real image load and named guide cards, records card image URLs, attribution and screenshots on desktop/mobile, and checks exact current Worker version before and after. Unverified or absent identities fail closed; do not mark complete from a generic Sentinel success. No supplier navigation or database writes.
