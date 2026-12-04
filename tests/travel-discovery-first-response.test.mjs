@@ -7,7 +7,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("both public discovery shells offer useful crawlable content before catalog IO resolves",()=>{
  for(const kind of ["destinations","guides"]){
   const shell=read("src/app/"+kind+"/loading.tsx");
-  assert.ok(shell.includes('kind="'+kind+'"'));
+  assert.ok(kind==="destinations"?shell.includes("<FeaturedDestinations/>"):shell.includes('kind="'+kind+'"'));
   assert.doesNotMatch(shell,/Opening|await|fetch\(/);
  }
  const first=read("src/components/travel/DiscoveryStartingPoints.tsx");
@@ -47,6 +47,7 @@ test("discovery starters and city cards render navigable HTML without the catalo
   const compiled={exports:{}};
   moduleCache.set(full,compiled);
   const deps=name=>{
+   if(["@/components/destination/GeoCityIntro","@/components/travel/TravelSectionNav"].includes(name))return {default:()=>null};
    if(name==="next/link")return {default:({href,children,className})=>React.createElement("a",{href,className},children)};
    if(name==="next/image")return {default:({src,alt})=>React.createElement("img",{src,alt})};
    if(name==="@/components/tours/TourCarousel")return {default:({children})=>React.createElement("div",{},children)};
@@ -71,6 +72,26 @@ test("discovery starters and city cards render navigable HTML without the catalo
   assert.match(body,/Start with a city guide/);
   assert.match(body,mode==="guides"?/href="\/guides\/mumbai"/:/action="\/destinations\/search"/);
  }
+ const Landing=load("src/app/destinations/landing-mode.ts");
+ assert.equal(Landing.destinationLandingMode({}),"featured");
+ assert.equal(Landing.destinationLandingMode({lang:"en"}),"featured");
+ assert.equal(Landing.destinationLandingMode({sort:"name"}),"directory");
+ assert.equal(Landing.destinationLandingMode({sort:"country"}),"directory");
+ for(const query of [{country:"India"},{region:"Asia"},{page:"2"},{view:"list"}])
+  assert.equal(Landing.destinationLandingMode(query),"directory");
+ const featured=load("src/app/destinations/FeaturedDestinations.tsx");
+ const cards=featured.reviewedFeaturedDestinations();
+ assert.equal(cards.length,11,"every configured featured place must have an eligible image");
+ assert.equal(new Set(cards.map(c=>c.resolvedVisual)).size,cards.length);
+ assert.equal(new Set(cards.map(c=>c.visualCredit.sha256)).size,cards.length);
+ const featureHtml=renderToStaticMarkup(React.createElement(featured.default));
+ assert.match(featureHtml,/<h1[^>]*>Featured Destinations<\/h1>/);
+ assert.match(featureHtml,/href="\/destinations\?sort=name#discover"/);
+ assert.match(featureHtml,/action="\/destinations\/search"/);
+ assert.match(featureHtml,/href="\/destinations\/mumbai\?country=India"/);
+ assert.match(featureHtml,/\/images\/locations\/mumbai--1\.webp/);
+ assert.match(featureHtml,/creativecommons\.org/);
+ assert.doesNotMatch(featureHtml,/Photo unavailable|Illustrative visual/);
  const {createMediaResolverSession}=load("src/lib/media/mediaFactory.ts");
  const Rails=load("src/components/travel/GuideDiscoveryRails.tsx").default;
  const media=new Map([["mumbai",{image_url:"https://upload.wikimedia.org/wikipedia/commons/london.jpg"}]]);

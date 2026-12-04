@@ -19,6 +19,8 @@ import {validatedCountry} from "@/lib/destinations/country";
 import {cachedHomepageCities,withDiscoveryDeadline} from "@/lib/travel/cachedDiscovery";
 import MappedCityDiscovery from "@/components/travel/MappedCityDiscovery";
 import GeoCityIntro from "@/components/destination/GeoCityIntro";
+import FeaturedDestinations from "./FeaturedDestinations";
+import {destinationLandingMode} from "./landing-mode";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -43,7 +45,7 @@ function pageLink(search: string, page: number, country = "", region = "", sort 
   if (search) params.set("search", search);
   if (country) params.set("country", country);
   if (region) params.set("region", region);
-  if (sort !== "name") params.set("sort", sort);
+  params.set("sort", sort);
   if (view === "list") params.set("view", "list");
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
@@ -180,7 +182,7 @@ function DestinationFilterForm({search,region,country,sort,view,regions,countrie
   </label>
   <div className="flex flex-wrap items-center gap-2">
    <button type="submit" className="gth-btn-gold inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold">Apply filters <ArrowRight size={15}/></button>
-   <Link href="/destinations#discover" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-xs font-semibold">Reset</Link>
+   <Link href="/destinations?sort=name#discover" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-xs font-semibold">Reset</Link>
   </div>
  </form>;
 }
@@ -197,6 +199,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
     if (requestedCountry) query.set("country", requestedCountry);
     redirect("/destinations/search?" + query.toString());
   }
+  if (destinationLandingMode(params)==="featured") return <FeaturedDestinations language={typeof params.lang === "string" ? params.lang : undefined} geoIntro={process.env.ENABLE_UNIFIED_CITY_ROUTER === "true"}/>;
   const rawPage = typeof params.page === "string" ? params.page : "1";
   const requestedPage = /^[1-9]\d{0,3}$/.test(rawPage) ? Number(rawPage) : 1;
   const country = requestedCountry;
@@ -259,6 +262,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
        </label>
        <button type="submit" className="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold">Search <ArrowRight size={16}/></button>
       </form>
+      <Link href="/destinations#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">View featured destinations <ArrowRight size={15} aria-hidden="true"/></Link>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--text-soft)]">
        <span className="inline-flex items-center gap-1"><MapPinned size={14}/>{total.toLocaleString("en-IN")} {fallback ? "editorial destinations" : "catalog destinations"}</span>
        <span className="inline-flex items-center gap-1"><Globe2 size={14}/>{country || region || "Worldwide directory"}</span>
@@ -307,7 +311,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
         <div role="status" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center">
          <p className="text-base font-semibold">No matching destinations</p>
          <p className="mt-2 text-sm text-[var(--text-soft)]">Try a broader city or country, or reset your filters.</p>
-         <Link href="/destinations#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Reset search and filters <ArrowRight size={16}/></Link>
+         <Link href="/destinations?sort=name#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Reset search and filters <ArrowRight size={16}/></Link>
         </div>
        )}
        {pages>1&&<nav aria-label="Destination pages" className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm">

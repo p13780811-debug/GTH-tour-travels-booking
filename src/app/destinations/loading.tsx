@@ -1,9 +1,5 @@
-import DiscoveryStartingPoints from "@/components/travel/DiscoveryStartingPoints";
-import TravelSectionNav from "@/components/travel/TravelSectionNav";
+import FeaturedDestinations from "./FeaturedDestinations";
+
 export default function Loading(){
-  return <>
-    <TravelSectionNav/>
-    <DiscoveryStartingPoints kind="destinations"/>
-    <div aria-busy="true" aria-label="Loading the remaining discovery results"/>
-  </>;
+ return <FeaturedDestinations/>;
 }

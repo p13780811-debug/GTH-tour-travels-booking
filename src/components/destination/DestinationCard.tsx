@@ -11,13 +11,13 @@ export type DestinationCardInfo={
  slug:string;title:string;image:string;description:string;resolvedVisual?:string|null;visualCredit?:LicensedPhoto;
  location:string;country:string|null;region:string|null;countryCode?:string|null;storedCountry?:string|null;
 };
-/** Exactly the same card geometry in every rail and every viewport. */
-export default function DestinationCard({destination}: {destination:DestinationCardInfo}){
+/** Rails retain fixed geometry; the featured grid uses full-width cards. */
+export default function DestinationCard({destination,layout="rail"}: {destination:DestinationCardInfo;layout?:"rail"|"grid"}){
  const visual=destination.resolvedVisual===undefined?destinationVisual(destination.slug,destinationCountryCode(destination.country,destination.countryCode),destination.image):destination.resolvedVisual;
- return <div className="w-60 shrink-0 snap-start"><Link href={destinationDetailHref(destination)}
-   className="group flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]">
+ return <div className={layout==="grid"?"flex min-w-0 flex-col":"w-60 shrink-0 snap-start"}><Link href={destinationDetailHref(destination)}
+   className={"group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)] "+(layout==="grid"?"min-w-0 flex-1":"h-72 w-60 shrink-0 snap-start")}>
    {visual&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
-    <DestinationDirectoryVisual visual={visual} identity={destination.slug+"|"+(destination.countryCode||destination.country||"")} title={destination.title} sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
+    <DestinationDirectoryVisual visual={visual} identity={destination.slug+"|"+(destination.countryCode||destination.country||"")} title={destination.title} sizes={layout==="grid"?"(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw":"240px"} className="object-cover transition-transform duration-500 group-hover:scale-105"/>
     {visual&&isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
    </div>}
    <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
