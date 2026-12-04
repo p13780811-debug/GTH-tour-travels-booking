@@ -16,6 +16,7 @@ function load(path, deps={}) {
 }
 const validators=load("src/lib/security/validators.ts");
 const request=load("src/lib/security/request.ts",{"./validators":validators});
+const codec=load("src/lib/media/image-codec.ts",{"@gth/media-codec":await import("@gth/media-codec"),"./image-header":load("src/lib/media/image-header.ts"),"../security/request":request});
 const makeRequest=(path,data)=>new Request("https://localhost"+path,{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
 });
@@ -119,7 +120,8 @@ test("RE-06: old public upload never used for new project-claim evidence",()=>{
  const upload=fs.readFileSync("src/app/api/property-claims/media/route.ts","utf8");
  assert.match(upload,/gth-re-claim-media/);
  assert.doesNotMatch(upload,/\.from\(["']property-images["']\)/);
- assert.match(upload,/sharp\(source/);
+ assert.match(upload,/normalizeUploadImage/);
+ assert.doesNotMatch(upload,/from ["\x27]sharp["\x27]/);
  assert.match(upload,/sha256/);
  assert.match(upload,/rights_attested/);
  assert.doesNotMatch(upload,/getPublicUrl/);
@@ -145,7 +147,6 @@ test("RE-05: candidate evidence cannot be deleted while metadata exists, only or
  assert.match(policy,/m.object_key=name/);
 });
 test("RE-06: corrupted alleged PNG rejected without touching private storage", async() => {
- const sharp=(await import("sharp")).default;
  let writes=0;
  const user={id:"123e4567-e89b-12d3-a456-426614174000",app_metadata:{}};
  const claimId="11111111-1111-4111-8111-111111111111";
@@ -154,7 +155,7 @@ test("RE-06: corrupted alleged PNG rejected without touching private storage", a
   storage:{from(){return {upload(){writes++;throw new Error("must not upload")}}}}
  }};
  const route=load("src/app/api/property-claims/media/route.ts",{
-  "node:crypto":await import("node:crypto"),"sharp":{default:sharp},
+  "node:crypto":await import("node:crypto"),"@/lib/media/image-codec":codec,
   "@/lib/security/auth":{authenticatedStorage:async()=>context},
   "@/lib/security/rate-limit":{enforceRateLimit:async()=>{}},
   "@/lib/security/request":request,"@/lib/security/validators":validators,
@@ -188,13 +189,13 @@ test("RE-06: failed metadata insert cleans only newly created private orphan",as
   storage:{from(bucket){
    assert.equal(bucket,"gth-re-claim-media");
    return {
-    async upload(key,data){uploaded.push(key);assert.ok(data.length>0);return {error:null}},
+    async upload(key,data,options){uploaded.push(key);assert.equal(options.contentType,"image/webp");assert.equal(Buffer.from(data).toString("ascii",8,12),"WEBP");return {error:null}},
     async remove(keys){removed.push(...keys);return {error:null}},
    };
   }},
  }};
  const route=load("src/app/api/property-claims/media/route.ts",{
-  "node:crypto":await import("node:crypto"),"sharp":{default:sharp},
+  "node:crypto":await import("node:crypto"),"@/lib/media/image-codec":codec,
   "@/lib/security/auth":{authenticatedStorage:async()=>context},
   "@/lib/security/rate-limit":{enforceRateLimit:async()=>{}},
   "@/lib/security/request":request,"@/lib/security/validators":validators,

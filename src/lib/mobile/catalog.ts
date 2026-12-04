@@ -1,7 +1,10 @@
 import "server-only";
-import {createClient} from "@supabase/supabase-js";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {destinations} from "@/data/destinations";
 import {readMobileDestinations,readMobileDestinationDetail} from "./destination-catalog";
+import {parseDestinationCountry} from "@/lib/destinations/country";
+import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import type {MobileDiscoveryItem} from "./discovery";
@@ -28,11 +31,10 @@ export const PROPERTY_CATEGORIES=[
  {id:"Villa",name:"Villas"},{id:"Commercial",name:"Commercial"},
  {id:"Plot",name:"Plots"}
 ] as const;
-function publicDb(){
- const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
- const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
- return url&&key?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}):null;
-}
+const publicDb=createAnonymousPublicClient;
+const listShields={hotels:createPublicReadShield({deadlineMs:4500}),property:createPublicReadShield({deadlineMs:4500}),tenders:createPublicReadShield({deadlineMs:4500})};
+const detailShields={hotels:createPublicReadShield({deadlineMs:4500}),tenders:createPublicReadShield({deadlineMs:4500})};
+const validRows=(value:unknown)=>Array.isArray(value)&&value.length<=PAGE_SIZE&&value.every(row=>row&&typeof row==="object"&&!Array.isArray(row));
 const small=(value:unknown,max=90):string=>typeof value==="string"?value.trim().slice(0,max):"";
 const localImage=(value:unknown):string|null=>
   typeof value==="string"&&/^\/images\/[a-zA-Z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/.test(value)?value:null;
@@ -87,8 +89,8 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
  try{
   if(section==="hotels"){
    if(category&&!HOTEL_CATEGORIES.some(c=>c.id===category))return empty(page,"Invalid category");
-   const select="source_id,name,city,region,category,country_code,extract_country_hint";
-   let list=db.from("hotel_catalog").select(select,{count:"exact"});
+   const select="source_id,name,city,region,category,country_code,extract_country_hint,source_url,source_license";
+   let list=db.from("hotel_catalog").select(select,{count:"exact"}).eq("source","osm");
    if(category)list=list.eq("category",category);
    if(country)list=list.or("country_code.eq."+country+",extract_country_hint.eq."+country);
    if(q)list=list.ilike("name","%"+escapeLike(q)+"%");
@@ -99,13 +101,18 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
     // Match published regional names such as North Goa / South Goa as well as Goa.
     list=list.or("city.ilike."+hint+",region.ilike."+hint);
    }
-   const {data,error,count}=await list.order("name",{ascending:true}).order("source_id",{ascending:true})
+   const response=await listShields.hotels.run(async signal=>{
+    const result=await list.order("name",{ascending:true}).order("source_id",{ascending:true})
      .range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
-   if(error)return empty(page,"Hotel directory temporarily unavailable");
+    if(result.error||!validRows(result.data))throw Error("Hotel directory temporarily unavailable");
+    return result;
+   },signal).catch(()=>null);
+   if(!response)return empty(page,"Hotel directory temporarily unavailable");
+   const {data,count}=response;
    const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
-     if(!/^(node|way|relation)\/[0-9]{1,19}$/.test(row.source_id))return [];
+     if(!/^(node|way|relation)\/[1-9][0-9]{0,18}$/.test(row.source_id)||row.source_url!=="https://www.openstreetmap.org/"+row.source_id||row.source_license!=="ODbL-1.0")return [];
      return [{id:row.source_id,title:small(row.name,110),
-       subtitle:iconName(row.category||"hotel"),detail:small(row.city||row.region||row.extract_country_hint||"Location not stated"),
+       subtitle:"OSM directory · "+iconName(row.category||"hotel"),detail:small(row.city||row.region||"Location not stated"),
        href:"/app/hotels/osm:"+row.source_id.replace("/","-"),image:null}];
    });
    return {items,total:count??items.length,page,size:PAGE_SIZE,error:null};
@@ -117,8 +124,13 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
    if(q)list=list.ilike("title","%"+escapeLike(q)+"%");
    if(category)list=list.eq("property_type",category);
    if(query.city)list=list.ilike("city","%"+escapeLike(query.city)+"%");
-   const {data,error,count}=await list.order("id",{ascending:false}).range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
-   if(error)return empty(page,"Property directory temporarily unavailable");
+   const response=await listShields.property.run(async signal=>{
+    const result=await list.order("id",{ascending:false}).range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
+    if(result.error||!validRows(result.data))throw Error("Property directory temporarily unavailable");
+    return result;
+   },signal).catch(()=>null);
+   if(!response)return empty(page,"Property directory temporarily unavailable");
+   const {data,count}=response;
    const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
      if(typeof row.slug!=="string"||!/^[a-z0-9][a-z0-9-]{1,127}$/.test(row.slug))return [];
      return [{id:row.slug,title:small(row.title,110),
@@ -136,8 +148,13 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
   if(q)list=list.ilike("title","%"+escapeLike(q)+"%");
   if(country)list=list.eq("country_code",country);
   if(category)list=list.eq("sector",category);
-  const {data,error,count}=await list.order("deadline_at",{ascending:true}).order("id").range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
-  if(error)return empty(page,"Tender listings temporarily unavailable");
+  const response=await listShields.tenders.run(async signal=>{
+    const result=await list.order("deadline_at",{ascending:true}).order("id").range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
+    if(result.error||!validRows(result.data))throw Error("Tender listings temporarily unavailable");
+    return result;
+   },signal).catch(()=>null);
+  if(!response)return empty(page,"Tender listings temporarily unavailable");
+  const {data,count}=response;
   const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
     if(typeof row.id!=="string"||!/^[a-f0-9-]{36}$/i.test(row.id))return [];
     const deadline=new Date(row.deadline_at);
@@ -153,33 +170,41 @@ export type AppDetail={
  propertyEnquiry?:{id:number;mode:"registry"|"listing"};
  title:string;subtitle:string;summary:string;kind:"destination"|"hotel"|"property"|"tender";
  image:string|null;countryCode?:string|null;facts:Array<[string,string]>;source:string|null;
- website:string|null;fullSite:string;related:string;
+ website:string|null;fullSite:string;related:string;identityHref?:string;
 };
 function safeSite(v:unknown):string|null{
  if(typeof v!=="string"||v.length>2000)return null;
  try{const u=new URL(v);if(u.protocol!=="https:"||u.username||u.password||u.port||!u.hostname.includes(".")||/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname))return null;return u.toString()}
  catch{return null;}
 }
-export async function loadAppDetail(section:MobileSection,id:string):Promise<AppDetail|null>{
+export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:unknown):Promise<AppDetail|null>{
  if(section==="destinations"){
+  const country=parseDestinationCountry(rawCountry);
+  if(country===null)return null;
+  const lookup=await readMobileDestinationDetail(id,country);
+  if(lookup.record||!lookup.fallback)return lookup.record;
   const dest=destinations.find(d=>d.slug===id);
-  if(!dest)return readMobileDestinationDetail(id);
+  if(!dest)return null;
   const countryCode=destinationCountryCode(destinationGeography(dest.slug).country);
   return {title:dest.name,subtitle:"Destination guide",summary:dest.description,
    kind:"destination",image:localImage(dest.image_url),countryCode,facts:[["Destination",dest.name]],
-   source:null,website:null,fullSite:"/destinations/"+id,related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
+   source:null,website:null,fullSite:storedDestinationHref(id,null),related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
  }
  const db=publicDb();if(!db)return null;
  try{
   if(section==="hotels"){
    if(!/^osm:(node|way|relation)-[0-9]{1,19}$/.test(id))return null;
    const sourceId=id.slice(4).replace("-","/");
-   const {data,error}=await db.from("hotel_catalog")
-     .select("name,city,region,category,source_url,website,address,country_code,extract_country_hint")
-     .eq("source","osm").eq("source_id",sourceId).maybeSingle();
-   if(error||!data)return null;
+   const data=await detailShields.hotels.run(async bounded=>{
+    const {data,error}=await db.from("hotel_catalog")
+     .select("name,city,region,category,source_url,source_license,website,address,country_code,extract_country_hint")
+     .eq("source","osm").eq("source_id",sourceId).abortSignal(bounded).maybeSingle();
+    if(error||data!==null&&(!data||typeof data.name!=="string"))throw Error("Hotel source unavailable");
+    return data;
+   });
+   if(!data||data.source_url!=="https://www.openstreetmap.org/"+sourceId||data.source_license!=="ODbL-1.0")return null;
    return {title:small(data.name,160),subtitle:iconName(data.category),
-     summary:"This is a source-backed accommodation location. Rates, availability, star rating and booking confirmation have not been verified.",
+     summary:"OpenStreetMap directory record (© OpenStreetMap contributors, ODbL 1.0). Rates, availability, star rating and booking confirmation have not been verified.",
      kind:"hotel",image:null,
      facts:[["Location",small(data.city||data.region||"Not specified")],["Address",small(data.address||"Not available",180)],
        ["Property type",iconName(data.category)],["Country",data.country_code||"Unverified in source"]],
@@ -202,11 +227,15 @@ export async function loadAppDetail(section:MobileSection,id:string):Promise<App
   }
   if(section==="tenders"){
    if(!/^[a-f0-9-]{36}$/i.test(id))return null;
-   const {data,error}=await db.from("tenders")
+   const data=await detailShields.tenders.run(async bounded=>{
+    const {data,error}=await db.from("tenders")
      .select("title,buyer,country_code,sector,summary,deadline_at,source_url,source_name,requirements_verified")
      .eq("id",id).eq("status","published").eq("is_public",true).eq("source_verified",true)
-     .gt("deadline_at",new Date().toISOString()).maybeSingle();
-   if(error||!data)return null;
+     .gt("deadline_at",new Date().toISOString()).abortSignal(bounded).maybeSingle();
+    if(error||data!==null&&(!data||typeof data.title!=="string"))throw Error("Tender source unavailable");
+    return data;
+   });
+   if(!data)return null;
    return {title:small(data.title,180),subtitle:"Published procurement notice",
      summary:small(data.summary,900)||"Read the original issuing authority notice for full requirements.",
      kind:"tender",image:null,

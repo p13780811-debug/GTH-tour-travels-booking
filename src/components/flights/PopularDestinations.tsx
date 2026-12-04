@@ -6,9 +6,11 @@ import type { FlightDestination } from "@/data/flight/destinations";
 export default function PopularDestinations({
   destinations = [],
   origin = "CCU",
+  mediaUrls,
 }: {
   destinations?: FlightDestination[];
   origin?: string;
+  mediaUrls?:Readonly<Record<string,string|null>>;
 }) {
   if (!destinations.length) return null;
   const originCode = /^[A-Z]{3}$/.test(origin) ? origin : "CCU";
@@ -25,6 +27,7 @@ export default function PopularDestinations({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {destinations.map((destination) => {
           const query = new URLSearchParams({ origin: originCode, destination: destination.destination });
+          const image=mediaUrls?mediaUrls[destination.destination]??null:destination.image;
           return (
             <Link
               key={destination.destination}
@@ -32,10 +35,10 @@ export default function PopularDestinations({
               aria-label={`Search flights from ${originCode} to ${destination.name}`}
               className="gth-glass group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)]"
             >
-              <div className="relative aspect-[4/3] overflow-hidden">
-                <Image src={destination.image} alt={destination.name} fill sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 16vw"
+              {image&&<div className="relative aspect-[4/3] overflow-hidden">
+                <Image src={image} alt={destination.name} fill sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 16vw"
                   className="object-cover transition-transform duration-300 group-hover:scale-105" />
-              </div>
+              </div>}
               <div className="p-3">
                 <p className="flex items-center justify-between gap-1 text-sm font-semibold">
                   {destination.name}<ArrowUpRight size={16} aria-hidden="true" />

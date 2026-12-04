@@ -1,22 +1,20 @@
+import {LEGACY_EDITORIAL} from "@/lib/media/mediaRegistry";
+import {approvedDiscoveryHref,reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
 // File: src/app/mega-aggregator/page.tsx
 import React from "react";
 import Image from "next/image";
 import Link from "next/link"
-import { createClient } from "@supabase/supabase-js"
 import EcosystemUnifiedSearch from "./EcosystemUnifiedSearch";
 import EcosystemHeroCarousel from "./EcosystemHeroCarousel";
 import FeaturedDestinationsSlider from "@/components/home/FeaturedDestinationsSlider"
 import GTHNetwork from "@/components/sections/GTHNetwork";
-import HeroSlider from "@/components/HeroSlider";
+import styles from "./Gateway.module.css";
 import EcosystemPillars from "@/components/sections/EcosystemPillars";
 import EcosystemHub from "./EcosystemHub";
 
 
-const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-export const revalidate = 3600
+// Editorial gateway: full worldwide inventory remains on /destinations.
+export const dynamic = "force-static";
 export const metadata = {
     title: "GTH PRO Global Gateway | Travel, Real Estate, Tenders & Tickets",
     description: "GTH PRO connects international travel discovery, real estate intelligence and tender opportunity research in one four-pillar global ecosystem.",
@@ -25,53 +23,34 @@ export const metadata = {
     openGraph: {
         title: "GTH PRO — One Ecosystem. Four Global Pillars.",
         description: "Explore travel, real estate, tender intelligence and worldwide tickets through one connected global gateway.",
-        images: ["/images/og/gth-travel.jpg"],
+        images: [LEGACY_EDITORIAL.travelSocial],
     },
 };
 
 const partners = [
-    { name: "Kolkata River Cruise", reward: "", description: "Owner-authorized Kolkata Hooghly River cruise. Verify supplier dates and final prices.", image: "/images/mega/tours.jpg", link: "https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata" },
-    { name: "Explore Experiences", original: "GTH Experiences", reward: "", description: "Discover GTH Experiences through provider-operated booking handoffs; confirm final prices with the supplier", image: "/images/mega/klook.jpg", link: "https://klook.tpo.lv/IKb6eSUe" },
-    { name: "Airport Pickups", original: "GTH Mobility", reward: "", description: "Explore airport transfer availability and supplier pickup terms", image: "/images/mega/welcome.jpg", link: "https://tpo.lv/GFuzmgYk" },
-    { name: "Flight Compensation", original: "GTH Travel Assist", reward: "", description: "Check independent flight-disruption eligibility and claim services", image: "/images/mega/airhelp.jpg", link: "https://airhelp.tpo.lv/W9baN8JY" },
-    { name: "Travel Insurance", original: "EKTA", reward: "", description: "Review independent travel insurance terms, coverage and exclusions", image: "/images/mega/ekta.jpg", link: "https://ektatraveling.tpo.lv/zRNsrOPf" },
+    { name: "Kolkata River Cruise", reward: "", description: "Owner-authorized Kolkata Hooghly River cruise. Verify supplier dates and final prices.", image: "/images/mega/tours.jpg", link: reviewedExperienceProductHref("https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata")??"/cruises" },
+    { name: "Explore Experiences", original: "GTH Experiences", reward: "", description: "Discover GTH Experiences through provider-operated booking handoffs; confirm final prices with the supplier", image: "/images/mega/klook.jpg", link: approvedDiscoveryHref("https://klook.tpo.lv/IKb6eSUe") },
+    { name: "Airport Pickups", original: "GTH Mobility", reward: "", description: "Explore airport transfer availability and supplier pickup terms", image: "/images/mega/welcome.jpg", link: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk") },
+    { name: "Flight Compensation", original: "GTH Travel Assist", reward: "", description: "Check independent flight-disruption eligibility and claim services", image: "/images/mega/airhelp.jpg", link: approvedDiscoveryHref("https://airhelp.tpo.lv/W9baN8JY") },
+    { name: "Travel Insurance", original: "EKTA", reward: "", description: "Review independent travel insurance terms, coverage and exclusions", image: "/images/mega/ekta.jpg", link: approvedDiscoveryHref("https://ektatraveling.tpo.lv/zRNsrOPf") },
 ];
 
 const featuredCities = [
-    { name: "Paris", slug: "paris", image_url: "/images/cities/paris.jpg" },
-    { name: "Goa", slug: "goa", image_url: "/images/cities/goa.jpg" },
-    { name: "Bali", slug: "bali", image_url: "/images/cities/bali.jpg" },
-    { name: "Dubai", slug: "dubai", image_url: "/images/cities/dubai.jpg" },
-    { name: "Tokyo", slug: "tokyo", image_url: "/images/cities/tokyo.jpg" },
+    { name: "Paris", slug: "paris", image_url: "/images/app/paris.webp" },
+    { name: "Goa", slug: "goa", image_url: "/images/app/goa.webp" },
+    { name: "Bali", slug: "bali", image_url: "/images/app/bali.webp" },
+    { name: "Dubai", slug: "dubai", image_url: "/images/app/dubai.webp" },
+    { name: "Tokyo", slug: "tokyo", image_url: "/images/app/tokyo.webp" },
 ];
 
-export default async function MegaAggregator() {
-    const { data: destinations } = await supabase
-        .from("destinations")
-        .select("name, slug, image_url")
-        .order("name")
-        .limit(5).abortSignal(AbortSignal.timeout(5_000))
-
-
-
-    const allCities = [...featuredCities, ...(destinations || [])]
-
-    const citiesToShow = Array.from(
-        new Map(allCities.map(city => [city.slug, city])).values()
-    )
-
+export default function MegaAggregator() {
+    const citiesToShow = featuredCities;
     return (
         <div className="w-full transition-colors duration-300">
-            {/* Shared cinematic hero remains unchanged for desktop.
-                It is not mounted on mobile, where the 930px media/planner layout
-                would crowd the viewport. Existing global CSS stays untouched. */}
-            <div className="relative z-0 hidden xl:block [&_.gth-master-hero-shell>div:nth-child(2)]:hidden [&_.gth-master-hero-shell>div:nth-child(3)]:hidden [&_.gth-master-hero-shell>div:last-child]:hidden">
-                <HeroSlider />
-            </div>
+          <div className={styles.gateway} data-gth-gateway="true">
+            <EcosystemHeroCarousel gateway />
 
-            <EcosystemHeroCarousel />
-
-            <div className="relative z-30 mx-auto -mt-10 w-full max-w-7xl px-3 pb-6 sm:-mt-12 sm:px-6 xl:-mt-24">
+            <div className="mx-auto mt-5 w-full max-w-7xl px-3 pb-6 sm:px-6">
                 <EcosystemUnifiedSearch />
             </div>
             <nav aria-label="GTH PRO app and Research Desk"
@@ -87,15 +66,16 @@ export default async function MegaAggregator() {
             <div className="mx-auto max-w-7xl px-4 pb-5 text-center">
                 <Link href="/maldives-elite-escape" className="gth-btn inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold">Maldives Elite Escape</Link>
             </div>
-            <EcosystemPillars />
-            <EcosystemHub />
+            <EcosystemPillars gateway />
+            <EcosystemHub gateway />
             {/* RIGHT CONTENT */}
             <div className="flex-1 min-w-0">
 
                 {/* Source-backed destination discovery, no fixed hotel price claims. */}
 
 
-                <FeaturedDestinationsSlider cities={citiesToShow} />
+                <FeaturedDestinationsSlider cities={citiesToShow} gateway />
+                <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6"><Link href="/destinations" prefetch={false} className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Browse all destinations</Link></div>
 
 
 
@@ -104,7 +84,7 @@ export default async function MegaAggregator() {
 
 
                 <section id="providers" aria-label="Connected and approved provider programmes">
-                    <GTHNetwork partners={partners} discoveryOnly />
+                    <GTHNetwork partners={partners} discoveryOnly gateway />
                 </section>
 
 
@@ -121,14 +101,14 @@ export default async function MegaAggregator() {
                         </div>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {[
-                                {title:"Destination Research Guide",detail:"Useful checks before choosing a destination",image:"/images/cities/goa.jpg",href:"/blog/research-a-new-destination"},
-                                {title:"Hotel Booking Checklist",detail:"Room rates, taxes and cancellation terms",image:"/images/cities/paris.jpg",href:"/blog/hotel-booking-checklist"},
-                                {title:"How to Compare Flight Fares",detail:"Baggage, fare rules and connections",image:"/images/cities/dubai.jpg",href:"/blog/how-to-compare-flight-fares"},
+                                {title:"Destination Research Guide",detail:"Useful checks before choosing a destination",image:"/images/app/goa.webp",href:"/blog/research-a-new-destination"},
+                                {title:"Hotel Booking Checklist",detail:"Room rates, taxes and cancellation terms",image:"/images/app/paris.webp",href:"/blog/hotel-booking-checklist"},
+                                {title:"How to Compare Flight Fares",detail:"Baggage, fare rules and connections",image:"/images/app/dubai.webp",href:"/blog/how-to-compare-flight-fares"},
                             ].map(guide=>(
-                                <Link href={guide.href} key={guide.href}
+                                <Link href={guide.href} key={guide.href} prefetch={false}
                                     className="gth-glass group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] transition-colors hover:border-[var(--gold)]">
                                     <div className="relative h-40 w-full shrink-0 overflow-hidden">
-                                        <Image src={guide.image} alt="" fill sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 33vw"
+                                        <Image src={guide.image} alt="" fill unoptimized sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 33vw"
                                             className="object-cover transition-transform duration-300 group-hover:scale-105" />
                                     </div>
                                     <div className="flex flex-1 flex-col gap-2 p-4">
@@ -147,6 +127,7 @@ export default async function MegaAggregator() {
 
 
 
+          </div>
         </div>
     );
 }

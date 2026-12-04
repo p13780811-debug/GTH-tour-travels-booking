@@ -63,3 +63,13 @@ test("airport explorer is additive and does not call booking or priced APIs", ()
   assert.match(source("src/app/travel/page.tsx"), /href: "\/travel\/airports"/);
   assert.match(source("src/app/sitemap.ts"), /\/travel\/airports/);
 });
+
+test("airport guides use bounded local reference lookup on the Worker runtime",()=>{
+ const page=source("src/app/travel/airports/[iata]/page.tsx");
+ assert.match(page,/export const dynamic = "force-dynamic"/);
+ assert.doesNotMatch(page,/dynamicParams\s*=\s*false|generateStaticParams/);
+ assert.match(page,/\^\[a-z\]\{3\}\$/);
+ assert.equal((page.match(/const airport = publicAirport\(iata\)/g)||[]).length,2);
+ assert.match(page,/if \(!airport\) notFound\(\)/);
+ assert.match(page,/canonical: `\/travel\/airports\/\$\{airport\.code\.toLowerCase\(\)\}`/);
+});

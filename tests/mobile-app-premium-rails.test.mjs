@@ -63,7 +63,9 @@ test("Destination list uses the same equal-size horizontal cards on mobile and d
  assert.match(page,/snap-x snap-mandatory/);
  assert.match(page,/overflow-x-auto/);
  assert.match(page,/<DestinationCard/);
- assert.match(card,/h-64 w-60 shrink-0 snap-start/);
+ for(const path of ["src/components/destination/DestinationCard.tsx","src/components/destination/DestinationEcosystem.tsx","src/components/destination/DestinationSupplierPicks.tsx"]){
+  const source=f(path);assert.match(source,/h-72 w-60 shrink-0 snap-start/);assert.match(source,/aspect-\[16\/9\]/);
+ }
  assert.doesNotMatch(page,/md:grid md:grid-cols-2/);
  assert.doesNotMatch(page,/md:overflow-visible/);
 });

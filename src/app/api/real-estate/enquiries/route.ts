@@ -6,6 +6,8 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    const origin = req.headers.get("origin");
+    if ((origin && origin !== new URL(req.url).origin) || req.headers.get("sec-fetch-site") === "cross-site") throw new RequestError("Use the enquiry form on this site.", 403);
     const body = await readJson(req, 2048);
     const propertyId = cleanPositiveInteger(body.property_id);
     const phone = cleanString(body.phone, { min: 8, max: 24, pattern: /^\+?[\d ()-]+$/ });
@@ -39,7 +41,7 @@ export async function POST(req: Request) {
     }
     const { error } = await supabase.from("leads").insert({ property_id: propertyId, inventory_id: inventoryId, phone, source }).abortSignal(AbortSignal.timeout(8000));
     if (error) throw new RequestError("Enquiry could not be sent", 503);
-    return NextResponse.json({ success: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ success: true }, { status: 201, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch (error) {
     return requestError(error instanceof RequestError ? error : new RequestError("Enquiry could not be sent", 503));
   }

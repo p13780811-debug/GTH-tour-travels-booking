@@ -46,12 +46,11 @@ test('Business and ordinary stay missions do not rank hotels against an unrelate
  assert.equal(context.missionContext(local('Kolkata','IN'),'stay').venue,'');
  assert.equal(context.missionContext(local('Kolkata','IN'),'matchday').venue,'eden-gardens');
 });
-test('Unreviewed cities use a country-scoped search and labelled artwork instead of a guessed detail slug',()=>{
+test('Unreviewed cities retain a country-scoped search without a guessed photograph or detail slug',()=>{
  const item=area.areaPlace(local('London','CA'));
- assert.equal(item.illustrative,true);
+ assert.equal(item.image,null);
  assert.equal(new URL(item.href,'https://example.test').searchParams.get('country'),'CA');
  assert.ok(!item.href.endsWith('/london'));
- assert.ok(!item.image.includes('london'));
 });
 test('Curated city cards rank the requested city and its country before worldwide ideas',()=>{
  const rows=area.areaDiscoveryPlaces(local('Kolkata','IN'));
@@ -186,4 +185,9 @@ test('An explicit experience budget is remembered as a filter, never as a stored
  assert.match(item.title,/Experience budget/);
  assert.equal(memory.parseContinuation(JSON.stringify(item),now).href,item.href);
  assert.equal(memory.continuationForNavigation('/app','country=IN&city=Kolkata&currency=INR&maxPrice=NaN',now),null);
+});
+
+test('Current Cloudflare ingress fields take priority over the legacy provider header aliases',async()=>{
+ requestHeaders=new Headers({'cf-ipcountry':'IN','cf-ipcity':'Kolkata','x-vercel-ip-country':'AU','x-vercel-ip-city':'Melbourne'});
+ const result=await audience.appHomeAudience();assert.equal(result.country,'IN');assert.equal(result.city,'Kolkata');
 });

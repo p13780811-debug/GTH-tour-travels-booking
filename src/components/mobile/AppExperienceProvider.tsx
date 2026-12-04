@@ -3,6 +3,8 @@ import {createContext,useContext,useState,type MouseEvent,type ReactNode} from "
 import {useRouter} from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import MediaCredits from "@/components/media/MediaCredits";
+import {appPhotoSelection} from "@/lib/media/appMedia";
 import Link from "next/link";
 import {ArrowUpRight,FileText,Hotel,Building2,MapPin} from "lucide-react";
 import type {MobileDiscoveryItem,MobileDiscoveryKind} from "@/lib/mobile/discovery";
@@ -82,14 +84,14 @@ function AreaPicker({area,countries,onApply}:{area:AppArea;countries:readonly {c
  </form>;
 }
 function PlacePreview({place,onContinue,onPlan}:{place:AppPlace;onContinue:()=>void;onPlan:()=>void}){
- return <div><div className="relative h-40 overflow-hidden rounded-2xl"><Image src={place.image} alt="" fill unoptimized sizes="500px" className="object-cover"/>{place.illustrative&&<span className="absolute bottom-2 left-2 rounded-md bg-[var(--bg)] px-2 py-1 text-[10px]">Travel illustration</span>}</div><h3 className="mt-4 text-lg font-semibold">{place.name}</h3><p className="mt-1 text-xs text-[var(--text-soft)]">{place.country} · Explore city services</p><AppJourneyStrip city={place.name} countryCode={place.country}/><button type="button" onClick={onPlan} className="gth-btn-gold inline-flex min-h-11 w-full items-center justify-center px-3 text-sm font-semibold">Build a city plan</button><Link href={place.href} prefetch={false} onClick={onContinue} className="mt-3 inline-flex min-h-11 items-center text-xs underline">Open the destination collection</Link><AppTrustLine/></div>;
+ return <div>{place.image&&<div className="relative h-40 overflow-hidden rounded-2xl"><Image src={place.image} alt={place.name+" city view"} fill unoptimized sizes="500px" className="object-cover"/></div>}<MediaCredits selections={[appPhotoSelection(place.image)]}/><h3 className="mt-4 text-lg font-semibold">{place.name}</h3><p className="mt-1 text-xs text-[var(--text-soft)]">{place.country} · Explore city services</p><AppJourneyStrip city={place.name} countryCode={place.country}/><button type="button" onClick={onPlan} className="gth-btn-gold inline-flex min-h-11 w-full items-center justify-center px-3 text-sm font-semibold">Build a city plan</button><Link href={place.href} prefetch={false} onClick={onContinue} className="mt-3 inline-flex min-h-11 items-center text-xs underline">Open the destination collection</Link><AppTrustLine/></div>;
 }
 const ICONS={destination:MapPin,hotel:Hotel,property:Building2,tender:FileText};
 function RecordPreview({item,kind,onContinue}:{item:MobileDiscoveryItem;kind:MobileDiscoveryKind;onContinue:()=>void}){
  const Icon=ICONS[kind];
  return <div>
   {item.image?<div className="relative h-40 overflow-hidden rounded-2xl bg-[var(--bg)]"><Image src={item.image} alt="" fill unoptimized sizes="500px" className="object-cover"/></div>:<div className="flex h-20 items-center justify-center rounded-xl bg-[var(--bg)]"><Icon size={28} className="text-[var(--text-soft)]" aria-hidden="true"/></div>}
-  <p className="mt-4 text-xs text-[var(--text-soft)]">{item.subtitle}</p><h3 className="mt-1 text-lg font-semibold leading-snug">{item.title}</h3>
+  <MediaCredits selections={[appPhotoSelection(item.image)]}/><p className="mt-4 text-xs text-[var(--text-soft)]">{item.subtitle}</p><h3 className="mt-1 text-lg font-semibold leading-snug">{item.title}</h3>
   <p data-source-fact className="mt-2 text-sm text-[var(--text-soft)]">{item.detail}</p>
   {kind==="destination"&&<AppJourneyStrip city={item.title} countryCode={item.countryCode}/>}
   <div className="mt-4 flex flex-wrap gap-2"><AppSaveRecord kind={kind} href={item.href} title={item.title} subtitle={item.subtitle}/><Link href={item.href} prefetch={false} onClick={onContinue} className="gth-btn-gold inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-4 text-xs font-semibold">{kind==="tender"?"Read full notice":kind==="property"?"Review property record":kind==="hotel"?"View property details":"Open destination guide"}<ArrowUpRight size={15} aria-hidden="true"/></Link></div>

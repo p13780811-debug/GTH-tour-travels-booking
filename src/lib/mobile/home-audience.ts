@@ -2,7 +2,7 @@ import "server-only";
 import {headers} from "next/headers";
 import {resolveHotelAudience} from "@/lib/travel/hotel-audience";
 import {readMobileDestinations} from "./destination-catalog";
-import {appCityImage} from "./city-media";
+import {appCityPhoto} from "@/lib/media/appMedia";
 import {areaDiscoveryPlaces,areaPlace,type AppPlace} from "./app-area";
 import {UNKNOWN_APP_AREA,type AppArea} from "./app-area";
 
@@ -10,7 +10,9 @@ import {UNKNOWN_APP_AREA,type AppArea} from "./app-area";
  * database lookup, new cookie, security-header or Worker change. */
 export async function appHomeAudience(query:Record<string,string|string[]|undefined>={}):Promise<AppArea>{
  const incoming=await headers(),safeHeaders=new Headers();
- for(const name of ["x-vercel-ip-country","x-vercel-ip-city"]){const value=incoming.get(name);if(value)safeHeaders.set(name,value);}
+ // Current Cloudflare Worker strips spoofed headers and supplies cf-ip*. The
+ // existing hotel resolver still accepts the older canonical hotel API names.
+ for(const [name,canonical] of [["x-vercel-ip-country","cf-ipcountry"],["x-vercel-ip-city","cf-ipcity"]]){const value=incoming.get(canonical)||incoming.get(name);if(value)safeHeaders.set(name,value);}
  const url=new URL("https://gthproglobal.com/api/hotels/discovery");
  for(const name of ["country","city"]){
   if(query[name]!==undefined&&typeof query[name]!=="string")return {...UNKNOWN_APP_AREA};
@@ -27,7 +29,7 @@ export async function appHomeAudience(query:Record<string,string|string[]|undefi
 export async function appHomePlaces(area:AppArea):Promise<AppPlace[]>{
  if(!area.country)return areaDiscoveryPlaces(area).slice(0,3);
  const result=await readMobileDestinations({page:1,q:"",country:area.country,category:"",destination:""});
- const values:AppPlace[]=(result?.items||[]).filter(item=>item.countryCode===area.country).map(item=>({name:item.title,country:area.country,href:item.href,image:item.image&&item.image!=="/images/default-city.jpg"?appCityImage(item.image):"/images/app/hero-destinations-960.webp",illustrative:!item.image||item.image==="/images/default-city.jpg"}));
+ const values:AppPlace[]=(result?.items||[]).filter(item=>item.countryCode===area.country).map(item=>({name:item.title,country:area.country,href:item.href,image:appCityPhoto(item.title,area.country),illustrative:false}));
  const current=areaPlace(area);
  if(current&&!values.some(item=>item.name.toLocaleLowerCase("en")===current.name.toLocaleLowerCase("en")))values.unshift(current);
  const fallback=areaDiscoveryPlaces(area).filter(item=>item.country===area.country);

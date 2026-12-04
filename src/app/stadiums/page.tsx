@@ -1,5 +1,7 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {venueVisual} from "@/lib/destinations/visual-media";
 import {LUXURY_VISUALS} from "@/lib/destinations/visual-media";
-import {ModuleHomeHero,TicketSearchPanel,FlagshipHubRail} from "@/components/mobile/LuxuryMarketplace";
+import {ModuleHomeHero,TicketSearchPanel,FlagshipHubRail,flagshipHubMedia} from "@/components/mobile/LuxuryMarketplace";
 import type { Metadata } from "next";
 import Link from "next/link";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
@@ -24,6 +26,9 @@ export const metadata: Metadata = {
 };
 
 export default function StadiumsPage() {
+  const mediaSession=createMediaResolverSession([LUXURY_VISUALS.tickets]);
+  const hubMedia=Object.fromEntries(flagshipHubMedia.map(hub=>[hub.href,mediaSession.claimExisting("stadium:hub:"+hub.href,[hub.image])]));
+  const venueMedia=Object.fromEntries(stadiums.map(venue=>[venue.slug,mediaSession.claimExisting("stadium:venue:"+venue.slug,[venueVisual(venue.slug)])]));
   const reviewedEvents=stadiums.flatMap(venue=>upcomingStadiumEvents(venue).map(event=>({
     id:venue.slug+"-"+event.starts+"-"+event.label,
     title:event.label,starts:event.starts,ends:event.ends,
@@ -32,7 +37,7 @@ export default function StadiumsPage() {
   }))).sort((a,b)=>a.starts.localeCompare(b.starts));
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
     <ModuleHomeHero module="Sports & events" title="Global stays & match hospitality" subtitle="Discover venues, match passes and the journey around the event." image={LUXURY_VISUALS.tickets} links={[["Find stays","/hotels"],["Match tickets","/tickets/sports"],["Flights","/flights"],["Packages","/travel/packages"]]}><TicketSearchPanel/></ModuleHomeHero>
-    <FlagshipHubRail/>
+    <FlagshipHubRail mediaUrls={hubMedia}/>
     <TravelSectionNav/>
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="gth-glass rounded-3xl border border-[var(--border)] p-6 sm:p-8">
@@ -82,7 +87,7 @@ export default function StadiumsPage() {
           </article>)}
         </div>
       </section>
-      <StadiumDirectory venues={stadiums}/>
+      <StadiumDirectory venues={stadiums} mediaUrls={venueMedia}/>
       <StadiumTicketDestinations/>
       <footer className="mt-8 text-sm leading-6 text-[var(--text-soft)]">
         <p>Some experience links are affiliate links. GTH PRO may earn a commission when a qualifying booking is completed.</p>

@@ -1,13 +1,8 @@
-export const affiliateLinks: Record<string, string> = {
-
-    dubai: "https://tp.media/r?marker=417668&u=https://www.hotellook.com/?destination=dubai",
-
-    goa: "https://tp.media/r?marker=417668&u=https://www.hotellook.com/?destination=goa",
-
-    manali: "https://klook.tpo.lv/IKb6eSUe/manali",
-
-    jaipur: "https://klook.tpo.lv/IKb6eSUe/jaipur",
-
-    digha: "https://tp.media/r?marker=417668&u=https://www.hotellook.com/?destination=digha"
-
-}
+/** Legacy destination identity only. Booking decisions live in deepLinkFactory. */
+export const legacyAffiliateDestinations = Object.freeze({
+ dubai:{city:"Dubai",country:"AE",service:"hotels"},
+ goa:{city:"Goa",country:"IN",service:"hotels"},
+ manali:{city:"Manali",country:"IN",service:"tours"},
+ jaipur:{city:"Jaipur",country:"IN",service:"tours"},
+ digha:{city:"Digha",country:"IN",service:"hotels"},
+} as const);

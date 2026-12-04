@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import {mkdir} from "node:fs/promises";
+import {chromium} from "playwright";
+const base="http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
+await mkdir(folder,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+try{
+ for(const width of [390,1440])for(const theme of ["day","night"]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  const errors=[],requests=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.addInitScript(mode=>localStorage.setItem("theme-mode",mode),theme);
+  await page.route("https://www.trip.com/partners/ad/**",route=>{
+   requests.push(route.request().url());
+   return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Trip.com fixture</title><p>Supplier embed fixture — no live offer or booking</p>"});
+  });
+  await page.goto(base+"/",{waitUntil:"domcontentloaded",timeout:60000});
+  assert.equal(await page.locator("[data-trip-affiliate]").count(),0,"Public flagship must not contain app affiliate widgets");
+  assert.equal(await page.locator("#pillars").count(),1);
+  assert.equal(await page.locator("#pillars > article").count(),4);
+  await page.screenshot({path:folder+"/home-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  assert.equal(await page.getByRole("group",{name:"Booking categories"}).count(),0,"No mid-page booking tabs on flagship");
+  await page.goto(base+"/mega-aggregator",{waitUntil:"domcontentloaded",timeout:60000});
+  const gateway=page.locator('[data-gth-gateway="true"]');
+  assert.equal(await gateway.locator('[data-gateway-hero="true"]').count(),1);
+  assert.equal(await gateway.locator('#ecosystem-search form[role="search"]').count(),1);
+  assert.equal(await gateway.locator('#ecosystem-pillars article').count(),4);
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-gateway-hero="true"] img');return img&&img.complete&&img.naturalWidth>0;});
+  const firstImage=await gateway.locator('[data-gateway-hero="true"] img').first().getAttribute("src");
+  assert.match(firstImage,/^\/images\/.*\.webp$/);
+  const gatewayHero=gateway.locator('[data-gateway-hero="true"]');
+  await gatewayHero.getByRole("button",{name:"Pause automatic hero",exact:true}).click();
+  await gatewayHero.getByRole("button",{name:"Resume automatic hero",exact:true}).waitFor();
+  assert.equal(await gatewayHero.getByRole("button",{name:"Resume automatic hero",exact:true}).getAttribute("aria-pressed"),"true");
+  const flightsSlide=gatewayHero.getByRole("button",{name:"Show Flights image",exact:true});
+  await flightsSlide.click();
+  const flightsLink=gatewayHero.getByRole("link",{name:"Open Flights hub",exact:true});
+  await flightsLink.waitFor({state:"visible"});
+  assert.equal(await flightsSlide.getAttribute("aria-pressed"),"true");
+  assert.equal(await gatewayHero.locator('[data-hero-slide="Flights"]').getAttribute("aria-hidden"),"false");
+  assert.equal(await flightsLink.getAttribute("href"),"/flights");
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-hero-slide="Flights"] img');return img&&img.complete&&img.naturalWidth>0;});
+  await gateway.locator("#ecosystem-services-filter").fill("hotel");
+  await gateway.locator("#ecosystem-directory").getByRole("link",{name:"Hotels",exact:true}).waitFor();
+  assert.equal(await gateway.locator("#ecosystem-directory").getByRole("link",{name:"Hotels",exact:true}).getAttribute("href"),"/hotels");
+  assert.equal(await gateway.locator("#providers a[rel~=sponsored]").count(),5);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.screenshot({path:folder+"/ecosystem-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  // Explicit test fixture: validates rendering and handoff, not live supplier inventory.
+  let nearbyRequests=0;
+  await page.route("**/api/hotels/discovery",route=>{
+   nearbyRequests++;
+   return route.fulfill({json:{scope:{country:"IN",city:"Kolkata",page:1},countries:[{code:"IN",name:"India"}],nearby:[{id:"lp12345",name:"Fixture local hotel",city:"Kolkata",country:"IN",address:"Fixture address",image:null,stars:3,latitude:22.57,longitude:88.36}],items:[],hasMore:false,available:true}});
+  });
+  await page.goto(base+"/app/hotels",{waitUntil:"domcontentloaded",timeout:60000});
+  const nearby=page.locator('section[aria-labelledby="hotel-local-title"]');
+  await nearby.getByRole("heading",{name:"Fixture local hotel",exact:true}).waitFor({timeout:30000});
+  assert.equal(await nearby.getByRole("heading",{name:"Around Kolkata",exact:true}).count(),1);
+  const booking=new URL(await nearby.getByRole("link",{name:"See rooms & availability"}).getAttribute("href"));
+  assert.equal(booking.hostname,"hotel.gthproglobal.com");
+  assert.equal(booking.pathname,"/hotels/lp12345");
+  assert.ok(booking.searchParams.get("checkin")&&booking.searchParams.get("checkout")&&booking.searchParams.get("occupancies"));
+  assert.ok(nearbyRequests>=1,"App must call automatic discovery without a hardcoded city");
+  await page.unroute("**/api/hotels/discovery");
+  // The static app shell must still read the actual browser booking query.
+  await page.route("**/api/hotels/booking?*",route=>route.fulfill({status:200,contentType:"text/plain",body:"Booking handoff fixture"}));
+  const cityHandoff=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/hotels/booking"&&new URL(request.url()).searchParams.get("city")==="Tokyo");
+  await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
+  await cityHandoff;
+  await page.unroute("**/api/hotels/booking?*");
+  await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
+  await page.getByRole("group",{name:"Transport mode"}).getByRole("button",{name:"Transfers",exact:true}).click();
+  await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();
+  assert.equal(await page.locator('form[action="/go/transport/reserve"] input[name="mode"]').inputValue(),"transfer");
+  await page.waitForFunction(mode=>document.documentElement.classList.contains("dark")===(mode==="night"),theme);
+  assert.equal(await page.locator('form[action="/go/transport/reserve"] button[type="submit"]').count(),1);
+  await page.locator('input[name="from"]').fill("Mumbai");await page.locator('input[name="to"]').fill("Pune");
+  await page.getByRole("button",{name:"Tomorrow",exact:true}).click();
+  const departure=await page.locator('input[name="date"]').inputValue();
+  const handoff=await page.request.get(base+"/go/transport/reserve?"+new URLSearchParams({mode:"transfer",from:"Mumbai",to:"Pune",date:departure,people:"1"}),{maxRedirects:0});
+  assert.equal(handoff.status(),303);
+  const target=new URL(handoff.headers().location);
+  assert.equal(target.origin,"https://transport.gthproglobal.com");assert.equal(target.pathname,"/en/taxi/mumbai/pune");assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"1");
+  const jr=await page.request.get(base+"/go/transport/reserve?pass=japan",{maxRedirects:0});assert.equal(jr.status(),303);assert.ok(["tp.media","www.klook.com"].includes(new URL(jr.headers().location).hostname));
+  const card=page.locator("#route-explorer article").first();
+  await card.waitFor();
+  const colors=await card.evaluate(el=>{
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=1;const ctx=canvas.getContext("2d");
+    function rgba(c){ctx.clearRect(0,0,1,1);ctx.fillStyle=c;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];}
+    function composite(f,b){const a=f[3]/255;return [0,1,2].map(i=>f[i]*a+b[i]*(1-a)).concat(255);}
+    let bg=[255,255,255,255],ancestors=[];for(let n=el;n;n=n.parentElement)ancestors.unshift(n);
+    for(const n of ancestors)bg=composite(rgba(getComputedStyle(n).backgroundColor),bg);
+    const fg=composite(rgba(getComputedStyle(el.querySelector("h3")).color),bg);
+    function lum(c){return c.slice(0,3).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[0.2126,0.7152,0.0722][i],0);}
+    const a=lum(fg),b=lum(bg);return {contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),background:b};
+  });
+  assert.ok(colors.contrast>=3,"Route heading must remain readable: "+JSON.stringify(colors));
+  if(theme==="night")assert.ok(colors.background<0.5,"Night card must not be white");
+  await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  for(const flightPath of ["/flights","/app/flights"]){
+   await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
+   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),1,"one primary flight form");
+   assert.equal(await page.locator("#tpwl-search").count(),0,"alternative widget not mounted");
+   await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
+   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),0,"primary hidden in alternative mode");
+   assert.equal(await page.locator("#tpwl-search").count(),1,"one alternative widget");
+  }
+  // Deterministic geo fixture verifies UI selection, not supplier inventory.
+  await page.route("**/api/marketplace/geo",r=>r.fulfill({json:{country:"IN",city:"Mumbai"}}));
+  await page.goto(base+"/app",{waitUntil:"domcontentloaded",timeout:60000});
+  const market=page.locator("#marketplace-search");
+  const flightsTab=market.getByRole("button",{name:"Flights",exact:true});
+  await flightsTab.click();
+  assert.equal(await flightsTab.getAttribute("aria-pressed"),"true");
+  assert.ok((await flightsTab.getAttribute("class")).includes("gth-btn-gold"));
+  assert.ok(!(await market.getByRole("button",{name:"Hotels",exact:true}).getAttribute("class")).includes("gth-btn-gold"));
+  await market.getByRole("combobox",{name:"From",exact:true}).fill("BOM");
+  await market.getByRole("option").filter({hasText:"BOM"}).first().click();
+  await market.getByRole("combobox",{name:"To",exact:true}).fill("JFK");
+  await market.getByRole("option").filter({hasText:"JFK"}).first().click();
+  assert.equal(await market.locator('input[type="hidden"][name="from"]').inputValue(),"BOM");
+  assert.equal(await market.locator('input[type="hidden"][name="to"]').inputValue(),"JFK");
+  await page.unroute("**/api/marketplace/geo");
+  for(const path of ["/app","/travel/deals"]){
+   await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});
+   const widget=page.locator("[data-trip-affiliate]");
+   await widget.scrollIntoViewIfNeeded({timeout:30000});
+   const iframe=widget.locator("iframe");
+   await iframe.waitFor({timeout:30000});
+   assert.equal(await iframe.count(),1);
+   const rect=await iframe.boundingBox();
+   assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width+1,"iframe must fit");
+   const source=new URL(await iframe.getAttribute("src"));
+   assert.equal(source.origin,"https://www.trip.com");
+   assert.equal(source.search,"?Allianceid=11527727&SID=337245420&trip_sub1=");
+   if(width===390)assert.equal(source.pathname,"/partners/ad/SB21695284");
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"page must not overflow");
+   if(path==="/travel/deals"){
+    if(width===1440){
+     for(const [label,id] of [["Wide partner panel","S21695214"],["Large partner panel","HS21695543"]]){
+      await widget.getByRole("button",{name:label,exact:true}).click();
+      await widget.locator("iframe#"+id).waitFor();
+      assert.equal(await widget.locator("iframe").count(),1);
+     }
+    }else{
+     assert.ok(await widget.getByRole("button",{name:"Large partner panel"}).isDisabled());
+    }
+   }
+   await widget.screenshot({path:folder+"/trip-widget-"+(path==="/"?"home":path.replaceAll("/","-"))+"-"+width+"-"+theme+".png",timeout:20000});
+  }
+  assert.ok(requests.length>=2,"fixture received supplier frame requests");
+  assert.deepEqual(errors,[],"No page errors");
+  await page.close();
+ }
+ console.log("PASS: Trip.com widget fixtures, 390/1440, day/night, clean flagship, app/deals, exact tracking and single frame.");
+}finally{await browser.close();}

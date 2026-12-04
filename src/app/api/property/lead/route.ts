@@ -16,13 +16,19 @@ export async function POST(req: Request) {
       p_property_id: input.propertyId, p_full_name: input.fullName, p_phone: input.phone,
       p_email: input.email, p_preferred_unit: input.preferredUnit, p_budget_range: input.budgetRange,
       p_intent_type: input.intent, p_request_id: input.requestId,
-    })
+    }).abortSignal(AbortSignal.timeout(8000))
     if (error) throw new RequestError(error.code === "P0002" ? "This project is unavailable." : error.code === "22023" ? "Please review your enquiry and retry." : "Your enquiry could not be saved. Please retry.", error.code === "P0002" ? 404 : error.code === "22023" ? 400 : 503)
     if (!Array.isArray(data) || data.length !== 1) throw new RequestError("Your enquiry could not be confirmed. Please retry.", 503)
+    if (!data[0].created) {
+      const prior = await db.from("property_leads").select("property_id,full_name,phone,email,preferred_unit,budget_range,intent_type").eq("request_id", input.requestId).abortSignal(AbortSignal.timeout(5000)).maybeSingle()
+      if (prior.error || !prior.data) throw new RequestError("Your enquiry could not be confirmed. Please retry.", 503)
+      const row = prior.data
+      if (Number(row.property_id) !== input.propertyId || row.full_name !== input.fullName || row.phone !== input.phone || row.email !== input.email || row.preferred_unit !== input.preferredUnit || row.budget_range !== input.budgetRange || row.intent_type !== input.intent) throw new RequestError("This reference belongs to a different enquiry.", 409)
+    }
     let documents: PropertyDocument[] = []
     try {
       const result = await db.from("property_documents").select("title,kind,url")
-        .eq("property_id", input.propertyId).eq("is_public", true).eq("rights_verified", true).limit(10)
+        .eq("property_id", input.propertyId).eq("is_public", true).eq("rights_verified", true).limit(10).abortSignal(AbortSignal.timeout(3000))
       if (!result.error) documents = (result.data || []).flatMap(row => { const document = safePropertyDocument(row); return document ? [document] : [] })
     } catch { /* A saved enquiry stays successful if document delivery is unavailable. */ }
     return Response.json({ received: true, request_reference: input.requestId,

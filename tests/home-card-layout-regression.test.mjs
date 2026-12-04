@@ -23,18 +23,20 @@ test("four ecosystem cards show real photos in a compact theme-aware card layout
   }
   assert.match(pillars, /gth-master-pillar group relative flex min-w-0 flex-col/);
   assert.match(pillars, /className="relative h-40 shrink-0 overflow-hidden bg-\[var\(--bg-soft\)\]/);
-  assert.match(pillars, /<Image src=\{image\} alt="" fill sizes=/);
+  assert.match(pillars, /<Image src=\{gateway\?appPillarImages\[id\]:image\} alt="" fill unoptimized=\{gateway\} sizes=/);
   assert.match(pillars, /bg-\[var\(--card\)\]/);
   assert.match(pillars, /border-\[var\(--border\)\]/);
   assert.match(pillars, /text-\[var\(--text-soft\)\]/);
   assert.doesNotMatch(pillars, /from-black|via-black\/80|bg-slate-950|mt-16/);
-  assert.match(pillars, /href=\{appHome \? appPillarRoutes\[id\] : href\} prefetch=\{appHome\?false:undefined\}/);
+  assert.match(pillars, /href=\{appPillarRoutes\[id\]\}/);
   assert.doesNotMatch(pillars, /id==="travel"\?"\/app\/destinations"/);
-  assert.match(pillars, /!appHome && <nav aria-label="Popular ecosystem destinations"/);
+  assert.match(pillars, /<nav aria-label="Popular ecosystem destinations"/);
+  const appCards = pillars.slice(pillars.indexOf("if (appHome)"), pillars.indexOf("\n  return ("));
+  assert.doesNotMatch(appCards, /Popular ecosystem destinations/);
 });
 
 test("Mobile website and PWA Home have explicit single destinations without changing the flagship landing route", () => {
   assert.match(homepage, /return <FlagshipHome \/>/);
-  assert.match(mega, /<EcosystemPillars \/>/);
+  assert.match(mega, /<EcosystemPillars gateway \/>/);
   assert.match(mobileNav, /href: "\/app", appHref: "\/app", name: "Home"/);
 });

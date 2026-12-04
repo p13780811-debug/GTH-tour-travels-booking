@@ -34,8 +34,9 @@ test("root is the cinematic flagship, not the previous demo or mega aggregator",
 });
 
 test("working mega-aggregator remains reachable at its own ecosystem route", () => {
-  assert.match(mega, /<HeroSlider \/>/);
-  assert.match(mega, /<EcosystemPillars \/>/);
+  assert.doesNotMatch(mega, /<HeroSlider \/>/);
+  assert.equal((mega.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
+  assert.match(mega, /<EcosystemPillars gateway \/>/);
   assert.match(mega, /canonical: "\/mega-aggregator"/);
   assert.match(flagship, /href="\/mega-aggregator"/);
   assert.match(navbar, /name: "Ecosystem", href: "\/mega-aggregator"/);

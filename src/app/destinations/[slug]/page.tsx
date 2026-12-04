@@ -1,10 +1,11 @@
-import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
+import {destinationVisual,isIllustrativeVisual,destinationServicePhoto} from "@/lib/destinations/visual-media";
 import CityMobility from "@/components/mobility/CityMobility";
 import {mobilityCity} from "@/lib/mobility/city";
 import DestinationTravelSearch from "@/components/destination/DestinationTravelSearch";
+import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
-import {Suspense} from "react";
+import {Suspense,cache} from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,11 +18,11 @@ import DestinationEcosystem from "@/components/destination/DestinationEcosystem"
 import {destinationServices,destinationCountryCode} from "@/lib/destinations/ecosystem";
 import { destinations, destinationImageForSlug, type DestinationOverview } from "@/data/destinations";
 import { blogs } from "@/data/blogs";
-import { siteUrl,isPublicLaunch } from "@/lib/seo/site";
+import { siteUrl,isPublicLaunch,destinationCanonicalPath } from "@/lib/seo/site";
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {validatedCountry} from "@/lib/destinations/country";
+import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -45,20 +46,23 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
-    const client = createClient(url, key);
-    const lookup = client.from("destinations")
-      .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
-      .eq("slug", slug)
-      .eq("is_active", true);
-    // A city slug may exist in multiple countries. Never choose an arbitrary match.
-    const { data, error } = await (countryFilter ? lookup.eq("country", countryFilter) : lookup)
-      .abortSignal(AbortSignal.timeout(5_000)).maybeSingle();
+    const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
+    // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
+    type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
+    return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
+      let lookup=client.from("destinations")
+        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .eq("slug",candidate).eq("is_active",true);
+      if(countryFilter)lookup=lookup.eq("country", countryFilter);
+      if(code)lookup=lookup.eq("country_code",code);
+      const {data,error}=await lookup.limit(2).abortSignal(signal);
+      if (error) throw new Error("Destination could not be read");
+      return data;
+    });
+}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
 
-    if (error || !data) throw new Error("Destination could not be read");
-    return data;
-}, ["gth-destination-public-metadata-v2"], { revalidate: 3600 });
-
-async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
+const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
   // Public city identity pages are independent of the opt-in unified booking router.
   // Supplier-side city-spine behavior remains feature-gated below.
@@ -67,14 +71,19 @@ async function getDestination(slug: string, countryFilter = ""): Promise<Destina
   const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
 
   try {
-    const data = await readDestination(slug, countryFilter);
+    const match = await readDestination(slug, countryFilter);
+    if(match.status==="ambiguous")return null;
+    if(match.status!=="found")return countryFilter?null:editorial;
+    const data=match.row;
+    const matchingEditorial=editorial&&(!data.country||data.country===editorial.country)?editorial:null;
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
     // Never overwrite a curated, source-reviewed editorial page with unapproved imported copy.
-    if (!approved && editorial) return editorial;
+    // Preserve reviewed editorial copy, but never replace the stored identity.
+    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
     const name = typeof data.name === "string" && data.name.trim().length <= 120
       ? data.name.trim()
-      : editorial?.name;
-    if (!name) return editorial;
+      : matchingEditorial?.name;
+    if (!name) return null;
     return {
       slug,
       name,
@@ -95,12 +104,22 @@ async function getDestination(slug: string, countryFilter = ""): Promise<Destina
       image_url: destinationImageForSlug(slug),
       description: typeof data.description === "string" && data.description.trim()
         ? data.description.slice(0, 5000)
-        : editorial?.description || "Explore destination information and confirm planning details with providers.",
+        : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
     };
   } catch {
-    return editorial;
+    return countryFilter?null:editorial;
   }
-}
+});
+
+// Reuse the bounded, cached anonymous read; never choose an arbitrary
+// country when a bare slug is ambiguous. On upstream failure keep the exact URL.
+const canonicalDestination=cache(async (slug:string,country:string,selectedId:string|null|undefined)=>{
+  if(!country)return destinationCanonicalPath(slug,country,selectedId,null);
+  try{
+    const bare=await readDestination(slug,"");
+    return destinationCanonicalPath(slug,country,selectedId,bare.status==="found"?bare.row.id:null);
+  }catch{return destinationCanonicalPath(slug,country,selectedId,null);}
+});
 
 export function generateStaticParams() {
   return destinations.map(({ slug }) => ({ slug }));
@@ -108,7 +127,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const countryFilter = validatedCountry((await searchParams)?.country);
+  const countryFilter = parseDestinationCountry((await searchParams)?.country);
+  if(countryFilter===null)return {title:"Destination not found | GTH PRO",robots:{index:false}};
   const place = await getDestination(slug,countryFilter);
   if (!place) return { title: "Destination not found | GTH PRO", robots: { index: false } };
   const index=isPublicLaunch()&&place.seoApproved;
@@ -116,7 +136,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: place.seoTitle || `Explore ${place.name}${place.country ? `, ${place.country}` : ""} | GTH PRO Destinations`,
     description: place.seoDescription || (place.seoApproved ? place.description.slice(0,175) : `Research ${place.name} and verify destination details with official local sources.`),
     robots:{index,follow:index},
-    alternates: { canonical: `/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}` },
+    alternates: { canonical: await canonicalDestination(slug,countryFilter,place.cityId) },
     openGraph: {
       title: `Explore ${place.name} | GTH PRO Travel`,
       images: [{ url: place.image_url, alt: place.name }],
@@ -128,7 +148,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function DestinationPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const selectedParams = await searchParams;
-  const countryFilter = validatedCountry(selectedParams?.country);
+  const countryFilter = parseDestinationCountry(selectedParams?.country);
+  if(countryFilter===null)notFound();
   const destination = await getDestination(slug,countryFilter);
   if (!destination) notFound();
   const visual=destinationVisual(slug,destinationCountryCode(destination.country,destination.countryCode),destination.image_url);
@@ -148,9 +169,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       );
       // Reuse the exact UUID from the country-filtered public destination lookup.
       // Looking up slug alone could bind the wrong country to a supplier hub.
-      if (!countryFilter || destination.cityId) {
+      if (destination.cityId) {
         const matched = await resolveCityContext(
-          db, countryFilter ? {id:destination.cityId} : {slug},
+          db, {id:destination.cityId},
         );
         if (matched.status === "found" && (!countryFilter || matched.city.country === countryFilter)) city = matched.city;
       }
@@ -172,12 +193,13 @@ export default async function DestinationPage({ params, searchParams }: Props) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Destinations", item: siteUrl("/destinations") },
-      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(`/destinations/${slug}${countryFilter?`?country=${encodeURIComponent(countryFilter)}`:""}`) },
+      { "@type": "ListItem", position: 2, name: destination.name, item: siteUrl(await canonicalDestination(slug,countryFilter,destination.cityId)) },
     ],
   };
   const links=destinationServices({slug,name:destination.name,country:destination.country,countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});
   const mappedAttractions = links.find(item => item.key === "attractions");
   const hotelsHref="#destination-hotels-tab";
+  const tripHotels=tripDestinationHotelHref(slug,destinationCountryCode(destination.country,destination.countryCode));
   const toursHref="#destination-tours";
   const flightsHref="#destination-transport-tab";
   const morePlaces = destinations.filter((item) => item.slug !== slug)
@@ -186,10 +208,10 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   const suggestedGuides = blogs.filter((blog) => blog.category === "Planning" || blog.category === "Safety").slice(0, 3);
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved?"1":undefined}>
       <JsonLd data={breadcrumbData}/>
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
-        <Image src={visual} alt="" fill priority unoptimized={isIllustrativeVisual(visual)} sizes="100vw"
+        <Image src={destinationServicePhoto("destination-overview")} alt="" fill priority unoptimized sizes="100vw"
           className="absolute -z-20 object-cover opacity-25" />
         <div className="absolute inset-0 -z-10 bg-[var(--bg)]/80"/>
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_.75fr]">
@@ -216,7 +238,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
             </nav>
           </div>
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
-            <div className="relative mb-5 aspect-[16/10] overflow-hidden rounded-xl"><Image src={visual} alt={isIllustrativeVisual(visual)?"":destination.name+" destination scenery"} fill unoptimized={isIllustrativeVisual(visual)} sizes="(max-width:1024px) 100vw,40vw" className="object-cover"/>{isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--card)] px-2 py-1 text-xs">Illustrative visual</span>}</div>
+            <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-xl"><Image src={visual} alt={isIllustrativeVisual(visual)?"":destination.name+" destination scenery"} fill unoptimized={isIllustrativeVisual(visual)} sizes="(max-width:1024px) 100vw,40vw" className="object-cover"/>{isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--card)] px-2 py-1 text-xs">Illustrative visual</span>}</div>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]"><Sparkles size={17}/> One destination · four pillars</p>
             <h2 className="mt-4 text-xl font-semibold">Plan, stay, invest and discover.</h2>
             <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">
@@ -231,6 +253,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       <DestinationTravelSearch key={slug + ":" + destination.country} city={destination.name} country={destination.country}
         countryCode={destination.countryCode ?? countryCodeForDestinationName(destination.country)}/>
       <div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><Link prefetch={false} href={links.find(item=>item.key==="packages")?.href??"/travel/packages"} className="gth-btn-gold inline-flex min-h-12 items-center gap-2 px-5">Build your {destination.name} travel plan <ArrowRight size={17}/></Link></div>
+      {tripHotels&&<div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><a href={tripHotels} target="_blank" rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center gap-2 px-4" data-trip-destination-hotel="true"><Hotel size={17}/> Compare stays in {destination.name} on Trip.com</a><p className="mt-2 text-xs text-[var(--text-soft)]">Affiliate link to destination hotel listings. Select dates and confirm availability with the booking provider.</p></div>}
       <TravelSectionNav />
       <Suspense fallback={<p role="status" className="mx-auto max-w-7xl px-4 py-6 text-sm text-[var(--text-soft)]">Loading city-matched supplier options…</p>}>
         <DestinationSupplierPicks city={destination.name} country={destination.country} countryCode={destination.countryCode}/>

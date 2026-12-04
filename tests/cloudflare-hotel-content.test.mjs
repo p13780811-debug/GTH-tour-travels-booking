@@ -18,7 +18,8 @@ const profile=(city,country,id)=>({id,name:"Fixture hotel "+id,city,country,main
 function fixture({storage=new Storage(),runtime={VERCEL_ENV:"production",NUITEE_PRODUCTION_API_KEY:"fixture-only"},fail=false}={}){
  const calls=[];
  const core=load("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds},{fetch:async(url,init)=>{const u=new URL(url);calls.push(u);assert.equal(u.pathname,"/v3.0/data/hotels");assert.equal(init.method,"GET");assert.equal(init.redirect,"manual");assert.equal(init.headers["X-API-Key"],"fixture-only");if(fail)return new Response(null,{status:503});return Response.json({data:[profile(u.searchParams.get("cityName")||"Kolkata",u.searchParams.get("countryCode"),"lp12345")]});}});
- const {HotelContentCache}=load("scripts/cloudflare-hotel-content.mjs",{"cloudflare:workers":{DurableObject:class{}},"../src/lib/travel/nuitee-hotel-content-core.ts":core},{Date:Clock});
+ const snapshot=load("src/lib/travel/hotel-preview-snapshot.ts",{},{Date:Clock});
+ const {HotelContentCache}=load("scripts/cloudflare-hotel-content.mjs",{"cloudflare:workers":{DurableObject:class{}},"../src/lib/travel/nuitee-hotel-content-core.ts":core,"../src/lib/travel/hotel-preview-snapshot.ts":snapshot},{Date:Clock});
  return {object:new HotelContentCache({storage},runtime),calls,storage,core};
 }
 const req=(city="Kolkata",country="IN",page="1")=>new Request("https://hotel-content.internal/profiles?"+new URLSearchParams({country,city,page}));
@@ -75,3 +76,5 @@ test("Cloudflare hotel discovery trusts edge geo only, retains explicit URL and 
  assert.equal(cleaned.headers.get("x-vercel-ip-latitude"),null);
  assert.equal(cleaned.headers.get("x-vercel-ip-longitude"),null);
 });
+
+test("dated preview snapshot renders real scoped cards without supplier refresh or budget mutation",async()=>{now=Date.parse("2026-11-30T12:00:00Z");const a=fixture({runtime:{VERCEL_ENV:"preview"}});const res=await a.object.fetch(req());assert.equal(res.status,200);assert.equal((await res.json()).items.length,4);assert.equal(a.calls.length,0);assert.equal(await a.storage.get("budget"),undefined);assert.equal((await a.object.fetch(req("Mumbai"))).status,503);now=Date.parse("2026-12-07T00:00:00Z");assert.equal((await a.object.fetch(req())).status,503);});

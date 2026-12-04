@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "locations": [
+    {
+      "kind": "city",
+      "slug": "kolkata",
+      "city": "Kolkata",
+      "country": "IN",
+      "countryName": "India",
+      "title": "Kolkata"
+    },
+    {
+      "kind": "city",
+      "slug": "mumbai",
+      "city": "Mumbai",
+      "country": "IN",
+      "countryName": "India",
+      "title": "Mumbai"
+    },
+    {
+      "kind": "city",
+      "slug": "goa",
+      "city": "Goa",
+      "country": "IN",
+      "countryName": "India",
+      "title": "Goa"
+    },
+    {
+      "kind": "city",
+      "slug": "tokyo",
+      "city": "Tokyo",
+      "country": "JP",
+      "countryName": "Japan",
+      "title": "Tokyo"
+    },
+    {
+      "kind": "city",
+      "slug": "london",
+      "city": "London",
+      "country": "GB",
+      "countryName": "United Kingdom",
+      "title": "London"
+    },
+    {
+      "kind": "city",
+      "slug": "melbourne",
+      "city": "Melbourne",
+      "country": "AU",
+      "countryName": "Australia",
+      "title": "Melbourne"
+    },
+    {
+      "kind": "city",
+      "slug": "dubai",
+      "city": "Dubai",
+      "country": "AE",
+      "countryName": "United Arab Emirates",
+      "title": "Dubai"
+    },
+    {
+      "kind": "city",
+      "slug": "paris",
+      "city": "Paris",
+      "country": "FR",
+      "countryName": "France",
+      "title": "Paris"
+    },
+    {
+      "kind": "city",
+      "slug": "singapore",
+      "city": "Singapore",
+      "country": "SG",
+      "countryName": "Singapore",
+      "title": "Singapore"
+    },
+    {
+      "kind": "city",
+      "slug": "bali",
+      "city": "Bali",
+      "country": "ID",
+      "countryName": "Indonesia",
+      "title": "Bali"
+    },
+    {
+      "kind": "city",
+      "slug": "jaipur",
+      "city": "Jaipur",
+      "country": "IN",
+      "countryName": "India",
+      "title": "Jaipur"
+    },
+    {
+      "kind": "city",
+      "slug": "digha",
+      "city": "Digha",
+      "country": "IN",
+      "countryName": "India",
+      "title": "Digha"
+    },
+    {
+      "kind": "city",
+      "slug": "new-york",
+      "city": "New York City",
+      "country": "US",
+      "countryName": "United States",
+      "title": "New York City"
+    },
+    {
+      "kind": "city",
+      "slug": "maldives",
+      "city": "Maldives",
+      "country": "MV",
+      "countryName": "Maldives",
+      "title": "Maldives"
+    },
+    {
+      "kind": "venue",
+      "slug": "eden-gardens",
+      "title": "Eden Gardens",
+      "city": "Kolkata",
+      "country": "IN",
+      "countryName": "India"
+    },
+    {
+      "kind": "venue",
+      "slug": "wankhede-stadium",
+      "title": "Wankhede Stadium",
+      "city": "Mumbai",
+      "country": "IN",
+      "countryName": "India"
+    },
+    {
+      "kind": "venue",
+      "slug": "melbourne-cricket-ground",
+      "title": "Melbourne Cricket Ground",
+      "city": "Melbourne",
+      "country": "AU",
+      "countryName": "Australia"
+    },
+    {
+      "kind": "venue",
+      "slug": "tokyo-dome",
+      "title": "Tokyo Dome",
+      "city": "Tokyo",
+      "country": "JP",
+      "countryName": "Japan"
+    },
+    {
+      "kind": "venue",
+      "slug": "wembley-stadium",
+      "title": "Wembley Stadium",
+      "city": "London",
+      "country": "GB",
+      "countryName": "United Kingdom"
+    },
+    {
+      "kind": "venue",
+      "slug": "camp-nou",
+      "title": "Camp Nou",
+      "city": "Barcelona",
+      "country": "ES",
+      "countryName": "Spain"
+    },
+    {
+      "kind": "venue",
+      "slug": "old-trafford",
+      "title": "Old Trafford",
+      "city": "Manchester",
+      "country": "GB",
+      "countryName": "United Kingdom"
+    },
+    {
+      "kind": "venue",
+      "slug": "yankee-stadium",
+      "title": "Yankee Stadium",
+      "city": "New York",
+      "country": "US",
+      "countryName": "United States"
+    },
+    {
+      "kind": "venue",
+      "slug": "narendra-modi-stadium",
+      "title": "Narendra Modi Stadium",
+      "city": "Ahmedabad",
+      "country": "IN",
+      "countryName": "India"
+    },
+    {
+      "kind": "venue",
+      "slug": "silverstone",
+      "title": "Silverstone Circuit",
+      "city": "Silverstone",
+      "country": "GB",
+      "countryName": "United Kingdom"
+    },
+    {
+      "kind": "venue",
+      "slug": "singapore-national-stadium",
+      "title": "National Stadium, Singapore",
+      "city": "Singapore",
+      "country": "SG",
+      "countryName": "Singapore"
+    }
+  ]
+}

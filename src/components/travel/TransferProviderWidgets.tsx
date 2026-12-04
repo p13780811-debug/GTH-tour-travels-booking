@@ -1,4 +1,5 @@
 "use client";
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CarFront, MapPin } from "lucide-react";
@@ -169,7 +170,7 @@ export default function TransferProviderWidgets() {
               className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text)]">
               Try another search
             </button>
-            <a href="https://tpo.lv/GFuzmgYk" target="_blank" rel="noopener noreferrer sponsored"
+            <a href={approvedDiscoveryHref("https://tpo.lv/GFuzmgYk")} target="_blank" rel="noopener noreferrer sponsored"
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--gold)]">
               Explore pickup services <ArrowUpRight size={13} aria-hidden="true" />
             </a>
@@ -184,11 +185,11 @@ export default function TransferProviderWidgets() {
           Affiliate disclosure: GTH PRO may earn a commission when you book through a partner.
           Your booking and support agreement is with that partner.
         </p>
-        <a href="https://tpo.lv/GFuzmgYk" target="_blank" rel="noopener noreferrer sponsored"
+        <a href={approvedDiscoveryHref("https://tpo.lv/GFuzmgYk")} target="_blank" rel="noopener noreferrer sponsored"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold">
           Explore pickup services <ArrowUpRight size={16} aria-hidden="true" />
         </a>
-        <a href="https://gettransfer.tpo.lv/jpv6nsqO" target="_blank" rel="noopener noreferrer sponsored"
+        <a href={approvedDiscoveryHref("https://gettransfer.tpo.lv/jpv6nsqO")} target="_blank" rel="noopener noreferrer sponsored"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold">
           Compare more rides <ArrowUpRight size={16} aria-hidden="true" />
         </a>

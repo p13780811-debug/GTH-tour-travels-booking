@@ -33,7 +33,7 @@ export async function searchWorldwideCities(
       .ilike("name", escaped + "%")
       .order("name", { ascending: true })
       .limit(40)
-      .abortSignal(AbortSignal.timeout(3_500));
+      .abortSignal(AbortSignal.timeout(2500));
     if (error || !Array.isArray(data)) return [];
     return data.filter(row =>
       typeof row.name === "string" && CITY_QUERY.test(row.name) &&

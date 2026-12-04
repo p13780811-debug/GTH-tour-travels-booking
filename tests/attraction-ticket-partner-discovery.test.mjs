@@ -1,3 +1,4 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -14,7 +15,7 @@ const files={
 const mod={exports:{}};
 vm.runInNewContext(ts.transpileModule(files.partners,{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
-}).outputText,{module:mod,exports:mod.exports});
+}).outputText,{module:mod,exports:mod.exports,require:name=>{if(name==="../router/deepLinkFactory")return sentinelFactory;throw Error("Unexpected import "+name);}});
 const {ATTRACTION_TICKET_PARTNERS,isTicketOrientedCategory,attractionTicketQueryLabel}=mod.exports;
 
 test("KKday reuses real existing project referral; Tiqets never claims unverified tracking",()=>{

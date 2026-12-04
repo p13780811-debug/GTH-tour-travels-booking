@@ -29,13 +29,18 @@ import { parseRegistryFilters } from "@/lib/real-estate/registry-search"
 import CampaignPromotions from "@/components/real-estate/CampaignPromotions"
 import EcosystemPromotions from "@/components/real-estate/EcosystemPromotions"
 import RegistryDiscovery from "@/components/real-estate/RegistryDiscovery"
-import RegistryPhotoProjects from "@/components/real-estate/RegistryPhotoProjects"
+import {RegistryPhotoProjectsView,useRegistryPhotoProjects} from "@/components/real-estate/RegistryPhotoProjects"
+import {createMediaResolverSession} from "@/lib/media/mediaFactory"
+import {PROPERTY_HERO_SCENES} from "@/lib/media/mediaRegistry"
+import {approvedMedia} from "@/lib/real-estate/approved-media"
+import {projectPhoto,publishedMediaUrl} from "@/lib/property-media/published-media"
 import BottomNav from "@/components/mobile/BottomNav"
 import styles from "@/components/real-estate/Explorer.module.css"
 
 const MapWrapper = dynamic(() => import("@/components/MapWrapper"), { ssr: false, loading: () => <p role="status">Loading map…</p> })
 
 export default function RealEstatePage() {
+    const registryProjects=useRegistryPhotoProjects()
     const [hiddenHomes,setHiddenHomes] = useState<HiddenProperty[]>([])
     const syncHidden = useCallback(()=>{try{setHiddenHomes(normalizeHidden(JSON.parse(localStorage.getItem(HIDDEN_PROPERTIES_KEY)||"[]")))}catch{setHiddenHomes([])}},[])
     const [discovery, setDiscovery] = useState<"offers" | "registry">("registry")
@@ -199,6 +204,11 @@ export default function RealEstatePage() {
     }
     const changePage = (next:number) => { load(next); document.getElementById("listing-results")?.scrollIntoView({block:"start"}) }
     const visibleProperties = properties.filter(p=>!hiddenHomes.some(hidden=>hidden.slug===p.slug)).sort((a,b)=>Number(b.is_featured_gold===true && b.verified===true)-Number(a.is_featured_gold===true && a.verified===true))
+    // All inputs are immutable for this render; never retain mutable claims across client renders.
+    const mediaSession=createMediaResolverSession()
+    const heroMedia=Object.fromEntries(PROPERTY_HERO_SCENES.map(scene=>[scene.id,mediaSession.claimExisting("estate:hero:"+scene.id,[scene.src])]))
+    const listingMedia=Object.fromEntries(visibleProperties.map(property=>{const published=projectPhoto(property.publishedMedia||[]);const url=published?publishedMediaUrl(published.id):approvedMedia(property.slug,property.image)?.url;return [String(property.id),mediaSession.claimExisting("estate:listing:"+property.id,[url])] }))
+    const registryMedia=Object.fromEntries(registryProjects.map(project=>[String(project.id),mediaSession.claimExisting("estate:registry:"+project.id,[publishedMediaUrl(project.mediaId)])]))
     const coordinates = visibleProperties.filter(property => typeof property.lat === "number" && typeof property.lng === "number" && Number.isFinite(property.lat) && Number.isFinite(property.lng) && Math.abs(property.lat) <= 90 && Math.abs(property.lng) <= 180)
 
     const showInfo = (kind: "ranking" | "verification", property?: ExplorerProperty) => setDialog({ kind, property })
@@ -213,7 +223,7 @@ export default function RealEstatePage() {
     return <main className={`gth-container ${styles.page}`}>
         <div className="gth-glass mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4"><p className="text-sm">Send your buyer requirement for review. Registry records do not confirm sale availability.</p><Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link></div>
         <NriInvestorDesk currency={investorCurrency} onCurrencyChange={setInvestorCurrency}/>
-        <div id="property-search" className="scroll-mt-24"><ExplorerHero query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} onInfo={showInfo} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
+        <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} onInfo={showInfo} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
         <nav className="scrollbar-hide mt-2 flex items-center gap-4 overflow-x-auto border-b pb-2 text-sm" aria-label="Property workspace"><button type="button" className="gth-badge min-h-11 shrink-0 aria-pressed:font-semibold aria-pressed:underline" aria-pressed={discovery === "registry"} onClick={() => {setDiscovery("registry");setFiltersOpen(false)}}>Registered projects</button><button type="button" className="gth-badge min-h-11 shrink-0 aria-pressed:font-semibold aria-pressed:underline" aria-pressed={discovery === "offers"} onClick={() => {setDiscovery("offers");load(1)}}>Sale & rental offers</button><Link className="inline-flex min-h-11 shrink-0 items-center gap-1" href="/real-estate/saved"><Heart size={14}/>Saved {savedCount}</Link><button className="inline-flex min-h-11 shrink-0 items-center gap-1" onClick={() => setDialog({kind:"compare",properties:compared})}><GitCompareArrows size={14}/>Compare {compared.length}</button><Link className="inline-flex min-h-11 shrink-0 items-center" href="/real-estate/markets">Micro-markets</Link><a className="inline-flex min-h-11 shrink-0 items-center" href="#buyer-tools">Buyer tools</a></nav>
         {discovery === "registry" && <>{registryValidation && <p role="alert" className="mt-3 text-sm">{registryValidation}</p>}<RegistryDiscovery query={registryQuery} attempt={registryAttempt} currency={investorCurrency}/></>}
         <div hidden={discovery !== "offers"}>
@@ -241,20 +251,20 @@ export default function RealEstatePage() {
                 {error && <div className={styles.empty} role="alert"><h3>We could not load the inventory</h3><p>{error}</p><button className={`gth-btn gth-btn-gold ${styles.button}`} onClick={() => load(page)}>Retry</button></div>}
                 {!loading && !error && properties.length === 0 && <div className={styles.empty}><h3>{page > 1 ? "You have reached the end of these results" : activeFilters.length === 0 ? "Verified property offers are coming to this marketplace" : "No reviewed property offers match these filters"}</h3><p>Sale and rental offers appear after submission and photo review. Explore registered projects separately or be among the first to list your property.</p><div className="flex flex-wrap gap-3"><Link href={"/real-estate/registry" + ((activeFilters.find(([key]) => key === "city" || key === "query")?.[1]) ? "?q=" + encodeURIComponent((activeFilters.find(([key]) => key === "city" || key === "query")?.[1] || "").slice(0,70)) : "")} className={`gth-btn gth-btn-gold ${styles.button}`}>Research registered projects</Link><Link href="/real-estate/post-property" className={`gth-btn ${styles.button}`}>Submit a property for review</Link>{activeFilters.length > 0 && <button className={`gth-btn ${styles.button}`} onClick={reset}>Clear search filters</button>}</div></div>}
                 {!loading && !error && view === "map" && <div className={styles.empty}><p>{coordinates.length} results on this page have stored coordinates. Map pins are not location verification.</p>{coordinates.length ? <div className="h-[450px] rounded-xl overflow-hidden"><MapWrapper data={coordinates} /></div> : <p>No mapped listings on this page. Switch to the grid to explore the available records.</p>}</div>}
-                {!loading && !error && view === "list" && <div className={styles.grid}>{visibleProperties.map(property => <ExplorerCard key={property.id} property={property} currency={investorCurrency} selected={compared.some(item => item.slug === property.slug)} compareFull={compared.length >= 3} onCompare={() => setCompared(previous => compareSelection(previous, property))} onInfo={kind => showInfo(kind, property)} />)}</div>}
+                {!loading && !error && view === "list" && <div className={styles.grid}>{visibleProperties.map(property => <ExplorerCard key={property.id} property={property} displayImage={listingMedia[String(property.id)]??null} currency={investorCurrency} selected={compared.some(item => item.slug === property.slug)} compareFull={compared.length >= 3} onCompare={() => setCompared(previous => compareSelection(previous, property))} onInfo={kind => showInfo(kind, property)} />)}</div>}
                 <nav aria-label="Property result pages" className={styles.pagination}><button disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><span>Page {page}</span><button disabled={loading || Boolean(error) || !hasNext} onClick={() => changePage(page + 1)}>Next</button></nav>
                 <section className={styles.researchTip}><Compass size={25} /><div><h3>A good decision starts with good questions.</h3><p>Compare the recorded details, check the official registration and request current availability before your next step.</p><div className="mt-2 flex flex-wrap gap-3"><Link href="/real-estate/tools" className="text-xs underline">Explore property tools ↗</Link><Link href="/real-estate/guides" className="text-xs underline">Read property research guides ↗</Link></div></div></section>
             </section>
         </div>
         </div>
-        <CampaignPromotions slot="discovery"/>
+        <CampaignPromotions slot="discovery" textOnly/>
         <section aria-labelledby="private-workspace-title" className="gth-glass mt-8 rounded-2xl p-5"><h2 id="private-workspace-title" className="text-lg font-semibold">Keep your property research together</h2><p className="mt-2 text-sm">Save questions, plan a personal visit reminder and track your research on this device.</p><Link href="/real-estate/saved#research-workspace" className="gth-btn mt-4 inline-flex min-h-11 items-center">Private buyer workspace</Link></section>
-        <RegistryPhotoProjects />
+        <RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>
         <section id="buyer-tools" className="mt-10 scroll-mt-24"><div className="flex flex-wrap items-center justify-between gap-3"><p className="gold-text text-xs uppercase tracking-widest">Buyer planning</p><Link href="/real-estate/tools#buyer-planning-studio" className="gth-btn inline-flex min-h-11 items-center">Ownership cost & affordability</Link></div><div className="mt-4 grid items-start gap-6 lg:grid-cols-2"><HomeLoanCalculator /><AreaConverter /></div></section>
-        <EcosystemPromotions />
+        <EcosystemPromotions textOnly />
         <div className={styles.support}><GlobalMarkets /><Link href="/real-estate/registry" className="gth-btn mt-4 inline-flex min-h-11 items-center">Search & compare registry projects</Link><TrustStandard /></div>
         <section className={styles.submit}><div><h2>Owners, developers & channel partners</h2><p>List a resale home, rental, new launch, commercial space or plot. Add real photographs, specifications and your asking price for independent review.</p><p className="mt-3 text-xs">Create your account → Submit property & rights evidence → Listing and photo review → Publication. Registration is checked separately; a submission is never an automatic verification.</p></div><Link href="/real-estate/post-property" className={`gth-btn gth-btn-gold ${styles.button}`}>List your property<ArrowUpRight size={15} /></Link></section>
-        <CampaignPromotions slot="planning"/>
+        <CampaignPromotions slot="planning" textOnly/>
         {compared.length > 0 && <section className={styles.compareTray} aria-label="Selected property comparison"><strong><GitCompareArrows size={17} />{compared.length} selected</strong><div className={styles.compareNames}>{compared.map(property => <button key={property.slug} onClick={() => setCompared(previous => previous.filter(item => item.slug !== property.slug))} aria-label={`Remove ${property.title} from comparison`}><span>{property.title}</span><X size={12} /></button>)}</div><button className={styles.compareClear} onClick={() => setCompared([])}>Clear</button><button className={`gth-btn gth-btn-gold ${styles.button}`} disabled={compared.length < 2} onClick={() => setDialog({ kind:"compare", properties:compared })}>Compare<ArrowUpRight size={14} /></button></section>}
         {dialog && <ExplorerDialog state={dialog} onClose={() => setDialog(null)} />}
         <BottomNav user={user} />

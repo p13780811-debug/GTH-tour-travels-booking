@@ -8,7 +8,7 @@ import {HOTEL_TYPES} from "@/components/hotel/HotelCatalogPulse";
 import {hotelSearchParams,validatedHotelStay,type HotelSearchScope} from "@/lib/travel/hotel-search-params";
 import {ArrowRight,BedDouble,Hotel,MapPin} from "lucide-react";
 type Stay={id:string|number;name:string;city:string;category?:string;image:string;stars:number|null;
- affiliate_link:string|null;booking_ready?:boolean;source?:string;source_license?:string;country?:string|null};
+ affiliate_link:string|null;booking_ready?:boolean;source?:string;source_license?:string;country?:string|null;location_scope?:string};
 export default function HotelResults({city="",destination="",compactRail=false,scope}:{city?:string;destination?:string;compactRail?:boolean;scope?:HotelSearchScope}){
  const effectiveCity=scope?.city||city;
  const effectiveDestination=scope?.destination||destination;
@@ -26,7 +26,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
  const hotelBookingHref=(hotel:Stay)=>hotel.booking_ready
    ?"/hotels/partner/"+encodeURIComponent(String(hotel.id))
    :"/hotels?"+new URLSearchParams({view:"booking",name:hotel.name,
-     ...(hotel.city?{city:hotel.city}:{}),
+     ...(hotel.city&&(hotel.source!=="OpenStreetMap"||hotel.location_scope==="OSM city tag")?{city:hotel.city}:{}),
      ...(hotel.country&&/^[A-Z]{2}$/.test(hotel.country)?{country:hotel.country}:{})}).toString();
  const filterHref=(overrides:Partial<HotelSearchScope>)=>"/hotels/results?"+hotelSearchParams({
   city:effectiveCity,destination:effectiveDestination,name:effectiveName,country:effectiveCountry,
@@ -38,20 +38,22 @@ export default function HotelResults({city="",destination="",compactRail=false,s
  const [retryCount,setRetryCount]=useState(0);
  const requestKey=JSON.stringify([effectiveCity,effectiveDestination,effectiveName,effectiveCountry,effectiveCategory,effectiveSort,effectiveSource]);
  const activeKey=useRef(requestKey);
+ const cursorRef=useRef<string|null>(null);
  activeKey.current=requestKey;
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false);
  const [error,setError]=useState(""),[page,setPage]=useState(1),[total,setTotal]=useState(0),[more,setMore]=useState(false);
  const query=(n:number)=>"/api/hotels?"+hotelSearchParams({
  city:effectiveCity,destination:effectiveDestination,name:effectiveName,
  country:effectiveCountry,category:effectiveCategory,sort:effectiveSort,source:effectiveSource
- },n);
+ },n)+(n>1&&cursorRef.current?"&cursor="+encodeURIComponent(cursorRef.current):"");
  useEffect(()=>{
   const controller=new AbortController();
+  cursorRef.current=null;
   setItems([]);setSelectedHotelIds([]);setLoading(true);setLoadingMore(false);setError("");setPage(1);setTotal(0);setMore(false);
   fetch(query(1),{signal:controller.signal,cache:"no-store"}).then(async r=>{
    if(!r.ok)throw Error("Hotel catalog unavailable");const v:unknown=await r.json();
    if(!Array.isArray(v))throw Error("Invalid hotel data");
-   if(!controller.signal.aborted){setItems(v as Stay[]);setTotal(Number(r.headers.get("X-GTH-Total"))||v.length);
+   if(!controller.signal.aborted){setItems(v as Stay[]);cursorRef.current=r.headers.get("X-GTH-Next-Cursor");setTotal(Number(r.headers.get("X-GTH-Total"))||v.length);
      setMore(r.headers.get("X-GTH-Has-More")==="true");}
   }).catch(()=>{if(!controller.signal.aborted)setError("Hotel listings could not be loaded. Please retry.");})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -63,12 +65,13 @@ export default function HotelResults({city="",destination="",compactRail=false,s
   setLoadingMore(true);
   try{
    const r=await fetch(query(page+1),{cache:"no-store"});
+   if(r.status===400&&cursorRef.current&&activeKey.current===startedFor){cursorRef.current=null;setRetryCount(n=>n+1);return;}
    if(!r.ok)throw Error("Hotel page unavailable");
    const data:unknown=await r.json();if(!Array.isArray(data))throw Error("Invalid data");
    if(activeKey.current!==startedFor)return;
    const next=data as Stay[];
    setItems(old=>{const map=new Map(old.map(x=>[String(x.id),x]));for(const x of next)map.set(String(x.id),x);return [...map.values()];});
-   setPage(p=>p+1);setMore(next.length>0&&r.headers.get("X-GTH-Has-More")==="true");setError("");
+   cursorRef.current=r.headers.get("X-GTH-Next-Cursor");setPage(p=>p+1);setMore(next.length>0&&r.headers.get("X-GTH-Has-More")==="true");setError("");
   }catch{if(activeKey.current===startedFor)setError("More hotels could not be loaded; retry.");}
   finally{if(activeKey.current===startedFor)setLoadingMore(false);}
  }
@@ -165,7 +168,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
     <div className="flex flex-1 flex-col p-5">
      <h3 className="line-clamp-2 text-lg font-semibold md:text-xl"><Link prefetch={false} href={hotel.booking_ready?"/hotels/partner/"+encodeURIComponent(String(hotel.id)):"/hotels/stay/"+encodeURIComponent(String(hotel.id))+staySuffix} rel={hotel.booking_ready?"sponsored":undefined} className="hover:underline focus-visible:underline">{hotel.name}</Link></h3>
      <p className="mt-2 inline-flex items-center gap-2 text-sm text-[var(--text-soft)]"><MapPin size={15}/>{hotel.city}{hotel.country?", "+hotel.country:""}</p>
-     <p className="mt-3 text-xs text-[var(--text-soft)]">{hotel.source==="OpenStreetMap"?"© OpenStreetMap contributors · ODbL 1.0 · Source location":"Approved hotel supplier record"}</p>
+     <p className="mt-3 text-xs text-[var(--text-soft)]">{hotel.source==="OpenStreetMap"?"© OpenStreetMap contributors · ODbL 1.0 · Source location":"Source-backed hotel profile · availability not verified"}</p>
      <div className="mt-auto flex flex-col gap-2 pt-4 sm:flex-row md:flex-col xl:flex-row">
       <Link href={hotel.booking_ready?"/hotels/partner/"+encodeURIComponent(String(hotel.id)):"/hotels/stay/"+encodeURIComponent(String(hotel.id))+staySuffix} rel={hotel.booking_ready?"sponsored":undefined} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">{hotel.booking_ready?"Open verified partner hotel":"View hotel & source"} <ArrowRight size={16}/></Link>
       {!hotel.booking_ready&&<Link href={hotelBookingHref(hotel)} className="gth-btn gth-btn-gold inline-flex min-h-11 flex-1 items-center justify-center gap-2 text-sm font-semibold">Find rooms for this hotel <ArrowRight size={16}/></Link>}

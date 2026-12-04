@@ -26,7 +26,7 @@ export async function getFreeHotelProfiles(country:string,city:string,page:numbe
     const response=await binding.get(binding.idFromName("global-hotel-content-v1")).fetch(new Request(endpoint));
     if(!response.ok)throw Error("Hotel content unavailable");
     const result=await response.json() as HotelContentPage;
-    if(!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
+    if(!result||!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
     return result;
   }
   if(!process.env.NUITEE_PRODUCTION_API_KEY)throw Error("Hotel content is not configured");

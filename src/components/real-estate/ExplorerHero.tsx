@@ -7,15 +7,15 @@ import styles from "./Explorer.module.css"
 type Props = { query: string; onQuery: (value: string) => void; onSearch: (value: string) => void;
   loading: boolean; intent: string; onIntent: (value: string) => void;
   filters?: Record<string,string>; onRefine?: (values:Record<string,string>) => void; onFilters?: () => void;
-  onInfo: (kind: "ranking" | "verification") => void }
+  onInfo: (kind: "ranking" | "verification") => void; heroMediaUrls?:Readonly<Record<string,string|null>> }
 
-export default function ExplorerHero({ query, onQuery, onSearch, loading, intent, onIntent, onInfo, filters = {}, onRefine, onFilters }: Props) {
+export default function ExplorerHero({ query, onQuery, onSearch, loading, intent, onIntent, onInfo, filters = {}, onRefine, onFilters,heroMediaUrls }: Props) {
   return <>
     <section aria-labelledby="explorer-title" className="pt-4 sm:pt-6">
       <div className="flex items-center justify-between gap-3"><div><p className="gold-text text-xs font-semibold">GTH PRO · Real Estate</p><h1 id="explorer-title" className="mt-1 text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold leading-[1.12] tracking-tight">Your next property starts here.</h1></div><span className="relative mt-3 inline-flex shrink-0"><Link href="/real-estate/post-property" aria-label="List your property for free" className="gth-btn gth-btn-gold inline-flex min-h-11 shrink-0 items-center gap-1 px-3 text-xs">List property<ArrowUpRight size={14}/></Link><span aria-hidden="true" className="gth-btn !min-h-0 !text-xs pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap !px-3 !py-1">FREE</span></span></div>
     </section>
     <div className={`${styles.searchIntent} scrollbar-hide !flex-nowrap !gap-5 overflow-x-auto pb-1`} aria-label="Property search purpose">{[{label:"Buy",value:"buy"},{label:"Rent",value:"rent"},{label:"New Launches",value:"new_launch"},{label:"Commercial",value:"commercial"},{label:"Plots",value:"plots"},{label:"Registry Lookup",value:"registry"}].map(item => <button type="button" key={item.value} aria-pressed={intent === item.value} className="shrink-0" onClick={() => onIntent(item.value)}>{item.label}</button>)}</div>
-    <div className="relative mb-12"><HeroMedia />
+    <div className="relative mb-12"><HeroMedia mediaUrls={heroMediaUrls} />
     <form className="!absolute left-3 right-3 top-full z-20 flex min-w-0 -translate-y-1/2 items-center gap-2 rounded-xl border border-[var(--border)] !bg-[var(--bg)] p-2 text-[var(--text)] shadow-[var(--shadow)] sm:left-6 sm:right-6" role="search" onSubmit={event => { event.preventDefault(); onSearch(query.trim()) }}>
       <Search className="ml-1 shrink-0" size={20} aria-hidden="true" /><label className="min-w-0 flex-1"><span className="sr-only">Project name, location or registration reference</span><input type="search" maxLength={intent === "registry" ? 70 : 120} autoComplete="off" value={query} onChange={event => onQuery(event.target.value)} className="min-h-11 w-full min-w-0 !border-0 !bg-transparent text-base !text-[var(--text)] !shadow-none placeholder:!text-[var(--text-muted)]" placeholder={intent === "registry" ? "Project, locality or RERA number" : "City, locality or project"} /></label>
       <button className={`gth-btn gth-btn-gold ${styles.button}`} disabled={loading}><span className="sr-only sm:not-sr-only">{loading ? "Searching…" : "Explore properties"}</span><ArrowRight size={16} /></button>

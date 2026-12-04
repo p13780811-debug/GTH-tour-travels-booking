@@ -1,0 +1,28 @@
+name: GTH Data Identity Sentinel
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  identity-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --legacy-peer-deps
+      - run: node --test tests/data-identity-sentinel.test.mjs tests/legacy-destination-sentinel.test.mjs tests/tour-supplier-catalog.test.mjs tests/supabase-public-read-shield.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_destination_identity_review.py -v
+      - run: python scripts/review_destination_identity.py --coverage docs/review/task-03-identity-coverage.json > /tmp/gth-identity-dry-run.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-identity-dry-run
+          path: /tmp/gth-identity-dry-run.json
+          if-no-files-found: error

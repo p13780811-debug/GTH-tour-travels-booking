@@ -8,7 +8,7 @@ const original=readFileSync('src/lib/travel/cruises.ts','utf8');
 
 test('India block is isolated and existing international cruise catalogue is retained',()=>{
  assert.ok(page.includes('from "@/components/travel/IndianWaters";'));
- assert.match(page,/<IndianWaters options=\{selectedIndia\}\/>/);
+ assert.match(page,/<IndianWaters options=\{selectedIndia\} mediaSession=\{mediaSession\}\/>/);
  assert.match(original,/disney-adventure-3-nights/);
  assert.match(original,/singapore-river-cruise/);
  assert.equal((original.match(/sourceUrl:"https:\/\/www\.klook\.com/g)||[]).length,7);
@@ -49,7 +49,7 @@ test('GetYourGuide analyzer is scoped to cruises; approved root integrations rem
 });
 test('search sends new destinations to tracked GYG results and allows selected Klook',()=>{
  const search=readFileSync('src/lib/travel/cruise-provider-search.ts','utf8');
- assert.ok(search.includes('https://www.getyourguide.com/s/'));
+ assert.match(search,/https:\/\/www\.getyourguide\.com\/s\//);
  assert.ok(search.includes('DF3NBKA'));
  assert.ok(search.includes('gthpro_cruises_search'));
  assert.ok(search.includes('buildPartnerSearch'));
@@ -64,7 +64,7 @@ test('one unified search filters India cards, links exact products and keeps mob
  assert.match(ui,/export function indianCruiseHref/);
  assert.match(ui,/indianCruiseHref\(option\)/);
  assert.match(page,/selectedIndia=valid\?filterIndianWaters\(destination,type\)/);
- assert.match(page,/<IndianWaters options=\{selectedIndia\}\/>/);
+ assert.match(page,/<IndianWaters options=\{selectedIndia\} mediaSession=\{mediaSession\}\/>/);
  assert.match(page,/indianCruiseHref\(namedIndia\)/);
  assert.match(page,/\/go\/cruises\/\$\{namedInternational.slug\}/);
  assert.match(page,/grid-cols-1 items-end gap-3/);

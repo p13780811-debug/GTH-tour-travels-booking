@@ -1,0 +1,6 @@
+# Travelpayouts deals expansion (staging)
+- Existing 17-program flight partner catalog, reviewed Klook hotel landing, independent 12Go affiliate handoff. Widget-only entries remain widget entries, not direct tracked links.
+- Official partner links API POST /links/v1/create, X-Access-Token, marker and project ID. No more than 10 URLs per request; 2.5 s timeout; no user-controlled targets or credentials in response. Link creation is not promotion discovery.
+- 12 h Cloudflare regional cache for complete API refresh; 5 minute cache for partial/unavailable refresh; expiry caps cache duration. Existing static fallback is always available. No database, Redis or theme writes.
+- All-program promo/campaign API is not documented; legacy banners ended 2026-06-15. Promo claims remain restricted to approved dated records. Viator deals feed needs a download URL from Travelpayouts support; other brand feeds have individual requirements. Do not claim all 25 account programs were verified. Reconcile the signed-in My Programs project list before adding missing brands.
+- QA gates: production build, /api/deals cache HIT, 390px and 1440px homepage/app/deals, day/night, console, promo expiry and tracking checks. No production release before approval.

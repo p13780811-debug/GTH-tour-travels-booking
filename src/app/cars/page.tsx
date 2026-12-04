@@ -1,3 +1,6 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import MediaCredits from "@/components/media/MediaCredits";
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,9 +37,9 @@ const bookingChecks = [
   {title:"Pickup and returns",info:"Confirm desk hours, flight delay process, late return fees, country restrictions and after-hours terms.",Icon:CalendarCheck},
 ] as const;
 const providers = [
-  {name:"DiscoverCars",website:"https://www.discovercars.com/",description:"Search available self-drive rental vehicles and confirm rates on the provider website."},
-  {name:"Rentalcars.com",website:"https://www.rentalcars.com/",description:"Compare rental options where available, then review included fees and supplier conditions."},
-  {name:"QEEQ",website:"https://www.qeeq.com/",description:"Explore available vehicle categories, pickup cities and one-way rental conditions."},
+  {name:"DiscoverCars",website:approvedDiscoveryHref("https://www.discovercars.com/"),description:"Search available self-drive rental vehicles and confirm rates on the provider website."},
+  {name:"Rentalcars.com",website:approvedDiscoveryHref("https://www.rentalcars.com/"),description:"Compare rental options where available, then review included fees and supplier conditions."},
+  {name:"QEEQ",website:approvedDiscoveryHref("https://www.qeeq.com/"),description:"Explore available vehicle categories, pickup cities and one-way rental conditions."},
 ] as const;
 const faqs = [
   {q:"Can I book a rental car directly with GTH PRO?",a:"No. GTH PRO provides a planning interface, affiliate partner widgets and links to independent booking suppliers. A rental provider confirms the vehicle and completes the reservation."},
@@ -47,10 +50,11 @@ const faqs = [
 ] as const;
 
 export default function CarsPage() {
+  const photo=createMediaResolverSession().resolve({slug:"cars:hero",category:"cars",alt:"Representative rental car"});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
-      <Image src="/images/mega/transfers.jpg" alt="" fill priority sizes="100vw"
-        className="absolute inset-0 -z-20 object-cover opacity-25"/>
+      {photo&&<Image src={photo.url} alt="" fill priority sizes="100vw"
+        className="absolute inset-0 -z-20 object-cover opacity-25"/>}
       <div className="absolute inset-0 -z-10 bg-[var(--bg)]/80"/>
       <div className="mx-auto max-w-7xl px-4 py-3 sm:py-16 sm:px-6 md:py-24">
         <p className="hidden sm:inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold)]">
@@ -68,6 +72,7 @@ export default function CarsPage() {
         </nav>
       </div>
     </section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
       <TravelSectionNav />
 
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-3 sm:py-12 sm:px-6 md:py-16">
@@ -125,7 +130,7 @@ export default function CarsPage() {
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/transfers" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-5 font-semibold">Plan airport transfer <ArrowRight size={16}/></Link>
-          <a href="https://tpo.lv/GFuzmgYk" rel="sponsored noopener noreferrer" target="_blank"
+          <a href={approvedDiscoveryHref("https://tpo.lv/GFuzmgYk")} rel="sponsored noopener noreferrer" target="_blank"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-5 font-semibold">
             Explore airport pickups <ArrowUpRight size={16}/>
           </a>

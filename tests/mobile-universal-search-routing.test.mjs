@@ -73,7 +73,8 @@ test("all entry points use the same dispatcher; old Explore URLs redirect on spe
  assert.match(explorer,/resolveUniversalTarget\(q,pillar\)/);
  assert.match(explorer,/if\(target.category!=="all"\)redirect\(appSearchHref\(target,q\)\)/);
  assert.match(explorer,/id="search-results"/);
- assert.match(hotelPage,/query.directory==="1"/);
+ assert.match(read("src/lib/travel/app-hotel-directory.ts"),/directory\[0\]==="1"/);
+ assert.doesNotMatch(hotelPage,/force-dynamic|MobileAppSection/);
  assert.match(catalog,/if\(destination\)/);
  assert.match(catalog,/city\.ilike\./);
  assert.ok(catalog.includes('const hint="%"+escapeLike(match.name)+"%";'));

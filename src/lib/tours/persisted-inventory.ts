@@ -10,14 +10,15 @@ type SourceRow={
  source_verified:boolean;image_verified:boolean;available:boolean;last_verified_at:string;
 };
 function toCard(row:SourceRow):SupplierProduct|null{
- if(row.provider!=="wegotrip" || !/^[1-9]\d{0,17}$/.test(row.provider_product_id) ||
+ if(!row||typeof row!=="object"||row.provider!=="wegotrip" || !/^[1-9]\d{0,17}$/.test(row.provider_product_id) ||
  ![1,2,3].includes(row.product_type) || row.source_verified!==true ||
  row.image_verified!==true || row.available!==true || !supplierImage(row.image_url) ||
  !/^[A-Z]{3}$/.test(row.currency) || !/^[A-Z]{2}$/.test(row.country_code) ||
  typeof row.city_id!=="number" || !Number.isSafeInteger(row.city_id) || row.city_id<=0 ||
  !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.city_slug) ||
  !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.product_slug) ||
- !row.city_name || !row.title)return null;
+ typeof row.country_name!=="string"||!row.country_name.trim()||typeof row.city_name!=="string"||!row.city_name.trim()||
+ typeof row.title!=="string"||!row.title.trim()||!Number.isSafeInteger(Number(row.provider_product_id)))return null;
  const age=Date.now()-Date.parse(row.last_verified_at);
  if(!Number.isFinite(age)||age<0||age>14*86400000)return null;
  try{
@@ -54,11 +55,13 @@ export async function loadPersistedSupplierProducts(search:TourSearch,mode:Exper
   if(search.city)request=request.ilike("city_name",search.city);
   if(expectedCountry)request=request.eq("country_name",expectedCountry);
   const {data,error}=await request.order("last_verified_at",{ascending:false}).limit(96)
-   .abortSignal(AbortSignal.timeout(4_000));
-  if(error || !data)return [];
-  const results=(data as SourceRow[]).map(toCard).filter((r):r is SupplierProduct=>r!==null);
-  // Same-city strings in multiple countries must never be silently conflated.
-  if(search.city&&new Set(results.map(r=>r.city.country)).size>1)return [];
+   .abortSignal(AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:4_000));
+  if(error || !Array.isArray(data))return [];
+  const normalized=(v:string)=>v.normalize("NFKC").trim().toLocaleLowerCase("en");
+  const results=(data as SourceRow[]).map(toCard).filter((r):r is SupplierProduct=>r!==null)
+   .filter(r=>(!search.city||normalized(r.city.name)===normalized(search.city))&&(!expectedCountry||normalized(r.city.country)===normalized(expectedCountry)));
+  // City name alone is not supplier identity, even within the same country.
+  if(search.city&&new Set(results.map(r=>r.city.id+":"+normalized(r.city.country))).size>1)return [];
   const category=search.category||(mode==="/activities"?"attraction-ticket":"audio-tour");
   const valid=uniqueSupplierProducts(results.filter(r=>r.kind===category &&
     (!search.minPrice || r.price!==null&&r.price>=Number(search.minPrice)) &&

@@ -74,9 +74,23 @@ test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales 
  assert.match(sdk,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
  assert.match(sdk,/if \(directHandoff \|\| !window\.matchMedia\(embeddedResultsMedia\)\.matches\)/);
  assert.match(sdk,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
- assert.match(src,/connectedTwelveGoFlightHref/);
+ assert.match(src,/\/go\/marketplace\?/);
  assert.match(src,/connectedFlightHref/);
  assert.match(src,/{item==="flights"&&<>/);
  assert.match(src,/{item==="experiences"&&<>/);
  assert.doesNotMatch(src,/LiteAPI\.SearchBar\.create|HOTEL_WIDGET_SCRIPT|SUPABASE_SERVICE_ROLE_KEY|api\.liteapi\.travel/);
+});
+
+const tripAffiliate=load("src/lib/travel/trip-direct-affiliate.ts");
+const marketplace=load("src/lib/travel/marketplace-hotel-handoff.ts",{"../router/deepLinkFactory":load("src/lib/router/deepLinkFactory.ts"),"./hotel-routing":routing,"./klook-hotel-search":klook,"./trip-direct-affiliate":tripAffiliate});
+test("marketplace sends mapped destinations directly to supplier listings",()=>{
+ const call=city=>new URL(marketplace.marketplaceHotelHandoff(city,base.start,base.end,"2"),"https://gthproglobal.com");
+ const m=call("Mumbai");assert.equal(m.hostname,"hotel.gthproglobal.com");assert.equal(m.searchParams.get("checkin"),base.start);assert.equal(m.searchParams.get("checkout"),base.end);
+ assert.equal(JSON.parse(atob(m.searchParams.get("occupancies")))[0].adults,2);
+ for(const city of ["goa","Kolkata","Gwalior"]){const u=call(city);assert.equal(u.origin,"https://gthproglobal.com");assert.equal(u.pathname,"/app/hotels");assert.equal(u.searchParams.get("city")?.toLowerCase(),city.toLowerCase());assert.equal(u.searchParams.get("checkin"),base.start);assert.equal(u.searchParams.get("adults"),"2");}
+ assert.equal(marketplace.marketplaceHotelHandoff("Goa",base.end,base.start,"2"),null);
+ assert.equal(marketplace.marketplaceHotelHandoff("https://evil.example",base.start,base.end,"2"),null);
+ const unknown=new URL(marketplace.marketplaceHotelHandoff("Unmapped City",base.start,base.end,"2"),"https://gthproglobal.com");
+ assert.equal(unknown.pathname,"/app/hotels");assert.equal(unknown.searchParams.get("city"),"Unmapped City");assert.equal(unknown.searchParams.get("checkin"),base.start);
+ assert.match(read("src/app/go/marketplace/route.ts"),/return redirect\(handoff\)/);
 });

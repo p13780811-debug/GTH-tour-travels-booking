@@ -1,3 +1,5 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import TravelServicePage from "@/components/travel/TravelServicePage";
 import TransportPlanner from "@/components/travel/TransportPlanner";
@@ -17,8 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default function TransfersPage() {
+  const mediaSession=createMediaResolverSession();
   return (
     <TravelServicePage
+      mediaSession={mediaSession}
       searchFirstLayout
       eyebrow="GTH PRO · Airport pickups"
       title="Airport transfers, built around your journey"
@@ -32,9 +36,10 @@ export default function TransfersPage() {
         "Review the final price, refund policy and provider support contact before paying.",
       ]}
       partners={[
-        { name: "Welcome Pickups", url: "https://tpo.lv/GFuzmgYk", actionLabel: "Explore pickup options", description: "Check airport pickups and final availability with the selected supplier. Affiliate referral and supplier-managed checkout." },
+        { name: "Welcome Pickups", url: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"), actionLabel: "Explore pickup options", description: "Check airport pickups and final availability with the selected supplier. Affiliate referral and supplier-managed checkout." },
       ]}
     >
+      <Link href="/transport" className="gth-btn mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore all transport modes <ArrowRight size={16} aria-hidden="true"/></Link>
       <nav aria-label="Airport transfers quick links" className="mb-7 grid min-w-0 gap-3 sm:grid-cols-3">
         <a href="#transfer-provider-heading" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold">
           <CarFront size={18} aria-hidden="true" /> Compare transfer providers <ArrowRight size={16} aria-hidden="true" />
@@ -46,7 +51,7 @@ export default function TransfersPage() {
           Airport Explorer <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
-      <TransferHubShowcase />
+      <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
       <TransferProviderWidgets />
       <details className="gth-glass mb-10 min-w-0 rounded-2xl border border-[var(--border)] p-4 sm:p-6">

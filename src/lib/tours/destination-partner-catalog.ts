@@ -1,4 +1,5 @@
 import "server-only";
+import {reviewedExperienceProductHref} from "../router/deepLinkFactory";
 
 import {createClient} from "@supabase/supabase-js";
 import {unstable_cache} from "next/cache";
@@ -68,29 +69,29 @@ export function supplierPrice(price: unknown, currency: unknown): string | null 
 // Checked public product pages. Product link entries carry no supplier rate
 // snapshot or media entitlement. Those come from the approved catalog/feed.
 const seed: readonly (readonly [string, string, Group, string, string])[] = [
-  ["Mumbai", "India", "tours", "Elephanta Caves Half-Day Guided Tour", "https://www.klook.com/activity/117203-mumbai-elephanta-caves-half-day-guided-tour/"],
-  ["Mumbai", "India", "tours", "Dharavi Walking Tour", "https://www.klook.com/en-IN/activity/5605-dharavi-slum-walking-tour-mumbai/"],
-  ["Mumbai", "India", "tours", "Highlights of Mumbai Day Tour", "https://www.klook.com/en-IN/activity/5471-highlights-of-mumbai-tour-mumbai/"],
-  ["Mumbai", "India", "activities", "Mumbai Bollywood Studio Tour", "https://www.klook.com/en-IN/activity/5790-bollywood-studio-tour-mumbai/"],
-  ["Mumbai", "India", "activities", "Mumbai Unplugged Half-Day Experience", "https://www.klook.com/en-US/activity/5677-mumbai-unplugged-half-day-tour-india/"],
-  ["Mumbai", "India", "activities", "Mumbai Private Yacht Sailing", "https://www.klook.com/en-US/activity/126834-sailing-on-compact-yacht/"],
-  ["Goa", "India", "tours", "North Goa Tour by Luxury Coach", "https://www.klook.com/en-IN/activity/17261-north-luxury-coach-tour-goa/"],
-  ["Goa", "India", "tours", "South Goa Tour by Luxury Coach", "https://www.klook.com/en-IN/activity/17259-south-luxury-coach-tour-goa/"],
-  ["Goa", "India", "tours", "North Goa Private Day Tour", "https://www.klook.com/en-IN/activity/7261-north-goa-private-day-tour-goa/"],
-  ["Goa", "India", "activities", "Mandovi Sunset Boat Party", "https://www.klook.com/en-IN/activity/117288-mandovi-sunset-boat-party/"],
-  ["Goa", "India", "activities", "Vihaan Evening Dinner Cruise", "https://www.klook.com/en-IN/activity/185490-vihaan-evening-dinner-cruise-experience/"],
-  ["Goa", "India", "activities", "Kayaking Experience in Goa", "https://www.klook.com/en-IN/activity/18757-kayaking-experience-goa/"],
-  ["Dubai", "United Arab Emirates", "tours", "Red Dune Desert Safari", "https://www.klook.com/en-IN/activity/148810-best-red-dune-deluxe-desert-safari-in-dubai/"],
-  ["Dubai", "United Arab Emirates", "tours", "Dubai Frame Half-Day City Highlights Tour", "https://www.klook.com/en-IN/activity/13229-half-day-city-tour-in-dubai/"],
-  ["Dubai", "United Arab Emirates", "tours", "Al Ain City Tour from Dubai", "https://www.getyourguide.com/dubai-l173/from-dubai-al-ain-city-tour-t559171/"],
-  ["Dubai", "United Arab Emirates", "activities", "Burj Khalifa Observation Deck Ticket", "https://www.klook.com/activity/2228-burj-khalifa-observation-deck-dubai/"],
-  ["Dubai", "United Arab Emirates", "activities", "Zerzura Dune Buggy and Fossil Discovery from Dubai", "https://www.getyourguide.com/dubai-l173/from-dubai-zerzura-dune-buggy-experience-fossil-discovery-t603075/"],
-  ["London", "United Kingdom", "tours", "Buckingham Palace, Westminster Abbey & Big Ben Tour", "https://www.getyourguide.com/london-l57/london-buckingham-palace-westminster-abbey-big-ben-tour-t617828/"],
-  ["London", "United Kingdom", "tours", "Hyde Park and Kensington Gardens Walking Tour", "https://www.getyourguide.com/london-l57/london-hyde-park-and-kensington-gardens-walking-tour-t1034592/"],
-  ["London", "United Kingdom", "tours", "Westminster Tour with River Cruise and Tower of London Entry", "https://www.klook.com/en-IN/activity/117135-westminster-tour-river-cruise-tower-of-london-entry/"],
-  ["London", "United Kingdom", "activities", "Thames River Cruise with Optional London Eye Ticket", "https://www.getyourguide.com/en-au/london-l57/coca-cola-london-eye-river-cruise-t193403/"],
-  ["London", "United Kingdom", "activities", "Thames Evening Cruise", "https://www.getyourguide.com/en-gb/london-l57/cruise-the-thames-with-a-glass-of-bubbly-canapes-t29923/"],
-  ["London", "United Kingdom", "activities", "Paradox Museum Entry Ticket", "https://www.getyourguide.com/london-l57/london-paradox-museum-admission-ticket-t746331/"],
+  ["Mumbai", "India", "tours", "Elephanta Caves Half-Day Guided Tour", reviewedExperienceProductHref("https://www.klook.com/activity/117203-mumbai-elephanta-caves-half-day-guided-tour/")??""],
+  ["Mumbai", "India", "tours", "Dharavi Walking Tour", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/5605-dharavi-slum-walking-tour-mumbai/")??""],
+  ["Mumbai", "India", "tours", "Highlights of Mumbai Day Tour", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/5471-highlights-of-mumbai-tour-mumbai/")??""],
+  ["Mumbai", "India", "activities", "Mumbai Bollywood Studio Tour", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/5790-bollywood-studio-tour-mumbai/")??""],
+  ["Mumbai", "India", "activities", "Mumbai Unplugged Half-Day Experience", reviewedExperienceProductHref("https://www.klook.com/en-US/activity/5677-mumbai-unplugged-half-day-tour-india/")??""],
+  ["Mumbai", "India", "activities", "Mumbai Private Yacht Sailing", reviewedExperienceProductHref("https://www.klook.com/en-US/activity/126834-sailing-on-compact-yacht/")??""],
+  ["Goa", "India", "tours", "North Goa Tour by Luxury Coach", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/17261-north-luxury-coach-tour-goa/")??""],
+  ["Goa", "India", "tours", "South Goa Tour by Luxury Coach", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/17259-south-luxury-coach-tour-goa/")??""],
+  ["Goa", "India", "tours", "North Goa Private Day Tour", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/7261-north-goa-private-day-tour-goa/")??""],
+  ["Goa", "India", "activities", "Mandovi Sunset Boat Party", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/117288-mandovi-sunset-boat-party/")??""],
+  ["Goa", "India", "activities", "Vihaan Evening Dinner Cruise", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/185490-vihaan-evening-dinner-cruise-experience/")??""],
+  ["Goa", "India", "activities", "Kayaking Experience in Goa", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/18757-kayaking-experience-goa/")??""],
+  ["Dubai", "United Arab Emirates", "tours", "Red Dune Desert Safari", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/148810-best-red-dune-deluxe-desert-safari-in-dubai/")??""],
+  ["Dubai", "United Arab Emirates", "tours", "Dubai Frame Half-Day City Highlights Tour", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/13229-half-day-city-tour-in-dubai/")??""],
+  ["Dubai", "United Arab Emirates", "tours", "Al Ain City Tour from Dubai", reviewedExperienceProductHref("https://www.getyourguide.com/dubai-l173/from-dubai-al-ain-city-tour-t559171/")??""],
+  ["Dubai", "United Arab Emirates", "activities", "Burj Khalifa Observation Deck Ticket", reviewedExperienceProductHref("https://www.klook.com/activity/2228-burj-khalifa-observation-deck-dubai/")??""],
+  ["Dubai", "United Arab Emirates", "activities", "Zerzura Dune Buggy and Fossil Discovery from Dubai", reviewedExperienceProductHref("https://www.getyourguide.com/dubai-l173/from-dubai-zerzura-dune-buggy-experience-fossil-discovery-t603075/")??""],
+  ["London", "United Kingdom", "tours", "Buckingham Palace, Westminster Abbey & Big Ben Tour", reviewedExperienceProductHref("https://www.getyourguide.com/london-l57/london-buckingham-palace-westminster-abbey-big-ben-tour-t617828/")??""],
+  ["London", "United Kingdom", "tours", "Hyde Park and Kensington Gardens Walking Tour", reviewedExperienceProductHref("https://www.getyourguide.com/london-l57/london-hyde-park-and-kensington-gardens-walking-tour-t1034592/")??""],
+  ["London", "United Kingdom", "tours", "Westminster Tour with River Cruise and Tower of London Entry", reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/117135-westminster-tour-river-cruise-tower-of-london-entry/")??""],
+  ["London", "United Kingdom", "activities", "Thames River Cruise with Optional London Eye Ticket", reviewedExperienceProductHref("https://www.getyourguide.com/en-au/london-l57/coca-cola-london-eye-river-cruise-t193403/")??""],
+  ["London", "United Kingdom", "activities", "Thames Evening Cruise", reviewedExperienceProductHref("https://www.getyourguide.com/en-gb/london-l57/cruise-the-thames-with-a-glass-of-bubbly-canapes-t29923/")??""],
+  ["London", "United Kingdom", "activities", "Paradox Museum Entry Ticket", reviewedExperienceProductHref("https://www.getyourguide.com/london-l57/london-paradox-museum-admission-ticket-t746331/")??""],
 ];
 
 const categories: Record<Group, string[]> = {
@@ -104,9 +105,9 @@ const readApproved = unstable_cache(async (city: string, country: string) => {
   if (!url || !key) return [];
   const db = createClient(url, key, {auth: {persistSession: false, autoRefreshToken: false}});
   const {data, error} = await db.from("tours")
-    .select("title,source_url,affiliate_link,image_url,price_numeric,currency,tags")
+    .select("title,city,country,source_name,source_url,affiliate_link,image_url,price_numeric,currency,tags")
     .ilike("city", city).ilike("country", country)
-    .eq("is_public", true).eq("media_rights_verified", true)
+    .eq("is_public", true).eq("media_rights_verified", true).not("source_name","is",null)
     .overlaps("tags", [...categories.tours, ...categories.activities])
     .order("title").limit(36).abortSignal(AbortSignal.timeout(4000));
   if (error) throw new Error("Destination tour catalog unavailable");
@@ -126,7 +127,7 @@ export async function destinationPartnerCatalog(city: string, country: string | 
   const rows = await readApproved(city, country).catch(() => []);
   const seen = new Set<string>();
   for (const row of rows) {
-    if (typeof row.title !== "string" || !row.title.trim() || !Array.isArray(row.tags)) continue;
+    if (typeof row.title !== "string" || !row.title.trim() || !Array.isArray(row.tags) || typeof row.source_name!=="string" || !row.source_name.trim() || typeof row.city!=="string" || typeof row.country!=="string" || row.city.trim().toLowerCase()!==city.trim().toLowerCase() || row.country.trim().toLowerCase()!==country.trim().toLowerCase()) continue;
     const link = destinationProductLink(row.source_url ?? "") ?? destinationProductLink(row.affiliate_link ?? "");
     if (!link || seen.has(link.id)) continue;
     const tags: string[] = row.tags;

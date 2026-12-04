@@ -56,10 +56,10 @@ test("Homepage tour/activities reuse genuine WeGoTrip source product, original p
  assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/tours",country\)/);
  assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/activities",country\)/);
  assert.match(home,/uniqueSupplierProducts/);
- assert.match(home,/<AppSupplierExperienceCard product=\{item\}\/>/);
- assert.match(read("src/components/mobile/AppSupplierExperienceCard.tsx"),/<SupplierTourCard product=\{product\}\/>/);
+ assert.match(home,/<AppSupplierExperienceCard product=\{item\} displayImage=/);
+ assert.match(read("src/components/mobile/AppSupplierExperienceCard.tsx"),/<SupplierTourCard product=\{product\} displayImage=\{displayImage\}\/>/);
  assert.match(source,/normalizeSupplierProduct/);
- assert.match(card,/src=\{product\.image\}/);
+ assert.match(card,/displayImage=product\.image/); assert.match(card,/src=\{displayImage\}/);
  assert.match(card,/href=\{product\.href\}/);
  assert.match(card,/Supplier-listed price/);
  assert.doesNotMatch(home,/faker|available today|guaranteed booking|SUPABASE_SERVICE_ROLE_KEY/i);

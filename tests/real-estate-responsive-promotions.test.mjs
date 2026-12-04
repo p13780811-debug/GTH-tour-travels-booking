@@ -28,17 +28,17 @@ test("footer ad is distinct and placed immediately above the page footer without
  assert.match(campaign,/href=isHotel\?"\/hotels":partnerSearchHref\(item.kind,item.destination\)/);
  assert.match(campaign,/sponsored nofollow noopener noreferrer/);
  assert.match(campaign,/id:"airport-transfers",title:"Explore Singapore airport transfers"/);
- assert.ok(page.indexOf('<CampaignPromotions slot="planning"/>')>page.indexOf('className={styles.submit}'));
- assert.ok(page.indexOf('<CampaignPromotions slot="planning"/>')<page.indexOf('<BottomNav user={user} />'));
- assert.equal(page.split('<CampaignPromotions slot="discovery"/>').length,2);
- assert.equal(page.split('<CampaignPromotions slot="planning"/>').length,2);
+ assert.ok(page.indexOf('<CampaignPromotions slot="planning" textOnly/>')>page.indexOf('className={styles.submit}'));
+ assert.ok(page.indexOf('<CampaignPromotions slot="planning" textOnly/>')<page.indexOf('<BottomNav user={user} />'));
+ assert.equal(page.split('<CampaignPromotions slot="discovery" textOnly/>').length,2);
+ assert.equal(page.split('<CampaignPromotions slot="planning" textOnly/>').length,2);
 });
 test("ecosystem follows buyer tools and retains Travel and Tender controls in spacious mobile cards",()=>{
  assert.match(ecosystem,/gap-10 md:grid-cols-2 md:gap-4/);
  assert.match(ecosystem,/href="\/travel"/);
  assert.match(ecosystem,/href="\/tender"/);
- assert.ok(page.indexOf('<RegistryPhotoProjects />')<page.indexOf('<section id="buyer-tools"'));
- assert.ok(page.indexOf('<section id="buyer-tools"')<page.indexOf('<EcosystemPromotions />'));
+ assert.ok(page.indexOf('<RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>')<page.indexOf('<section id="buyer-tools"'));
+ assert.ok(page.indexOf('<section id="buyer-tools"')<page.indexOf('<EcosystemPromotions textOnly />'));
  assert.match(page,/<BottomNav user=\{user\} \/>/);
 });
 
@@ -50,7 +50,7 @@ test("FREE badge uses existing theme classes without fixed palette overrides",()
  assert.match(hero,/aria-label="List your property for free"/);
 });
 test("Real Estate portal keeps distinct registry, offers, filtering, compare, pagination and responsive navigation",()=>{
- for(const marker of ['<RegistryDiscovery query={registryQuery}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery"/>', '<CampaignPromotions slot="planning"/>'])
+ for(const marker of ['<RegistryDiscovery query={registryQuery}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery" textOnly/>', '<CampaignPromotions slot="planning" textOnly/>'])
    assert.ok(page.includes(marker),marker);
  assert.ok(page.includes('useState<"offers" | "registry">("registry")'));
  assert.ok(page.includes('isPropertyVisualCard'));
@@ -61,8 +61,8 @@ test("Real Estate portal keeps distinct registry, offers, filtering, compare, pa
 test("hero remains a three-image swipe/autoplay gallery with no visible arrows or brand label",()=>{
  const media=read("src/components/real-estate/HeroMedia.tsx");
  assert.match(media,/label="Property inspiration" showControls=\{false\}/);
- assert.match(media,/const scenes=\[/);
- assert.equal((media.match(/id:"(architecture|property-story|city-living)"/g)||[]).length,3);
+ assert.match(media,/const scenes=PROPERTY_HERO_SCENES\.flatMap/);
+ const registry=read("src/lib/media/mediaRegistry.ts"); assert.equal((registry.match(/id:"(architecture|property-story|architecture-study)"/g)||[]).length,3); assert.match(page,/heroMediaUrls=\{heroMedia\}/); assert.match(campaign,/!textOnly&&<Image/); assert.match(ecosystem,/!textOnly&&<div/);
  assert.match(media,/<p className="sr-only">Brand imagery · Not listed properties<\/p>/);
  assert.doesNotMatch(media,/overlayControls/);
  assert.match(carousel,/setInterval/);

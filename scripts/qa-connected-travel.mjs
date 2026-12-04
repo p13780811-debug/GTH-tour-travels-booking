@@ -53,14 +53,15 @@ try{
   await page.getByRole("tab",{name:"Flights",exact:true}).click();
   await page.getByRole("link",{name:"Search flights",exact:true}).waitFor();
   const flight=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
-  assert.equal(flight.origin,origin);assert.equal(flight.pathname,"/go/transport/search");
-  assert.equal(flight.searchParams.get("mode"),"flight");assert.equal(flight.searchParams.get("from"),"London");
-  assert.equal(flight.searchParams.get("to"),"Mumbai");assert.equal(flight.searchParams.get("date"),"2026-12-10");
+  assert.equal(flight.origin,origin);assert.equal(flight.pathname,"/go/marketplace");
+  assert.equal(flight.searchParams.get("mode"),"flights");assert.equal(flight.searchParams.get("from"),"LHR");
+  assert.equal(flight.searchParams.get("to"),"BOM");assert.equal(flight.searchParams.get("start"),"2026-12-10");assert.equal(flight.searchParams.get("end"),"2026-12-14");
+  const worldResponse=await fetch(flight,{redirect:"manual"});assert.equal(worldResponse.status,303);
+  const world=new URL(worldResponse.headers.get("location"));assert.equal(world.origin,"https://www.aviasales.com");assert.equal(world.pathname,"/search/LHR1012BOM14121");assert.equal(world.searchParams.get("marker"),"12345");assert.match(worldResponse.headers.get("cache-control")||"",/no-store/);
   assert.equal(flight.searchParams.get("people"),"1");
   const fallback=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
   assert.equal(fallback.hostname,"www.aviasales.com");
-  assert.equal(fallback.searchParams.get("origin"),"LHR");assert.equal(fallback.searchParams.get("destination"),"BOM");
-  assert.equal(fallback.searchParams.get("return_date"),"2026-12-14");
+  assert.equal(fallback.pathname,"/search/LHR1012BOM14121");
   assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
   assert.equal(await page.getByRole("combobox",{name:"From",exact:true}).count(),1);
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+`/flights-${width}-${theme}.png`});
@@ -118,7 +119,9 @@ try{
  await page.locator('input[name="tripVisitDate"]').fill("2026-12-20");await page.getByRole("button",{name:"Find experiences"}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")==="2026-12-20");
  await page.goto(origin+"/travel?tripCity=Dubai",{waitUntil:"networkidle"});
  await page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]').getByText("Isolated hotel search fixture").waitFor();
- await page.goto(origin+"/flights",{waitUntil:"networkidle"});await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
+ await page.goto(origin+"/flights",{waitUntil:"networkidle"});assert.equal(await page.locator('#journey-search form[action="/go/marketplace"]').count(),1);assert.equal(await page.locator("#tpwl-search").count(),0);
+ await page.getByRole("link",{name:"Compare another flight option",exact:true}).click();await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.locator('#journey-search form[action="/go/marketplace"]').count(),0);assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
+ const tripAlternative=new URL(await page.getByRole("link",{name:"Search another flight network",exact:true}).getAttribute("href"));assert.equal(tripAlternative.origin,"https://www.trip.com");assert.equal(tripAlternative.pathname,"/flights/");assert.ok(tripAlternative.searchParams.get("Allianceid")&&tripAlternative.searchParams.get("SID"));
  await page.goto(origin+"/travel?travelMode=flights",{waitUntil:"networkidle"});
  await page.getByRole("link",{name:"Search flights",exact:true}).click();await page.locator('#travel-search [role="alert"]').waitFor();assert.equal(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),"#travel-search");
  const from=page.getByRole("combobox",{name:"From",exact:true}),to=page.getByRole("combobox",{name:"To",exact:true});
@@ -127,47 +130,45 @@ try{
  await to.fill("BOM");await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");assert.equal(await to.inputValue(),"Mumbai (BOM)");
  await page.locator('input[name="tripStart"]').fill("2026-12-10");
  let handoff=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
- assert.equal(handoff.pathname,"/go/transport/search");
- assert.equal(handoff.searchParams.get("from"),"London");assert.equal(handoff.searchParams.get("to"),"Mumbai");
- assert.equal(handoff.searchParams.get("date"),"2026-12-10");assert.equal(handoff.searchParams.has("return_date"),false);
+ assert.equal(handoff.pathname,"/go/marketplace");
+ assert.equal(handoff.searchParams.get("from"),"LHR");assert.equal(handoff.searchParams.get("to"),"BOM");
+ assert.equal(handoff.searchParams.get("start"),"2026-12-10");assert.equal(handoff.searchParams.has("end"),false);
+ const oneWayResponse=await fetch(handoff,{redirect:"manual"});assert.equal(oneWayResponse.status,303);const oneWayTarget=new URL(oneWayResponse.headers.get("location"));assert.equal(oneWayTarget.origin,"https://www.aviasales.com");assert.equal(oneWayTarget.pathname,"/search/LHR1012BOM1");assert.equal(oneWayTarget.searchParams.get("marker"),"12345");
  await page.getByRole("radio",{name:"Round trip",exact:true}).check();assert.equal(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),"#travel-search");
  await page.locator('input[name="tripEnd"]').fill("2026-12-14");
  await page.getByRole("button",{name:"Swap departure and arrival airports"}).click();
  handoff=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
- assert.equal(handoff.searchParams.get("from"),"Mumbai");assert.equal(handoff.searchParams.get("to"),"London");
+ assert.equal(handoff.searchParams.get("from"),"BOM");assert.equal(handoff.searchParams.get("to"),"LHR");assert.equal(handoff.searchParams.get("end"),"2026-12-14");
  const fallbackAfterSwap=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
- assert.equal(fallbackAfterSwap.searchParams.get("origin"),"BOM");
- assert.equal(fallbackAfterSwap.searchParams.get("destination"),"LHR");
- assert.equal(fallbackAfterSwap.searchParams.get("return_date"),"2026-12-14");
+ assert.equal(fallbackAfterSwap.origin,"https://www.aviasales.com");
+ assert.equal(fallbackAfterSwap.pathname,"/search/BOM1012LHR14121");
  await page.getByRole("button",{name:"Plan a flight to Dubai",exact:true}).click();assert.equal(await to.inputValue(),"Dubai (DXB)");
  // Verify the existing provider link before navigating across origins. An external
  // browser popup can remain at url="" temporarily even after DOMContentLoaded.
  const originalLink=page.getByRole("link",{name:"Search flights",exact:true});
  const target=new URL((await originalLink.getAttribute("href"))||"",origin);
  assert.equal(target.origin,origin);
- assert.equal(target.pathname,"/go/transport/search");
- assert.equal(target.searchParams.get("to"),"Dubai");
+ assert.equal(target.pathname,"/go/marketplace");
+ assert.equal(target.searchParams.get("to"),"DXB");
  // Verify the outbound affiliate redirect BEFORE the supplier can consume
  // or clean tracking parameters in its own visible URL.
  const handoffResponse=await fetch(target,{redirect:"manual"});
  assert.equal(handoffResponse.status,303);
  const outbound=new URL(handoffResponse.headers.get("location"));
- assert.equal(outbound.origin,"https://12go.asia");
- assert.equal(outbound.pathname,"/en/flights/mumbai/dubai");
- assert.equal(outbound.searchParams.get("date"),"2026-12-10");
- assert.equal(outbound.searchParams.get("people"),"1");
- assert.equal(outbound.searchParams.get("z"),"17380992");
+ assert.equal(outbound.origin,"https://www.aviasales.com");
+ assert.equal(outbound.pathname,"/search/BOM1012DXB14121");
+ assert.equal(outbound.searchParams.get("marker"),"12345");
+ // Separately exercise the original 12Go flight endpoint so worldwide routing cannot regress it.
+ const twelveGo=await fetch(origin+"/go/transport/search?mode=flight&from=Mumbai&to=Dubai&date=2026-12-10&people=1",{redirect:"manual"});assert.equal(twelveGo.status,303);const twelveGoTarget=new URL(twelveGo.headers.get("location"));assert.equal(twelveGoTarget.origin,"https://12go.asia");assert.equal(twelveGoTarget.pathname,"/en/flights/mumbai/dubai");assert.equal(twelveGoTarget.searchParams.get("date"),"2026-12-10");assert.equal(twelveGoTarget.searchParams.get("people"),"1");assert.equal(twelveGoTarget.searchParams.get("z"),"17380992");assert.match(twelveGo.headers.get("cache-control")||"",/no-store/);
  assert.match(handoffResponse.headers.get("cache-control")||"",/no-store/);
  const alternate=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
- assert.equal(alternate.hostname,"www.aviasales.com");
- assert.equal(alternate.searchParams.get("destination"),"DXB");
- assert.equal(alternate.searchParams.get("return_date"),"2026-12-14");
+ assert.equal(alternate.origin,"https://www.aviasales.com");
+ assert.equal(alternate.pathname,"/search/BOM1012DXB14121");
  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),originalLink.click()]);
- await bookingPage.waitForURL(/12go\.asia\/en\/flights\//,{timeout:15000});
+ await bookingPage.waitForURL(url=>url.hostname==="www.aviasales.com"&&url.pathname==="/search/BOM1012DXB14121",{timeout:15000});
  const supplier=new URL(bookingPage.url());
- assert.equal(supplier.origin,"https://12go.asia");
- assert.equal(supplier.pathname,"/en/flights/mumbai/dubai");
- assert.equal(supplier.searchParams.get("date"),"2026-12-10");
+ assert.equal(supplier.origin,"https://www.aviasales.com");
+ assert.equal(supplier.pathname,"/search/BOM1012DXB14121");
  // Supplier may strip the public affiliate parameter after attribution.
  await bookingPage.close();
  await page.goto(origin+"/travel?travelMode=experiences&"+trip,{waitUntil:"networkidle"});await page.locator("[data-experience-product]").first().waitFor();

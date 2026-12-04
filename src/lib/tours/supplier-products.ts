@@ -1,3 +1,4 @@
+import {wegoTripCatalogueHref} from "../router/deepLinkFactory";
 /** WeGoTrip product-card contract documented by the supplier via Travelpayouts. */
 export const WEGOTRIP_API="https://app.wegotrip.com/api/v2";
 export const WEGOTRIP_CARD_DOCUMENTATION="https://support.travelpayouts.com/hc/en-us/articles/360016170039-WeGoTrip-affiliate-program-API";
@@ -10,6 +11,7 @@ export function supplierCity(value:unknown):SupplierCity|null{
  const row=object(value),slug=text(row.slug,100),name=text(row.name,120);
  if(!supplierId(row.id)||!name||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return null;
  const country=typeof row.country==="string"?text(row.country,100):text(object(row.country).name,100);
+ if(!country||!/^[\p{L}][\p{L}\p{M} .,’\x27()&-]{1,99}$/u.test(country))return null;
  return {id:row.id,name,slug,country};
 }
 export function supplierImage(value:unknown):string|null{
@@ -19,11 +21,11 @@ export function supplierImage(value:unknown):string|null{
 }
 export function normalizeSupplierProduct(value:unknown,city:SupplierCity):SupplierProduct|null{
  const row=object(value),place=object(row.city),title=text(row.title,240),slug=text(row.slug,240),image=supplierImage(row.preview);
- if(!supplierId(row.id)||place.id!==city.id||place.slug!==city.slug||!title||!image||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||object(row.tags).available!==true||row.locale!=="en"||typeof row.type!=="number"||![1,2,3].includes(row.type))return null;
+ if(!city.country||!supplierId(city.id)||!supplierId(row.id)||place.id!==city.id||place.slug!==city.slug||!title||!image||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||object(row.tags).available!==true||row.locale!=="en"||typeof row.type!=="number"||![1,2,3].includes(row.type))return null;
  const currency=text(row.currencyCode,3);if(!/^[A-Z]{3}$/.test(currency))return null;
- const href=`https://wegotrip.com/${city.slug}-d${city.id}/${slug}-p${row.id}/`;
+ const href=wegoTripCatalogueHref(city.slug,city.id,{slug,id:row.id});if(!href)return null;
  return {provider:"wegotrip",id:row.id,title,city,image,href,price:typeof row.price==="number"&&Number.isFinite(row.price)&&row.price>0?row.price:null,currency,kind:row.type===1?"audio-tour":"attraction-ticket",admissionOnly:row.type===2};
 }
 export function uniqueSupplierProducts(rows:SupplierProduct[]):SupplierProduct[]{
- const ids=new Set<number>(),names=new Set<string>();return rows.filter(row=>{const key=`${row.city.id}:${row.title.normalize("NFKC").toLocaleLowerCase()}`;if(ids.has(row.id)||names.has(key))return false;ids.add(row.id);names.add(key);return true;});
+ const ids=new Set<number>(),names=new Set<string>();return (Array.isArray(rows)?rows:[]).filter(row=>{if(!row||!supplierId(row.id)||!row.city||!supplierId(row.city.id)||typeof row.title!=="string"||!row.title.trim())return false;const key=`${row.city.id}:${row.title.normalize("NFKC").toLocaleLowerCase()}`;if(ids.has(row.id)||names.has(key))return false;ids.add(row.id);names.add(key);return true;});
 }

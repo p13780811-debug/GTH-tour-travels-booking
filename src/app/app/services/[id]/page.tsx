@@ -6,6 +6,7 @@ import { appServiceWebsiteHref } from "@/lib/mobile/universal-search";
 import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {destinationServicePhoto} from "@/lib/destinations/visual-media";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import {appHomeAudience} from "@/lib/mobile/home-audience";
 import AppMatchday from "@/components/mobile/AppMatchday";
 import {findStadium} from "@/lib/travel/stadiums";
 import { mobileWebService, mobileWebServices } from "@/lib/mobile/app-dashboard";
@@ -137,10 +138,11 @@ export default async function AppServiceGateway({
 
   const info = serviceInfo[service.id];
   if (!info) notFound();
-  const {q,venue} = await searchParams;
+  const query=await searchParams;
+ const {q,venue}=query;
   if (id === "tickets" || id === "stadiums") {
     if (venue !== undefined && (typeof venue !== "string" || !findStadium(venue))) notFound();
-    return <AppMatchday key={[id,q,venue].join(":")}
+    return <AppMatchday key={[id,q,venue].join(":")} initialArea={await appHomeAudience(query)}
       initialQuery={typeof q === "string" ? q : ""}
       initialVenue={typeof venue === "string" ? venue : ""}/>;
   }

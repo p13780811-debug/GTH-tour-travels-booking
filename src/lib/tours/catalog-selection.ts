@@ -6,7 +6,9 @@ type SourceSelection={value:CatalogResult; source:"live"|"saved"};
 
 function unavailable():CatalogResult{return {items:[],status:"unavailable"};}
 function fromSaved(items:SupplierProduct[]):CatalogResult{
- return {items,status:items.length?"ready":"empty"};
+ if(!Array.isArray(items))return unavailable();
+ const valid=uniqueSupplierProducts(items);
+ return {items:valid,status:valid.length?"ready":"empty"};
 }
 
 /** Bound each dependency, including promises that never settle, and contain rejected reads. */
@@ -31,7 +33,17 @@ async function bounded<T>(source:Promise<T>,ms:number,fallback:T):Promise<T>{
 export async function firstAvailableSupplierCatalog(
  live:Promise<SupplierCatalog>, saved:Promise<SupplierProduct[]>,
 ):Promise<SupplierCatalog>{
- const liveRead=bounded(live,17_000,unavailable());
+ const normalize=(value:SupplierCatalog):SupplierCatalog=>value&&Array.isArray(value.items)?{...value,items:uniqueSupplierProducts(value.items)}:unavailable();
+ // Workers must not abandon request-owned I/O. Both real readers have their
+ // own network abort deadlines; wait for both to settle on Cloudflare.
+ if(typeof process!=="undefined"&&process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+  const [a,b]=await Promise.allSettled([live,saved]);
+  const l=a.status==="fulfilled"?normalize(a.value):unavailable();
+  const r=b.status==="fulfilled"?fromSaved(b.value):unavailable();
+  const items=uniqueSupplierProducts([...r.items,...l.items]);
+  return {items,status:items.length?"ready":l.status==="unavailable"||r.status==="unavailable"?"unavailable":l.status==="invalid"?"invalid":"empty"};
+ }
+ const liveRead=bounded(live,17_000,unavailable()).then(normalize);
  const savedRead=bounded(saved,5_000,[]).then(fromSaved);
  const first=await Promise.race<SourceSelection>([
   liveRead.then(value=>({source:"live" as const,value})),

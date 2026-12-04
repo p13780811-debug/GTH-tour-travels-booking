@@ -2,6 +2,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
 import HomeCapabilityProof from "./HomeCapabilityProof";
+import ThemeToggle from "@/components/ThemeToggle";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
@@ -113,7 +114,8 @@ function BrandGlobe() {
 
 export default function FlagshipHome() {
   return (
-    <main className={styles.site} id="main-content">
+    <main className={`${styles.site} gth-master-home`} id="main-content">
+      <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
       <section className={styles.hero} aria-labelledby="flagship-heading">
         <div className={styles.earth} aria-hidden="true" />
@@ -161,7 +163,7 @@ export default function FlagshipHome() {
               <option value="ticket">Worldwide Tickets</option>
               <option value="blog">Travel Guides</option>
             </select>
-            <button type="submit" className={`gth-btn-gold ${styles.masterSearchSubmit}`}>
+            <button type="submit" className={`gth-btn-gold [background:var(--gold)]! text-black! ${styles.masterSearchSubmit}`}>
               <span>Search</span><ArrowUpRight size={18} aria-hidden="true" />
             </button>
           </form>
@@ -176,7 +178,7 @@ export default function FlagshipHome() {
       <section aria-label="GTH PRO app and Research Desk shortcuts"
         className="relative z-10 border-y border-[var(--flag-edge)] bg-[var(--flag-navy)] px-3 py-3 sm:py-4">
         <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
-          <Link href="/app" className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
+          <Link href="/app" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
             Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
           </Link>
           <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--flag-edge)] px-2 py-3 text-center text-xs font-bold text-[var(--flag-gold)] sm:text-sm">

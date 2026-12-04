@@ -1,8 +1,11 @@
 "use client";
 
-import {useId,useRef} from "react";
-import DiscoveryCardPhoto from "@/components/destination/DiscoveryCardPhoto";
-import {destinationServicePhoto,destinationVisual} from "@/lib/destinations/visual-media";
+import {useId,useMemo,useRef} from "react";
+import AppRecordPhoto from "./AppRecordPhoto";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import MediaCredits from "@/components/media/MediaCredits";
+import {appCityPhoto,appPhotoSelection} from "@/lib/media/appMedia";
+import {isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import {ArrowUpRight,Building2,ChevronLeft,ChevronRight,FileSearch,Hotel,MapPin} from "lucide-react";
 import type {MobileDiscoveryItem,MobileDiscoveryKind} from "@/lib/mobile/discovery";
@@ -19,6 +22,10 @@ export default function MobileDiscoveryRail({heading,description,href,items,kind
  const experience=useAppExperience();
  const rail=useRef<HTMLDivElement>(null);
  const id=useId(),Icon=PLACEHOLDER[kind],carousel=layout==="carousel";
+ const pictures=useMemo(()=>{
+  const session=createMediaResolverSession();
+  return new Map(items.map(item=>[item.href,session.claimExisting("record:"+item.href,[kind==="destination"?appCityPhoto(item.title,item.countryCode||""):item.image&&!isIllustrativeVisual(item.image)?item.image:null])]));
+ },[items,kind]);
  const destination=appLinks?mobileAppHref(href):href;
  function move(direction:-1|1){
   const el=rail.current;if(!el)return;
@@ -32,11 +39,11 @@ export default function MobileDiscoveryRail({heading,description,href,items,kind
   {items.length===0?<div className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><Icon size={24} aria-hidden="true"/><p>No verified records to preview yet. Explore the full listings for current results.</p></div>:<>
    <div ref={rail} role="region" aria-roledescription={carousel?"carousel":undefined} aria-label={heading+(carousel?" — swipe horizontally":" listings")}
     tabIndex={carousel?0:undefined} className={carousel?"gth-app-rail-track flex snap-x snap-mandatory gap-3 overflow-x-auto touch-auto px-4 pb-3":layout==="grid"?"gth-app-records-grid grid grid-cols-2 gap-3 px-4 sm:grid-cols-3":"gth-app-records-list grid gap-3 px-4 sm:grid-cols-2"}>
-    {items.map((item,i)=><article key={item.id} role="group" aria-roledescription={carousel?"slide":undefined} aria-label={String(i+1)+" of "+items.length} className={"gth-app-record flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] "+(carousel?"w-[44vw] min-w-[144px] max-w-[218px] shrink-0 snap-start":"")}>
-     <Link prefetch={appLinks?false:undefined} className={"flex flex-1 "+(layout==="list"?"flex-row":"flex-col")} href={appLinks?mobileAppHref(item.href):item.href} aria-label={"Explore "+item.title} aria-haspopup={appLinks&&experience?"dialog":undefined} onClick={event=>{if(appLinks&&plainTap(event)&&experience?.record(item,kind))event.preventDefault();}}>
+    {items.map((item,i)=><article key={kind==="destination"?item.href:item.id} role="group" aria-roledescription={carousel?"slide":undefined} aria-label={String(i+1)+" of "+items.length} className={"gth-app-record flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] "+(carousel?"w-[44vw] min-w-[144px] max-w-[218px] shrink-0 snap-start":"")}>
+     <Link prefetch={appLinks?false:undefined} className={"flex flex-1 "+(layout==="list"?"flex-row":"flex-col")} href={appLinks?mobileAppHref(item.href):item.href} aria-label={"Explore "+item.title} aria-haspopup={appLinks&&experience?"dialog":undefined} onClick={event=>{if(appLinks&&plainTap(event)&&experience?.record({...item,image:pictures.get(item.href)??null},kind))event.preventDefault();}}>
       <div className={"gth-app-record-visual relative shrink-0 overflow-hidden bg-[var(--bg-soft)] "+(layout==="list"?"w-20":"aspect-[16/10] w-full")}>
        {kind==="tender"?<div className="gth-app-record-placeholder flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-[var(--text-soft)]"><FileSearch size={30} strokeWidth={1.4} aria-hidden="true"/><span data-source-fact>{item.detail||"Procurement notice"}</span></div>:
-        <DiscoveryCardPhoto source={kind==="destination"?destinationVisual(item.id,item.countryCode,item.image):item.image} fallback={destinationServicePhoto(kind==="destination"?"packages":kind==="hotel"?"hotels":"properties")} title={item.title}/>}
+        <AppRecordPhoto source={pictures.get(item.href)??null} title={item.title}/>}
        {!item.image&&kind==="hotel"&&<span className="sr-only">No licensed photo of this listing</span>}
        {kind!=="tender"&&<span className="gth-app-record-label absolute bottom-2 left-2 rounded-md bg-[var(--card-strong)] px-2 py-1 text-[10px] text-[var(--text)]">{kind==="destination"?"City guide"+(item.countryCode?" · "+item.countryCode:""):kind==="property"?"Property record":labels[kind]}</span>}
       </div>
@@ -52,6 +59,7 @@ export default function MobileDiscoveryRail({heading,description,href,items,kind
     <button className="inline-flex size-11 items-center justify-center rounded-full border border-[var(--border)]" type="button" onClick={()=>move(-1)} aria-label={"Scroll "+heading+" left"}><ChevronLeft size={16} aria-hidden="true"/></button>
     <button className="inline-flex size-11 items-center justify-center rounded-full border border-[var(--border)]" type="button" onClick={()=>move(1)} aria-label={"Scroll "+heading+" right"}><ChevronRight size={16} aria-hidden="true"/></button>
    </div></div>}
+  <div className="px-4"><MediaCredits selections={[...pictures.values()].map(appPhotoSelection)}/></div>
   </>}
  </section>;
 }

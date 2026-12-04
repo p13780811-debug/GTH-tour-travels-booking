@@ -41,7 +41,7 @@ test('every statically generated app service, including cruises, has a renderabl
   'next/link':{default:'link'},'next/navigation':{notFound:()=>{throw Error('not found');}},
   'lucide-react':{ArrowLeft:'icon',ArrowUpRight:'icon',ExternalLink:'icon',ShieldCheck:'icon'},
   '@/components/mobile/MobileAppHeader':{default:'header'},
-  '@/components/mobile/AppMatchday':{default:'matchday'},
+  '@/lib/mobile/home-audience':{appHomeAudience:async()=>({city:'',country:'',source:'unknown'})},'@/components/mobile/AppMatchday':{default:'matchday'},
   '@/lib/travel/stadiums':load('src/lib/travel/stadiums.ts'),
   '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero',ModuleHomeHero:'module-hero'},
   '@/lib/destinations/visual-media':load('src/lib/destinations/visual-media.ts'),

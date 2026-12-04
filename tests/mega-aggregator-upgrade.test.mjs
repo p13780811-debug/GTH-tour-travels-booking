@@ -9,12 +9,13 @@ const search=read("src/app/mega-aggregator/EcosystemUnifiedSearch.tsx");
 const siteSearch=read("src/app/search/page.tsx");
 const config=JSON.parse(read("vercel.json"));
 
-test("Only the ecosystem page gains a working universal search, preserving original hero",()=>{
- assert.match(page,/<HeroSlider \/>/);
+test("Only the ecosystem page gains a working universal search, using a single responsive hero",()=>{
+ assert.doesNotMatch(page, /<HeroSlider \/>/);
+  assert.equal((page.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
  assert.match(page,/<EcosystemUnifiedSearch \/>/);
- assert.match(page,/<EcosystemPillars \/>/);
- assert.match(page,/<EcosystemHub \/>/);
- assert.match(page,/gth-master-hero-shell>div:last-child/);
+ assert.match(page,/<EcosystemPillars gateway \/>/);
+ assert.match(page,/<EcosystemHub gateway \/>/);
+ assert.doesNotMatch(page,/gth-master-hero-shell>div:last-child/);
  assert.match(page,/className="w-full transition-colors duration-300"/);
  assert.doesNotMatch(page,/className="gth-master-home/);
  assert.match(page,/GTHNetwork partners=\{partners\} discoveryOnly/);
@@ -39,13 +40,13 @@ test("No unauthorized provider or invented hotel inventory",()=>{
  assert.match(page,/klook\.tpo\.lv\/IKb6eSUe/);
  assert.doesNotMatch(page,/id="travel-services"|aria-label="Additional travel services"/);
  const hero=read("src/app/mega-aggregator/EcosystemHeroCarousel.tsx");
- assert.match(page,/<EcosystemHeroCarousel \/>/);
+ assert.match(page,/<EcosystemHeroCarousel gateway \/>/);
  assert.match(hero,/Your world\. One connected gateway\./);
  assert.match(hero,/aspect-\[2\/1\]/);
  assert.match(hero,/onTouchEnd/);
  for(const asset of ["hotels.jpg","flights.jpg","tours.jpg","real-estate.jpg","tender.jpg"])
    assert.ok(read("src/lib/destinations/visual-media.ts").includes(asset)&&hero.includes("MARKETPLACE_HERO_SLIDES"),"Shared hero image missing: "+asset);
- assert.match(page,/-mt-10/);
+ assert.match(page,/mx-auto mt-5 w-full/);
  assert.doesNotMatch(page,/gth-master-intro/);
  assert.doesNotMatch(page,/bg-black|from-black|via-black|bg-gradient|bg-slate/);
  assert.match(page,/id="insights"/);

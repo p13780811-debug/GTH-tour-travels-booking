@@ -16,7 +16,7 @@ function hotelResponse(country,city){
  return {available:true,scope:{country,city,page:1},countries:[{code:'IN',name:'India'},{code:'AU',name:'Australia'},{code:'JP',name:'Japan'}],nearby:city?[{id:'qa-source-hotel',name:'QA Source Hotel '+city,city,country,address:'Read-only browser fixture',image:null,stars:4,latitude:position[0],longitude:position[1]}]:[],items:[],hasMore:false};
 }
 async function setup(audience,width,theme){
- const context=await browser.newContext({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,timezoneId:audience.zone,extraHTTPHeaders:{...(audience.country?{'x-vercel-ip-country':audience.country}:{}),...(audience.city?{'x-vercel-ip-city':encodeURIComponent(audience.city)}:{})}});
+ const context=await browser.newContext({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,timezoneId:audience.zone,extraHTTPHeaders:{...(audience.country?{'cf-ipcountry':audience.country}:{}),...(audience.city?{'cf-ipcity':encodeURIComponent(audience.city)}:{})}});
  await context.addInitScript(theme=>{try{localStorage.setItem('theme-mode',theme);}catch{/* Supplier iframes may have an opaque origin. */}},theme);
  const requests=[];
  await context.route('**/*',async route=>{
@@ -56,7 +56,7 @@ try{
     await main.getByRole('heading',{name:'Around '+audience.city,exact:true}).waitFor();
    }
   }
-  if(audience.venue)assert.equal(await main.getByRole('button',{name:new RegExp(audience.venue)}).count(),1);
+  if(audience.venue){const local=main.getByRole('button',{name:new RegExp(audience.venue)});assert.equal(await local.count(),1);const photo=local.locator('img');assert.equal(await photo.count(),1,'Exact venue has its own photograph');assert.match(await photo.getAttribute('src'),/^\/images\/locations\/.*--1\.webp$/);assert.ok(!(await local.innerText()).includes('City view'));}
   else assert.equal(await main.getByRole('button',{name:/Melbourne Cricket Ground|Eden Gardens|Wankhede Stadium|Wembley Stadium/}).count(),0,'Missing or ambiguous geo never chooses a fixed venue');
   if(audience.city!=='Melbourne')assert.equal(await main.getByRole('button',{name:/Melbourne Cricket Ground/}).count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No page overflow');

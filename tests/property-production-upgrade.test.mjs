@@ -57,13 +57,13 @@ test('project SEO accepts only source-linked registered profiles and safe slugs'
  for(const patch of [{slug:'../../admin'},{slug:'bad?secret=1'},{status:'archived'},{rera_id:'fake'},{official_source_url:'https://maharera.maharashtra.gov.in.evil.example'},{official_source_url:'https://u:p@maharera.maharashtra.gov.in'}])assert.equal(seo.isIndexableProperty({...project,...patch}),false);
  const meta=seo.propertySeo(project);assert.match(meta.title,/Example Project Andheri East/);assert.match(meta.description,/P51800012345/);assert.doesNotMatch(meta.description,/verified|available now|guaranteed/i);
 });
-function leadRoute({rpcError=null,docFailure=false,created=true,rateError=null}={}) {
+function leadRoute({rpcError=null,docFailure=false,created=true,rateError=null,replayMismatch=false}={}) {
  const calls=[];
- const docs={select:()=>docs,eq:()=>docs,limit:async()=>{if(docFailure)throw Error('asset service down');return {data:[{title:'Project brochure',kind:'brochure',url:'https://assets.example.com/project.pdf'}],error:null}}};
+ const docs={select:()=>docs,eq:()=>docs,limit:()=>({abortSignal:async()=>{if(docFailure)throw Error('asset service down');return {data:[{title:'Project brochure',kind:'brochure',url:'https://assets.example.com/project.pdf'}],error:null}}})};
  const route=load('src/app/api/property/lead/route.ts',{
   '@/lib/security/request':request,'@/lib/real-estate/buyer-leads':buyer,
   '@/lib/security/rate-limit':{enforceRateLimit:async()=>{if(rateError)throw rateError}},
-  '@/lib/real-estate/lead-server':{propertyLeadWriter:()=>({rpc:async(name,args)=>{calls.push({name,args});return {data:rpcError?null:[{result_id:3,created}],error:rpcError}},from:()=>docs})}
+  '@/lib/real-estate/lead-server':{propertyLeadWriter:()=>({rpc:(name,args)=>{calls.push({name,args});return {abortSignal:async()=>({data:rpcError?null:[{result_id:3,created}],error:rpcError})}},from:table=>table==='property_leads'?{select(){return this},eq(){return this},abortSignal(){return this},maybeSingle:async()=>({data:{property_id:12,full_name:replayMismatch?'Different Buyer':'Test Buyer',phone:'9876543210',email:'buyer@example.com',preferred_unit:'2 BHK',budget_range:'Not decided',intent_type:'site_visit'},error:null})}:docs})}
  });return {route,calls};
 }
 const req=(body=payload,headers={})=>new Request('https://www.gthproglobal.com/api/property/lead',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://www.gthproglobal.com',...headers},body:JSON.stringify(body)});
@@ -96,4 +96,10 @@ test('admin buyer enrichment is joined only after a verified admin guard',async(
  const route=load('src/app/api/admin/leads/route.ts',{'@/lib/security/request':request,'@/lib/security/auth':{authenticatedStorage:async()=>({user:{app_metadata:{role:'admin'}},client:{from:table=>table==='leads'?crm:detail}})}});
  const res=await route.GET(new Request('https://www.gthproglobal.com/api/admin/leads'));
  assert.equal(res.status,200);assert.equal((await res.json())[0].buyer.full_name,'QA buyer');assert.equal(res.headers.get('Cache-Control'),'private, no-store');
+});
+
+test('buyer replay with changed private fields is rejected without revealing them',async()=>{
+ const {route}=leadRoute({created:false,replayMismatch:true});
+ const response=await route.POST(req());assert.equal(response.status,409);
+ assert.doesNotMatch(await response.text(),/Different Buyer|9876543210/);
 });

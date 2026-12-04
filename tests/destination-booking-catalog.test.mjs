@@ -1,3 +1,4 @@
+import * as sentinelFactory from "../src/lib/router/deepLinkFactory.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
@@ -5,6 +6,7 @@ import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 const partner = loadTenderTs("src/lib/travel/partner-search.ts");
 const catalog = loadTenderTs("src/lib/tours/destination-partner-catalog.ts", {
   "server-only": {},
+  "../router/deepLinkFactory":sentinelFactory,
   "@supabase/supabase-js": {},
   "next/cache": {unstable_cache: fn=>fn},
   "@/lib/travel/partner-search": partner,

@@ -27,17 +27,12 @@ test("premium app home replaces duplicated giant search/category hero with real 
 });
 
 test("editorial images and navigation come from already existing app assets and verified specialist flows",()=>{
- const cards=[
-  ["/images/mega/welcome.jpg","/app/flights"],
-  ["/images/real-estate.jpg","/app/property"],
-  ["/images/tender.jpg","/app/tenders"],
- ];
- for(const [src,href] of cards){
-  assert.ok(journeys.includes(src));
-  assert.ok(journeys.includes(href));
-  assert.doesNotThrow(()=>readFileSync(new URL("../public"+src,import.meta.url)));
- }
- assert.match(journeys,/alt=""/);
+ for(const href of ["/app/flights","/app/property","/app/tenders"]){assert.ok(journeys.includes(href));}
+ assert.match(journeys,/appDashboardPhotos\(true\)/);
+ assert.match(journeys,/pictures\[id\]!.url/);
+ assert.match(journeys,/MediaCredits/);
+ assert.match(journeys,/unoptimized/);
+ assert.doesNotMatch(journeys,/\/images\/mega\/welcome|\/images\/real-estate\.jpg|\/images\/tender\.jpg/);
  assert.match(journeys,/snap-x snap-mandatory/);
  assert.match(journeys,/motion-reduce:transform-none/);
  assert.doesNotMatch(journeys,/Math\.random|faker|live fare|guaranteed|NEXT_PUBLIC_.*SECRET/);

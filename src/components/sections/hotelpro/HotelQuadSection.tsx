@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import Link from "next/link";
 import { Crown, MapPin, Sparkles, ArrowRight, Star, ShieldCheck, Globe2 } from "lucide-react";
 
@@ -28,6 +29,8 @@ export default function HotelQuadSection({
 }: Props) {
   const displayHotels = hotels?.slice(0, 4) || [];
 
+  const session=createMediaResolverSession();
+  const photos=displayHotels.map(hotel=>session.reserve(hotel.image)?hotel.image:null);
   if (!displayHotels.length) return null;
 
   return (
@@ -116,14 +119,14 @@ export default function HotelQuadSection({
                 {/* IMAGE */}
                 <div className="absolute inset-0">
 
-                  <Image
-                    src={hotel.image || "/hotel-placeholder.jpg"}
+                  {photos[i]&&<Image
+                    src={photos[i]!}
                     alt={hotel.name}
                     fill
                     priority={i === 0}
                     className="object-cover transition-transform duration-[1800ms] group-hover:scale-110"
                     unoptimized
-                  />
+                  />}
 
                   <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)]/40 via-[var(--bg)]/10 to-transparent" />
 

@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {usePathname} from "next/navigation";
 import { ArrowRight, BusFront, Ship, TrainFront, PlaneTakeoff } from "lucide-react";
 import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
+import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
+import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 
 /**
  * First-party GTH PRO transport search.
@@ -23,6 +26,7 @@ const modes = [
 ];
 
 export default function GTHTransportSearchWidget({ mode, flightOnly = false, initialDestination = "" }: { mode: TransportMode; flightOnly?: boolean; initialDestination?: string }) {
+  const pathname=usePathname();
   const [activeMode, setActiveMode] = useState<TransportMode>(mode);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState(initialDestination);
@@ -46,32 +50,37 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
             {activeMode === "bus" ? "Search bus journeys" : activeMode === "train" ? "Search global train journeys" : activeMode === "flight" ? "Search flights" : "Search ferry journeys"}
           </h2>
         </div>
-        {!flightOnly && <nav aria-label="Choose 12Go transport type" className="grid w-full min-w-0 grid-cols-4 gap-1 sm:w-auto sm:gap-2">
+        {!flightOnly && <nav aria-label="Choose transport type" className="grid w-full min-w-0 grid-cols-4 gap-1 sm:w-auto sm:gap-2">
           {modes.map(({ mode: item, label, Icon }) => (
             <button key={item} type="button" onClick={() => setActiveMode(item)}
               aria-current={activeMode === item ? "true" : undefined}
               aria-pressed={activeMode === item}
-              className={activeMode === item
-                ? "inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl bg-[image:var(--btn-bg)] px-1.5 py-2 text-xs font-bold text-[var(--btn-text)] shadow-[var(--btn-shadow)] sm:gap-2 sm:px-3 sm:text-sm"
-                : "inline-flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-1.5 py-2 text-xs font-semibold text-[var(--text)] sm:gap-2 sm:px-3 sm:text-sm"}>
+              className={bookingTabStyle(activeMode===item)+" min-w-0 !shrink px-1.5 text-xs sm:px-3 sm:text-sm"}>
               <Icon size={17} aria-hidden="true" />{label}
             </button>
           ))}
         </nav>}
       </div>
       {invalidJourney && <p role="alert" className="mt-3 text-sm text-[var(--text)]">Check your journey details, choose a valid future date, and try again.</p>}
-      <form method="GET" action="/go/transport/search" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" autoComplete="on">
+      {activeMode==="flight"?<form method="GET" action="/go/marketplace" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input type="hidden" name="mode" value="flights"/><input type="hidden" name="surface" value={pathname?.startsWith("/app")?"app":"web"}/>
+        <MarketplacePlaceField name="from" label="From" airport field={field} placeholder="City or airport"/>
+        <MarketplacePlaceField name="to" label="To" airport field={field} placeholder={initialDestination||"Destination city or airport"}/>
+        <label className="text-sm font-semibold">Departure date<input name="start" type="date" min={today} required className={field}/></label>
+        <label className="text-sm font-semibold">Travelers<select name="people" defaultValue="1" className={field}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+        <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-bold">Find flights <ArrowRight size={18}/></button>
+      </form>:<form method="GET" action="/go/transport/search" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" autoComplete="on">
         <input type="hidden" name="mode" value={activeMode} />
         <label className="block min-w-0 text-sm font-semibold">
           From
           <input className={field} type="text" name="from" minLength={2} maxLength={80}
-            placeholder={activeMode === "ferry" ? "e.g. Phuket" : activeMode === "train" || activeMode === "flight" ? "e.g. Bangkok" : "e.g. Mumbai"}
+            placeholder={activeMode === "ferry" ? "e.g. Phuket" : activeMode === "train" ? "e.g. Bangkok" : "e.g. Mumbai"}
             autoComplete="address-level2" value={from} onChange={(event) => setFrom(event.target.value)} required />
         </label>
         <label className="block min-w-0 text-sm font-semibold">
           To
           <input className={field} type="text" name="to" minLength={2} maxLength={80}
-            placeholder={activeMode === "ferry" ? "e.g. Koh Phi Phi" : activeMode === "train" || activeMode === "flight" ? "e.g. Chiang Mai" : "e.g. Goa"}
+            placeholder={activeMode === "ferry" ? "e.g. Koh Phi Phi" : activeMode === "train" ? "e.g. Chiang Mai" : "e.g. Goa"}
             autoComplete="off" value={to} onChange={(event) => setTo(event.target.value)} required />
         </label>
         <label className="block min-w-0 text-sm font-semibold">
@@ -98,17 +107,15 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
             </button>
           )}
         </div>
-      </form>
-      <p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
-        Search opens a route-specific 12Go partner page with your itinerary and public affiliate tracking.
-        Exact stations or airports, schedules, date and passenger selection depend on route coverage; reconfirm on 12Go before payment.
-        Powered by 12Go. GTH PRO may receive a referral commission.
-      </p>
-      {bookawayRoute && (
+      </form>}
+      {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
+        Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
+        {" "}<span>Powered by 12Go.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
+        <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
+      </p>}
+      {activeMode!=="flight"&&bookawayRoute && (
         <p className="mt-1 text-xs leading-6 text-[var(--text-soft)]">
-          Another booking option is available for this mapped route. This is not a live
-          availability comparison: reconfirm the departure date, traveler count, exact
-          stations and final fare with that booking provider before paying.
+          An additional booking option is available. Confirm the journey details and final fare before paying.
         </p>
       )}
     </section>

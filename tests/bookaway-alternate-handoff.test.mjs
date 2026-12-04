@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as factory from "../src/lib/router/deepLinkFactory.ts";
+import * as transport from "../src/lib/travel/transport-console-data.ts";
 
 const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -24,6 +26,8 @@ function loadRouter() {
     Date, URL, URLSearchParams, Response,
     require: (name) => {
       if (name === "@/lib/travel/bookaway-routes") return catalog.exports;
+      if (name === "@/lib/router/deepLinkFactory") return factory;
+      if (name === "@/lib/travel/transport-console-data") return transport;
       if (name === "next/server") return {
         NextResponse: {
           redirect: (target, status) => new Response(null, {
@@ -67,7 +71,7 @@ test("Bookaway is an independent optional route; original 12Go search gateway is
   assert.doesNotMatch(widget, /Bookaway.*guaranteed availability|live price comparison/i);
 });
 
-test("only fixed, curated routes may become affiliate handoffs", async () => {
+test("Bookaway-only routes preserve intent locally instead of guessing an alternate supplier", async () => {
   const { GET } = loadRouter();
   for (const [mode, from, to, expectedPath] of [
     ["bus", "Bangkok", "Chiang Mai", "/bus/bangkok/chiang-mai"],
@@ -81,12 +85,12 @@ test("only fixed, curated routes may become affiliate handoffs", async () => {
     const res = await GET(request(journey({ mode, from, to })));
     assert.equal(res.status, 303);
     const destination = new URL(res.headers.get("location"));
-    assert.equal(destination.origin, "https://www.bookaway.com");
-    assert.equal(destination.pathname, expectedPath);
-    assert.equal(destination.searchParams.get("offer_id"), "34");
-    assert.equal(destination.searchParams.get("aff_id"), "4344");
-    assert.equal(destination.searchParams.has("date"), false,
-      "Supplier date must be explicitly reconfirmed; don't invent query semantics");
+    assert.equal(destination.origin,"https://www.gthproglobal.com");
+    assert.equal(destination.pathname,"/transport");
+    assert.equal(destination.searchParams.get("from"),from);
+    assert.equal(destination.searchParams.get("to"),to);
+    assert.equal(destination.searchParams.get("date"),journey().date);
+    assert.equal(destination.searchParams.get("people"),"2");
     assert.equal(res.headers.get("Cache-Control"), "private, no-store, max-age=0");
   }
 });
@@ -94,7 +98,7 @@ test("only fixed, curated routes may become affiliate handoffs", async () => {
 test("Bookaway does not guess unsupported routes, reverse direction, or flight inventory", async () => {
   const { GET } = loadRouter();
   for (const changes of [
-    { from: "Mumbai", to: "Pune" },
+    { from: "Mumbai", to: "Pune", currency:"INR" },
     { from: "Chiang Mai", to: "Bangkok" },
     { mode: "flight" },
     { mode: "ferry", from: "Hanoi", to: "Sapa" },
@@ -104,8 +108,9 @@ test("Bookaway does not guess unsupported routes, reverse direction, or flight i
     assert.equal(result.status, 303);
     const next=new URL(result.headers.get("location"));
     assert.equal(next.origin,"https://www.gthproglobal.com");
-    assert.equal(next.pathname,"/go/transport/search");
+    assert.equal(next.pathname,"/transport");
     assert.equal(next.searchParams.get("mode"),journey(changes).mode);
+    assert.notEqual(next.searchParams.get("from"),"https://evil.example");
     // No unverified Bookaway route or foreign redirect is ever synthesized.
   }
 });

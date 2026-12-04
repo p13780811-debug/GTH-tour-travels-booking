@@ -1,0 +1,4 @@
+/* Gateway-only layout; centralized palette remains the source of truth. */
+.gateway { min-width: 0; background: var(--bg); color: var(--text); }
+.gateway :global(#ecosystem-pillars) { padding-block: clamp(1.5rem,4vw,3rem); }
+.gateway :global(#providers) { max-width: 100%; overflow: hidden; }

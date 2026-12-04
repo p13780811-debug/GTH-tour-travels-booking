@@ -24,7 +24,20 @@ on:
       - "src/app/real-estate/mini-catalog/**"
       - "src/app/hotels/results/HotelResults.tsx"
       - "src/lib/client/**"
+      - "src/app/api/admin/intelligence-leads/route.ts"
+      - "src/app/api/intelligence/leads/route.ts"
+      - "src/app/api/property/lead/route.ts"
+      - "src/app/api/real-estate/enquiries/route.ts"
+      - "src/components/admin/EnquiryInbox.tsx"
+      - "src/components/intelligence/IntelligenceLeadForm.tsx"
+      - "src/components/property/LeadModal.tsx"
+      - "src/lib/intelligence/contracts.ts"
       - ".github/workflows/gth-app-unified-journey-qa.yml"
+      - "src/lib/security/public-edge-cache.ts"
+      - "scripts/cloudflare-public-html-cache.mjs"
+      - "tests/cloudflare-public-edge-cache.test.mjs"
+      - "tests/cloudflare-public-html-cache.test.mjs"
+      - ".github/workflows/cloudflare-build-probe.yml"
   push:
     branches: [main]
     paths:
@@ -49,6 +62,14 @@ on:
       - "src/app/real-estate/mini-catalog/**"
       - "src/app/hotels/results/HotelResults.tsx"
       - "src/lib/client/**"
+      - "src/app/api/admin/intelligence-leads/route.ts"
+      - "src/app/api/intelligence/leads/route.ts"
+      - "src/app/api/property/lead/route.ts"
+      - "src/app/api/real-estate/enquiries/route.ts"
+      - "src/components/admin/EnquiryInbox.tsx"
+      - "src/components/intelligence/IntelligenceLeadForm.tsx"
+      - "src/components/property/LeadModal.tsx"
+      - "src/lib/intelligence/contracts.ts"
       - ".github/workflows/gth-app-unified-journey-qa.yml"
   workflow_dispatch:
 permissions:
@@ -93,6 +114,8 @@ jobs:
         run: node scripts/qa-growth-bundle.mjs
       - name: Real mobile browser viral-growth acceptance — poster, readiness PDF and trip share
         run: node scripts/qa-viral-growth-tools.mjs
+      - name: Trip.com partner embeds — 390px and 1440px, day and night (isolated iframe fixtures)
+        run: node scripts/qa-trip-affiliate-widgets.mjs
       - name: Capture QA screenshots
         if: always()
         uses: actions/upload-artifact@v4

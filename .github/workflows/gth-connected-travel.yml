@@ -10,7 +10,13 @@ on:
       - "src/components/travel/NuiteeFlightHandoff.tsx"
       - "src/lib/travel/connected-trip.ts"
       - "scripts/qa-connected-travel.mjs"
+      - "scripts/check-connected-travel-boundaries.mjs"
       - ".github/workflows/gth-connected-travel.yml"
+      - "src/lib/security/public-edge-cache.ts"
+      - "scripts/cloudflare-public-html-cache.mjs"
+      - "tests/cloudflare-public-edge-cache.test.mjs"
+      - "tests/cloudflare-public-html-cache.test.mjs"
+      - ".github/workflows/cloudflare-build-probe.yml"
 permissions:
   contents: read
 concurrency:
@@ -26,6 +32,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture-public-key
       SUPABASE_SERVICE_ROLE_KEY: fixture-private-writer
       NUITEE_PRODUCTION_API_KEY: fixture-private-currency-key
+      # Explicit synthetic publisher ID, not a production credential. Browser requests remain intercepted.
+      TRAVELPAYOUTS_MARKER: "12345"
       NODE_PATH: /tmp/gth-browser-tools/node_modules
     steps:
       - uses: actions/checkout@v4

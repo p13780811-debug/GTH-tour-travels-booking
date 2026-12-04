@@ -1,0 +1,67 @@
+name: GTH Media Sentinel
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: media-sentinel-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --legacy-peer-deps
+      - run: node scripts/media-sentinel-audit.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.1.1
+      - run: python -m unittest discover -s tests -p test_enrich_static_media.py -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: media-static-report
+          path: /tmp/gth-media-audit/
+          if-no-files-found: warn
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --legacy-peer-deps
+      - run: npm install --no-save --legacy-peer-deps playwright@1.56.0 && npx playwright install --with-deps chromium
+      - name: Start isolated application
+        run: |
+          npm run dev > /tmp/gth-media-dev.log 2>&1 &
+          for i in $(seq 1 70); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3000/manifest.webmanifest >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          tail -100 /tmp/gth-media-dev.log
+          exit 1
+      - run: node scripts/media-sentinel-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: media-chromium-report
+          path: /tmp/gth-media-audit/
+          if-no-files-found: warn

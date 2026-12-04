@@ -21,9 +21,9 @@ test("index and city guide are global theme token consumers, not second CSS them
 });
 
 test("all destination, category, tour and guide cards have the same fixed geometry and scroll horizontally at every breakpoint",()=>{
- assert.match(card,/h-64 w-60 shrink-0 snap-start/);
- assert.match(rail,/h-64 w-60 shrink-0 snap-start/);
- assert.match(supplier,/h-64 w-60 shrink-0 snap-start/);
+ assert.match(card,/h-72 w-60 shrink-0 snap-start/);
+ assert.match(rail,/h-72 w-60 shrink-0 snap-start/);
+ assert.match(supplier,/h-72 w-60 shrink-0 snap-start/);
  assert.match(index,/<DestinationCard/);
  assert.match(detail,/<DestinationCard/);
  for(const text of [index,detail,rail]) assert.match(text,/snap-x snap-mandatory gap-4 overflow-x-auto/);

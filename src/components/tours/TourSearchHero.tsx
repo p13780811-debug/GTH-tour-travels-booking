@@ -8,7 +8,7 @@ import {partnerSearchHref} from "@/lib/travel/partner-search";
 import {TOUR_CATEGORIES,parseTourFilters,EMPTY_TOUR_SEARCH,EXPERIENCE_MODES,experienceCategories,type ExperiencePath,type TourSearch} from "@/lib/tours/discovery";
 
 /** Pre-rendered search progressively enhances the native GET form on the client. */
-export default function TourSearchHero({basePath,filters=EMPTY_TOUR_SEARCH}:{basePath:ExperiencePath;filters?:TourSearch}){
+export default function TourSearchHero({basePath,filters=EMPTY_TOUR_SEARCH,heroImages=[{city:"Dubai",image:"/images/cities/dubai.jpg"},{city:"London",image:"/images/cities/london.jpg"},{city:"Tokyo",image:"/images/cities/tokyo.jpg"}]}:{basePath:ExperiencePath;filters?:TourSearch;heroImages?:readonly {city:string;image:string}[]}){
  const mode=EXPERIENCE_MODES[basePath],categories=experienceCategories(basePath);
  // Local search must be one deterministic action, not a surprise second tab.
  // Offer the existing tracked provider search explicitly after the city filter
@@ -25,7 +25,7 @@ export default function TourSearchHero({basePath,filters=EMPTY_TOUR_SEARCH}:{bas
       <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-soft)]">{mode.description}</p>
      </div>
      <div className="hidden shrink-0 gap-2 lg:flex" aria-hidden="true">
-      {[{city:"Dubai",image:"/images/cities/dubai.jpg"},{city:"London",image:"/images/cities/london.jpg"},{city:"Tokyo",image:"/images/cities/tokyo.jpg"}].map(item=><div key={item.city} className="relative h-24 w-20 overflow-hidden rounded-2xl border border-[var(--border)]"><Image src={item.image} alt="" fill sizes="80px" className="object-cover"/></div>)}
+      {heroImages.map(item=><div key={item.city} className="relative h-24 w-20 overflow-hidden rounded-2xl border border-[var(--border)]"><Image src={item.image} alt="" fill sizes="80px" className="object-cover"/></div>)}
      </div>
     </div>
     <div role="navigation" aria-label="Choose tours or activities" className="mt-4 grid max-w-md grid-cols-2 gap-2">

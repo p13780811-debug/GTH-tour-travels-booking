@@ -1,3 +1,4 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import {getSupplierCatalog} from "@/lib/tours/supplier-catalog";
 import {loadPersistedSupplierProducts} from "@/lib/tours/persisted-inventory";
 import {firstAvailableSupplierCatalog} from "@/lib/tours/catalog-selection";
@@ -29,7 +30,7 @@ function balancedCities(rows:SupplierProduct[]):SupplierProduct[]{
  return result;
 }
 
-export default async function SupplierTourCatalog({search,basePath}:{search:TourSearch;basePath:ExperiencePath}){
+export default async function SupplierTourCatalog({search,basePath,mediaSession=createMediaResolverSession()}:{search:TourSearch;basePath:ExperiencePath;mediaSession?:MediaResolverSession}){
  const result=await firstAvailableSupplierCatalog(
   getSupplierCatalog({...search,page:String(search.page)},basePath),
   loadPersistedSupplierProducts(search,basePath),
@@ -47,7 +48,7 @@ export default async function SupplierTourCatalog({search,basePath}:{search:Tour
   <h2 className="text-xl font-bold">{basePath==="/tours"?"GTH Experiences · Source-reviewed tours":"Supplier tickets and experiences"}</h2>
   {result.status==="unavailable"&&!all.length?<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">The original supplier catalogue is temporarily unavailable. Search independent booking partners below, or try again later.</p>:<>
    <p className="mt-2 text-xs leading-6 text-[var(--text-soft)]">Verified supplier products{search.city?" for "+search.city:" from India and worldwide"}. Browse a curated selection, not the provider’s complete inventory. New eligible imports become visible without a redeploy. Original photos, listed prices and booking details remain with the supplier.</p>
-   {items.length?<div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map(product=><SupplierTourCard key={product.provider+":"+product.id} product={product} inrReference={inrReference}/>)}</div>:
+   {items.length?<div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map(product=><SupplierTourCard key={product.provider+":"+product.id} product={product} displayImage={mediaSession.claimExisting("tour:supplier:"+product.provider+":"+product.id,[product.image])} inrReference={inrReference}/>)}</div>:
     <p role="status" className="mt-4 text-sm text-[var(--text-soft)]">No additional verified products on this page. Try page one or another city.</p>}
    {pages>1&&<nav aria-label="Supplier tour pages" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
     <span className="text-[var(--text-soft)]">Page {Math.min(search.page,pages)} of {pages} · verified featured selection</span>

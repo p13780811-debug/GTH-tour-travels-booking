@@ -8,7 +8,9 @@ type Job={sector:string;last_status:string;last_success_at:string|null;saved:num
 async function api(path:string,body?:Record<string,unknown>){
  const {data}=await supabase.auth.getSession();if(!data.session)throw new Error("Sign in through Operations with an administrator account.");
  const r=await fetch(path,{method:body?"PATCH":"GET",headers:{Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store",signal:AbortSignal.timeout(12000)});
- const result=await r.json();if(!r.ok)throw new Error(result.error||"Private inbox unavailable");return result;
+ if(r.status===409)throw new Error("This enquiry changed. Refresh before editing it again.");
+ if(!r.ok)throw new Error(r.status===401||r.status===403?"Administrator access required.":"Private inbox unavailable. Try again.");
+ return await r.json();
 }
 function localInput(value:string|null){if(!value)return "";const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function Card({row,onSave}:{row:Enquiry;onSave:(row:Enquiry)=>void}){
@@ -28,13 +30,13 @@ function Card({row,onSave}:{row:Enquiry;onSave:(row:Enquiry)=>void}){
 }
 export default function EnquiryInbox(){
  const [items,setItems]=useState<Enquiry[]>([]),[jobs,setJobs]=useState<Job[]|null>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[cursor,setCursor]=useState<number|null>(null);const generation=useRef(0);
- const load=useCallback(async(before?:number)=>{const current=++generation.current;setBusy(true);setMessage("");try{const q=new URLSearchParams();if(status)q.set("status",status);if(before)q.set("before",String(before));const result=await api("/api/admin/intelligence-leads?"+q);if(current===generation.current){setItems(result.items??[]);setJobs(result.refresh_jobs);setCursor(result.next_cursor);}}catch(error){if(current===generation.current){setItems([]);setMessage(error instanceof Error?error.message:"Private inbox unavailable");}}finally{if(current===generation.current)setBusy(false);}},[status]);
+ const load=useCallback(async(before?:number)=>{const current=++generation.current;setBusy(true);setMessage("");setItems([]);setJobs(null);setCursor(null);try{const q=new URLSearchParams();if(status)q.set("status",status);if(before)q.set("before",String(before));const result=await api("/api/admin/intelligence-leads?"+q);if(current===generation.current){setItems(result.items??[]);setJobs(result.refresh_jobs);setCursor(result.next_cursor);}}catch(error){if(current===generation.current){setItems([]);setJobs(null);setCursor(null);setMessage(error instanceof Error?error.message:"Private inbox unavailable");}}finally{if(current===generation.current)setBusy(false);}},[status]);
  useEffect(()=>{void load();return()=>{generation.current++;};},[load]);
  return <main className="gth-container min-h-screen py-12 text-[var(--text)]"><div className="mx-auto max-w-5xl"><Link href="/admin/operations" className="text-sm underline">Operations / Admin sign-in</Link><h1 className="mt-5 text-3xl font-semibold">Private enquiry inbox</h1>
  <p className="mt-4 text-sm leading-7 text-[var(--text-soft)]">Buyer requirements, project research and group hospitality requests. Only authorised administrators can load contacts. Review statuses and dates do not automatically contact customers or confirm suppliers.</p>
  <div className="my-6 flex flex-wrap gap-3"><select aria-label="Filter enquiry status" className="gth-input min-h-11" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{ENQUIRY_STATUSES.map(s=><option key={s}>{s}</option>)}</select><button disabled={busy} onClick={()=>void load()} className="gth-btn gth-btn-gold min-h-11">{busy?"Loading…":"Refresh private inbox"}</button></div>
  {message&&<p role="alert" className="my-4 text-sm">{message}</p>}{!busy&&!message&&items.length===0&&<p className="gth-glass rounded-xl p-5">No matching enquiries have been submitted. Directory records are never converted into customer contacts.</p>}
- <div className="space-y-4">{items.map(row=><Card key={row.id+":"+row.updated_at} row={row} onSave={updated=>setItems(previous=>previous.map(item=>item.id===updated.id?updated:item))}/>)}</div>
+ <div className="space-y-4">{items.map(row=><Card key={row.id+":"+row.updated_at} row={row} onSave={updated=>setItems(previous=>previous.flatMap(item=>item.id!==updated.id?[item]:status&&updated.status!==status?[]:[updated]))}/>)}</div>
  {cursor&&<button className="gth-btn my-5 min-h-11" disabled={busy} onClick={()=>void load(cursor)}>Older enquiries</button>}
  {jobs&&<section className="gth-glass mt-8 rounded-xl p-5"><h2 className="text-lg font-semibold">Public-source index refresh</h2>{jobs.map(j=><p key={j.sector} className="mt-3 text-sm">{j.sector} · {j.last_status} · last successful refresh: {j.last_success_at?new Date(j.last_success_at).toLocaleString():"Not run yet"} · {j.saved} newly indexed from {j.scanned} scanned in that batch</p>)}</section>}</div></main>;
 }

@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "../router/deepLinkFactory";
 /**
  * Already-present GTH PRO attraction partners, never a live ticket inventory.
  * KKday's existing Travelpayouts short link is tracked; the public Tiqets
@@ -7,13 +8,13 @@
 export const ATTRACTION_TICKET_PARTNERS = {
   kkday: {
     name: "KKday",
-    href: "https://kkday.tpo.lv/ytfvDLam",
+    href: approvedDiscoveryHref("https://kkday.tpo.lv/ytfvDLam"),
     tracked: true,
     type: "partner-landing",
   },
   tiqets: {
     name: "Tiqets",
-    href: "https://www.tiqets.com/en/",
+    href: approvedDiscoveryHref("https://www.tiqets.com/en/"),
     tracked: false,
     type: "partner-landing",
   },

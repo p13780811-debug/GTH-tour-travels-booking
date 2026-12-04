@@ -1,3 +1,4 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {Suspense} from "react";
 import Link from "next/link";
 import {ArrowUpRight,Ticket} from "lucide-react";
@@ -22,7 +23,8 @@ function HotelStays({area}:{area:AppArea}){
  </section>;
 }
 function TourCardRail({items}:{items:SupplierProduct[]}){
- return <div role="region" aria-label="Original supplier tours and activities — swipe horizontally" tabIndex={0} className="mt-3 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain touch-auto px-4 pb-4 sm:px-6">{items.map(item=><div key={item.provider+":"+item.id} className="w-[77vw] max-w-[285px] shrink-0 snap-start sm:w-[270px]"><AppSupplierExperienceCard product={item}/></div>)}</div>;
+ const media=createMediaResolverSession();
+ return <div role="region" aria-label="Original supplier tours and activities — swipe horizontally" tabIndex={0} className="mt-3 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain touch-auto px-4 pb-4 sm:px-6">{items.map(item=><div key={item.provider+":"+item.id} className="w-[77vw] max-w-[285px] shrink-0 snap-start sm:w-[270px]"><AppSupplierExperienceCard product={item} displayImage={media.claimExisting("supplier:"+item.provider+":"+item.id,[item.image])}/></div>)}</div>;
 }
 /** Existing API/cache/normalizer, scoped to the current exact city+country.
  * Unavailable local data stays empty; no unrelated fixed city is substituted. */

@@ -1,3 +1,4 @@
+import {approvedDiscoveryHref} from "../router/deepLinkFactory";
 /**
  * Editorial transfer-discovery categories and airport reference cards.
  * Images are pre-existing GTH PRO site assets. These are NOT supplier
@@ -142,7 +143,7 @@ export const transferSuppliers: readonly TransferSupplier[] = [
     name: "Welcome Pickups",
     description: "Explore airport pickup services through the existing tracked partner link.",
     action: "Explore pickup choices",
-    href: "https://tpo.lv/GFuzmgYk",
+    href: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"),
     external: true,
     disclosure: "External booking · affiliate link",
     image: "/images/mega/welcome.jpg",
@@ -152,7 +153,7 @@ export const transferSuppliers: readonly TransferSupplier[] = [
     name: "GetTransfer",
     description: "Compare eligible transfer services on the supplier's own booking page.",
     action: "Compare ride options",
-    href: "https://gettransfer.tpo.lv/jpv6nsqO",
+    href: approvedDiscoveryHref("https://gettransfer.tpo.lv/jpv6nsqO"),
     external: true,
     disclosure: "External booking · affiliate link",
     image: "/images/mega/transfers.jpg",

@@ -2,7 +2,7 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { NextResponse } from "next/server";
 import { authenticatedStorage } from "@/lib/security/auth";
 import { readBytes, RequestError, requestError } from "@/lib/security/request";
-import sharp from "sharp";
+import {normalizeUploadImage} from "@/lib/media/image-codec";
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -35,11 +35,7 @@ export async function POST(req: Request) {
 
     const input = Buffer.from(await file.arrayBuffer());
 
-    const webpBuffer = await sharp(input, { failOn: "warning", limitInputPixels: 40_000_000 })
-      .rotate()
-      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 78 })
-      .toBuffer();
+    const webpBuffer = await normalizeUploadImage(input,file.type,{maxInput:MAX_UPLOAD_BYTES,maxOutput:MAX_UPLOAD_BYTES,maxSide:1600});
 
     const fileName = `${crypto.randomUUID()}.webp`;
     const filePath = `properties/${user.id}/${fileName}`;

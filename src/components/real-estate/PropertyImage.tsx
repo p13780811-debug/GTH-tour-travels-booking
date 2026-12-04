@@ -6,15 +6,15 @@ import { publishedMediaUrl, type PublishedMedia } from "@/lib/property-media/pub
 
 type Props = {
  slug: string; src?: string; published?: PublishedMedia; alt: string; className?: string;
- onMediaError?: () => void;
+ onMediaError?: () => void; displayImage?:string|null;
  district?: string; locality?: string; propertyType?: string; reraId?: string;
 }
 /** Project ID bound, independently published media only. Never infer approval from a CDN URL. */
-export default function PropertyImage({slug,src,published,alt,className="",district="",locality="",propertyType="",reraId,onMediaError}:Props) {
+export default function PropertyImage({slug,src,published,alt,className="",district="",locality="",propertyType="",reraId,onMediaError,displayImage}:Props) {
  const [failed,setFailed]=useState<string[]>([])
  const reviewed=approvedMedia(slug,src)
  const url=published ? publishedMediaUrl(published.id) : reviewed?.url||""
- const visible=Boolean(url&&!failed.includes(url))
+ const visible=Boolean(url&&(displayImage===undefined||displayImage===url)&&!failed.includes(url))
  const label=published?.media_type==="render"||reviewed?.kind==="render"?
    "Approved architectural render":published?.media_type==="floor_plan"?
    "Approved project floor plan":"Reviewed project photo"

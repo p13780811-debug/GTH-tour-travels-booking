@@ -1,3 +1,4 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CarFront, Globe2, MapPin, ShieldCheck } from "lucide-react";
@@ -16,7 +17,10 @@ import {
  * The existing transfer widgets are the ONLY live supplier searches.
  * External partner links are unchanged and always marked sponsored.
  */
-export default function TransferHubShowcase() {
+export default function TransferHubShowcase({mediaSession=createMediaResolverSession()}:{mediaSession?:MediaResolverSession}={}) {
+  const journeys=transferJourneyCategories.map(item=>({...item,image:mediaSession.claimExisting("transfer:journey:"+item.slug,[item.image])}));
+  const spotlights=transferAirportSpotlights.map(item=>({...item,image:mediaSession.claimExisting("transfer:airport:"+item.code,[item.image])}));
+  const suppliers=transferSuppliers.map(item=>({...item,image:mediaSession.claimExisting("transfer:supplier:"+item.name,[item.image])}));
   const cardBase = "group flex w-[194px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[var(--gold)] sm:w-[212px]";
 
   return (
@@ -40,13 +44,13 @@ export default function TransferHubShowcase() {
           </a>
         </header>
         <TourCarousel label="Airport transfer experiences">
-          {transferJourneyCategories.map(item => (
+          {journeys.map(item => (
             <article key={item.slug} className={cardBase}>
-              <div className="relative h-[118px] w-full overflow-hidden bg-[var(--bg)]">
+              {item.image&&(<div className="relative h-[118px] w-full overflow-hidden bg-[var(--bg)]">
                 <Image src={item.image} alt={item.imageAlt} fill
                   sizes="(max-width: 640px) 194px, 212px"
                   className="object-cover object-center transition-transform duration-300 group-hover:scale-105" />
-              </div>
+              </div>)}
               <div className="flex min-h-[207px] flex-1 flex-col p-3">
                 <p className="line-clamp-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--gold)]">
                   {item.tag}
@@ -86,9 +90,9 @@ export default function TransferHubShowcase() {
         </header>
 
         <TourCarousel label="Airport transfer destinations">
-          {transferAirportSpotlights.map(destination => (
+          {spotlights.map(destination => (
             <article data-airport-code={destination.code} key={destination.code} className={cardBase}>
-              <div className="relative h-[124px] w-full overflow-hidden bg-[var(--bg)]">
+              {destination.image&&(<div className="relative h-[124px] w-full overflow-hidden bg-[var(--bg)]">
                 <TransferSpotlightImage
                   src={destination.image}
                   alt={destination.imageAlt}
@@ -101,7 +105,7 @@ export default function TransferHubShowcase() {
                     Destination photo
                   </span>
                 )}
-              </div>
+              </div>)}
               <div className="flex min-h-[178px] flex-1 flex-col p-3">
                 <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--gold)]">
                   <MapPin size={13} aria-hidden="true" /> {destination.code} · {destination.city}
@@ -150,12 +154,12 @@ export default function TransferHubShowcase() {
         </header>
 
         <TourCarousel label="Airport transfer booking services">
-          {transferSuppliers.map(supplier => (
+          {suppliers.map(supplier => (
             <article key={supplier.name} className={cardBase}>
-              <div className="relative h-[114px] w-full overflow-hidden bg-[var(--bg)]">
+              {supplier.image&&(<div className="relative h-[114px] w-full overflow-hidden bg-[var(--bg)]">
                 <Image src={supplier.image} alt={supplier.imageAlt} fill sizes="(max-width: 640px) 194px, 212px"
                   className="object-cover transition-transform duration-300 group-hover:scale-105" />
-              </div>
+              </div>)}
               <div className="flex min-h-[194px] flex-1 flex-col p-3">
                 <span className="inline-flex items-center gap-1.5 text-[10px] text-[var(--gold)]">
                   <CarFront size={13} aria-hidden="true" /> Airport transfers

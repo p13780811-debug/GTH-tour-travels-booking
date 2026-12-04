@@ -58,7 +58,7 @@ export function clientIdentity(req: Request): string {
   return isIP(raw) === 6 ? new URL(`http://[${raw}]/`).hostname : raw;
 }
 
-export async function enforceRateLimit(req: Request, scope: LimitScope, userId?: string, runtimeEnv: Record<string,string|undefined> = process.env): Promise<void> {
+export async function enforceRateLimit(req: Request, scope: LimitScope, userId?: string, runtimeEnv: Record<string,string|undefined> = process.env, signal?: AbortSignal): Promise<void> {
   const unavailable = () => new RequestError("Request protection unavailable", 503, { "Retry-After": "60" });
   const rawUrl = runtimeEnv.UPSTASH_REDIS_REST_URL;
   const token = runtimeEnv.UPSTASH_REDIS_REST_TOKEN;
@@ -82,7 +82,7 @@ export async function enforceRateLimit(req: Request, scope: LimitScope, userId?:
     const response = await fetch(url, {
       method: "POST", cache: "no-store", redirect: "manual",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(3000),
+      signal: signal ?? AbortSignal.timeout(3000),
       body: JSON.stringify(["EVAL", LIMIT_SCRIPT, keys.length, ...keys, ...args]),
     });
     if (!response.ok) throw new Error();

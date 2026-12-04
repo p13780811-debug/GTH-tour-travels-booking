@@ -1,3 +1,5 @@
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
+import {reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
 import Image from "next/image";
 import {ArrowUpRight,Check,MapPin,Waves} from "lucide-react";
 import {buildCruiseProviderSearch} from "@/lib/travel/cruise-provider-search";
@@ -20,11 +22,11 @@ const photos={
 } as const satisfies Record<string,Photo>;
 
 export const indianWaterOptions:readonly IndianWaterOption[]=[
- {slug:"goa-mandovi-dinner",type:"dining",city:"Goa",region:"Mandovi River",title:"Goa Mandovi Dinner Cruise",description:"Explore the published Goa Lexicon dinner cruise, with onboard dining and entertainment. Select dates and packages using the GTH Cruises booking handoff.",highlights:["Mandovi river experience","Confirm meeting point and inclusions"],label:"Check dates & packages",sourceUrl:"https://www.klook.com/en-IN/activity/185166-goa-lexicon-dinner-cruise/",photo:photos.goa},
- {slug:"kerala-alleppey-houseboat",type:"sightseeing",city:"Kerala",region:"Alleppey / Kochi",title:"Alleppey Backwater Houseboat",description:"A connected booking provider lists a houseboat day excursion departing from Kochi with time on Kerala's backwaters and a traditional boat.",highlights:["Houseboat and backwater scenery","Review transfer and meal details"],label:"Check dates & packages",sourceUrl:"https://www.klook.com/en-IN/activity/6620-alleppey-backwater-cruise-by-houseboat-cochin/",photo:photos.kerala},
- {slug:"mumbai-harbour",type:"sightseeing",city:"Mumbai",region:"Mumbai Harbour",title:"Mumbai Private Sailing Yacht Cruise",description:"A published private yacht sailing experience along Mumbai’s coastline, departing near the Gateway of India. Confirm current dates through a GTH Cruises booking handoff.",highlights:["Mumbai coastline sailing","Operator confirms timing and inclusions"],label:"Check cruise availability",sourceUrl:"https://www.getyourguide.com/mumbai-l201/mumbai-private-sailing-yacht-cruise-with-snacks-t1142848/",affiliateUrl:"https://gyg.me/ZzIrHzQ9",photo:photos.mumbai},
+ {slug:"goa-mandovi-dinner",type:"dining",city:"Goa",region:"Mandovi River",title:"Goa Mandovi Dinner Cruise",description:"Explore the published Goa Lexicon dinner cruise, with onboard dining and entertainment. Select dates and packages using the GTH Cruises booking handoff.",highlights:["Mandovi river experience","Confirm meeting point and inclusions"],label:"Check dates & packages",sourceUrl:reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/185166-goa-lexicon-dinner-cruise/")??undefined,photo:photos.goa},
+ {slug:"kerala-alleppey-houseboat",type:"sightseeing",city:"Kerala",region:"Alleppey / Kochi",title:"Alleppey Backwater Houseboat",description:"A connected booking provider lists a houseboat day excursion departing from Kochi with time on Kerala's backwaters and a traditional boat.",highlights:["Houseboat and backwater scenery","Review transfer and meal details"],label:"Check dates & packages",sourceUrl:reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/6620-alleppey-backwater-cruise-by-houseboat-cochin/")??undefined,photo:photos.kerala},
+ {slug:"mumbai-harbour",type:"sightseeing",city:"Mumbai",region:"Mumbai Harbour",title:"Mumbai Private Sailing Yacht Cruise",description:"A published private yacht sailing experience along Mumbai’s coastline, departing near the Gateway of India. Confirm current dates through a GTH Cruises booking handoff.",highlights:["Mumbai coastline sailing","Operator confirms timing and inclusions"],label:"Check cruise availability",sourceUrl:reviewedExperienceProductHref("https://www.getyourguide.com/mumbai-l201/mumbai-private-sailing-yacht-cruise-with-snacks-t1142848/")??undefined,affiliateUrl:"https://gyg.me/ZzIrHzQ9",photo:photos.mumbai},
  {slug:"lakshadweep-cruises",type:"holiday",city:"Lakshadweep",region:"Island cruise holidays",title:"Lakshadweep Cruise Discovery",description:"Explore cruise and island-related options. Sailing schedules, visitor permits and boarding rules must be checked with the operator.",highlights:["Island cruise discovery","Verify permits and itineraries"],label:"Explore cruise options",photo:photos.lakshadweep},
- {slug:"kolkata-river-cruises",type:"sightseeing",city:"Kolkata",region:"Hooghly River",title:"Hooghly River Sunset Cruise",description:"A published Kolkata sunset cruise with refreshments on the Hooghly River. Verify the boarding point carefully before booking.",highlights:["Hooghly riverside experience","Verify meeting point and operator details"],label:"Check cruise availability",sourceUrl:"https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/",affiliateUrl:"https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata",photo:photos.kolkata},
+ {slug:"kolkata-river-cruises",type:"sightseeing",city:"Kolkata",region:"Hooghly River",title:"Hooghly River Sunset Cruise",description:"A published Kolkata sunset cruise with refreshments on the Hooghly River. Verify the boarding point carefully before booking.",highlights:["Hooghly riverside experience","Verify meeting point and operator details"],label:"Check cruise availability",sourceUrl:reviewedExperienceProductHref("https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/")??undefined,affiliateUrl:reviewedExperienceProductHref("https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata")??undefined,photo:photos.kolkata},
  {slug:"andaman-cruises",type:"sightseeing",city:"Andaman",region:"Port Blair / Havelock",title:"Andaman Island Cruises",description:"Discover coastal and island sailing experiences; use current provider results to check routes and timings.",highlights:["Island waters and coastal excursions","Check routes and operator rules"],label:"Explore cruise options",photo:photos.andaman}
 ];
 const TRACKING={campaign_id:"137",marker:"417668",p:"4110",trs:"504342"};
@@ -74,7 +76,7 @@ export function filterIndianWaters(destination:string,type:string):IndianWaterOp
 }
 function commonsPhotoUrl(file:string):string{return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+"?width=800";}
 function commonsSourceUrl(file:string):string{return "https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file).replace(/%20/g,"_");}
-export default function IndianWaters({options=indianWaterOptions}:{options?:readonly IndianWaterOption[]}){
+export default function IndianWaters({options=indianWaterOptions,mediaSession=createMediaResolverSession()}:{options?:readonly IndianWaterOption[];mediaSession?:MediaResolverSession}){
  if(options.length===0)return null;
  return <section id="indian-waters" aria-labelledby="indian-waters-title" className="mt-10 scroll-mt-24">
   <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold)]"><Waves size={16} aria-hidden="true"/>GTH PRO · India cruise discovery</p>
@@ -84,13 +86,14 @@ export default function IndianWaters({options=indianWaterOptions}:{options?:read
    {options.map(option=>{
     const isGuide=Boolean(option.sourceUrl?.startsWith("https://www.getyourguide.com/"));
     const href=indianCruiseHref(option);
+    const image=mediaSession.claimExisting("cruise:india:"+option.slug,[commonsPhotoUrl(option.photo.file)]);
     return <article key={option.slug} data-india-cruise={option.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-     <div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
-      <Image src={commonsPhotoUrl(option.photo.file)} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
+     {image&&<div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
+      <Image src={image} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
       {href&&<a href={href} target="_blank" rel="noopener noreferrer sponsored" aria-label={`View ${option.title} on the provider`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]"/>}
-     </div>
+     </div>}
      <div className="flex flex-1 flex-col p-5">
-      <p className="text-xs leading-5 text-[var(--text-soft)]">{option.photo.caption}</p>
+      {image&&<p className="text-xs leading-5 text-[var(--text-soft)]">{option.photo.caption}</p>}
       <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gold)]"><MapPin size={13} aria-hidden="true"/>{option.city} · {option.region}</p>
       <h3 className="mt-3 text-xl font-bold leading-snug">{href?<a href={href} target="_blank" rel="noopener noreferrer sponsored" className="hover:underline focus-visible:underline">{option.title}</a>:option.title}</h3>
       <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{option.description}</p>

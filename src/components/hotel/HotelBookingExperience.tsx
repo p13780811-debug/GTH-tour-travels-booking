@@ -32,7 +32,7 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean }) {
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
   const displayCurrency=hotelCurrency(currency);
   const router = useRouter();
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot);
@@ -239,12 +239,12 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     </button> : null;
 
   return <section className="gth-hotel-booking" aria-labelledby="hotel-booking-heading">
-    <div className="gth-hotel-booking-heading">
+    {compact ? <h1 id="hotel-booking-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Find hotels</h1> : <div className="gth-hotel-booking-heading">
       <div><div className="hidden sm:block"><p className="gth-hotel-eyebrow"><Globe2 size={16} aria-hidden="true" /> GTH PRO worldwide hotel booking</p></div>
         <h2 id="hotel-booking-heading">Find your next stay</h2>
         <p className="hidden sm:block">Search destinations worldwide. Explore supplier star ratings, photos, amenities and room options for your stay.</p>
       </div>
-    </div>
+    </div>}
     {cityBookingHref && <p role="status" className="gth-hotel-booking-note">Opening verified booking results or the supplier destination search for {cityHint}…</p>}
     {unmappedCityHref && <div className="gth-hotel-booking-note">
       <div className="min-w-0 w-full space-y-3 text-sm leading-6">
@@ -282,12 +282,12 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     {!handoff && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
-    <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
+    {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
       <p>Still choosing where to stay? Browse the GTH PRO hotel directory without dates. Directory listings are for discovery, not proof of live rooms or prices. Exact booking links appear only for independently reviewed hotel matches.</p>
       <a href="/hotels?view=directory" className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">
         Browse hotels without dates <ExternalLink size={16} aria-hidden="true" />
       </a>
-    </aside>
+    </aside>}
 
     <div ref={resultSection} className="gth-hotel-booking-results">
       {handoff && <>
@@ -303,7 +303,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     </div>
     {!showSearch && searchToggle}
     <p className="gth-hotel-booking-note"><ShieldCheck size={16} aria-hidden="true" />
-      Hotel content and rates are supplied by our booking provider. Review taxes, room inclusions and cancellation terms before paying.
+      {compact ? "Review the full price and cancellation terms before paying." : "Hotel content and rates are supplied by our booking provider. Review taxes, room inclusions and cancellation terms before paying."}
     </p>
   </section>;
 }

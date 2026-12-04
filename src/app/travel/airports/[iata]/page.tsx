@@ -7,15 +7,20 @@ import { airportByCode, airports } from "@/lib/travel/nuiteeAirportDirectory";
 
 type Props = { params: Promise<{ iata: string }> };
 
-export const dynamicParams = false;
+// OpenNext production returned 404 for all sixteen SSG airport paths despite
+// successful prerendering. Render this small, static-data-only guide through
+// the normal runtime instead of depending on an incremental-cache entry.
+export const dynamic = "force-dynamic";
 
-export function generateStaticParams() {
-  return airports.map(airport => ({ iata: airport.code.toLowerCase() }));
+// Keep the original finite, lowercase public route contract.
+function publicAirport(iata: string) {
+  if (!/^[a-z]{3}$/.test(iata)) return undefined;
+  return airportByCode(iata);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { iata } = await params;
-  const airport = airportByCode(iata);
+  const airport = publicAirport(iata);
   if (!airport) return { title: "Airport not found | GTH PRO", robots: { index: false } };
   return {
     title: `${airport.city} Airport Guide (${airport.code}) | GTH PRO`,
@@ -39,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AirportGuidePage({ params }: Props) {
   const { iata } = await params;
-  const airport = airportByCode(iata);
+  const airport = publicAirport(iata);
   if (!airport) notFound();
 
   const origin = airport.code === "CCU" ? "BOM" : "CCU";

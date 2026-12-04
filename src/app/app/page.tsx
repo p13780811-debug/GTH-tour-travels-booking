@@ -1,3 +1,5 @@
+import {APP_HOME_MEDIA} from "@/lib/media/appMedia";
+import MediaCredits from "@/components/media/MediaCredits";
 import AppExperienceProvider from "@/components/mobile/AppExperienceProvider";
 import AppContinueStrip from "@/components/mobile/AppContinuation";
 import AppMissionRestore from "@/components/mobile/AppMissionRestore";
@@ -45,7 +47,7 @@ export default async function MobileAppHome({searchParams}:{searchParams:Promise
    <Suspense fallback={<p role="status" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">Loading hotel and experience cards…</p>}><MobileSupplierShowcase area={area} filters={{currency:query.currency,maxPrice:query.maxPrice}}/></Suspense>
    <section aria-label="Personal favourites and app tools" className="mx-auto max-w-7xl"><MobileAppDashboard mode="tools" compactHome/></section>
    <section aria-label="Install GTH PRO on your device" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><AppInstall/></section>
-   <footer className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><a href="/" className="inline-flex min-h-11 items-center text-xs underline">Website homepage</a></footer>
+   <footer className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><MediaCredits selections={[APP_HOME_MEDIA]}/><a href="/" className="inline-flex min-h-11 items-center text-xs underline">Website homepage</a></footer>
   </div>
  </main></AppExperienceProvider>;
 }

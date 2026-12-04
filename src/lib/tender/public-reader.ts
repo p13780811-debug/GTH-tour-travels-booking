@@ -2,6 +2,8 @@ import "server-only";
 import {unstable_cache} from "next/cache";
 import {getPublicTender,getPublicTenderBatch,getTenderDiscoveryStats,parseTenderFilters,searchPublicTenders,type TenderFilters,type TenderResult} from "./catalog";
 import {reserveTenderRefresh} from "./read-budget";
+import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
+const searchShield=createPublicReadShield({deadlineMs:5000}),detailShield=createPublicReadShield({deadlineMs:5000}),batchShield=createPublicReadShield({deadlineMs:5000}),statsShield=createPublicReadShield({deadlineMs:5000});
 export const TENDER_READ_TTL=60;
 const MAX_SNAPSHOT_AGE=5*60*1000;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -18,24 +20,25 @@ function normalized(filters:TenderFilters):TenderFilters|null{
 // visitor after a quiet period waits for one fresh read, not an avoidable 503.
 const filling=new Map<string,Promise<unknown>>();
 function singleFill<T>(key:string,work:()=>Promise<T>):Promise<T>{
+ if(process.env.GTH_CLOUDFLARE_INGRESS==="1")return work();
  const active=filling.get(key);if(active)return active as Promise<T>;
  const pending=Promise.resolve().then(work).finally(()=>filling.delete(key));filling.set(key,pending);return pending;
 }
 const freshSearch=(filters:TenderFilters)=>singleFill("search:"+JSON.stringify(filters),async()=>{
- await reserveTenderRefresh();const result=await searchPublicTenders(filters);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return searchShield.run(async signal=>{const result=await searchPublicTenders(filters,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshDetail=(id:string)=>singleFill("detail:"+id,async()=>{
- await reserveTenderRefresh();const result=await getPublicTender(id);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return detailShield.run(async signal=>{const result=await getPublicTender(id,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshBatch=(ids:string[])=>singleFill("batch:"+ids.join(","),async()=>{
- await reserveTenderRefresh();const result=await getPublicTenderBatch(ids);
- if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return batchShield.run(async signal=>{const result=await getPublicTenderBatch(ids,signal);
+ if(!result.ok)throw Error(result.error);return {result,readAt:Date.now()};});
 });
 const freshStats=(filters:TenderFilters)=>singleFill("stats:"+JSON.stringify(filters),async()=>{
- await reserveTenderRefresh();const result=await getTenderDiscoveryStats(filters);
- if(!result)throw Error("Tender counts unavailable");return {result,readAt:Date.now()};
+ await reserveTenderRefresh();return statsShield.run(async signal=>{const result=await getTenderDiscoveryStats(filters,signal);
+ if(!result)throw Error("Tender counts unavailable");return {result,readAt:Date.now()};});
 });
 const readSearch=unstable_cache(freshSearch,["gth-tender-search-v2"],{revalidate:TENDER_READ_TTL,tags:["gth-public-tenders"]});
 const readDetail=unstable_cache(freshDetail,["gth-tender-detail-v2"],{revalidate:TENDER_READ_TTL,tags:["gth-public-tenders"]});
@@ -60,17 +63,65 @@ export async function searchCachedPublicTenders(filters:TenderFilters):Promise<T
     }
   }
   return {...snapshot.result,
-    items:snapshot.result.items.filter(row=>Date.parse(row.deadline_at)>Date.now()),
+    items:(Array.isArray(snapshot.result.items)?snapshot.result.items:[]).filter(row=>row&&Date.parse(row.deadline_at)>Date.now()),
     snapshotStale:!usable(snapshot.readAt),
     snapshotCheckedAt:new Date(snapshot.readAt).toISOString()};
  }catch(error){return failure(error);}
 }
+// OpenNext's incremental-cache implementation is not a reliable dependency
+// for cold public detail reads on the current Worker (no persistent Next
+// cache binding). Use the included regional Cache API only in production;
+// cache failures are nonfatal, but the original shared quota is mandatory.
+type DetailCache=Pick<Cache,"match"|"put">;
+function workerDetailCache():DetailCache|undefined{
+ if(process.env.VERCEL_ENV!=="production")return undefined;
+ return (globalThis as typeof globalThis & {caches?:CacheStorage & {default?:DetailCache}}).caches?.default;
+}
+const DETAIL_CACHE_BYTES=128_000;
+async function readWorkerDetail(id:string):Promise<Awaited<ReturnType<typeof getPublicTender>>>{
+ const store=workerDetailCache();
+ const key=new Request("https://www.gthproglobal.com/__gth_tender_detail_v1/"+id);
+ try{
+  const hit=await store?.match(key);
+  if(hit?.status===200&&!hit.headers.has("set-cookie")){
+   const until=Number(hit.headers.get("X-GTH-Tender-Detail-Until"));
+   const bytes=Number(hit.headers.get("Content-Length"));
+   if(until>Date.now()&&until<=Date.now()+TENDER_READ_TTL*1000&&bytes>0&&bytes<=DETAIL_CACHE_BYTES){
+    const item=await hit.json() as NonNullable<Extract<Awaited<ReturnType<typeof getPublicTender>>,{ok:true}>["item"]>;
+    if(item?.id===id&&Date.parse(item.deadline_at)>Date.now())return {ok:true,item};
+   }
+  }
+ }catch{/* Regional cache unavailable: continue to the original budgeted read. */}
+ // Never bypass or retry a denied quota; freshDetail preserves the existing
+ // RLS, verified/public/active filters, signal and shared read budget.
+ const snapshot=await freshDetail(id);
+ const item=snapshot.result.item;
+ if(!item||item.id!==id||!(Date.parse(item.deadline_at)>Date.now()))return {ok:true,item:null};
+ const ttl=Math.min(TENDER_READ_TTL,Math.floor((Date.parse(item.deadline_at)-Date.now())/1000)-1);
+ if(store&&ttl>0)try{
+  const body=new TextEncoder().encode(JSON.stringify(item));
+  if(body.byteLength<=DETAIL_CACHE_BYTES){
+   await store.put(key,new Response(body,{headers:{
+    "Content-Type":"application/json","Content-Length":String(body.byteLength),
+    "Cache-Control":"public, max-age="+ttl,
+    "X-GTH-Tender-Detail-Until":String(Date.now()+ttl*1000)
+   }}));
+  }
+ }catch{/* A valid source response must survive cache write failure. */}
+ return {ok:true,item};
+}
 export async function getCachedPublicTender(id:string):ReturnType<typeof getPublicTender>{
  if(!uuid.test(id))return {ok:false,status:400,error:"Invalid tender ID"};
  try{
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1")return await readWorkerDetail(id.toLowerCase());
   let snapshot=await readDetail(id.toLowerCase());if(!usable(snapshot.readAt))snapshot=await freshDetail(id.toLowerCase());
   return {ok:true,item:snapshot.result.item&&Date.parse(snapshot.result.item.deadline_at)>Date.now()?snapshot.result.item:null};
- }catch(error){return failure(error);}
+ }catch(error){
+  const result=failure(error);
+  // Fixed categories only; no token, source payload or internal error message.
+  console.warn("Public tender detail unavailable",result.status===429?"quota":"upstream_or_cache");
+  return result;
+ }
 }
 export async function getCachedTenderBatch(ids:string[]):Promise<TenderResult>{
  if(!ids.length||ids.length>40||new Set(ids.map(id=>id.toLowerCase())).size!==ids.length||ids.some(id=>!uuid.test(id)))return {ok:false,status:400,error:"Choose up to 40 valid tender references"};

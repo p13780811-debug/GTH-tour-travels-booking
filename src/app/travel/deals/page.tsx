@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
+import MarketplaceDeals from "@/components/mobile/MarketplaceDeals";
 import DealsDiscovery from "@/components/travel/DealsDiscovery";
 import {activeApprovedKlookPromos} from "@/lib/travel/approved-klook-promos";
 export const metadata:Metadata={
@@ -8,5 +9,5 @@ export const metadata:Metadata={
  alternates:{canonical:"/travel/deals"}
 };
 export default function TravelDealsPage(){
- return <main><TravelSectionNav/><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
+ return <main><TravelSectionNav/><div id="partner-offers"><MarketplaceDeals wall/></div><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
 }

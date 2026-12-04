@@ -1,4 +1,5 @@
 "use client";
+import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 
 import { useEffect, useRef, useState } from "react";
 import { CarFront, ExternalLink, ShieldCheck } from "lucide-react";
@@ -14,14 +15,14 @@ const suppliers = {
     title: "QEEQ car-rental search",
     description: "Search for car rentals with the QEEQ affiliate widget. Availability, costs, deposit terms and geographic coverage depend on the provider.",
     script: QEEQ_WIDGET_URL,
-    website: "https://www.qeeq.com/",
+    website: approvedDiscoveryHref("https://www.qeeq.com/"),
   },
   localrent: {
     label: "Localrent",
     title: "Localrent featured city search",
     description: "This Localrent affiliate widget includes a specific country and city preset (country=153, city=68511). It is not an all-countries inventory feed; change location inside the supplier widget if supported.",
     script: CAR_WIDGET_URL,
-    website: "https://localrent.com/",
+    website: approvedDiscoveryHref("https://localrent.com/"),
   },
 } as const;
 

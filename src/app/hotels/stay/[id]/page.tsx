@@ -54,9 +54,9 @@ const getHotel=cache(async(id:string)=>{
   imageCredit:{author:string;license:string;licenseUrl:string;commonsPage:string}|null}=null;
  if(/^osm:(node|way|relation)-[0-9]{1,19}$/.test(id)){
   const sourceId=id.slice(4).replace("-","/");
-  const {data,error}=await db.from("hotel_catalog").select("name,city,country_code,category,address,phone,source_url,website,image_url,latitude,longitude,updated_at")
+  const {data,error}=await db.from("hotel_catalog").select("name,city,country_code,category,address,phone,source_url,source_license,website,image_url,latitude,longitude,updated_at")
     .eq("source","osm").eq("source_id",sourceId).maybeSingle();
-  if(!error&&data)hotel={name:data.name,city:data.city,country:data.country_code,category:data.category,source:"OpenStreetMap",
+  if(!error&&data&&data.source_url==="https://www.openstreetmap.org/"+sourceId&&data.source_license==="ODbL-1.0")hotel={name:data.name,city:data.city,country:data.country_code,category:data.category,source:"OpenStreetMap",
    address:data.address,description:null,phone:safeBusinessPhone(data.phone),sourceUrl:safeLink(data.source_url),website:safeLink(data.website),
    image:safeImage(data.image_url),imageCredit:null,partner:null,partnerName:null,lat:data.latitude,lon:data.longitude,updated:data.updated_at};
  }else if(/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(id)){
@@ -218,7 +218,7 @@ export default async function HotelStay({params,searchParams}:PageProps){
          ...(hotel.country&&/^[A-Z]{2}$/.test(hotel.country)?{country:hotel.country}:{})}).toString()}>
        <BedDouble size={17}/> Find this hotel in GTH booking search <ArrowUpRight size={16}/></Link>}
      {!hotel.partner&&(hotel.city||hotel.address||hotel.country)&&<a className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-5 text-sm font-semibold"
-       href={hotelProviderSearchUrl([hotel.name,hotel.city||hotel.address,hotel.country].filter(Boolean).join(", "),{checkin,checkout,adults})}
+       href={hotelProviderSearchUrl(hotel.city||hotel.address||hotel.country||"",{name:hotel.name,checkin:checkin||undefined,checkout:checkout||undefined,adults})}
        target="_blank" rel="noopener noreferrer sponsored">
        <BedDouble size={17}/> Search stays <ArrowUpRight size={16}/></a>}
      {hotel.website&&<a className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-5 text-sm font-semibold"

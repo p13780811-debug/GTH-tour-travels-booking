@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 import ts from 'typescript';
 import * as jsx from 'react/jsx-runtime';
 function load(path,imports={},globals={}) {
  const testModule={exports:{}};
- vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module:testModule,exports:testModule.exports,require:n=>{if(n in imports)return imports[n];throw Error(n)},URL,URLSearchParams,Response,AbortSignal,...globals});return testModule.exports;
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module:testModule,exports:testModule.exports,require:n=>{if(n in imports)return imports[n];throw Error(n)},URL,URLSearchParams,Response,AbortSignal,crypto:webcrypto,...globals});return testModule.exports;
 }
 function find(tree,predicate){if(!tree||typeof tree!=='object')return [];if(Array.isArray(tree))return tree.flatMap(n=>find(n,predicate));return [...(predicate(tree)?[tree]:[]),...find(tree.props?.children,predicate)];}
 const search=load('src/lib/real-estate/registry-search.ts');
@@ -19,7 +20,7 @@ test('registry homepage API rejects ambiguous, injected or unsupported filters b
 test('homepage projection limits records, excludes private data and preserves outage/recovery distinction',async()=>{
  let down=true;
  const {GET}=load('src/app/api/real-estate/registry-preview/route.ts',{'@/lib/security/public-edge-cache':{storePublicEdgeCache:async(_request,response)=>response},'@/lib/intelligence/infraPulse':{readInfraPulse:async()=>({})},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/registry-reader':{readRegistryRecords:async f=>{assert.equal(f.page,1);assert.equal(f.q,'Thane');return {error:down,rows:Array.from({length:9},(_,i)=>({slug:'project-'+i,title:'Project '+i,rera_id:'P12345678901',developer:null,builder_name:'Recorded promoter',city:null,district:'Thane',private_email:'private',price:2000000,image:'unapproved'}))}}}});
- const request=new Request('https://example.test?q=Thane');const failure=await GET(request);assert.equal(failure.status,503);assert.equal(failure.headers.get('cache-control'),'no-store');assert.equal((await failure.json()).items,undefined);
+ const request=new Request('https://example.test?q=Thane');const failure=await GET(request);assert.equal(failure.status,503);assert.equal(failure.headers.get('cache-control'),'no-store');assert.match(failure.headers.get('X-GTH-Upstream-Diag'),/^op=registry_next_query;outcome=cache_or_runtime;elapsed_ms=\d+;status=none;id=[a-f0-9-]{36}$/);assert.equal((await failure.json()).items,undefined);
  down=false;const response=await GET(request),body=await response.json();assert.equal(response.status,200);assert.equal(body.items.length,6);assert.equal(body.items[0].city,'Thane');assert.equal(body.items[0].developer,'Recorded promoter');assert.deepEqual(Object.keys(body.items[0]).sort(),['city','developer','rera_id','slug','title']);
 });
 test('compact command search keeps all intents, routes submitted query once and binds quick filters',()=>{
@@ -38,7 +39,7 @@ test('portal command search stays within the selected registry or offer data sou
  let href='https://example.test/real-estate';const urls=[];
  const channel={on(){return this},subscribe(){return this}};
  const db={auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},channel:()=>channel,removeChannel(){}};
- const imports=new Proxy({'@/lib/supabase':{supabase:db},'react/jsx-runtime':jsx,react,'next/link':{default:'a'},'next/dynamic':{default:()=> 'map'},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/propertyService':{clearPropertyCache(){}},'@/lib/real-estate/saved':{SAVED_KEY:'saved',normalizeSaved:()=>[]},'@/lib/real-estate/explorer':{compareSelection:()=>[]},'@/app/real-estate/registry/explorer-presentation':{isPropertyVisualCard:()=>true}}, {get:(target,key)=>key in target?target[key]:String(key).endsWith('.css')?{default:new Proxy({},{get:(_,k)=>k})}:String(key).includes('lucide')?new Proxy({},{get:()=> 'icon'}):{default:String(key)},has:()=>true});
+ const imports=new Proxy({'@/components/real-estate/RegistryPhotoProjects':{useRegistryPhotoProjects:()=>[],RegistryPhotoProjectsView:'registry-photos'},'@/lib/media/mediaFactory':{createMediaResolverSession:()=>({claimExisting:(_slot,urls)=>urls[0]??null})},'@/lib/media/mediaRegistry':{PROPERTY_HERO_SCENES:[]},'@/lib/supabase':{supabase:db},'react/jsx-runtime':jsx,react,'next/link':{default:'a'},'next/dynamic':{default:()=> 'map'},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/propertyService':{clearPropertyCache(){}},'@/lib/real-estate/saved':{SAVED_KEY:'saved',normalizeSaved:()=>[]},'@/lib/real-estate/explorer':{compareSelection:()=>[]},'@/app/real-estate/registry/explorer-presentation':{isPropertyVisualCard:()=>true}}, {get:(target,key)=>key in target?target[key]:String(key).endsWith('.css')?{default:new Proxy({},{get:(_,k)=>k})}:String(key).includes('lucide')?new Proxy({},{get:()=> 'icon'}):{default:String(key)},has:()=>true});
  const {default:Page}=load('src/app/real-estate/page.tsx',imports,{window:{location:{get href(){return href},get search(){return new URL(href).search}},history:{replaceState(_a,_b,url){href=String(url)}},dispatchEvent(){},addEventListener(){},removeEventListener(){},innerWidth:375},document:{getElementById(){return null}},Event:class {},fetch:async url=>{urls.push(url);return {ok:true,json:async()=>({items:[],hasNext:false})}}});
  const render=()=>{cursor=0;effects.length=0;return Page()};const hero=tree=>find(tree,n=>String(n.type).endsWith('/ExplorerHero'))[0];
  let tree=render();effects[0]();const cleanup=effects[1]();assert.equal(urls.length,0,'unfiltered registry landing must not start an unused inventory RPC');cleanup();assert.equal(hero(tree).props.intent,'registry');hero(tree).props.onSearch('Thane');tree=render();const registry=find(tree,n=>String(n.type).endsWith('/RegistryDiscovery'))[0];assert.equal(registry.props.query,'Thane');assert.equal(urls.length,0);

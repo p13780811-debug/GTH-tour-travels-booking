@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 
 type OwnerHotel = { name: string; city: string; price: string; image: string }
 
@@ -14,6 +15,8 @@ export default function OwnersPage() {
         setForm({ name: "", city: "", price: "", image: "" })
     }
 
+    const session=createMediaResolverSession();
+    const photos=hotels.map(h=>session.reserve(h.image)?h.image:null);
     return (
         <div className="bg-black text-white min-h-screen p-10">
             <h1 className="text-3xl text-yellow-400 font-bold mb-6">
@@ -56,7 +59,7 @@ export default function OwnersPage() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {hotels.map((h, idx) => (
                     <div key={idx} className="bg-[#1a1a1a] rounded-xl overflow-hidden">
-                        <img src={h.image || "/hotel-placeholder.jpg"} className="h-60 w-full object-cover" />
+                        {photos[idx]?<img src={photos[idx]!} alt={"Owner-provided preview: "+h.name} className="h-60 w-full object-cover" />:<div className="flex h-60 items-center justify-center bg-[var(--card)] text-sm text-[var(--text-soft)]">No distinct photograph supplied</div>}
                         <div className="p-5">
                             <h2 className="text-xl font-semibold text-yellow-400">{h.name}</h2>
                             <p className="text-gray-400">{h.city}</p>

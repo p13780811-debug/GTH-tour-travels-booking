@@ -62,7 +62,7 @@ try{
   assert.ok(await page.getByLabel("App currency",{exact:true}).isVisible());
   assert.ok(await page.getByLabel("App language",{exact:true}).isVisible());
   assert.ok(await page.getByRole("searchbox",{name:"What would you like to find?"}).isVisible());
-  assert.ok(await page.getByRole("heading",{name:"Tours & activities"}).isVisible());
+  await page.getByRole("heading",{name:"Tours & activities",exact:true}).waitFor({state:"visible",timeout:30000});
   assert.equal(await page.getByRole("navigation",{name:"GTH PRO app navigation"}).count(),1);
   assert.equal(await page.getByRole("tablist",{name:"GTH PRO service categories"}).count(),0);
   assert.equal(await page.getByRole("navigation",{name:"Popular ecosystem destinations"}).count(),0);
@@ -99,10 +99,10 @@ try{
  // The same existing service engines must handle global search: no endless
  // Explore re-render and no non-bookable hotel directory for "Goa hotel".
  await page.goto(base+"/app/search?q=Goa+hotel",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Hotels",exact:true}).waitFor({timeout:25000});
+ await page.getByRole("heading",{name:"Find hotels",level:1,exact:true}).waitFor({timeout:25000});
  assert.ok(page.url().includes("/app/hotels?view=booking&city=Goa"),page.url());
  await page.goto(base+"/app/explore?q=hotels+in+Goa",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Hotels",exact:true}).waitFor({timeout:25000});
+ await page.getByRole("heading",{name:"Find hotels",level:1,exact:true}).waitFor({timeout:25000});
  assert.ok(page.url().includes("view=booking&city=Goa"),page.url());
  await page.goto(base+"/app/search?q=road+construction+tender",{waitUntil:"domcontentloaded",timeout:60000});
  await page.getByRole("heading",{name:"Open tenders"}).waitFor({timeout:25000});

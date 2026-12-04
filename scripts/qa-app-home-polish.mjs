@@ -1,5 +1,7 @@
 /** Pixel/interaction contracts for the owner-approved token-only /app polish. */
 import assert from 'node:assert/strict';
+import {load} from '../tests/helpers/load-local-media.mjs';
+const {knownLocalAsset}=load('src/lib/media/mediaRegistry.ts');
 import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium}=await import(process.env.GTH_PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.GTH_QA_BASE||'http://127.0.0.1:3000';
@@ -47,10 +49,10 @@ try{
   await writeFile(`${output}/latest-${width}-${theme}.json`,JSON.stringify(metrics,null,2));
   assert.equal(metrics.overflow,false,'No page overflow');
   assert.ok(metrics.search.y<metrics.hero.bottom&&metrics.search.bottom>metrics.hero.bottom,'Search docks across the hero lower edge');
-  assert.ok(metrics.image.startsWith('/images/app/')&&metrics.image.endsWith('.webp'),'Bundled static WebP');
+  assert.ok(knownLocalAsset(metrics.image)&&metrics.image.endsWith('.webp'),'Bundled static WebP');
   assert.equal(metrics.gallery.length,3,'All three city guides remain available');
   assert.ok(metrics.gallery.every(card=>card.box.height>=160&&card.box.bottom-card.caption.bottom>=6&&card.box.bottom-card.caption.bottom<=12),'Full-bleed photos have correctly docked lower glass captions');
-  assert.ok(metrics.gallery.every(card=>card.image.startsWith('/images/app/')&&card.image.endsWith('.webp')),'The gallery stays on existing bounded static WebPs');
+  assert.ok(metrics.gallery.every(card=>knownLocalAsset(card.image)&&card.image.endsWith('.webp')),'The gallery stays on existing bounded static WebPs');
   if(width<768)assert.equal(metrics.gallery.filter(card=>card.box.x>=0&&card.box.right<=width).length,2,'Two complete large destination cards fit the first view');
   assert.ok(metrics.controls.every(control=>transparentShadow(control.shadow)&&control.border==='1px'),'Header controls use hairline borders without heavy shadows');
   assert.equal(new Set(metrics.cards.map(card=>card.box.height)).size,1,'All four essential cards have identical height');

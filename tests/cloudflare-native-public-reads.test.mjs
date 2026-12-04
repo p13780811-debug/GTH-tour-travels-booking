@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {webcrypto} from "node:crypto";
 import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 
 const load=loadTenderTs;
@@ -12,7 +13,7 @@ const audience=load("src/lib/tender/native-audience.ts");
 const nativeTender=load("scripts/cloudflare-native-tender.mjs",{"../src/lib/security/rate-limit.ts":{enforceRateLimit:async()=>{}},"../src/lib/tender/native-audience.ts":audience});
 const deps={
  "./cloudflare-native-tender.mjs":nativeTender,
- "../src/lib/security/public-edge-cache.ts":{publicReadCacheKey:cache.publicReadCacheKey,storePublicEdgeCache:async(_request,response)=>response},
+ "../src/lib/security/public-edge-cache.ts":{publicReadCacheKey:cache.publicReadCacheKey,readPublicEdgeCache:async()=>null,storePublicEdgeCache:async(_request,response)=>response},
  "../src/lib/mobility/city.ts":city,
  "../src/lib/travel/osmCountryCodes.ts":load("src/lib/travel/osmCountryCodes.ts"),
  "../src/lib/mobility/traffic.ts":load("src/lib/mobility/traffic.ts"),
@@ -23,7 +24,7 @@ const deps={
 };
 const env={GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_SUPABASE_URL:"https://fixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"sb_publishable_fixture_only"};
 const req=(path,init)=>new Request("https://preview.example.com"+path,init);
-const make=fetch=>load("scripts/cloudflare-native-public-reads.mjs",deps,{fetch,atob}).nativePublicRead;
+const make=fetch=>load("scripts/cloudflare-native-public-reads.mjs",deps,{fetch,atob,Headers,crypto:webcrypto}).nativePublicRead;
 test("native reads allow only anonymous public GETs and fail closed for privileged keys",async()=>{
  let calls=0;
  const run=make(async()=>{calls++;return Response.json([])});
@@ -85,4 +86,54 @@ test("cold Tender native ingress uses one anonymous bounded REST request with ex
  assert.equal(await run(req("/api/tender?scope=local&country=IN"),env),null);
  assert.equal(await run(req("/api/tender?scope=world&country=IN",{headers:{Cookie:"private=1"}}),env),null);
  assert.equal(calls,1);
+});
+
+test("registry native cold deadline is 4500ms; failure keeps stale snapshot and safe diagnostic",async()=>{
+ const path="/api/real-estate/registry-preview?q=Mumbai";
+ const entries=new Map();
+ const storage={async match(k){return entries.get(k.url)?.clone()},async put(k,v){entries.set(k.url,v.clone())},async delete(k){return entries.delete(k.url)}};
+ const actualCache=load("src/lib/security/public-edge-cache.ts",{}, {Headers,caches:{default:storage}});
+ const dep={...deps,"../src/lib/security/public-edge-cache.ts":actualCache};
+ const request=req(path);
+ await actualCache.storePublicEdgeCache(request,Response.json({items:[{title:"Verified snapshot"}]}),Infinity,true);
+ const saved=entries.get(actualCache.publicReadCacheKey(request).key.url);
+ saved.headers.set("X-GTH-Fresh-Until",String(Date.now()-1000));
+ const controller=new AbortController();let deadline,calls=0;
+ const run=load("scripts/cloudflare-native-public-reads.mjs",dep,{Headers,crypto:webcrypto,atob,AbortSignal:{timeout(ms){deadline=ms;return controller.signal}},fetch:async()=>{calls++;controller.abort();throw Error("secret must never appear")}}).nativePublicRead;
+ const stale=await run(request,env);
+ assert.equal(deadline,4500);assert.equal(calls,1);assert.equal(stale.status,200);
+ assert.equal(stale.headers.get("X-GTH-Read-Cache"),"STALE");assert.equal(stale.headers.get("Cache-Control"),"no-store");
+ assert.deepEqual(await stale.json(),{items:[{title:"Verified snapshot"}]});
+ assert.match(stale.headers.get("X-GTH-Upstream-Diag"),/^op=registry_native_query;outcome=timeout;elapsed_ms=\d+;status=none;id=[a-f0-9-]{36}$/);
+ saved.headers.set("X-GTH-Valid-Until",String(Date.now()-1));
+ const unavailable=await run(request,env);
+ assert.equal(unavailable.status,503);assert.equal(unavailable.headers.get("Cache-Control"),"no-store");
+ assert.equal((await unavailable.json()).error,"Registry data service is temporarily unavailable.");
+ assert.match(unavailable.headers.get("X-GTH-Upstream-Diag"),/outcome=timeout/);
+ assert.equal(entries.size,1);
+});
+test("registry native malformed JSON/shape and HTTP errors are distinguishable without raw errors",async()=>{
+ for(const [fetcher,outcome,status] of [
+  [async()=>new Response("{bad",{status:200}),"malformed_response",200],
+  [async()=>Response.json({private:"secret"}),"malformed_response",200],
+  [async()=>Response.json([null]),"malformed_response",200],
+  [async()=>new Response("secret upstream payload",{status:503}),"http_error",503],
+  [async()=>{throw Error("secret upstream error")},"network_or_runtime","none"]
+ ]){
+  const response=await make(fetcher)(req("/api/real-estate/registry-preview?q=Mumbai"),env);
+  assert.equal(response.status,503);
+  const diag=response.headers.get("X-GTH-Upstream-Diag");
+  assert.match(diag,new RegExp("^op=registry_native_query;outcome="+outcome+";elapsed_ms=\\d+;status="+status+";id=[a-f0-9-]{36}$"));
+  assert.doesNotMatch(diag,/secret|Mumbai|fixture/);
+  assert.deepEqual(await response.json(),{error:"Registry data service is temporarily unavailable."});
+ }
+});
+test("registry native pulse failure preserves verified projects without caching degraded results",async()=>{
+ const fetcher=async(input)=>new URL(input).pathname.endsWith("/properties")?Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901"}]):new Response("private",{status:503});
+ let stored=0;
+ const run=load("scripts/cloudflare-native-public-reads.mjs",{...deps,"../src/lib/security/public-edge-cache.ts":{...deps["../src/lib/security/public-edge-cache.ts"],storePublicEdgeCache:async(_r,v)=>{stored++;return v}}},{fetch:fetcher,atob,Headers,crypto:webcrypto}).nativePublicRead;
+ const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),env);
+ assert.equal(response.status,200);assert.equal(stored,0);
+ assert.equal((await response.json()).items.length,1);
+ assert.match(response.headers.get("X-GTH-Upstream-Diag"),/^op=registry_native_pulse;outcome=http_error;elapsed_ms=\d+;status=503;id=/);
 });

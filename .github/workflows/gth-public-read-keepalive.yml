@@ -1,0 +1,34 @@
+name: GTH public read keep-alive
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: gth-public-read-keepalive
+  cancel-in-progress: false
+jobs:
+  ping:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public Tender and registry reads once
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.request import urlopen
+
+          origin = "https://www.gthproglobal.com"
+          routes = (
+              "/api/tender?scope=world&country=IN",
+              "/api/real-estate/registry-preview?q=Mumbai",
+          )
+          for route in routes:
+              with urlopen(origin + route, timeout=12) as response:
+                  payload = json.loads(response.read(128001))
+                  assert response.status == 200
+                  assert not payload.get("error") and isinstance(payload.get("items"), list)
+                  assert payload["items"], route
+                  print(route, len(payload["items"]), response.headers.get("X-GTH-Read-Cache", "ORIGIN"))
+          PY

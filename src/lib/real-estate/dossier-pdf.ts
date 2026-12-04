@@ -1,70 +1,58 @@
 import "server-only";
-import sharp from "sharp";
+import {decodeDossierImage} from "../media/image-codec";
+import {deflateSync} from "node:zlib";
 
-type Dossier = {
- title:string;location:string;reference:string;source:string;
- status:string;price:string;date:string;attribution:string;image?:Buffer
-};
-const escapeXml=(s:string)=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-function shorten(s:string,length:number):string {return s.trim().slice(0,length);}
-function label(x:number,y:number,content:string,size=24):string{
- return '<text x="'+x+'" y="'+y+'" font-size="'+size+'">'+escapeXml(content)+'</text>';
+type Dossier={title:string;location:string;reference:string;source:string;status:string;price:string;date:string;attribution:string;image?:Buffer};
+function pdfText(value:string,max:number):string{
+ // Standard WinAnsi PDF font; transliterate Latin accents and explicitly
+ // replace unsupported glyphs. Never interpret source strings as PDF syntax.
+ return value.trim().slice(0,max).replace(/₹/g,"INR ").replace(/[–—]/g,"-").normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 }
-function renderPdfJpeg(image:Buffer,width:number,height:number):Uint8Array{
- const command=Buffer.from("q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n","ascii");
+function stream(dict:string,bytes:Uint8Array):Buffer{
+ return Buffer.concat([Buffer.from("<< "+dict+" /Length "+bytes.length+" >>\nstream\n"),bytes,Buffer.from("\nendstream")]);
+}
+export async function createDossierPdf(data:Dossier):Promise<Uint8Array>{
+ const commands:string[]=[];
+ const rect=(x:number,y:number,w:number,h:number,color:string)=>commands.push(color+" rg "+x+" "+y+" "+w+" "+h+" re f");
+ const line=(x:number,y:number,s:string,size=11,bold=false,max=100,color="0.09 0.17 0.25")=>commands.push(color+" rg BT /"+(bold?"F2":"F1")+" "+size+" Tf 1 0 0 1 "+x+" "+y+" Tm ("+pdfText(s,max)+") Tj ET");
+ rect(0,0,595,842,"0.97 0.97 0.96");rect(0,710,595,132,"0.024 0.078 0.15");rect(34,787,5,31,"0.77 0.64 0.35");
+ line(51,790,"GTH PRO",23,true,30,"1 1 1");line(34,743,"PROPERTY RESEARCH DOSSIER",22,true,50,"1 1 1");
+ line(34,680,"SOURCE-AWARE PROJECT RECORD",11,true,60,"0.58 0.44 0.22");line(34,651,data.title,16,true,58);
+ rect(34,388,527,235,"0.91 0.89 0.84");
+ let image:Buffer|null=null,note="No image approved for dossier redistribution.";
+ if(data.image){
+  try{
+   const p=await decodeDossierImage(data.image);
+   const rgb=new Uint8Array(p.width*p.height*3);
+   for(let i=0,j=0;i<p.data.length;i+=4,j+=3){const alpha=p.data[i+3]/255;for(let k=0;k<3;k++)rgb[j+k]=Math.round(p.data[i+k]*alpha+255*(1-alpha));}
+   image=stream("/Type /XObject /Subtype /Image /Width "+p.width+" /Height "+p.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode",deflateSync(rgb,{level:6}));
+   const scale=Math.min(527/p.width,235/p.height),w=p.width*scale,h=p.height*scale;
+   commands.push("q "+w.toFixed(3)+" 0 0 "+h.toFixed(3)+" "+(34+(527-w)/2).toFixed(3)+" "+(388+(235-h)/2).toFixed(3)+" cm /Im0 Do Q");
+   note="Approved media: "+data.attribution;
+  }catch{note="Approved photo could not be safely decoded; omitted.";}
+ }
+ line(34,371,note,9,false,100,"0.33 0.40 0.47");
+ rect(34,155,527,196,"1 1 1");line(51,331,"RECORDED FACTS",12,true,50,"0.58 0.44 0.22");
+ line(51,302,"Location: "+data.location,10,false,82);line(51,275,"Registry reference: "+(data.reference||"Not recorded"),10,false,82);
+ line(51,248,"Status: "+data.status,10,false,82);line(51,221,"Price: "+data.price,10,false,82);
+ line(51,193,"Official source: "+(data.source||"Not supplied"),9,false,95);
+ line(34,118,"official@gthproglobal.com",11,true);line(34,93,"Prepared "+data.date+" | GTH PRO Global Technical Hub",9);
+ line(34,57,"Research only: not legal title verification, price guarantee or a booking.",8);
+ line(34,39,"Confirm inventory, project details and transport conditions with sources.",8);
+ const resources="/Font << /F1 4 0 R /F2 5 0 R >>"+(image?" /XObject << /Im0 7 0 R >>":"");
  const objects:Buffer[]=[
   Buffer.from("<< /Type /Catalog /Pages 2 0 R >>"),
   Buffer.from("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-  Buffer.from("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"),
-  Buffer.concat([Buffer.from("<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+image.length+" >>\nstream\n"),image,Buffer.from("\nendstream")]),
-  Buffer.concat([Buffer.from("<< /Length "+command.length+" >>\nstream\n"),command,Buffer.from("endstream")])
+  Buffer.from("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << "+resources+" >> /Contents 6 0 R >>"),
+  Buffer.from("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
+  Buffer.from("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),
+  stream("",Buffer.from(commands.join("\n")+"\n"))
  ];
- const parts:Buffer[]=[Buffer.from("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n","binary")],offsets:number[]=[0];
- let position=parts[0].length;
- for(let i=0;i<objects.length;i++){
-  const obj=Buffer.concat([Buffer.from(String(i+1)+" 0 obj\n"),objects[i],Buffer.from("\nendobj\n")]);
-  offsets.push(position);position+=obj.length;parts.push(obj);
- }
- const xref=position;
+ if(image)objects.push(image);
+ const parts=[Buffer.from("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n","binary")],offsets=[0];let position=parts[0].length;
+ for(let i=0;i<objects.length;i++){const obj=Buffer.concat([Buffer.from((i+1)+" 0 obj\n"),objects[i],Buffer.from("\nendobj\n")]);offsets.push(position);parts.push(obj);position+=obj.length;}
  let trailer="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
  for(const pos of offsets.slice(1))trailer+=String(pos).padStart(10,"0")+" 00000 n \n";
- trailer+="trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+ trailer+="trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+position+"\n%%EOF\n";
  return new Uint8Array(Buffer.concat([...parts,Buffer.from(trailer)]));
-}
-export async function createDossierPdf(data:Dossier):Promise<Uint8Array>{
- const width=1240,height=1754;
- let photo="",imageNote="No image approved for dossier redistribution.";
- if(data.image){
-  const jpeg=await sharp(data.image,{limitInputPixels:18000000}).rotate().resize(1100,490,{fit:"cover"}).flatten({background:"#fff"}).jpeg({quality:78}).toBuffer();
-  photo='<image x="70" y="456" width="1100" height="490" href="data:image/jpeg;base64,'+jpeg.toString("base64")+'"/>';
-  imageNote="Approved media: "+shorten(data.attribution,100);
- }
- const svg=[
- '<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1754">',
- '<rect width="1240" height="1754" fill="#f8f7f4"/>',
- '<rect width="1240" height="278" fill="#061426"/>',
- '<rect x="70" y="55" width="10" height="65" fill="#c5a45b"/>',
- '<g fill="#fff" font-family="Noto Sans,Arial,sans-serif" font-weight="bold">',
- label(107,108,"GTH PRO",44),label(70,207,"PROPERTY RESEARCH DOSSIER",47),'</g>',
- '<g font-family="Noto Sans,Arial,sans-serif" fill="#182c41">',
- '<g fill="#967339" font-weight="bold">',label(70,331,"SOURCE-AWARE PROJECT RECORD",22),'</g>',
- '<g font-weight="bold">',label(70,400,shorten(data.title,56),33),'</g>',
- '<rect x="70" y="456" width="1100" height="490" rx="12" fill="#e9e3d6"/>',photo,
- '<g fill="#566779">',label(70,982,imageNote,18),'</g>',
- '<rect x="70" y="1020" width="1100" height="433" rx="15" fill="#fff" stroke="#e2d8c9"/>',
- '<g fill="#967339" font-weight="bold">',label(105,1084,"RECORDED FACTS",24),'</g>',
- label(105,1144,"Location: "+shorten(data.location,75),21),
- label(105,1200,"Registry reference: "+shorten(data.reference||"Not recorded",70),21),
- label(105,1256,"Status: "+shorten(data.status,76),21),
- label(105,1312,"Price: "+shorten(data.price,78),21),
- '<g fill="#566779">',label(105,1380,"Official source: "+shorten(data.source||"Not supplied",85),17),'</g>',
- '<g font-weight="bold">',label(70,1520,"official@gthproglobal.com",22),'</g>',
- '<g fill="#566779">',label(70,1574,"Prepared "+data.date+" | GTH PRO Global Technical Hub",18),'</g>',
- '<path d="M70 1608 H1170" stroke="#c6af80" stroke-width="2"/>',
- '<g fill="#566779">',label(70,1652,"Research only: not legal title verification, price guarantee or a booking.",16),
- label(70,1691,"Confirm inventory, project details and transport conditions with sources.",16),'</g>',
- '</g></svg>'
- ].join("");
- const jpeg=await sharp(Buffer.from(svg),{limitInputPixels:20000000}).flatten({background:"#fff"}).jpeg({quality:79}).toBuffer();
- return renderPdfJpeg(jpeg,width,height);
 }

@@ -19,6 +19,6 @@ export async function PATCH(req:Request){try{
  if((req.headers.get("origin")&&req.headers.get("origin")!==new URL(req.url).origin)||req.headers.get("sec-fetch-site")==="cross-site")throw new RequestError("Use the private dashboard",403);
  const db=await admin(req);let input;try{input=validateEnquiryUpdate(await readJson(req,2600));}catch(error){if(error instanceof RequestError)throw error;throw new RequestError("Review status, notes and follow-up date.",400);}
  const updated_at=new Date(Math.max(Date.now(),Date.parse(input.expected_updated_at)+1)).toISOString();
- const {data,error}=await db.from("gth_intelligence_leads").update({status:input.status,operator_notes:input.operator_notes,next_follow_up_at:input.next_follow_up_at,updated_at}).eq("id",input.id).eq("updated_at",input.expected_updated_at).select(columns).maybeSingle();
+ const {data,error}=await db.from("gth_intelligence_leads").update({status:input.status,operator_notes:input.operator_notes,next_follow_up_at:input.next_follow_up_at,updated_at}).eq("id",input.id).eq("updated_at",input.expected_updated_at).select(columns).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
  if(error)throw new RequestError("Enquiry update unavailable",503);if(!data)throw new RequestError("This enquiry changed. Refresh before editing it again.",409);return Response.json({item:data},{headers});
 }catch(error){return requestError(error);}}

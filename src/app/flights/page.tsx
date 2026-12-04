@@ -1,9 +1,12 @@
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {flightServiceCategories} from "@/lib/flights/service-categories";
 import {ModuleHomeHero,ModuleSearchLink} from "@/components/mobile/LuxuryMarketplace";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Compass, PlaneTakeoff } from "lucide-react";
+import {tripDirectHref} from "@/lib/travel/trip-direct-affiliate";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
 import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
 import FlightJourneyServices from "@/components/flights/FlightJourneyServices";
@@ -14,7 +17,7 @@ import ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";
 import LocalWatchButton from "@/components/engagement/LocalWatchButton";
 import { flightDestinations } from "@/data/flight/destinations";
 
-type Props = { searchParams: Promise<{ origin?: string; destination?: string; destinationCity?: string; flightSearch?: string }> };
+type Props = { searchParams: Promise<{ origin?: string; destination?: string; destinationCity?: string; flightSearch?: string; engine?: string }> };
 
 export default async function FlightsPage({ searchParams }: Props) {
   const query = await searchParams;
@@ -23,9 +26,16 @@ export default async function FlightsPage({ searchParams }: Props) {
   const city = typeof query.destinationCity === "string" && /^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim()) ? query.destinationCity.trim() : "";
   const isResultsView = typeof query.flightSearch === "string" && /^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
 
+  const useAlternative = isResultsView || query.engine === "alternative";
+  const searchAnchor = useAlternative ? "#flight-search" : "#journey-search";
+  // Responsive hero variants are one logical visual; reserve it once for both.
+  const mediaSession=createMediaResolverSession([MODULE_HEROES.flights.image]);
+  const popularMedia=Object.fromEntries(flightDestinations.map(item=>[item.destination,mediaSession.claimExisting("flight:city:"+item.destination,[item.image])]));
+  const serviceMedia=Object.fromEntries(flightServiceCategories.map(item=>[item.group,mediaSession.claimExisting("flight:service:"+item.group,[item.image])]));
+
   return (
     <main className="min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]" data-gth-flight-page="true">
-      {!isResultsView&&<div className="sm:hidden"><ModuleHomeHero module="Flights" title="The world is within reach." subtitle="Find a flight for your next journey." image={MODULE_HEROES.flights.image}><ModuleSearchLink href="#journey-search" label="Search flights" description="Compare routes and dates."/></ModuleHomeHero></div>}
+      {!isResultsView&&<div className="sm:hidden"><ModuleHomeHero module="Flights" title="The world is within reach." subtitle="Find a flight for your next journey." image={MODULE_HEROES.flights.image}><ModuleSearchLink href={searchAnchor} label="Search flights" description="Compare routes and dates."/></ModuleHomeHero></div>}
       <section className={"relative isolate overflow-hidden border-b border-[var(--border)] bg-[var(--card)]" + (isResultsView ? " hidden sm:block" : "")} data-travel-hero="true">
         <div aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] overflow-hidden opacity-45 [mask-image:linear-gradient(to_right,transparent,black_18%)] sm:block">
@@ -47,7 +57,7 @@ export default async function FlightsPage({ searchParams }: Props) {
               <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={15} className="text-[var(--gold)]" /> Provider-operated checkout</span>
             </div>
           </div>
-          <Link href="#journey-search" className="gth-btn-gold mt-6 hidden sm:inline-flex items-center gap-2">Search flights <ArrowUpRight size={14}/></Link>
+          <Link href={searchAnchor} className="gth-btn-gold mt-6 hidden sm:inline-flex items-center gap-2">Search flights <ArrowUpRight size={14}/></Link>
 
         </div>
       </section>
@@ -71,20 +81,22 @@ export default async function FlightsPage({ searchParams }: Props) {
           <ShareFeedbackActions title={destination?("Flight research "+origin+" to "+destination):"Flight search"} path={"/flights"+(destination?"?"+new URLSearchParams({origin,destination}).toString():"")}/>
           {destination&&<LocalWatchButton kind="flight" id={origin+"-"+destination} title={"Flight route "+origin+" to "+destination} path={"/flights?"+new URLSearchParams({origin,destination}).toString()}/>}
         </div>
-        {!isResultsView && <section id="journey-search" aria-label="Primary flight route search" className="scroll-mt-24 px-4 sm:px-6">
+        {!useAlternative && <section aria-label="Primary flight route search" className="scroll-mt-24 px-4 sm:px-6">
           <GTHTransportSearchWidget mode="flight" flightOnly />
           <p className="mb-5 text-sm leading-6 text-[var(--text-soft)]">
-            If the first booking network has no matching flight, compare the alternative flight search below.
+            If the first booking network has no matching flight, choose the alternative search.
             The supplier confirms schedules, date support, tickets and final prices.
           </p>
+          <Link href="/flights?engine=alternative#flight-search" className="gth-btn inline-flex min-h-11 items-center gap-2">Compare another flight option <ArrowUpRight size={14}/></Link>
         </section>}
-        <section aria-label="Alternative flight search" id="flight-alternatives">
-        <AviasalesWhiteLabel isResultsView={isResultsView} />
-        </section>
+        {useAlternative && <section aria-label="Alternative flight search" id="flight-alternatives">
+          <div className="px-4 sm:px-6"><Link href="/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div>
+          <AviasalesWhiteLabel isResultsView={isResultsView} /><div className="mx-auto max-w-7xl px-4 py-3 sm:px-6"><a href={tripDirectHref("flights")??"/flights"} rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Search another flight network</a><p className="mt-2 text-xs text-[var(--text-soft)]">Enter your itinerary on the booking site to check current options.</p></div>
+        </section>}
         <div className="px-4 sm:px-6">
           <NuiteeFlightHandoff />
-          <FlightJourneyServices />
-          <PopularDestinations destinations={flightDestinations} origin={origin} />
+          <FlightJourneyServices mediaUrls={serviceMedia} />
+          <PopularDestinations destinations={flightDestinations} origin={origin} mediaUrls={popularMedia} />
 
           <section className="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4 shadow-sm">
             <h2 className="flex items-center gap-2"><Compass size={18} aria-hidden="true" /> About flight bookings</h2>

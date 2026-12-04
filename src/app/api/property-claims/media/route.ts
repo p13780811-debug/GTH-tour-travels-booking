@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import sharp from "sharp";
+import {normalizeUploadImage} from "@/lib/media/image-codec";
 import { authenticatedStorage } from "@/lib/security/auth";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { readBytes, RequestError, requestError } from "@/lib/security/request";
@@ -47,18 +47,7 @@ export async function POST(req: Request) {
       throw new RequestError("Upload requires your pending or approved project claim", 403);
     await enforceRateLimit(req, "upload", user.id);
 
-    let converted: Buffer;
-    try {
-      const source = Buffer.from(await file.arrayBuffer());
-      const meta = await sharp(source, { failOn: "warning", limitInputPixels: 30_000_000 }).metadata();
-      if (!["jpeg", "png", "webp"].includes(meta.format || "") || (meta.pages || 1) !== 1)
-        throw new Error("Unsupported/animated content");
-      converted = await sharp(source, { failOn: "warning", limitInputPixels: 30_000_000 })
-        .rotate().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 78 }).toBuffer();
-    } catch { throw new RequestError("Image could not be safely decoded", 415); }
-    if (!converted.length || converted.length > MAX_OUTPUT)
-      throw new RequestError("Processed image must be 5 MB or smaller", 413);
+    const converted=await normalizeUploadImage(new Uint8Array(await file.arrayBuffer()),file.type,{maxInput:MAX_SOURCE,maxOutput:MAX_OUTPUT,maxSide:1800});
 
     const digest = createHash("sha256").update(converted).digest("hex");
     const objectKey = `claims/${user.id}/${claimId}/${randomUUID()}.webp`;

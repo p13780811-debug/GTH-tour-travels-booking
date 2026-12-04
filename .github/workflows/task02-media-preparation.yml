@@ -1,0 +1,57 @@
+name: TASK02 offline media preparation
+on:
+  push:
+    branches: [fix/static-photography-worker-runtime-20261201]
+    paths: ['.github/workflows/task02-media-preparation.yml', 'scripts/enrich-static-media.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: task02-media-preparation
+  cancel-in-progress: false
+jobs:
+  candidates:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/fix/static-photography-worker-runtime-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow==12.1.1'
+      - name: Offline transport enrichment (Commons first, Pexels fallback only)
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: python scripts/enrich-static-media.py --output "$RUNNER_TEMP/transport-candidates"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licensed-transport-candidates
+          path: ${{ runner.temp }}/transport-candidates
+          if-no-files-found: error
+          retention-days: 3
+  codec-lock:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/fix/static-photography-worker-runtime-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate candidate pinned codec lock without installing native binaries
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @jsquash/webp@1.5.0 @jsquash/jpeg@1.6.0 @jsquash/png@3.1.1
+          mkdir -p "$RUNNER_TEMP/codec-lock"
+          cp package.json package-lock.json "$RUNNER_TEMP/codec-lock/"
+          node -e 'const p=require("./package-lock.json"); for(const [k,v] of Object.entries(p.packages)) if(k.includes("jsquash")) console.log(k, v.version, v.integrity)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: task02-codec-lock
+          path: ${{ runner.temp }}/codec-lock
+          retention-days: 3
