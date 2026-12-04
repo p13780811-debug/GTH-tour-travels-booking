@@ -26,8 +26,8 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
       if(cityOnly&&requestedCity&&(!sameTravelCity(value.scope.city,requestedCity)||value.scope.country!==requestedCountry))throw Error();
       setData(value);onCountry(value.scope.country);
       if(!response.ok)throw Error();
-      if(cityOnly&&nearbyCity&&requestedCity&&requestedCountry&&!value.nearby.some((item:HotelProfile)=>sameTravelCity(item.city,requestedCity))){
-        const lookup=new URLSearchParams({city:nearbyCity,country:requestedCountry});
+      if(cityOnly&&nearbyCity&&requestedCity&&requestedCountry===initialArea?.country&&sameTravelCity(requestedCity,initialArea?.city)&&!value.nearby.some((item:HotelProfile)=>sameTravelCity(item.city,requestedCity))){
+        const lookup=new URLSearchParams({city:nearbyCity,country:requestedCountry??""});
         const alternate=await fetch("/api/hotels/discovery?"+lookup,{signal:controller.signal});
         if(!alternate.ok)throw Error();
         if(!controller.signal.aborted){
@@ -39,7 +39,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
       }
     }).catch(()=>{if(!controller.signal.aborted)setError("Local hotel previews could not be checked. Try another area, retry, or use the worldwide booking search above.");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  },[query,retry,onCountry,cityOnly,nearbyCity]);
+  },[query,retry,onCountry,cityOnly,nearbyCity,initialArea?.city,initialArea?.country]);
   async function more(){
     if(!data||moreLoading)return;
     if(data.items.length>shown){setShown(n=>n+8);return;}
@@ -72,7 +72,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
   const exactHotels=scoped&&data?data.nearby.filter(item=>sameTravelCity(item.city,data.scope.city)):data?.nearby??[];
   const showCountryFallback=scoped&&countryFallbackAllowed({checked:!loading&&!error&&data?.available===true,local:exactHotels.length,metro:secondary.length});
   const wideHotels=!scoped||showCountryFallback?data?.items??[]:[];
-  const handoff=nearbyCity&&initialArea?.country?(()=>{
+  const handoff=nearbyCity&&initialArea?.country&&data?.scope.country===initialArea.country&&sameTravelCity(data.scope.city,initialArea.city)?(()=>{
     const fields=new URLSearchParams(stayQuery??params.toString());
     const stay=new URLSearchParams({view:"booking",city:nearbyCity,country:initialArea.country,currency:selectedCurrency});
     for(const key of ["checkin","checkout","adults","rooms","occupancies"]){
