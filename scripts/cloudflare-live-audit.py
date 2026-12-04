@@ -56,6 +56,19 @@ def request(url,headers=None):
         "redirect_path":dest.path if dest.hostname=="hotel.gthproglobal.com" else "",
         "tokyo_place_match":urllib.parse.parse_qs(dest.query).get("placeId")==["ChIJ51cu8IcbXWARiRtXIothAS4"] if dest.hostname=="hotel.gthproglobal.com" else False,
         "cache_control":h.get("Cache-Control","")}
+    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT") and urllib.parse.urlsplit(url).path == "/go/transport":
+        source = urllib.parse.urlsplit(url)
+        target = urllib.parse.urlsplit(urllib.parse.urljoin(url, h.get("Location", "")))
+        child = urllib.parse.parse_qs(target.query)
+        if not source.query:
+            result["transport_local_landing"] = (status == 307 and target.scheme == "https" and
+                target.netloc == source.netloc and target.path == "/transport" and not target.query and not target.fragment)
+        else:
+            parent = urllib.parse.parse_qs(source.query)
+            result["transport_exact_handoff"] = (status == 307 and target.scheme == "https" and
+                target.netloc in ("transport.gthproglobal.com", "12go.asia") and
+                target.path == "/en/train/bangkok/chiang-mai" and not target.fragment and
+                child.get("date") == parent.get("date") and child.get("people") == ["2"])
     diagnostic=h.get("X-GTH-Preview-Tender-Diagnostic","")
     if re.fullmatch(r"ingress=[01];eligible=[01];cookie=[01];auth=[01];rsc=[01];range=[01];access=[01]",diagnostic):
         result["tender_native_diagnostic"]=diagnostic
@@ -200,6 +213,17 @@ try:
       "/api/tender?scope=world&country=IN","/api/stadiums/concierge?venue=wankhede-stadium",
       "/api/hotels/booking?city=Tokyo&country=JP","/api/hotels/booking?city=Mumbai&country=IN"
     ]
+    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
+        import datetime
+        travel_day = (datetime.datetime.now(datetime.timezone.utc).date()+datetime.timedelta(days=1)).isoformat()
+        known_path = "/go/transport?" + urllib.parse.urlencode(
+            {"mode":"train", "from":"Bangkok", "to":"Chiang Mai", "date":travel_day, "people":"2"})
+        valid = request("https://"+host+known_path,headers)
+        if not valid.get("transport_exact_handoff") or "no-store" not in valid.get("cache_control",""):
+            failed = True
+            print("TRANSPORT_CONTEXTUAL_GATE_FAILED", json.dumps(valid), flush=True)
+        else:
+            print("TRANSPORT_CONTEXTUAL_GATE_PASSED", flush=True)
     warmup=request("https://"+host+"/",headers)
     print("ROUTE_WARMUP",json.dumps({"status":warmup["status"]}),flush=True)
     time.sleep(0.3)
@@ -220,7 +244,7 @@ try:
         if path=="/api/tender?scope=world&country=IN" and any(x["status"]!=200 or x.get("edge_read")!="native-tender" or "items" not in x.get("counts",{}) for x in observations):
             failed=True
             print("TENDER_NATIVE_COLD_GATE_FAILED",flush=True)
-        if (path=="/api/mobility/map?city=mumbai" and (first.get("state")!="available" or first.get("counts",{}).get("features",0)<5 or not first.get("map_updated_at"))) or (path=="/api/hotels/booking?city=Tokyo&country=JP" and (first["status"]!=307 or not first.get("tokyo_place_match") or first.get("redirect_path")!="/hotels")) or (path=="/go/transport" and (first["status"]!=307 or first.get("redirect_host") not in ("transport.gthproglobal.com","12go.asia"))) or any(x["status"] not in (200,301,302,307,308) or x.get("runtime_error_marker") or x.get("has_error") or x.get("state") in ("unavailable","unknown") or x.get("degraded") is True for x in observations) or first.get("runtime_error_marker") or first.get("has_error") or first.get("invalid_json") or first.get("redirect_host","").endswith(".cloudflareaccess.com") or first.get("redirect_host")=="gthproglobal.com":
+        if (path=="/api/mobility/map?city=mumbai" and (first.get("state")!="available" or first.get("counts",{}).get("features",0)<5 or not first.get("map_updated_at"))) or (path=="/api/hotels/booking?city=Tokyo&country=JP" and (first["status"]!=307 or not first.get("tokyo_place_match") or first.get("redirect_path")!="/hotels")) or (path=="/go/transport" and (any(not x.get("transport_local_landing") or "no-store" not in x.get("cache_control","") for x in observations) if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT") else (first["status"]!=307 or first.get("redirect_host") not in ("transport.gthproglobal.com","12go.asia")))) or any(x["status"] not in (200,301,302,307,308) or x.get("runtime_error_marker") or x.get("has_error") or x.get("state") in ("unavailable","unknown") or x.get("degraded") is True for x in observations) or first.get("runtime_error_marker") or first.get("has_error") or first.get("invalid_json") or first.get("redirect_host","").endswith(".cloudflareaccess.com") or first.get("redirect_host")=="gthproglobal.com":
             failed=True
     print("ROUTE_AUDIT", "FAILURES_PRESENT" if failed else "HTTP_CHECKS_PASSED",flush=True)
 finally:
