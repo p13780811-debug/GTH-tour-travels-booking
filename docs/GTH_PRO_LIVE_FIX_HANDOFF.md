@@ -4,7 +4,7 @@
 
 ## Latest checkpoint
 
-- PR #299: protected run `47422851190` passed the actual Featured Destinations flow at 390px and 1440px (11 distinct photos, explicit 18-row A–Z, Goa search). A separate legacy bare Transport check expected a provider without a search; exact candidate `1afae700f7c4e362cfdb38c874fa9db95ad31eec` verifies both the correct local no-store empty landing and a real contextual 12Go itinerary. Fresh run `47424041802` and code CI are required; not yet public.
+- PR #299 passed exact 9/9 and protected browser/routes in run `47424041802` (attempt 2), and merged at `b98865f02516a88b9e27b47ce1a56061d64159d5`. Guarded production run `47427915707` deployed the new view, but the final public browser search test timed out. Rollback verified, and a fresh public request confirmed the prior A–Z view is restored. Control `772f98b93d921af5e3d842377b070a6763426553` retries the exact same app only after proving rollback, with a stronger actual form GET + settled semantic Goa result assertion. Nothing new is verified live.
 - PR #297: all 9 observed workflows passed on `b4e97bc3ace2ae022b7f6948ceb1fd21519b85b8`. Not live.
 - PR #298: integrated lodging and experience locality flow; strict Link Sentinel flagged an unreviewed direct Klook constructor. Fixed through the established approved experience route adapter at `335139024d324699b245ce5588d9fce447327aae`, preserving existing links; exact-head CI must be green.
 - None of these fixes were verified live as of this checkpoint.
