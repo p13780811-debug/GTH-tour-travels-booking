@@ -6,6 +6,18 @@ on:
       - scripts/cloudflare-release-evidence.mjs
       - tests/task-08-release-evidence.test.mjs
       - scripts/task08-live-media.mjs
+      - scripts/collect-destination-photos.py
+      - scripts/task08-destination-photo-targets.json
+      - scripts/enrich-static-media.py
+      - tests/destination-photo-pool.test.mjs
+      - tests/test_destination_photo_collection.py
+      - 'src/lib/media/**'
+      - 'public/images/destinations/**'
+      - 'src/app/destinations/**'
+      - 'src/app/guides/**'
+      - 'src/components/destination/**'
+      - src/components/travel/GuideDiscoveryRails.tsx
+      - src/components/travel/MappedCityDiscovery.tsx
       - .github/workflows/task08-cross-pillar-acceptance.yml
   workflow_dispatch:
     inputs:
@@ -113,3 +125,40 @@ jobs:
           name: task08-live-media
           path: /tmp/gth-task08-live/
           if-no-files-found: warn
+  destination-photo-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps
+      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.1.1
+      - run: python -m unittest discover -s tests -p test_destination_photo_collection.py -v
+  destination-photo-review-queue:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.1.1
+      - name: Offline collection of licensed review candidates (no publication)
+        run: python scripts/collect-destination-photos.py --output "$RUNNER_TEMP/destination-photo-review" --per-city 2 --max-seconds 600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task08-destination-photo-review
+          path: ${{ runner.temp }}/destination-photo-review/
+          if-no-files-found: error

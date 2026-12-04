@@ -1,4 +1,5 @@
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
@@ -13,7 +14,7 @@ import DestinationCard from "@/components/destination/DestinationCard";
 import DestinationExplorerResults from "@/components/destination/DestinationExplorerResults";
 import DestinationDiscoveryScroll from "@/components/destination/DestinationDiscoveryScroll";
 import { supabase } from "@/lib/supabase";
-import { destinations as curatedDestinations, destinationImageForSlug } from "@/data/destinations";
+import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationCountriesForRegion, destinationGeography, destinationRegions } from "@/lib/destinations/geography";
 import {validatedCountry} from "@/lib/destinations/country";
 import {cachedHomepageCities,withDiscoveryDeadline} from "@/lib/travel/cachedDiscovery";
@@ -131,7 +132,7 @@ async function loadDirectoryPage(
       return [{
         slug: item.slug,
         title: item.name.trim().slice(0, 120),
-        image: guide?.image || destinationImageForSlug(item.slug),
+        image: guide?.image || "",
         countryCode:typeof item.country_code==="string"&&/^[A-Z]{2}$/.test(item.country_code)?item.country_code:null,
         location: guide ? "Editorial destination guide" : "Destination directory",
         ...geography,
@@ -217,7 +218,17 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const countryParam = country || "";
   const regionParam = region || "";
   const mediaSession=createMediaResolverSession([MODULE_HEROES.destinations.image]);
-  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{const image=destinationVisual(item.slug,destinationCountryCode(item.country,item.countryCode),item.image);return {...item,resolvedVisual:mediaSession.claimExisting("destination:"+section+":"+index,[isIllustrativeVisual(image)?null:image])};});
+  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{
+    const slot="destination:"+section+":"+index;
+    const countryCode=destinationCountryCode(item.country,item.countryCode);
+    const photo=claimDestinationPhoto(mediaSession,slot+":pool",{countryCode,slug:item.slug,city:item.title});
+    // Retain the existing editorial photo only for the exact curated city/country.
+    // Directory rows never borrow an image solely because their slug resembles a city.
+    const legacy= item.location==="Editorial destination guide"&&item.image
+      ?destinationVisual(item.slug,countryCode,item.image):null;
+    return {...item,resolvedPhoto:photo,resolvedVisual:photo?destinationPhotoPath(photo):
+      mediaSession.claimExisting(slot+":legacy",[legacy&&!isIllustrativeVisual(legacy)?legacy:null])};
+  });
   const mediaVisible=selectImages(visible,"results");
   const mediaFeatured=selectImages(featuredDestinations,"featured");
   const mediaRails=rails.map(rail=>({...rail,items:selectImages(rail.items,"region:"+rail.name)}));
@@ -258,7 +269,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
        <span className="inline-flex items-center gap-1"><Globe2 size={14}/>{country || region || "Worldwide directory"}</span>
        <span className="inline-flex items-center gap-1"><ShieldCheck size={14}/> Source-aware travel research</span>
       </div>
-      <p className="mt-2 text-[11px] text-[var(--text-soft)]">GTH PRO destination artwork is illustrative. Listings are not a guarantee of live hotel inventory or independently verified ticket availability.</p>
+      <p className="mt-2 text-[11px] text-[var(--text-soft)]">GTH PRO destination artwork is illustrative. City photos are shown only when available; other records remain text-only. Listings are not a guarantee of live hotel inventory or independently verified ticket availability. <Link href="/images/destinations/attribution.json" className="underline">Stored photo credits</Link>.</p>
      </div>
     </section>
       <TravelSectionNav />
@@ -330,7 +341,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </div>
      </section>)}
     </section>}
-    <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors"/>
+    <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors" mediaSession={mediaSession}/>
 
     <section className="border-t border-[var(--border)] bg-[var(--card)]">
      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-8 sm:px-6">

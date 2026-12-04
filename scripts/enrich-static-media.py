@@ -72,8 +72,8 @@ def commons_file(title):
         "prop":"pageimages","piprop":"name","pilicense":"free","titles":title})
     pages=api("https://en.wikipedia.org/w/api.php?"+query,"en.wikipedia.org")["query"]["pages"]
     return "File:"+pages[0]["pageimage"]
-def commons_candidate(title):
-    file=commons_file(title)
+def commons_candidate(title, file=None):
+    file=file or commons_file(title)
     query=urllib.parse.urlencode({"action":"query","format":"json","formatversion":2,"redirects":1,
         "titles":file,"prop":"imageinfo","iiprop":"url|size|mime|extmetadata","iiurlwidth":1600})
     pages=api("https://commons.wikimedia.org/w/api.php?"+query,"commons.wikimedia.org")["query"]["pages"]

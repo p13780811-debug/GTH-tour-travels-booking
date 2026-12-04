@@ -1,4 +1,5 @@
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,6 +24,8 @@ export default async function GuidesPage() {
     withDiscoveryDeadline(cachedSourceProgress()).catch(()=>null),
     withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null),
   ]);
+  const mediaSession=createMediaResolverSession();
+  const blogPhotos=blogs.map((item,index)=>mediaSession.claimExisting("guide-blog:"+index,[item.image]));
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24" data-travel-hero="true">
@@ -40,8 +43,8 @@ export default async function GuidesPage() {
         </nav>
       </section>
       <TravelSectionNav />
-      <GuideDiscoveryRails media={media} countries={progress?.countries??[]}/>
-      <MappedCityDiscovery cities={cities?.items??[]} title="Find more cities with real mapped places"/>
+      <GuideDiscoveryRails media={media} countries={progress?.countries??[]} mediaSession={mediaSession}/>
+      <MappedCityDiscovery cities={cities?.items??[]} title="Find more cities with real mapped places" mediaSession={mediaSession}/>
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -51,12 +54,12 @@ export default async function GuidesPage() {
           <Link href="/blog" className="shrink-0 text-sm underline">All topics</Link>
         </div>
         <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {blogs.map((item) => (
+          {blogs.map((item,index) => (
             <Link key={item.slug} href={`/blog/${item.slug}`}
               className="gth-glass group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] transition-shadow hover:shadow-lg">
-              <div className="relative aspect-[16/9]">
-                <Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-              </div>
+              {blogPhotos[index]&&<div className="relative aspect-[16/9]">
+                <Image src={blogPhotos[index]!} alt={item.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+              </div>}
               <div className="p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--text-soft)]">{item.category}</p>
                 <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>

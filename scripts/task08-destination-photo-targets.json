@@ -1,0 +1,177 @@
+[
+  {
+    "countryCode": "PS",
+    "slug": "abasan-al-kabirah-ps",
+    "city": "‘Abasān al Kabīrah",
+    "country": "Palestine",
+    "wikipediaTitle": "Abasan al-Kabira"
+  },
+  {
+    "countryCode": "IQ",
+    "slug": "afak-iq",
+    "city": "‘Afak",
+    "country": "Iraq",
+    "wikipediaTitle": "Afak"
+  },
+  {
+    "countryCode": "SY",
+    "slug": "afrin-sy",
+    "city": "‘Afrīn",
+    "country": "Syria",
+    "wikipediaTitle": "Afrin, Syria"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-abid-dz",
+    "city": "’Aïn Abid",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Abid"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-azel-dz",
+    "city": "’Aïn Azel",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Azel"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-benian-dz",
+    "city": "’Aïn Benian",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Benian"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-deheb-dz",
+    "city": "’Aïn Deheb",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Deheb"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-el-bell-dz",
+    "city": "’Aïn el Bell",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn El Bell"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-el-berd-dz",
+    "city": "’Aïn el Berd",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn El Berd"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-el-hammam-dz",
+    "city": "’Aïn el Hammam",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn El Hammam"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-el-melh-dz",
+    "city": "’Aïn el Melh",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn El Melh"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-el-turk-dz",
+    "city": "’Aïn el Turk",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn El Turk"
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-merane-dz",
+    "city": "’Aïn Merane",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Merane"
+  },
+  {
+    "countryCode": "JO",
+    "slug": "ajlun-jo",
+    "city": "‘Ajlūn",
+    "country": "Jordan",
+    "wikipediaTitle": "Ajloun"
+  },
+  {
+    "countryCode": "IQ",
+    "slug": "akra-iq",
+    "city": "'Ākra",
+    "country": "Iraq",
+    "wikipediaTitle": "Akre"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alem-ketema-et",
+    "city": "‘Alem Ketema",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Alem Ketema"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alem-t-ena-et",
+    "city": "‘Alem T’ēna",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Alem Tena"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alemaya-et",
+    "city": "‘Alemaya",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Haramaya"
+  },
+  {
+    "countryCode": "AU",
+    "slug": "brisbane-au",
+    "city": "Brisbane",
+    "country": "Australia",
+    "wikipediaTitle": "Brisbane"
+  },
+  {
+    "countryCode": "GB",
+    "slug": "london-gb",
+    "city": "London",
+    "country": "United Kingdom",
+    "wikipediaTitle": "London"
+  },
+  {
+    "countryCode": "ES",
+    "slug": "barcelona-es",
+    "city": "Barcelona",
+    "country": "Spain",
+    "wikipediaTitle": "Barcelona"
+  },
+  {
+    "countryCode": "ES",
+    "slug": "segovia-es",
+    "city": "Segovia",
+    "country": "Spain",
+    "wikipediaTitle": "Segovia"
+  },
+  {
+    "countryCode": "IN",
+    "slug": "mumbai-in",
+    "city": "Mumbai",
+    "country": "India",
+    "wikipediaTitle": "Mumbai"
+  },
+  {
+    "countryCode": "FR",
+    "slug": "paris-fr",
+    "city": "Paris",
+    "country": "France",
+    "wikipediaTitle": "Paris"
+  },
+  {
+    "countryCode": "AE",
+    "slug": "dubai-ae",
+    "city": "Dubai",
+    "country": "United Arab Emirates",
+    "wikipediaTitle": "Dubai"
+  }
+]

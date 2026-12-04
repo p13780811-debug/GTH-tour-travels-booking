@@ -1,10 +1,13 @@
 import Link from "next/link";
+import Image from "next/image";
+import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
+import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
 import {ArrowRight,Compass,Hotel,MapPin} from "lucide-react";
 import TourCarousel from "@/components/tours/TourCarousel";
 import {mappedCityLink,mappedCityLabel,type MappedCity} from "@/lib/travel/mappedCities";
 
-export default function MappedCityDiscovery({cities,title="More source-mapped cities"}:{
- cities:readonly MappedCity[];title?:string
+export default function MappedCityDiscovery({cities,title="More source-mapped cities",mediaSession=createMediaResolverSession()}:{
+ cities:readonly MappedCity[];title?:string;mediaSession?:MediaResolverSession
 }){
  if(!cities.length)return null;
  // Interleave only source-backed country groups so lower-volume countries
@@ -33,8 +36,9 @@ export default function MappedCityDiscovery({cities,title="More source-mapped ci
    </Link>
   </div>
   <TourCarousel label="Source-backed cities horizontal discovery">
-   {diverseCities.map(item=><article key={item.country_code+":"+item.city}
+   {diverseCities.map(item=>{const city=mappedCityLabel(item.city);const photo=claimDestinationPhoto(mediaSession,"mapped:"+item.country_code+":"+item.city,{countryCode:item.country_code,city});return <article key={item.country_code+":"+item.city}
     className="flex w-[220px] shrink-0 snap-start flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:w-[250px]">
+    {photo&&<div className="mb-3 overflow-hidden rounded-xl"><Image src={destinationPhotoPath(photo)} width={photo.width} height={photo.height} alt={photo.subject} sizes="250px" className="aspect-[16/9] w-full object-cover" loading="lazy"/></div>}
     <p className="inline-flex items-center gap-2 text-xs text-[var(--text-soft)]"><MapPin size={14}/>{item.country_name}</p>
     <h3 className="mt-3 line-clamp-2 text-lg font-bold">{mappedCityLabel(item.city)}</h3>
     <p className="mt-2 text-xs text-[var(--text-soft)]">{item.records.toLocaleString("en-IN")} public mapped records</p>
@@ -47,7 +51,8 @@ export default function MappedCityDiscovery({cities,title="More source-mapped ci
       <Link href={"/hotels?view=booking&city="+encodeURIComponent(item.city)} className="inline-flex items-center gap-1 underline"><Hotel size={13}/> Hotels</Link>
      </div>
     </div>
-   </article>)}
+    {photo&&<p className="mt-3 text-[10px] text-[var(--text-soft)]">Photo: <a href={photo.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.author}</a>{" · "}<a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.license}</a>{" · "}{photo.modifications}</p>}
+   </article>})}
   </TourCarousel>
  </section>;
 }
