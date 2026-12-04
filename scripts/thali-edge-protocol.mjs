@@ -2,7 +2,7 @@
 export const THALI_ORIGIN = "https://thali-treats-preview.gaminggaming93039.workers.dev";
 export const THALI_PUBLIC_ORIGINS = Object.freeze([
   "https://thali.gthproglobal.com",
-  "https://thali-treats-palava.p13780811.workers.dev",
+  "https://thali-domain-edge.p13780811.workers.dev",
 ]);
 export const CONTEXT_HEADER = "x-thali-edge-context";
 export const SIGNATURE_HEADER = "x-thali-edge-signature";

@@ -1,7 +1,7 @@
 /** Bootstrap only the existing unused Thali edge Worker. Never creates D1 or attaches a domain. */
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-export const WORKER = "thali-treats-palava";
+export const WORKER = "thali-domain-edge";
 export function existingKey(bindings) {
   if (!Array.isArray(bindings)) throw new Error("Worker bindings unavailable");
   if (bindings.length === 0) return null;
@@ -20,26 +20,27 @@ export function connection(env) {
 }
 export async function bootstrap(env = process.env) {
   const { account, token } = connection(env);
-  const api = async (method, path, body) => {
+  const api = async (method, path, body, allowMissing = false) => {
     const form = body instanceof FormData;
     const response = await fetch("https://api.cloudflare.com/client/v4" + path, {
       method, headers: { Authorization: "Bearer " + token, ...(body && !form ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: form ? body : JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30_000),
     });
     const result = await response.json();
+    if (allowMissing && response.status === 404) return null;
     if (!response.ok || result.success !== true) throw new Error("Cloudflare " + method + " failed: HTTP " + response.status + "; codes=" + JSON.stringify((result.errors || []).map(e => e.code)));
     return result.result;
   };
   const zones = await api("GET", "/zones?name=gthproglobal.com&account.id=" + account);
   if (zones.length !== 1 || zones[0].name !== "gthproglobal.com" || zones[0].account?.id !== account || zones[0].status !== "active") throw new Error("Active domain account not verified");
   const base = "/accounts/" + account + "/workers/scripts/" + WORKER;
-  const settings = await api("GET", base + "/settings");
-  let publicKey = existingKey(settings.bindings);
+  const settings = await api("GET", base + "/settings", undefined, true);
+  let publicKey = existingKey(settings?.bindings || []);
   const routes = await api("GET", "/zones/" + zones[0].id + "/workers/routes");
   const domains = await api("GET", "/accounts/" + account + "/workers/domains");
   if (!publicKey && (routes.some(r => r.script === WORKER) || domains.some(d => d.service === WORKER))) throw new Error("The supposed placeholder Worker is already routed; no overwrite");
-  const subdomain = await api("GET", base + "/subdomain");
-  const deployments = await api("GET", base + "/deployments");
+  const subdomain = await api("GET", base + "/subdomain", undefined, true) || { enabled: false, previews_enabled: false };
+  const deployments = await api("GET", base + "/deployments", undefined, true) || { deployments: [] };
   const snapshot = { worker: WORKER, subdomain, deployments: (deployments.deployments || []).map(d => ({ id: d.id, versions: d.versions })), routes: routes.map(r => ({ id: r.id, pattern: r.pattern, script: r.script })), domainAttached: false };
   await fs.mkdir("thali-edge-state", { recursive: true });
   await fs.writeFile("thali-edge-state/before.json", JSON.stringify(snapshot, null, 2));
