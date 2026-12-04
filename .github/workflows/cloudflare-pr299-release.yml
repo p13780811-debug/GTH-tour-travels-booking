@@ -67,9 +67,12 @@ jobs:
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
-          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[release]
+          previous_control="082bd17b1bc9a5bc2995e45debe2f959f45e7a16"
+          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[previous_control]
+          assert [x["sha"] for x in get("git/commits/"+previous_control)["parents"]]==[release]
+          assert [(x["filename"],x["status"]) for x in get("compare/"+previous_control+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
           assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
-          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553"}
+          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553",47436816135:previous_control}
           for run_id,run_sha in failed_reports.items():
               history=get(f"actions/runs/{run_id}")
               assert history["head_sha"]==run_sha and history["head_branch"]=="main" and history["status"]=="completed" and history["conclusion"]=="failure"
@@ -581,7 +584,22 @@ jobs:
           print("PR264_LIVE_APP_AND_PHOTOS_VERIFIED", len(assets), flush=True)
           PY
       - name: TASK-04 live bounded sitemap and canonical monitor
-        run: node scripts/monitor-seo.mjs
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/monitor-seo.mjs' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path("scripts/monitor-seo.mjs")
+          source=path.read_text()
+          anchor="async function get(path) {"
+          assert source.count(anchor)==1
+          assert 'let tenderAuditLastStart' not in source
+          prefix='const TENDER_AUDIT_UUID = /^\\/tender\\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\n// The release check must not consume the live public catalogue budget in a burst.\n// Exactly the same sitemap URLs and assertions run; no retries or exclusions.\nlet tenderAuditLastStart = Number.NEGATIVE_INFINITY;\nlet pendingTenderAuditStart = Promise.resolve();\nasync function paceTenderAudit(path) {\n  if (!TENDER_AUDIT_UUID.test(path)) return;\n  const start = pendingTenderAuditStart.then(async () => {\n    for (;;) {\n      const remaining = 3000 - (performance.now() - tenderAuditLastStart);\n      if (remaining <= 0) break;\n      await new Promise(resolve => setTimeout(resolve, Math.ceil(remaining)));\n    }\n    tenderAuditLastStart = performance.now();\n  });\n  pendingTenderAuditStart = start;\n  return start;\n}\n'
+          path.write_text(source.replace(anchor, prefix+anchor+"\n  await paceTenderAudit(path);",1))
+          PY
+          node --check scripts/monitor-seo.mjs
+          echo 'TENDER_SEO_AUDIT_PACED: same sitemap subjects and assertions; starts spaced at least 3 seconds'
+          node scripts/monitor-seo.mjs
       - name: TASK-06 live private enquiry authorization and public route rendering (no writes)
         run: |
           python3 - <<'PY'
