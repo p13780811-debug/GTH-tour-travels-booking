@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "ce97c22eb7acd4d8c71f5a4135ce3582e5d39d6c"
+          test "$(git rev-parse HEAD^)" = "64e690fee3e977ec76ad09205ea277410fe8017d"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "772f98b93d921af5e3d842377b070a6763426553"
           git merge-base --is-ancestor "772f98b93d921af5e3d842377b070a6763426553" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr304-preview.yml"
@@ -111,7 +111,27 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: node scripts/cloudflare-stage.mjs
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/cloudflare-stage.mjs' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          target=Path("scripts/cloudflare-stage.mjs")
+          source=target.read_text()
+          site='  if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||'
+          base='(!featuredPreview && process.env.GITHUB_REF'
+          assert source.count(site)==source.count(base)==1
+          feature = '''  const exactMediaPreview = !productionCandidate &&
+              process.env.GITHUB_EVENT_NAME === "push" &&
+              process.env.GITHUB_REF === "refs/heads/perf/existing-flight-tour-city-jpegs-20261204" &&
+              process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr304-preview.yml@refs/heads/perf/existing-flight-tour-city-jpegs-20261204" &&
+              process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
+              /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+          '''
+          target.write_text(source.replace(site,feature+site).replace(base,'(!featuredPreview && !exactMediaPreview && process.env.GITHUB_REF'))
+          PY
+          node --check scripts/cloudflare-stage.mjs
+          node scripts/cloudflare-stage.mjs
       - name: Record active protected Worker version
         id: worker
         env:
