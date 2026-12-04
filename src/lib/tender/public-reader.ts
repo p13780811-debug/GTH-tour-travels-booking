@@ -1,7 +1,7 @@
 import "server-only";
 import {unstable_cache} from "next/cache";
 import {getPublicTender,getPublicTenderBatch,getTenderDiscoveryStats,parseTenderFilters,searchPublicTenders,type TenderFilters,type TenderResult} from "./catalog";
-import {reserveTenderRefresh} from "./read-budget";
+import {reserveTenderDetailRetry,reserveTenderRefresh} from "./read-budget";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 const DETAIL_READ_DEADLINE_MS=5000;
 const DETAIL_RETRY_MIN_REMAINING_MS=1000;
@@ -56,7 +56,7 @@ const freshDetail=(id:string)=>singleFill("detail:"+id,async()=>{
   // The remaining envelope also bounds the second quota check. The same
   // shield counts the first failure and can refuse this second read.
   const deadline=AbortSignal.timeout(remaining);
-  try{await reserveTenderRefresh(deadline);}
+  try{await reserveTenderDetailRetry(deadline);}
   catch(retryBudgetError){if(deadline.aborted)throw new TenderRetryDeadlineError();throw retryBudgetError;}
   if(deadline.aborted)throw new TenderRetryDeadlineError();
   gatewayFault=false;
