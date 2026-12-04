@@ -71,6 +71,11 @@
 - Require exact identity (city + country, with a category/landmark fit) for every card. Ten London or New York slots should use ten distinct approved real originals when that many are available; no same image at a different crop, no wrong-city fallback and no across-rail re-use on the same rendered page. Do not display filler media just to keep a count.
 - Build the pool offline from verified Wikimedia/Wikipedia and existing Pexels access where commercial rights, accurate city, dimensions and attribution are established. Compress reviewed WebPs, retain original source IDs/hashes, credit/license and crop notes, and use existing authorized storage without new spend. Do not use live external image API calls during page render. Re-test all strict TASK08 target cities and whole-page duplicate identities.
 
+## Play Store-inspired promotions on mobile
+- Place a premium near-full-width horizontal rail below Home search and top shortcuts, not between the user and their search. Use rounded, swipe-snapping cards with a sliver of the next card, distinct high-resolution reviewed photos, clean text and one strong action. Keep three to five active cards, not a page of ads or an interruptive popup; default to user-controlled movement and respect reduced motion.
+- Use real promotions where verified, or clearly labelled evergreen partner journeys. Use GTH PRO branding, label promotional placement clearly and reserve provider identity for handoff except for mandatory attribution. Do not invent rates, discounts, or demand signals.
+- Keep search context on every supported CTA and test cropping, image loading/weight, touch and keyboard navigation, contrast, small screens, availability expiry, disclosure and actual destination handoffs. No new paid ad platform or third-party tracking required.
+
 ## Release checklist
 
 1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
