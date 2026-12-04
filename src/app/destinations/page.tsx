@@ -21,6 +21,7 @@ import MappedCityDiscovery from "@/components/travel/MappedCityDiscovery";
 import GeoCityIntro from "@/components/destination/GeoCityIntro";
 import FeaturedDestinations from "./FeaturedDestinations";
 import {destinationLandingMode} from "./landing-mode";
+import { destinationDirectoryPageSize as perPage, loadDirectoryWindow } from "./directory-window";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -33,7 +34,6 @@ export const metadata: Metadata = {
 
 type Destination = { slug: string; title: string; image: string; description: string; location: string; country: string | null; region: string | null; countryCode?:string|null; storedCountry?:string|null };
 type Props = { searchParams: Promise<{ search?: string | string[]; page?: string | string[]; country?: string | string[]; region?: string | string[]; sort?: string | string[]; view?: string | string[]; lang?: string | string[] }> };
-const perPage = 18;
 const featured = ["dubai", "paris", "bali", "maldives"];
 
 /** Identify duplicate worldwide slugs by territory, not the slug alone. */
@@ -99,12 +99,12 @@ const readDirectoryPage = unstable_cache(async (
   const query = directoryQuery(country, region);
   if (sort === "country") query.order("country", { ascending: true, nullsFirst: false });
   const pageQuery = query.order("name").order("slug").order("id")
-    .range(first, first + perPage - 1)
+    .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
     .abortSignal(AbortSignal.timeout(4_500));
   const result = await withDiscoveryDeadline(Promise.resolve(pageQuery), 4_500);
   if (result.error || !result.data) throw new Error("Destination page unavailable");
   return result.data;
-}, ["destination-directory-page-v2"], directoryCache);
+}, ["destination-directory-page-v3-lookahead"], directoryCache);
 
 async function loadDirectoryPage(
   requestedPage: number,
@@ -114,17 +114,16 @@ async function loadDirectoryPage(
 ) {
   const regionCountries = destinationCountriesForRegion(region);
   if (country && regionCountries.length && !regionCountries.includes(country)) {
-    return { items: [], total: 0, page: 1, fallback: false };
+    return { items: [], total: 0, page: 1, hasNext: false, fallback: false };
   }
   // A matching country already narrows the query to the requested region.
   const regionScope = country ? "" : region;
   try {
-    const { total, page, rows } = await withDiscoveryDeadline((async () => {
-      const total = await countDirectory(country, regionScope);
-      const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / perPage)));
-      const rows = total ? await readDirectoryPage(page, country, regionScope, sort) : [];
-      return { total, page, rows };
-    })());
+    const { total, page, rows, hasNext } = await withDiscoveryDeadline(loadDirectoryWindow(
+      requestedPage,
+      page => readDirectoryPage(page, country, regionScope, sort),
+      () => countDirectory(country, regionScope),
+    ));
     const items: Destination[] = rows.flatMap(item => {
       if (typeof item.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)
           || item.slug.length > 140 || typeof item.name !== "string" || !item.name.trim()) return [];
@@ -143,7 +142,7 @@ async function loadDirectoryPage(
           : guide?.description || "Explore local highlights and current travel options.",
       }];
     });
-    return { items, total, page, fallback: false };
+    return { items, total, page, hasNext, fallback: false };
   } catch {
     const filtered = curatedDirectory.filter(item =>
       (!country || item.country === country) && (!region || item.region === region));
@@ -151,7 +150,7 @@ async function loadDirectoryPage(
       filtered.sort((a, b) => (a.country ?? "").localeCompare(b.country ?? "") || a.title.localeCompare(b.title));
     }
     const page = Math.min(requestedPage, Math.max(1, Math.ceil(filtered.length / perPage)));
-    return { items: filtered.slice((page - 1) * perPage, page * perPage), total: filtered.length, page, fallback: true };
+    return { items: filtered.slice((page - 1) * perPage, page * perPage), total: filtered.length, page, hasNext: page * perPage < filtered.length, fallback: true };
   }
 }
 
@@ -209,8 +208,8 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const view = params.view === "list" ? "list" : "grid";
   const mappedPromise=withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null);
   const [mapped, directory] = await Promise.all([mappedPromise, loadDirectoryPage(requestedPage, country, region, sort)]);
-  const { items: visible, total, page, fallback } = directory;
-  const pages = Math.max(1, Math.ceil(total / perPage));
+  const { items: visible, total, page, hasNext, fallback } = directory;
+  const pages = total === null ? null : Math.max(1, Math.ceil(total / perPage));
   const countries = [...new Set([...curatedDirectory, ...visible].flatMap(item => item.country ? [item.country] : [])
     .concat(country ? [country] : []))].sort((a, b) => a.localeCompare(b));
   const featuredDestinations = featured.flatMap(slug => curatedDirectory.filter(item => item.slug === slug
@@ -258,7 +257,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </form>
       <Link href="/destinations#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">View featured destinations <ArrowRight size={15} aria-hidden="true"/></Link>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--text-soft)]">
-       <span className="inline-flex items-center gap-1"><MapPinned size={14}/>{total.toLocaleString("en-IN")} {fallback ? "editorial destinations" : "catalog destinations"}</span>
+       <span className="inline-flex items-center gap-1"><MapPinned size={14}/>{total === null ? "Destination catalog" : `${total.toLocaleString("en-IN")} ${fallback ? "editorial destinations" : "catalog destinations"}`}</span>
        <span className="inline-flex items-center gap-1"><Globe2 size={14}/>{country || region || "Worldwide directory"}</span>
        <span className="inline-flex items-center gap-1"><ShieldCheck size={14}/> Source-aware travel research</span>
       </div>
@@ -267,13 +266,13 @@ export default async function DestinationsPage({ searchParams }: Props) {
     </section>
       <TravelSectionNav />
 
-    <section id="discover" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 sm:px-6 lg:py-10">
+    <section id="discover" data-catalog-state={fallback ? "editorial" : "catalog"} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 sm:px-6 lg:py-10">
      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]">Your research, in focus</p>
        <h2 className="mt-1 text-2xl font-bold tracking-tight">{country ? `Explore ${country} destinations` : "Explore destinations"}</h2>
       </div>
-      <span role="status" className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--text-soft)]">{total.toLocaleString("en-IN")} matches · Page {page} of {pages}</span>
+      <span role="status" className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--text-soft)]">{total === null ? `${visible.length} on this page · Page ${page}` : `${total.toLocaleString("en-IN")} matches · Page ${page} of ${pages}`}</span>
      </div>
      {fallback && <p role="status" className="mb-3 text-sm text-[var(--text-soft)]">The worldwide directory is temporarily unavailable. Showing editorial guides.</p>}
      <nav aria-label="Explore destination regions" className="mb-5 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-2">
@@ -308,10 +307,10 @@ export default async function DestinationsPage({ searchParams }: Props) {
          <Link href="/destinations?sort=name#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Reset search and filters <ArrowRight size={16}/></Link>
         </div>
        )}
-       {pages>1&&<nav aria-label="Destination pages" className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm">
+       {(page>1||hasNext)&&<nav aria-label="Destination pages" className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm">
         {page>1?<Link href={pageLink(search,page-1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4"><ChevronLeft size={16}/> Previous</Link>:null}
-        <span>Page {page} / {pages}</span>
-        {page<pages?<Link href={pageLink(search,page+1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4">Next <ChevronRight size={16}/></Link>:null}
+        <span>Page {page}{pages === null ? "" : ` / ${pages}`}</span>
+        {hasNext?<Link href={pageLink(search,page+1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4">Next <ChevronRight size={16}/></Link>:null}
        </nav>}
       </div>
      </div>
