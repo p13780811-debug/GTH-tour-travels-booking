@@ -559,6 +559,7 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request"&&baseBranch==="main"&&
   const origin=git("remote","get-url","origin").trim();
   hotelComparisonScope=[canonicalOrigin,canonicalOrigin+".git"].includes(origin)&&
    git("rev-parse","refs/remotes/pull/302/merge").trim()===git("rev-parse","HEAD").trim()&&
+   git("rev-parse","HEAD^1").trim()===git("rev-parse","refs/remotes/origin/main").trim()&&
    git("rev-parse","HEAD^2").trim()===git("rev-parse","refs/remotes/origin/"+hotelComparisonHead).trim();
  }catch{/* Missing verified PR checkout refs never grant this exception. */}
 }
