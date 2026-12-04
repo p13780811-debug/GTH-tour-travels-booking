@@ -49,10 +49,25 @@ def verify_featured_destinations(origin, headers, directory):
             assert cards.locator("a[href*='creativecommons.org'],a[href*='wikimedia.org']").count() >= len(FEATURED)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
             page.screenshot(path=str(output / f"featured-{width}.png"), full_page=True, timeout=25000)
-            page.get_by_role("link", name="Browse all cities A–Z").click()
-            page.wait_for_url("**/destinations?sort=name#discover")
-            assert page.locator('#discover select[name="sort"]').first.input_value() == "name"
-            assert page.locator('#discover article').count() == 18
+            browse = page.get_by_role("link", name="Browse all cities A–Z")
+            assert browse.get_attribute("href") == "/destinations?sort=name#discover"
+            browse.click()
+            # Next client navigation may update the fragment separately without
+            # a new document-load event; require the actual URL and settled UI.
+            def az_url(url):
+                target = urllib.parse.urlsplit(url)
+                return target.path == "/destinations" and urllib.parse.parse_qs(target.query).get("sort") == ["name"]
+            try:
+                page.wait_for_url(az_url, wait_until="domcontentloaded", timeout=35000)
+                sorter = page.locator('#discover select[name="sort"]').first
+                sorter.wait_for(state="visible", timeout=25000)
+                assert sorter.input_value() == "name"
+                page.locator('#discover article').nth(17).wait_for(state="attached", timeout=25000)
+                assert page.locator('#discover article').count() == 18
+                assert featured.count() == 0, "Featured fallback still mounted after directory navigation"
+            except Exception:
+                print("PR299_AZ_FAILED", urllib.parse.urlsplit(page.url).path, urllib.parse.urlsplit(page.url).query, flush=True)
+                raise
             page.goto(origin + "/destinations", wait_until="domcontentloaded")
             search = page.get_by_role("search", name="Search the worldwide destination catalog")
             search.get_by_role("searchbox").fill("Goa")
