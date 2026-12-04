@@ -526,7 +526,7 @@ function matchesTenderRuntimeSnapshot(path){
 }
 if(tenderRuntimeScope){
  git("merge-base","--is-ancestor",tenderRuntimeSnapshot,"HEAD");
- const drift=[...new Set(paths)].filter(path=>!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path));
+ const drift=[...new Set(paths)].filter(path=>!matchesTenderRuntimeSnapshot(path));
  if(drift.length)throw Error("Tender runtime correction contains unpinned paths: "+drift.join(", "));
  for(const path of tenderRuntimePaths)if(!matchesTenderRuntimeSnapshot(path))throw Error("Tender runtime candidate blob drift: "+path);
  const after=git("diff","--name-only",tenderRuntimeSnapshot,"HEAD").trim().split("\n").filter(Boolean);
@@ -601,7 +601,7 @@ if(hotelComparisonScope){
   throw Error("Hotel options endpoint must stay a read-only private-no-store public-link resolver");
 }
 
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path));
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
