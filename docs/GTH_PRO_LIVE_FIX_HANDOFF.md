@@ -1,0 +1,45 @@
+# GTH PRO: live release handoff
+
+**Goal:** Make public Destinations photo-first and globally useful, make the mobile app easy to tap and read, and show supplier results for the right town. Build and test on the existing repository and Cloudflare deployment. Do not present draft, CI, or preview as live.
+
+## Fix in this order
+
+### 1. Destinations: remove A–Z as the default (highest priority)
+
+- Candidate: [PR #299](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/299). Product commit `ca46564c887a87ace050845bab31d5c48cf01812` had 27 focused tests and a local Next.js HTTP smoke pass; protected release controls were added separately. Recheck current head and CI, not just the historical green commit.
+- Bare `/destinations` should show globally popular editorial selections from multiple regions first: London, Tokyo, New York, Paris, Dubai, Singapore, Mumbai, Bali, Maldives, Kolkata and Goa. This is a curated selection, not a claim of a measured global ranking.
+- Use distinct, properly credited, exact-location source images. Verify correct crops, crisp images, asset loads, legible overlay text and no horizontal page overflow on narrow phones and on desktop. No placeholder or invented real-city photo.
+- Keep whole-catalogue city/country search, filters and an explicit A–Z browse mode with working pagination. Keep canonical URLs and existing detail pages. Verify defaults, explicit sorting, and an actual search on the protected preview and again on public production.
+
+### 2. Mobile bottom bar: plane icon must open Flights
+
+- Candidate: [PR #297](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/297). PR #264's plane icon was labelled Travel and linked to Hotels. Change only the shortcut's label/destination to Flights and `/app/flights`. Keep the existing Hotels link.
+- On a phone viewport, actually tap the bottom-bar Flights icon and assert the Flights page loads, not Hotels. Deploy only after exact candidate tests and protected rollout checks.
+
+### 3. Nearby stays, tours and activities: preserve location and apply clear fallbacks
+
+- Candidate: [PR #298](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/298). Includes town/metro/country hotel ordering and the integrated supplier Tours & Activities changes. The supplier-focused branch had 5 passing focused tests; re-run against the integrated head.
+- Location precedence: explicit selected city first, otherwise trusted and approximate connection location. Make the source clear; do not call IP geolocation exact GPS. Keep manual correction available.
+- Order: exact town and country → verified nearby/parent city in that country → clearly labelled country-wide options. Never present country inventory as local. Do not guess a metro from an arbitrary city name or infer one from country only. The verified first mapping is Bhatpara, India → Kolkata; extend using trustworthy geographic mappings for other towns.
+- Reproduce: Bhatpara with actual local supplier cards stays local. If its local search finds none, show **Stays in nearby Kolkata**, not Mumbai. If Kolkata also has no matches, show **Other stays in India · country-wide**. Supplier error, missing contract or timeout is not proof that dates are sold out.
+- For Hotels use existing Nuitée cards and official hotel search. Offer HopeGoo only through supported configured integration and label it honestly when it requires selecting destination on the supplier side. For Tours/Activities use real local supplier records, then verified Kolkata/country Klook handoffs if card data is unavailable. Never present a deep link as a price, listing or live availability. Preserve dates, party and currency where provider contract supports them; otherwise preserve context first-party and explain what the provider needs.
+- Verify with real read-only supplier paths and isolated fixtures for exact town, empty local, empty metro, supplier failure, wrong-country names, manually changed city and no known metro. Check actual phone layout; do not place bookings or perform production writes.
+
+### 4. Mobile /app: make the first screen usable and premium
+
+- Isolated visual candidate: branch `work/app-home-touch-visuals-20261204`, commit `3822505bfeab5d2d376819dc21926891037568ca`. Local 26 focused tests, TypeScript, scoped lint and 320/390/430px Chromium passed on that branch. Integrate carefully and re-test.
+- One prominent search box, then large distinct shortcuts for Flights, Hotels, Tours and Activities. Prefer generous touch targets, clear hierarchy, readable type and appropriately cropped, distinct, verified images. Keep working supplier content, search filters, theme, currency and language controls. Verify light/dark views, real taps, no overlap, no side-scroll on the full screen, and preservation of city context.
+- Acceptance also covers image attribution, visibility and natural dimensions before calling the visual quality complete. The same photo must not appear twice on one page.
+
+### 5. Growth release and TASK-08 live acceptance
+
+- [PR #296](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/296) covers main homepage, match-day, NRI and tender improvements. It was not live when this handoff was written. Its protected preview reached an internal fallback rather than the expected supplier on the London–Edinburgh train check. Fix or prove valid configured provider routing; do not fabricate configuration or weaken the existing requirement.
+- [PR #292](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/292) covers TASK-08. It includes exact reviewed photos for the four Guides targets, and verified photos for 12 of the old 18 default A–Z cities. Changing the product default does not retroactively pass the old test: replace the default-path expectation with the verified Featured path, keep explicit directory and guide checks, and track any remaining full A–Z photo coverage separately. Never substitute wrong-city or repeated visuals. Reconcile overlaps with the newer Destinations change before release.
+- Do not start TASK-09 through TASK-14 unless the owner explicitly reopens them.
+
+## Release checklist
+
+1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
+2. Keep global CSS/tokens and root layout protected, supplier contracts intact, and no production database writes, DNS/binding changes or extra paid services. Do not expose keys or use placeholder inventory.
+3. Verify the exact merged application tree and guarded Cloudflare rollout with rollback protection. On the public site confirm the active version before and after real browser/HTTP checks, including the changed entry point and links.
+4. Update the handoff/PR with exact evidence. Report only what is verified live and distinguish anything still open.
