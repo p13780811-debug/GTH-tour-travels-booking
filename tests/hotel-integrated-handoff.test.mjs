@@ -23,7 +23,7 @@ test("verified Mumbai city yields exact official White Label destination with gu
   const r=routing.resolveHotelRoute({destination:"Mumbai",adults:"3",rooms:"2",currency:"INR"},today);
   assert.equal(r.status,"ready");
   const u=new URL(r.url);
-  assert.equal(u.origin,"https://hotel.gthproglobal.com");
+  assert.deepEqual([u.protocol,u.host],["https:","hotel.gthproglobal.com"]);
   assert.equal(u.pathname,"/hotels");
   assert.equal(u.searchParams.get("placeId"),"ChIJwe1EZjDG5zsRaYxkjY_tpF0");
   assert.equal(u.searchParams.get("adults"),"3");
@@ -38,7 +38,7 @@ test("unmapped Kolkata/Paris preserve intent and fail over ONLY to supplier dest
     assert.equal(r.status,"unmapped");
     assert.equal(r.destination,city);
     const u=new URL(r.url);
-    assert.equal(u.origin,"https://hotel.gthproglobal.com");
+    assert.deepEqual([u.protocol,u.host],["https:","hotel.gthproglobal.com"]);
     assert.equal(u.pathname,"/");
     assert.equal(u.searchParams.has("placeId"),false);
     assert.equal(u.searchParams.get("currency"),"USD");
@@ -49,7 +49,7 @@ test("Tokyo uses documented Google Place ID and preserves exact stay dates and g
   const r=routing.resolveHotelRoute({destination:"Tokyo",countryCode:"JP",checkIn:"2026-12-20",checkOut:"2026-12-23",adults:3,currency:"JPY"},today);
   assert.equal(r.status,"ready");
   const u=new URL(r.url);
-  assert.equal(u.origin,"https://hotel.gthproglobal.com");
+  assert.deepEqual([u.protocol,u.host],["https:","hotel.gthproglobal.com"]);
   assert.equal(u.pathname,"/hotels");
   assert.equal(u.searchParams.get("placeId"),"ChIJ51cu8IcbXWARiRtXIothAS4");
   assert.equal(u.searchParams.get("checkin"),"2026-12-20");

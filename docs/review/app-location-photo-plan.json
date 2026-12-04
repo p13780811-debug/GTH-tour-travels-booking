@@ -200,6 +200,30 @@
       "city": "Singapore",
       "country": "SG",
       "countryName": "Singapore"
+    },
+    {
+      "kind": "city",
+      "slug": "accra",
+      "city": "Accra",
+      "country": "GH",
+      "title": "Accra",
+      "countryName": "Ghana"
+    },
+    {
+      "kind": "city",
+      "slug": "cape-town",
+      "city": "Cape Town",
+      "country": "ZA",
+      "title": "Cape Town",
+      "countryName": "South Africa"
+    },
+    {
+      "kind": "city",
+      "slug": "bangkok",
+      "city": "Bangkok",
+      "country": "TH",
+      "title": "Bangkok",
+      "countryName": "Thailand"
     }
   ]
 }

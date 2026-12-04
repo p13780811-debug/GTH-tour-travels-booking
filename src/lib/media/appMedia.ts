@@ -42,18 +42,32 @@ export function appExistingPhoto(source:string):string|null{
 export function appModulePhoto(module:string,source:string):MediaSelection|null{
  const session=createMediaResolverSession(),name=module.toLocaleLowerCase("en");
  if(/destination/.test(name)){
-  const url=appExistingPhoto(source)||appCityPhoto("Paris","FR");return appPhotoSelection(url);
+  // Reserve the city-card source: the banner uses a distinct Louvre photo.
+  const url=locationPhotoCandidates({city:"Paris",country:"FR"})[1]?.path;
+  return appPhotoSelection(url??null);
  }
  const category=/flight|package|travel deals/.test(name)?"flights":/train/.test(name)?"train":/bus/.test(name)?"bus":/ferry/.test(name)?"ferry":/cruise/.test(name)?"cruises":/car rental/.test(name)?"cars":/transport|transfer/.test(name)?"transfers":/property|properties|real estate|project|broker/.test(name)?"property":/tender/.test(name)?"tender":/hotel|stay/.test(name)?"hotel":/insurance|protection/.test(name)?"insurance":/tour|activit|experience/.test(name)?"tour":null;
- return category?session.resolveFor("hero",{slug:"app-"+name,category}):null;
+ return category?session.resolveFor("hero",{slug:"app-"+name,category,scope:"app"}):null;
 }
 
 /** Allocate every editorial slot once for a complete dashboard render. */
 export function appDashboardPhotos(includeJourneys=false){
  const session=createMediaResolverSession([APP_HOME_PHOTO]);
- const category=(slot:string,category:Parameters<typeof session.resolveFor>[1]["category"])=>session.resolveFor(slot,{slug:slot,category});
+ const category=(slot:string,category:Parameters<typeof session.resolveFor>[1]["category"])=>session.resolveFor(slot,{slug:slot,category,scope:"app"});
  const event=(slot:string)=>resolveLocationPhoto(session,slot,{city:"Barcelona",country:"ES",venue:"camp-nou"});
  const journeys=includeJourneys?{travel:category("journey:travel","flights"),property:category("journey:property","property"),tender:category("journey:tender","tender"),tickets:event("journey:tickets")}:{};
  const promotions={stay:category("promotion:stay","hotel"),deals:category("promotion:deals","tour"),fly:category("promotion:fly","flights"),property:category("promotion:property","property"),tender:category("promotion:tender","tender"),tickets:event("promotion:tickets")};
  return {journeys,promotions};
+}
+
+/** One media allocation for the app planner's inspiration, form and results. */
+export function appPackagePhotos(destinations:readonly {airport:string;city:string;code:string}[],services:readonly {id:string}[],plan:{city:string;trip:{country:string}}|null){
+ const hero=appModulePhoto("Travel packages","");
+ const session=createMediaResolverSession(hero?[hero.url]:[]);
+ const presets=Object.fromEntries(destinations.map(place=>[place.airport,appPhotoSelection(claimAppCityPhoto(session,"preset:"+place.airport,place.city,place.code))]));
+ const service=(slot:string,id:string)=>session.resolveFor(slot,{slug:slot,category:id==="flight"?"flights":id==="hotel"?"hotel":id==="experience"?"tour":"transfers",scope:"app"});
+ const form=Object.fromEntries(services.map(item=>[item.id,service("form:"+item.id,item.id)]));
+ const result=plan?appPhotoSelection(claimAppCityPhoto(session,"result:city",plan.city,plan.trip.country)):null;
+ const legs=plan?Object.fromEntries(services.map(item=>[item.id,service("result:"+item.id,item.id)])):{};
+ return {presets,form,result,legs,credits:[...Object.values(presets),...Object.values(form),result,...Object.values(legs)]};
 }

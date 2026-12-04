@@ -1,7 +1,7 @@
 import {chromium} from "playwright";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
-const origin="http://127.0.0.1:3000",out="/tmp/gth-media-audit";
+const origin=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",out="/tmp/gth-media-audit";
 mkdirSync(out,{recursive:true});
 const aliases={...JSON.parse(readFileSync("src/lib/media/local-asset-index.json","utf8")),...JSON.parse(readFileSync("src/lib/media/app-asset-index.json","utf8"))};
 for(const a of JSON.parse(readFileSync("src/lib/media/transport-assets.json","utf8")).assets)aliases["/images/transport/"+a.file]=a.sha256;

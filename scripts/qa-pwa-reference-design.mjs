@@ -1,6 +1,8 @@
 /** Local UI verification. Start Next with the isolated read-only fixtures when
  * testing catalogue cards; this runner never books, pays or writes to a server. */
 import assert from 'node:assert/strict';
+import {load} from '../tests/helpers/load-local-media.mjs';
+const {knownLocalAsset}=load('src/lib/media/mediaRegistry.ts');
 import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium}=await import(process.env.GTH_PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.GTH_QA_BASE||'http://127.0.0.1:3000';
@@ -26,9 +28,11 @@ try{
   });
   page.on('pageerror',error=>errors.push({width,theme,message:error.message}));
   for(const [route,name] of [['/app','home'],['/app/destinations','destinations'],['/app/property','property'],['/app/tenders','tenders'],['/app/packages','packages'],['/app/hotels','hotels'],['/app/flights','flights'],['/app/services/tickets','tickets'],['/app/services/stadiums','stadiums']]){
+   hotelReads=0;
    const response=await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:90000});
    assert.equal(response.status(),200,route+' must render');
    await page.locator('.gth-app-header').waitFor();
+   await page.waitForFunction(()=>{const button=document.querySelector('button[aria-label="App currency"]');return button&&!button.disabled;});
    await page.waitForFunction(value=>document.documentElement.classList.contains('dark')===(value==='night'),theme);
    const measured=await page.evaluate(()=>({screen:innerWidth,document:document.documentElement.scrollWidth,nav:document.querySelector('.gth-app-navigation')?.getBoundingClientRect().height}));
    assert.ok(measured.document<=measured.screen+1,`${name}/${width}/${theme} overflow: ${JSON.stringify(measured)}`);
@@ -80,7 +84,7 @@ try{
     });
     const pictures=page.locator('.gth-app-destination-rail');
     assert.equal(await pictures.locator('img').count(),3,'Three complete local destination cards remain available');
-    assert.ok((await pictures.locator('img').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src')))).every(src=>src.startsWith('/images/app/')),'Home photos are bounded static thumbnails without runtime transforms');
+    assert.ok((await pictures.locator('img').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src')))).every(src=>knownLocalAsset(src)&&src.endsWith('.webp')),'Home photos are bounded static thumbnails without runtime transforms');
     assert.ok(await page.locator('[data-app-editorial-hero] img').isVisible(),'The app has one static editorial hero');
     assert.equal(await page.locator('.gth-app-service').count(),4);
     assert.ok((await page.locator('.gth-app-service').last().boundingBox()).y<700,'All four main services stay in the first mobile screen');
@@ -139,9 +143,9 @@ try{
     assert.ok(await page.locator('.gth-app-records-grid').count()>0,'Destination result grid survives filtering');
    }
    if(name==='hotels'){
-    const discovery=page.getByRole('region',{name:'Hotels around your area',exact:true});
-    const nearViewport=await discovery.evaluate(el=>el.getBoundingClientRect().top<innerHeight+160);
-    if(!nearViewport)assert.equal(hotelReads,0,'Nearby source stays lazy before approaching the viewport');
+    const discovery=page.locator('section[aria-labelledby="hotel-local-title"]');
+    // Latest main intentionally mounts this lightweight client preview in the
+    // static hotel shell; the Home wrapper retains separate lazy mounting.
     await discovery.scrollIntoViewIfNeeded();
     await page.getByRole('heading',{name:'QA Cached Hotel Preview',exact:true}).waitFor();
     assert.ok(hotelReads>=1&&hotelReads<=2,'One content load; development Strict Mode may abort and repeat its initial effect');
@@ -155,6 +159,7 @@ try{
   }
   // Existing service preference editing remains a real device-local action.
   await page.goto(base+'/app',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>{const button=document.querySelector('button[aria-label="App currency"]');return button&&!button.disabled;});
   await page.getByRole('button',{name:'Edit favourites',exact:true}).click();
   await page.getByRole('button',{name:'Pin Hotels',exact:true}).click();
   await page.getByRole('button',{name:'Unpin Hotels',exact:true}).waitFor();

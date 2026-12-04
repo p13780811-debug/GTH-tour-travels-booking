@@ -12,3 +12,11 @@ test("app and website reuse the same supplier discovery without SSR or a separat
  assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/fetch\("\/api\/hotels\/discovery"/);
  assert.match(read("src/app/api/hotels/discovery/route.ts"),/private, no-store/);
 });
+
+test("the immutable app hotel shell applies URL intent only after matching initial hydration",()=>{
+ const app=read("src/app/app/hotels/AppNearbyHotels.tsx");
+ assert.match(app,/useSyncExternalStore\(subscribe,clientSnapshot,serverSnapshot\)/);
+ assert.match(app,/serverSnapshot=\(\)=>false/);
+ assert.match(app,/if\(!mounted\|\|/);
+ assert.match(app,/["']city["']/);
+});

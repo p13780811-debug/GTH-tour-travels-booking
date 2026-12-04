@@ -28,7 +28,7 @@ test('An existing city photo requires the exact city/country pair; a wrong count
  assert.equal(photos.appCityPhoto('Kolkata','IN'),'/images/locations/kolkata--1.webp');
  assert.equal(photos.appCityPhoto('London','CA'),null);
  assert.equal(photos.appCityPhoto('Melbourne','AU'),'/images/locations/melbourne--1.webp');
- assert.equal(photos.appCityPhoto('Cape Town','ZA'),null,'The upstream known wrong-city image remains excluded');
+ assert.equal(photos.appCityPhoto('Cape Town','ZA'),'/images/locations/cape-town--1.webp','An independently reviewed Cape Town source replaces the known wrong legacy photograph');
  assert.equal(photos.appCityPhoto('London','GB'),'/images/locations/london--1.webp');
 });
 test('The same photograph and its WebP derivative share one central identity',()=>{
@@ -78,7 +78,7 @@ test('All current venues have one reviewed exact venue photo and no city substit
 });
 test('Licensed location files match their reviewed bytes, source identity and attribution',async()=>{
  const {createHash}=await import('node:crypto');
- assert.equal(locations.approvedLocationPhotos.length,25);
+ assert.equal(locations.approvedLocationPhotos.length,29);
  const used=new Set();
  for(const photo of locations.approvedLocationPhotos){
   const bytes=readFileSync('public'+photo.path);
@@ -96,4 +96,28 @@ test('A second venue/card cannot reuse a photo, and absent venues never use city
  assert.equal(locations.resolveLocationPhoto(session,'missing',{...input,venue:'unknown-venue'}),null);
  const source=readFileSync('src/components/mobile/AppMatchday.tsx','utf8');
  assert.ok(!source.includes('claimAppCityPhoto'));assert.ok(!source.includes('City view'));assert.ok(source.includes('localVenue(initialArea)'));
+});
+
+test('App category photography is opt-in and cannot change public-page selections',()=>{
+ const session=factory.createMediaResolverSession();
+ assert.equal(session.resolve({slug:'public-property',category:'property'}),null);
+ assert.ok(session.resolve({slug:'app-property',category:'property',scope:'app'}));
+});
+
+test('Destination banner and Paris city card have distinct approved source photos',()=>{
+ const hero=photos.appModulePhoto('Destinations','');
+ assert.ok(hero);assert.notEqual(hero.url,photos.appCityPhoto('Paris','FR'));
+ assert.equal(hero.credit.entity.city,'Paris');assert.equal(hero.credit.entity.country,'FR');
+});
+
+test('The app planner uses source-matched photos without changing its booking plan',()=>{
+ const planner=load('src/lib/travel/package-planner.ts');
+ const allocation=photos.appPackagePhotos(planner.PACKAGE_DESTINATIONS,planner.PACKAGE_SERVICES,{city:'Tokyo',trip:{country:'JP'}});
+ const items=allocation.credits.filter(Boolean);
+ assert.equal(new Set(items.map(p=>p.identity)).size,items.length);
+ for(const place of planner.PACKAGE_DESTINATIONS){assert.ok(allocation.presets[place.airport]?.url,'Missing preset '+place.city);}
+ assert.ok(allocation.form.flight&&allocation.form.hotel&&allocation.form.experience&&allocation.form.transfer);
+ const wrapper=readFileSync('src/components/mobile/AppPackagePlanner.tsx','utf8');assert.match(wrapper,/<TravelPackagePlanner[^>]+appMode/);
+ const source=readFileSync('src/components/travel/TravelPackagePlanner.tsx','utf8');
+ assert.match(source,/appMode=false/);assert.match(source,/buildPackagePlan\(draft\)/);assert.match(source,/href=\{leg.href\}/);
 });

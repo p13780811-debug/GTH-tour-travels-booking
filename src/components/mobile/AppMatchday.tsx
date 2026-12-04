@@ -29,7 +29,7 @@ export default function AppMatchday({initialQuery="",initialVenue="",initialArea
  const visible=query||showAll?matches:matches.slice(0,3);
  const pictures=useMemo(()=>{
   const session=createMediaResolverSession();
-  return Object.fromEntries(ordered.map(hub=>{
+  return Object.fromEntries(stadiums.map(hub=>{
    const exact=resolveLocationPhoto(session,"venue:"+hub.slug,{city:hub.city,country:hub.countryCode,venue:hub.slug});
    return [hub.slug,{exact,image:exact?.url??null}];
   }));
@@ -64,7 +64,7 @@ export default function AppMatchday({initialQuery="",initialVenue="",initialArea
     <div data-matchday-hubs className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3">
      {visible.map((hub,index)=><Link key={hub.slug} href={venueHref(hub.slug)} prefetch={false} aria-current={hub.slug===initialVenue?"true":undefined} className="gth-glass w-[64%] min-w-44 max-w-64 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--border)] sm:w-64">
       <div className="relative flex h-36 items-center justify-center bg-[var(--bg-soft)]">{pictures[hub.slug].image?<Image unoptimized src={pictures[hub.slug].image!} alt={pictures[hub.slug].exact?.alt||hub.name} fill sizes="256px" priority={index===0} className="object-cover"/>:<MapPin size={28} className="text-[var(--text-soft)]" aria-hidden="true"/>}</div>
-      <div className="p-3"><p className="text-xs text-[var(--text-soft)]">{hub.city}</p><h3 className="mt-1 truncate text-sm! font-semibold!">{hub.name}</h3><span className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--gold)]">Explore hub <ArrowRight size={14} aria-hidden="true"/></span></div>
+      <div className="p-3"><p className="text-xs text-[var(--text-soft)]">{hub.city}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm! font-semibold!">{hub.name}</h3><span className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--gold)]">Explore hub <ArrowRight size={14} aria-hidden="true"/></span></div>
      </Link>)}
     </div>
     <MediaCredits selections={visible.map(hub=>pictures[hub.slug].exact)}/>

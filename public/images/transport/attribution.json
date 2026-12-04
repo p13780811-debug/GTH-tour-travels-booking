@@ -255,7 +255,8 @@
       "bytes": 100248,
       "sha256": "fe2a7ad8f1963e7138ae1188dcc2e5f117c1d34436194f8001374c47015f195a",
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY 4.0.",
-      "reviewStatus": "approved"
+      "reviewStatus": "approved",
+      "scope": "app"
     },
     {
       "source": "Wikimedia Commons",
@@ -273,7 +274,8 @@
       "bytes": 120408,
       "sha256": "6c4396de580f73b4ebb8c71e0df29f893c47a45e71ca427bf947a5c5c9eebea8",
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 4.0.",
-      "reviewStatus": "approved"
+      "reviewStatus": "approved",
+      "scope": "app"
     },
     {
       "source": "Wikimedia Commons",
@@ -291,7 +293,8 @@
       "bytes": 117396,
       "sha256": "6a21ff9810aaf16e863687d0c7feb54784c298f9e08164a8b40d68127a7f0646",
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 3.0.",
-      "reviewStatus": "approved"
+      "reviewStatus": "approved",
+      "scope": "app"
     },
     {
       "source": "Wikimedia Commons",
@@ -309,7 +312,8 @@
       "bytes": 133006,
       "sha256": "78bebcd2c5660daba2dd385fb5ae21db0613a0669c6dbf0a96c7cb5d7cb10e32",
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 4.0.",
-      "reviewStatus": "approved"
+      "reviewStatus": "approved",
+      "scope": "app"
     },
     {
       "source": "Wikimedia Commons",
@@ -327,7 +331,8 @@
       "bytes": 43276,
       "sha256": "666de6e877555eaf804af3c5d23a011b1c811772b112e3621f45cbca6d8f2bee",
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 2.0.",
-      "reviewStatus": "approved"
+      "reviewStatus": "approved",
+      "scope": "app"
     }
   ]
 }

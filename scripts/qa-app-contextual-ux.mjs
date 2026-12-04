@@ -21,13 +21,13 @@ async function setup(audience,width,theme){
  const requests=[];
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());requests.push(url.pathname+url.search);
-  if(url.origin==='https://app.wegotrip.com'&&url.pathname.startsWith('/media/qa-'))return route.fulfill({body:fixturePhoto,contentType:'image/webp'});
+  if(url.protocol==='https:'&&url.host==='app.wegotrip.com'&&url.pathname.startsWith('/media/qa-'))return route.fulfill({body:fixturePhoto,contentType:'image/webp'});
   if(url.origin!==origin)return route.abort();
   if(url.pathname==='/api/hotels/discovery')return route.fulfill({json:hotelResponse(url.searchParams.get('country')||audience.country,url.searchParams.get('city')||audience.city)});
   if(url.pathname==='/api/hotels/reference/currencies')return route.fulfill({json:{items:[{code:'INR',name:'Indian Rupee'},{code:'USD',name:'US Dollar'}],source:'local'}});
   return route.continue();
  });
- const page=await context.newPage();page.on('pageerror',error=>errors.push({audience,width,theme,message:error.message}));
+ const page=await context.newPage();page.on('pageerror',error=>errors.push({audience,width,theme,message:error.message,url:page.url()}));
  return {page,context,requests};
 }
 async function ready(page){

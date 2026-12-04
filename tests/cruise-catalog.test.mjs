@@ -14,7 +14,7 @@ test('every displayed cruise opens its exact product through the existing Klook 
   assert.ok(!ids.has(item.slug));ids.add(item.slug);
   const r=await GET(new Request('https://www.gthproglobal.com/go/cruises/'+item.slug),{params:Promise.resolve({slug:item.slug})});
   assert.equal(r.status,302);assert.equal(r.headers.get('cache-control'),'no-store');
-  const tracked=new URL(r.headers.get('location'));assert.equal(tracked.origin,'https://tp.media');
+  const tracked=new URL(r.headers.get('location'));assert.deepEqual([tracked.protocol,tracked.host],['https:','tp.media']);
   for(const [k,v] of Object.entries({campaign_id:'137',marker:'417668',p:'4110',trs:'504342'}))assert.equal(tracked.searchParams.get(k),v);
   assert.equal(tracked.searchParams.get('u'),item.sourceUrl);
   assert.match(new URL(item.sourceUrl).pathname,/\/activity\/[1-9]\d*-/);

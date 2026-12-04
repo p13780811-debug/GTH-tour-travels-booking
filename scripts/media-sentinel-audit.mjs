@@ -47,15 +47,28 @@ const modes=["flights","train","bus","ferry","cruises","cars","transfers"],hashe
 for(const mode of modes){
  const entries=manifest.filter(a=>a.category===mode);
  if(entries.length<2)errors.push({kind:"insufficient-reviewed-pool",mode,count:entries.length});
- for(const a of entries){
+ }
+// The same checks cover every reviewed category, including app discovery.
+for(const a of manifest){
   const path="public/images/transport/"+a.file;
   if(!/^[a-z]+-\d{2}\.webp$/.test(a.file)||!fs.existsSync(path)){errors.push({kind:"missing-licensed-photo",path});continue;}
   const b=fs.readFileSync(path);
   if(a.reviewStatus!=="approved"||!a.author||a.width!==960||a.height!==540||a.bytes!==b.length||a.sha256!==digest(b)||hashes.has(a.sha256)||!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(a.sourcePage)||!/^https:\/\/creativecommons\.org\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)\/|publicdomain\/(?:zero|mark)\/1\.0\/)$/.test(a.licenseUrl)||b.toString("ascii",0,4)!=="RIFF"||b.toString("ascii",8,12)!=="WEBP")errors.push({kind:"invalid-licensed-photo",path});
   hashes.add(a.sha256);
- }
 }
-const report={files:scanned,licensedPhotos:hashes.size,errors,dynamicImageExpressions:dynamic};
+const locations=JSON.parse(fs.readFileSync("src/lib/media/location-assets.json","utf8")).assets;
+const aliases=JSON.parse(fs.readFileSync("src/lib/media/app-asset-index.json","utf8"));
+for(const a of locations){
+ const validPath=/^\/images\/locations\/[a-z0-9]+(?:-[a-z0-9]+)*--[1-9]\.webp$/.test(a.path);
+ const path="public"+a.path;
+ if(!validPath||!fs.existsSync(path)){errors.push({kind:"missing-location-photo",path});continue;}
+ const b=fs.readFileSync(path),blob=createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+ const commons=a.source==="Wikimedia Commons"&&/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(a.sourcePage)&&/^https:\/\/creativecommons\.org\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)\/|publicdomain\/(?:zero|mark)\/1\.0\/)$/.test(a.licenseUrl);
+ const pexels=a.source==="Pexels"&&/^https:\/\/www\.pexels\.com\/photo\//.test(a.sourcePage)&&a.license==="Pexels License"&&a.licenseUrl==="https://www.pexels.com/license/";
+ if(a.reviewStatus!=="approved"||!a.author?.trim()||a.width!==960||a.height!==540||a.bytes!==b.length||b.length>350000||a.sha256!==digest(b)||hashes.has(a.sha256)||a.gitBlob!==blob||aliases[a.path]!==blob||!commons&&!pexels||!/^https:\/\/en\.wikipedia\.org\/wiki\//.test(a.sourceEntity)||!/^\d{4}-\d{2}-\d{2}$/.test(a.reviewedAt)||!a.entity||!["city","venue"].includes(a.entity.kind)||!a.entity.city?.trim()||!/^([A-Z]{2})$/.test(a.entity.country)||b.toString("ascii",0,4)!=="RIFF"||b.toString("ascii",8,12)!=="WEBP")errors.push({kind:"invalid-location-photo",path});
+ hashes.add(a.sha256);
+}
+const report={files:scanned,licensedPhotos:hashes.size,exactLocationPhotos:locations.length,errors,dynamicImageExpressions:dynamic};
 fs.mkdirSync("/tmp/gth-media-audit",{recursive:true});fs.writeFileSync("/tmp/gth-media-audit/static.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify({files:scanned,licensedPhotos:hashes.size,errors:errors.length,dynamicImageExpressions:dynamic.length},null,2));
 for(const error of errors)console.error(JSON.stringify(error));

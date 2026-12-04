@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {mkdir,readdir} from "node:fs/promises";
 import {chromium} from "playwright";
-import {loadTenderTs as load} from "../tests/helpers/tender-upgrade-loader.mjs";
-const {appHeroImage}=load("src/lib/mobile/editorial-media.ts");
+import {load} from "../tests/helpers/load-local-media.mjs";
+const {appModulePhoto,appCityPhoto}=load("src/lib/media/appMedia.ts");
 const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-package-qa";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
@@ -50,12 +50,14 @@ async function run(path,width,mode){
    await decode(page,hubs.locator("img"));await decode(page,services.locator("img"));
    if(width===390){await page.getByRole("button",{name:mode==="night"?"Switch to day theme":"Switch to night theme"}).click();await page.waitForFunction(dark=>document.documentElement.classList.contains("dark")===dark,mode!=="night");await page.getByRole("button",{name:mode==="night"?"Switch to night theme":"Switch to day theme"}).click();await page.waitForFunction(dark=>document.documentElement.classList.contains("dark")===dark,mode==="night");}
   }
-  if(path==="/app/destinations/accra"){await page.getByRole("heading",{name:"Accra",exact:true}).waitFor();const img=imageFor(page,expectedPagePhotos[path]);assert.ok(await img.count());await decode(page,img);const plan=page.getByRole("link",{name:"Plan flights, stays & experiences"});assert.match(await plan.getAttribute("href"),/city=Accra&country=GH/);}
+  if(path==="/app/destinations/accra"){await page.getByRole("heading",{name:"Accra",exact:true}).waitFor();const img=imageFor(page,appCityPhoto("Accra","GH"));assert.ok(await img.count());await decode(page,img);const plan=page.getByRole("link",{name:"Plan flights, stays & experiences"});assert.match(await plan.getAttribute("href"),/city=Accra&country=GH/);}
   if(path==="/app/packages"){await page.locator('[data-planner-ready="true"]').waitFor({timeout:60000});assert.ok(await page.getByLabel("Planning currency").isVisible());}
   if(["/tickets","/stadiums","/tickets/sports"].includes(path)){const sports=page.locator("[data-marketplace-hubs]");await sports.waitFor();assert.equal(await sports.locator('a[href="/stadiums/melbourne-cricket-ground"]').count(),1);await decode(page,sports.locator("img"));}
   for(const section of await page.locator("[data-module-home]:visible").all()){const photo=await section.locator("[data-module-photo]").boundingBox(),floating=section.locator("[data-module-floating]");if(await floating.count()){const panel=await floating.boundingBox();assert.ok(photo&&panel&&panel.y<photo.y+photo.height&&panel.y+panel.height>photo.y+photo.height,"Module search must float on its photo "+path);}}
-  const expected=path==="/app/services/tickets"||path==="/app/services/stadiums"?"/images/luxury/melbourne.webp":path.startsWith("/app")&&path!=="/app/destinations/accra"?appHeroImage(expectedPagePhotos[path]):expectedPagePhotos[path];
-  const images=path==="/app"?page.locator("[data-marketplace-destinations] img"):imageFor(page,expected);
+  const appModules={"/app/flights":"Flights","/app/property":"Property","/app/tenders":"Tenders","/app/destinations":"Destinations","/app/services/transfers":"Airport transfers","/app/packages":"Travel packages"};
+  const expected=appModules[path]?appModulePhoto(appModules[path],expectedPagePhotos[path])?.url:path==="/app/destinations/accra"?appCityPhoto("Accra","GH"):expectedPagePhotos[path];
+  const images=path==="/app"?page.locator("[data-marketplace-destinations] img"):path==="/app/hotels"?imageFor(page,appCityPhoto("Goa","IN")):path==="/app/services/tickets"||path==="/app/services/stadiums"?page.locator('[data-matchday-hubs] img'):imageFor(page,expected);
+  if(path.startsWith("/app"))assert.equal(await page.getByText(/Illustrative visual|AI illustrative visual|Guide artwork/).count(),0,"App imagery is real photography");
   await images.first().waitFor({state:"visible",timeout:30000});
   assert.ok(await images.count()>0,"Expected approved photo missing: "+path+" "+expected);
   await decode(page,images);

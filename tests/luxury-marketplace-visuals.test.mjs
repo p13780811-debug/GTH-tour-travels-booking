@@ -32,7 +32,7 @@ test("regional and exact-city images stay country-bound and unknown identity has
 test("native package route and full city catalogue reuse existing booking components and only public read access",()=>{
  const read=p=>readFileSync(p,"utf8");
  assert.match(read("src/app/app/packages/page.tsx"),/<AppPackagePlanner\/>/);
- assert.match(read("src/components/mobile/AppPackagePlanner.tsx"),/TravelPackagePlanner initialCurrency=\{currency\}/);
+ assert.match(read("src/components/mobile/AppPackagePlanner.tsx"),/TravelPackagePlanner appMode initialCurrency=\{currency\}/);
  const src=read("src/lib/mobile/destination-catalog.ts");
  assert.match(src,/from\("destinations"\)/);assert.match(src,/\.is\("is_active",true\)/);assert.match(src,/\.abortSignal\(/);
  assert.doesNotMatch(src,/SERVICE_ROLE|\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
