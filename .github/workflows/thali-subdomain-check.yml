@@ -58,3 +58,34 @@ jobs:
                   print('PUBLIC_HTTP',json.dumps(result))
           print('Read-only: no DNS, Worker, database, secrets or billing changes.')
           PY
+      - name: Locate the existing isolated Thali Vercel proxy without changing it
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request,urllib.error,urllib.parse
+          token=os.environ.get('VERCEL_TOKEN','')
+          if not token:print('VERCEL_CONNECTION unavailable');raise SystemExit(0)
+          def api(path):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request('https://api.vercel.com'+path,headers={'Authorization':'Bearer '+token},method='GET'),timeout=25) as r:return json.load(r)
+              except urllib.error.HTTPError as e:print('VERCEL_API_UNAVAILABLE',path.split('?')[0],e.code);return {}
+          teams=api('/v2/teams?limit=20').get('teams',[])
+          scopes=[None]+[t['id'] for t in teams[:5]]
+          found=set()
+          for scope in scopes:
+              suffix='' if scope is None else '&teamId='+urllib.parse.quote(scope)
+              projects=api('/v9/projects?limit=100'+suffix).get('projects',[])
+              for p in projects:
+                  if not ('thali' in str(p.get('name','')).lower() or 'thali-treats-palava' in str(p.get('link',{})).lower()):continue
+                  if p['id'] in found:continue
+                  found.add(p['id']);print('THALI_VERCEL_PROJECT',json.dumps({'id':p['id'],'name':p.get('name'),'rootDirectory':p.get('rootDirectory'),'production':p.get('targets',{}).get('production',{}).get('url')}))
+                  domains=api('/v9/projects/'+p['id']+'/domains?limit=100'+suffix).get('domains',[])
+                  print('THALI_VERCEL_DOMAINS',json.dumps([{k:d.get(k) for k in ('name','verified','redirect','gitBranch')} for d in domains]))
+                  config=api('/v6/domains/thali.gthproglobal.com/config?projectId='+p['id']+suffix)
+                  print('THALI_DOMAIN_CONFIG',json.dumps({k:config.get(k) for k in ('configuredBy','misconfigured','recommendedCNAME','recommendedIPv4','acceptedChallenges')}))
+                  deployments=api('/v6/deployments?projectId='+p['id']+'&limit=2'+suffix).get('deployments',[])
+                  print('THALI_PROXY_DEPLOYMENTS',json.dumps([{k:d.get(k) for k in ('uid','url','state','target','errorCode')} for d in deployments]))
+          print('THALI_VERCEL_MATCHES',len(found))
+          PY
