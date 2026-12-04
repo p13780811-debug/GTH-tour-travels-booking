@@ -32,7 +32,7 @@ def verify_featured_destinations(origin, headers, directory):
             featured.wait_for()
             cards = featured.locator("article")
             assert cards.count() == len(FEATURED)
-            labels = set(cards.locator("h3").all_text_contents())
+            labels = set(cards.locator("h2").all_text_contents())
             assert labels == FEATURED, labels
             photos = cards.locator("img").evaluate_all("""async imgs => {
               await Promise.all(imgs.map(img => {img.loading = 'eager'; return img.decode();}));
