@@ -15,6 +15,7 @@ import {ArrowUpRight,Bookmark} from "lucide-react";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import MobileAppDashboard from "@/components/mobile/MobileAppDashboard";
 import AppInstall from "@/components/mobile/AppInstall";
+import AppTravelOptions from "@/components/mobile/AppTravelOptions";
 import AppResearchQuickAccess from "@/components/mobile/AppResearchQuickAccess";
 import MobileSupplierShowcase from "@/components/mobile/MobileSupplierShowcase";
 
@@ -46,6 +47,7 @@ export default async function MobileAppHome({searchParams}:{searchParams:Promise
    <AppResearchQuickAccess/>
    <Suspense fallback={<p role="status" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">Loading hotel and experience cards…</p>}><MobileSupplierShowcase area={area} filters={{currency:query.currency,maxPrice:query.maxPrice}}/></Suspense>
    <section aria-label="Personal favourites and app tools" className="mx-auto max-w-7xl"><MobileAppDashboard mode="tools" compactHome/></section>
+   <AppTravelOptions/>
    <section aria-label="Install GTH PRO on your device" className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><AppInstall/></section>
    <footer className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3"><MediaCredits selections={[APP_HOME_MEDIA]}/><a href="/" className="inline-flex min-h-11 items-center text-xs underline">Website homepage</a></footer>
   </div>

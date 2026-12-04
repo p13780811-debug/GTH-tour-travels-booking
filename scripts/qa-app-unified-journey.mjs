@@ -23,7 +23,14 @@ try{
  await linksPage.waitForURL(base+"/");
  await linksPage.goto(base+"/maldives-elite-escape",{waitUntil:"domcontentloaded",timeout:60000});
  const browserNav=linksPage.getByRole("navigation",{name:"GTH PRO mobile navigation",exact:true});
+ // The existing app/site boundary deliberately performs a full document
+ // reload to select the correct affiliate scripts. Wait for that document,
+ // not just the intermediate SPA URL or bottom-navigation update.
+ const appDocument=linksPage.waitForEvent("load");
  await browserNav.getByRole("link",{name:"App Home",exact:true}).click();
+ await appDocument;
+ await linksPage.getByRole("heading",{name:"GTH PRO Home"}).waitFor({timeout:25000});
+ await linksPage.waitForFunction(()=>{const b=document.querySelector('button[aria-label="App currency"]');return b&&!b.disabled;});
  await linksPage.waitForURL(base+"/app");
  const appNav=linksPage.getByRole("navigation",{name:"GTH PRO app navigation",exact:true});
  assert.equal(await appNav.getByRole("link",{name:"Explore",exact:true}).getAttribute("aria-current"),"page");
