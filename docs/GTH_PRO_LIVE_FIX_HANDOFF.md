@@ -2,6 +2,13 @@
 
 **Goal:** Make public Destinations photo-first and globally useful, make the mobile app easy to tap and read, and show supplier results for the right town. Build and test on the existing repository and Cloudflare deployment. Do not present draft, CI, or preview as live.
 
+## Latest checkpoint
+
+- PR #299: protected preview run [47412712172](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47412712172) verified all 11 distinct photos, explicit A–Z and Goa search at 390px and 1440px. The wider gate still caught an outdated App Home marker, and code CI caught missing loading semantics. Corrected candidate `aadbd283df11a0d62dbcc4cf193e966d852467a4` restores loading status and verifies the current PR264 App Home markers without removing navigation or route checks; fresh protected preview and CI are required.
+- PR #297: all 9 observed workflows passed on `b4e97bc3ace2ae022b7f6948ceb1fd21519b85b8`. Not live.
+- PR #298: integrated lodging and experience locality flow; strict Link Sentinel flagged an unreviewed direct Klook constructor. Fixed through the established approved experience route adapter at `335139024d324699b245ce5588d9fce447327aae`, preserving existing links; exact-head CI must be green.
+- None of these fixes were verified live as of this checkpoint.
+
 ## Fix in this order
 
 ### 1. Destinations: remove A–Z as the default (highest priority)
