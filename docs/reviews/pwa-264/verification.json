@@ -18,8 +18,8 @@
   "cloudflare": {
     "build": "passed",
     "dryRun": "passed",
-    "rawKiB": 21595.65,
-    "gzipKiB": 4756.55,
+    "rawKiB": 21595.56,
+    "gzipKiB": 4751.17,
     "runtimeResponses": [
       {
         "path": "/app?country=IN&city=Kolkata",
@@ -62,5 +62,7 @@
     "scenarios": 68,
     "failures": 12,
     "scope": "Unchanged public /transfers and /cruises remote images fail Chromium certificate trust; /tours uses a source fixture image URL. HTTPS source probes succeed. No TLS weakening or Sentinel exclusions."
-  }
+  },
+  "slowHydrationChecks": 4,
+  "filterReadinessGuard": true
 }

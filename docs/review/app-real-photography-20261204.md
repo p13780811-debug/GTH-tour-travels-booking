@@ -21,6 +21,7 @@ See `src/lib/media/location-assets.json`, `transport-assets.json`, `app-asset-in
 | TypeScript and scoped lint | Passed |
 | Responsive app renders | 72 passed: 9 routes × 4 widths × Day/Night; no client exceptions |
 | Home pixel/interaction checks | 6 passed, including 320/390/1440 widths, original blue Day/gold Night buttons, readable pills, one active tab, matching controls and bottom clearance |
+| Slow-hydration filter checks | 4 passed: delayed client scripts at 390/1440px, Day/Night; the City sheet opens and preserves Thane |
 | Geo/workflow checks | 22 passed; CF ingress, explicit city/country, unknown/ambiguous location, mission dates, exact hotel handoff, resume and source-price preview |
 | Exact venue-photo checks | 22 passed: all 11 venues × Day/Night at 390px; actual local venue first and all 11 distinct photos load |
 | Marketplace rendering | 44 Day/Night renders passed; local supplier network isolated |
@@ -28,7 +29,7 @@ See `src/lib/media/location-assets.json`, `transport-assets.json`, `app-asset-in
 | Strict Link Sentinel | Zero unresolved findings; no baseline additions |
 | Supabase Sentinel | Zero violations against the recorded main SHA |
 | Cloudflare adapter build | Passed using the existing two Edge→Node release adaptations in a disposable build copy |
-| Worker package dry-run | Passed: 21,595.65 KiB raw / 4,756.55 KiB gzip. Static photos are assets, not embedded Worker data. No upload/deploy |
+| Worker package dry-run | Passed: 21,595.56 KiB raw / 4,751.17 KiB gzip. Static photos are assets, not embedded Worker data. No upload/deploy |
 | Local workerd exercise | App, locally selected stadium route and two exact WebPs returned HTTP 200; image bytes match recorded SHA-256 |
 
 A production-only hotel hydration defect was reproduced when navigating to a selected-city hotel URL: a force-static shell initially rendered URL-dependent UI with empty build-time parameters. The app now reuses its existing client-ready booking wrapper and applies nearby URL intent after a matching initial render. The hotel SDK, static-shell/cache/Worker contracts, explicit directory behavior and booking targets remain unchanged. The fresh production-bundle workflow run reports zero hydration errors.
@@ -60,3 +61,5 @@ Current main deliberately implements the first-party planner for requests withou
 [Recorded legacy run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47278394695). The owner must use the latest head's applicable checks, not an earlier run or a stale certification.
 
 The package planner browser job exposed a second obsolete assertion: it required a `return_date` query field, while current TASK-01 routing uses the approved compact Aviasales path. The browser assertion now checks HTTPS, the exact supplier host, departure/arrival airport codes, both calendar dates and passenger count in that path. No booking-link implementation changed; the check is more specific than the retired parameter-only assertion. Its private supplier API blocking, hotel/tour/pickup handoff checks, image decoding and overflow assertions are retained.
+
+The main-base CI run on `21a41999` completed 17 checks successfully with three justified skips (optional preview/repair/authorized ingestion) and identified one mobile-interaction failure. The filter trigger was visible before client hydration and an early tap could be dropped on a slow runner/device. `AppFiltersPanel` now uses the existing centralized client-ready signal and stays disabled until its handler is usable, preserving the same native sheet, GET form, values and search behavior. No check was removed or relaxed. The final head's CI and packaging totals are recorded on PR #264 after this correction.
