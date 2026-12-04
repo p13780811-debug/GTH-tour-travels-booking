@@ -59,8 +59,14 @@ def verify_featured_destinations(origin, headers, directory):
                 return target.path == "/destinations" and urllib.parse.parse_qs(target.query).get("sort") == ["name"]
             try:
                 page.wait_for_url(az_url, wait_until="domcontentloaded", timeout=35000)
-                sorter = page.locator('#discover select[name="sort"]').first
-                sorter.wait_for(state="visible", timeout=25000)
+                directory = page.get_by_role("heading", name="Explore destinations", exact=True)
+                directory.wait_for(state="visible", timeout=25000)
+                if width < 1024:
+                    # Small screens deliberately keep the real sort/select in a closed details panel.
+                    page.locator("#discover details summary").filter(has_text="Refine your search").click()
+                sorter = page.locator('#discover select[name="sort"]:visible')
+                sorter.wait_for(state="visible", timeout=12000)
+                assert sorter.count() == 1
                 assert sorter.input_value() == "name"
                 page.locator('#discover article').nth(17).wait_for(state="attached", timeout=25000)
                 assert page.locator('#discover article').count() == 18
