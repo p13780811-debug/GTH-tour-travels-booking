@@ -1,0 +1,60 @@
+name: Thali subdomain read-only diagnosis
+on:
+  push:
+    branches: [ops/thali-subdomain-20261204]
+    paths: ['.github/workflows/thali-subdomain-check.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect only Thali DNS, routing and public HTTP responses
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,re,urllib.request,urllib.error,urllib.parse
+          host='thali.gthproglobal.com'
+          token=os.environ.get('CLOUDFLARE_API_TOKEN','')
+          account=os.environ.get('CLOUDFLARE_ACCOUNT_ID','')
+          if not token or not re.fullmatch('[0-9a-fA-F]{32}',account):raise SystemExit('Cloudflare connection unavailable; no changes made')
+          def api(path):
+              req=urllib.request.Request('https://api.cloudflare.com/client/v4'+path,headers={'Authorization':'Bearer '+token},method='GET')
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r:data=json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:codes=[x.get('code') for x in json.load(e).get('errors',[])]
+                  except Exception:codes=[]
+                  print('API_UNAVAILABLE',path.split('?')[0],e.code,codes);return None
+              if not data.get('success'):print('API_REJECTED',path.split('?')[0]);return None
+              return data
+          zones=api('/zones?name=gthproglobal.com&account.id='+account)
+          matches=[] if zones is None else [z for z in zones.get('result',[]) if z.get('name')=='gthproglobal.com' and z.get('account',{}).get('id')==account]
+          if len(matches)!=1:raise SystemExit('One matching zone was not verified; no changes made')
+          zone=matches[0];zid=zone['id'];print('ZONE_STATUS',zone.get('status'))
+          for name in [host,'*.gthproglobal.com']:
+              records=api('/zones/'+zid+'/dns_records?name='+urllib.parse.quote(name,safe='')+'&per_page=100')
+              print('DNS_RECORDS',name,json.dumps(None if records is None else [{k:r.get(k) for k in ('type','name','content','proxied','ttl')} for r in records.get('result',[])]))
+          routes=api('/zones/'+zid+'/workers/routes')
+          print('ZONE_WORKER_ROUTES',json.dumps(None if routes is None else [{k:r.get(k) for k in ('pattern','script')} for r in routes.get('result',[])]))
+          domains=api('/accounts/'+account+'/workers/domains')
+          print('THALI_WORKER_DOMAIN',json.dumps(None if domains is None else [{k:r.get(k) for k in ('hostname','service','zone_name')} for r in domains.get('result',[]) if r.get('hostname')==host]))
+          for base in ['https://'+host,'https://thali-treats-preview.gaminggaming93039.workers.dev']:
+              for path in ['/','/api/storefront/catalog','/api/ops/catalog']:
+                  try:r=urllib.request.urlopen(base+path,timeout=25)
+                  except urllib.error.HTTPError as e:r=e
+                  except Exception as e:print('HTTP_UNAVAILABLE',base+path,type(e).__name__);continue
+                  body=r.read(1500000);result={'url':base+path,'status':r.status,'final_url':r.url,'server':r.headers.get('server'),'vercel_error':r.headers.get('x-vercel-error'),'type':r.headers.get('content-type')}
+                  if 'json' in str(r.headers.get('content-type','')):
+                      try:
+                          data=json.loads(body);result['published_items']=len(data['items']) if isinstance(data.get('items'),list) else None
+                      except Exception:result['valid_json']=False
+                  elif r.status>=400:
+                      text=body.decode(errors='replace');result['error_markers']=[v for v in ['DEPLOYMENT_DISABLED','PAYMENT_REQUIRED','FUNCTION_INVOCATION_FAILED','NOT_FOUND','1010','1014','1101'] if v in text]
+                  print('PUBLIC_HTTP',json.dumps(result))
+          print('Read-only: no DNS, Worker, database, secrets or billing changes.')
+          PY
