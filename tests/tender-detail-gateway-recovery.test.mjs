@@ -18,6 +18,7 @@ const failure=status=>({data:null,error:{message:privateFailure},status});
 function fixture(responses,{deny=0,abortBudget=0}={}){
  let time=start,reads=0,budget=0,puts=0;
  const timeoutMs=[],reservations=[],diagnostics=[],requests=[],cache=new Map(),controllers=new Map();
+ let retryTransportAborted=false;
  const clock=class extends Date{static now(){return time;}};
  const AbortFixture={
   any:AbortSignal.any.bind(AbortSignal),
@@ -41,11 +42,20 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
      const next=responses[reads++];
      if(!next)throw Error("unbudgeted unexpected request");
      time+=next.ms||0;
+     if(next.abortRetryTransport)await settings.global.fetch("https://catalogue.test/rest/v1/tenders");
      return next.value;
     }
    };
   }};
- }}},{Date:clock,AbortSignal:AbortFixture,process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://catalogue.test",NEXT_PUBLIC_SUPABASE_ANON_KEY:"new-test-anonymous-key"}}});
+ }}},{Date:clock,AbortSignal:AbortFixture,process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://catalogue.test",NEXT_PUBLIC_SUPABASE_ANON_KEY:"new-test-anonymous-key"}},
+ fetch:(_url,request)=>{
+  const retry=reservations.at(-1);
+  const position=timeoutMs.findIndex(ms=>ms===retry);
+  assert.ok(position>=0&&retry<5000);
+  [...controllers.values()][position].abort();
+  retryTransportAborted=request.signal.aborted;
+  throw Error(privateFailure);
+ }});
  const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{Date:clock,AbortSignal:AbortFixture});
  const reader=loadTenderTs("src/lib/tender/public-reader.ts",{
   "server-only":{},"next/cache":{unstable_cache:fn=>fn},
@@ -59,7 +69,23 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
  caches:{default:{match:async key=>cache.get(key.url)?.clone(),put:async(key,value)=>{cache.set(key.url,value.clone());puts++;}}},
  console:{warn:(msg,category)=>diagnostics.push([msg,category]),info:(msg,category)=>diagnostics.push([msg,category])}});
  const seo=loadTenderTs("src/lib/seo/public-listings.ts",{"@/lib/seo/site":{siteUrl:path=>"https://gth.test"+path}},{Date:clock});
- return {reader,seo,reads:()=>reads,budget:()=>budget,puts:()=>puts,diagnostics,requests,reservations,timeoutMs};
+ const node=()=>null;
+ const markup=(type,props)=>({type,props});
+ const page=loadTenderTs("src/app/tender/[id]/page.tsx",{
+  "react/jsx-runtime":{jsx:markup,jsxs:markup,Fragment:"fragment"},
+  "react":{cache:fn=>{const calls=new Map();return key=>{if(!calls.has(key))calls.set(key,fn(key));return calls.get(key);};}},
+  "next/link":"a","next/navigation":{notFound(){throw Error("actual Next not found");}},
+  "lucide-react":Object.fromEntries(["ArrowLeft","ArrowUpRight","CalendarDays","Globe2","ShieldCheck"].map(key=>[key,node])),
+  "@/lib/tender/public-reader":reader,"@/lib/tender/catalog":catalog,
+  "@/lib/seo/site":{siteUrl:path=>"https://gth.test"+path,isPublicLaunch:()=>true},
+  "@/lib/seo/public-listings":seo,"@/lib/seo/vertical-structured-data":{tenderNoticeSchema:()=>({})},
+  "@/lib/tender/localization":{resolveTenderAudience:async()=>({language:"en"})},
+  "@/lib/tender/discovery-workspace":{formatTenderBudget:()=>""},
+  "@/components/tender/TenderDiscoveryActions":{TenderSaveCompare:node,TenderDeadlineDownload:node},
+  ...Object.fromEntries(["share/ViralCardGenerator","tender/TenderPursuitPlanner","tender/TenderBidGenerator","seo/JsonLd",
+   "tender/TenderIntelligencePanel","tender/TenderDecisionPitch"].map(key=>["@/components/"+key,node]))
+ },{Date:clock});
+ return {reader,seo,page,reads:()=>reads,budget:()=>budget,puts:()=>puts,diagnostics,requests,reservations,timeoutMs,retryTransportAborted:()=>retryTransportAborted};
 }
 const entry={value:success()};
 const gateway={value:failure(503)};
@@ -147,4 +173,23 @@ test("retry quota reservation observes the existing limiter and absolute cancell
  assert.equal(databaseReads,0);
  await assert.rejects(budget.reserveTenderRefresh(parent.signal),error=>error.status===503);
  assert.equal(limiterReads,1,"an already aborted retry consumes no additional quota");
+});
+
+test("the actual Tender entry coalesces metadata and body and stays noindex when the retry deadline aborts the wire read",async()=>{
+ const props={params:Promise.resolve({id})};
+ const f=fixture([{value:failure(503),ms:1200},entry]);
+ const [qualified,rendered]=await Promise.all([f.page.generateMetadata(props),f.page.default(props)]);
+ assert.equal(qualified.alternates.canonical,"https://gth.test/tender/"+id);
+ assert.equal(qualified.robots.index,true);
+ assert.match(JSON.stringify(rendered),/Source-backed example notice/);
+ assert.equal(f.reads(),2,"one shared detail resolution for metadata and body");
+ const expired=fixture([{value:failure(503),ms:1200},{...entry,abortRetryTransport:true}]);
+ const [unqualified,unavailable]=await Promise.all([expired.page.generateMetadata(props),expired.page.default(props)]);
+ assert.equal(expired.retryTransportAborted(),true);
+ assert.equal(expired.reads(),2);
+ assert.equal(expired.puts(),0);
+ assert.equal(unqualified.robots.index,false);
+ assert.equal(unqualified.alternates,undefined);
+ assert.match(JSON.stringify(unavailable),/Tender record unavailable/);
+ assert.doesNotMatch(JSON.stringify({unavailable,logs:expired.diagnostics}),/private gateway body diagnostic/);
 });
