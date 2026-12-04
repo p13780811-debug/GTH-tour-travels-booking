@@ -13,7 +13,7 @@ concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
 env:
-  RELEASE_SOURCE: b98865f02516a88b9e27b47ce1a56061d64159d5
+  RELEASE_SOURCE: efb1058597649e88bc4ab2ee66e4894a3c688659
 jobs:
   deploy:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
@@ -55,48 +55,55 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           def get(path):
               return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path],timeout=35))
-          approved="1afae700f7c4e362cfdb38c874fa9db95ad31eec"
-          baseline="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a"
+          approved="1addd3e4981cccc7d802eca51881f09d6a855081"
+          baseline="772f98b93d921af5e3d842377b070a6763426553"
           release=os.environ["RELEASE_SOURCE"]
           control=os.environ["GITHUB_SHA"]
           assert get("git/ref/heads/main")["object"]["sha"]==control
           assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==release
-          p=get("pulls/299")
+          p=get("pulls/304")
           assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==release
           assert p["head"]["repo"]["full_name"]==repo and p["head"]["sha"]==approved
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
-          previous_control="fede513f0cf51a5acfcb1c79253af679e7ba44a2"
-          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[previous_control]
-          assert [x["sha"] for x in get("git/commits/"+previous_control)["parents"]]==[release]
-          assert [(x["filename"],x["status"]) for x in get("compare/"+previous_control+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
-          previous_run=get("actions/runs/47427915707")
-          assert previous_run["head_sha"]==previous_control and previous_run["status"]=="completed" and previous_run["conclusion"]=="failure"
-          rollback=get("actions/runs/47427915707/jobs?per_page=100")["jobs"]
-          assert any(j["name"]=="post-deployment-verification" and any(
-              step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success"
-              for step in j["steps"]) for j in rollback)
-          assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","added")]
-          expected={"src/app/destinations/page.tsx","src/app/destinations/loading.tsx","src/app/destinations/FeaturedDestinations.tsx","src/app/destinations/landing-mode.ts","tests/featured-destinations-landing.test.mjs","scripts/cloudflare-stage.mjs","scripts/cloudflare-live-audit.py","scripts/cloudflare-featured-destinations-qa.py",".github/workflows/cloudflare-pr299-preview.yml"}
+          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[release]
+          assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
+          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553"}
+          for run_id,run_sha in failed_reports.items():
+              history=get(f"actions/runs/{run_id}")
+              assert history["head_sha"]==run_sha and history["head_branch"]=="main" and history["status"]=="completed" and history["conclusion"]=="failure"
+              rollback=get(f"actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+              assert any(j["name"]=="post-deployment-verification" and j["conclusion"]=="failure" and any(
+                  step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success"
+                  for step in j["steps"]) for j in rollback)
+          assert baseline=="772f98b93d921af5e3d842377b070a6763426553"
+          expected={'.github/workflows/cloudflare-pr304-preview.yml','public/dubai.jpg','public/images/cities/bali.jpg','public/images/cities/bangkok.jpg','public/images/cities/dubai.jpg','public/images/cities/tokyo.jpg','public/images/hotels/paris3.jpg','public/images/paris3.jpg','src/lib/media/app-asset-index.json','src/lib/media/local-asset-index.json'}
           changed=get("compare/"+baseline+"..."+approved)["files"]
           assert len(changed)==p["changed_files"] and {x["filename"] for x in changed}==expected
-          required=[47424048747,47424048714,47424048564,47424048769,47424048604,47424048628,47424048669,47424048635,47424048653]
-          assert len(required)>=9 and len(required)==len(set(required))
+          prior_app_head="1afae700f7c4e362cfdb38c874fa9db95ad31eec"
+          prior_ci={47424048747,47424048714,47424048564,47424048769,47424048604,47424048628,47424048669,47424048635,47424048653}
+          prior_app_runs=get("actions/runs?head_sha="+prior_app_head+"&event=pull_request&per_page=100")["workflow_runs"]
+          assert {r["id"] for r in prior_app_runs}==prior_ci
+          assert all(r["head_sha"]==prior_app_head and r["status"]=="completed" and r["conclusion"]=="success" for r in prior_app_runs)
+          required=[47435181003, 47435181009, 47435181015, 47435181021, 47435181029, 47435181050, 47435181154]
+          assert len(required)>=7 and len(required)==len(set(required))
           runs=get("actions/runs?head_sha="+approved+"&event=pull_request&per_page=100")["workflow_runs"]
           assert {r["id"] for r in runs}==set(required)
+          expected_ci={"Cloudflare OpenNext compatibility build","GTH Supabase Sentinel","GTH Data Identity Sentinel","GTH Media Sentinel","GTH Master Consolidation — Approved Real Estate Integrity","Deep-link sentinel","GTH Production Check"}
+          assert expected_ci <= {r["name"] for r in runs}
           assert all(r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success" for r in runs)
           checks=get("commits/"+approved+"/check-runs?per_page=100")
           assert 0<checks["total_count"]==len(checks["check_runs"])<100
           assert all(c["head_sha"]==approved and c["status"]=="completed" and (c["conclusion"]=="success" or (c["conclusion"]=="skipped" and c["name"] in {"repair","maharera-authorized-daily-ingestion","Supabase Preview"})) for c in checks["check_runs"])
-          preview=get("actions/runs/47424041802")
-          assert preview["head_sha"]==approved and preview["event"]=="push" and preview["path"].split("@")[0]==".github/workflows/cloudflare-pr299-preview.yml" and preview["status"]=="completed" and preview["conclusion"]=="success"
-          jobs=get("actions/runs/47424041802/jobs?per_page=100")["jobs"]
+          preview=get("actions/runs/47435170763")
+          assert preview["head_sha"]==approved and preview["event"]=="push" and preview["path"].split("@")[0]==".github/workflows/cloudflare-pr304-preview.yml" and preview["status"]=="completed" and preview["conclusion"]=="success"
+          jobs=get("actions/runs/47435170763/jobs?per_page=100")["jobs"]
           assert len(jobs)==1 and jobs[0]["name"]=="stage" and jobs[0]["conclusion"]=="success"
           steps={s["name"]:s["conclusion"] for s in jobs[0]["steps"]}
           assert all(steps.get(s)=="success" for s in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated Featured Destinations and route audit","Confirm audited candidate is still the exact PR head","Reconfirm protected Worker after authenticated audit"))
           prior=get("actions/runs/47387932962")
-          assert prior["head_sha"]==baseline and prior["head_branch"]=="main" and prior["status"]=="completed" and prior["conclusion"]=="success"
+          assert prior["head_sha"]=="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a" and prior["head_branch"]=="main" and prior["status"]=="completed" and prior["conclusion"]=="success"
           print("PR299_EXACT_TESTED_MERGE_VERIFIED",release,flush=True)
           PY
       - name: Confirm previously verified production version before deployment
@@ -593,6 +600,22 @@ jobs:
               assert status==200 and b"<h1" in body.lower(),(path,status)
           print("TASK06_LIVE_PRIVATE_AUTH_AND_PUBLIC_RENDER_PASS",flush=True)
           PY
+      - name: Verify exact optimized JPEG bytes on the public domain
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          for relative in ['public/dubai.jpg', 'public/images/cities/bali.jpg', 'public/images/cities/bangkok.jpg', 'public/images/cities/dubai.jpg', 'public/images/cities/tokyo.jpg', 'public/images/hotels/paris3.jpg', 'public/images/paris3.jpg']:
+              target = "https://www.gthproglobal.com/" + relative.removeprefix("public/")
+              want = Path(relative).read_bytes()
+              with urlopen(Request(target, headers={"Cache-Control":"no-cache","User-Agent":"GTH-Release-Audit/1.0"}), timeout=25) as response:
+                  assert response.status==200 and response.geturl()==target
+                  assert response.headers.get_content_type()=="image/jpeg"
+                  got=response.read(len(want)+1)
+              assert hashlib.sha256(got).digest()==hashlib.sha256(want).digest(),relative
+              print("PR299_EXACT_PUBLIC_JPEG",relative,len(got),flush=True)
+          PY
       - name: Run real production Chromium media audit (read-only, no supplier clicks)
         run: |
           set -euo pipefail
@@ -708,3 +731,4 @@ jobs:
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
           PY
+
