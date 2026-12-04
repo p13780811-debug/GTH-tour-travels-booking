@@ -6,11 +6,13 @@ import {discoveryRows,guideBySlug} from "@/lib/travel/guideCatalog";
 import type {CountryCount} from "@/lib/travel/osmAttractions";
 import type {ApprovedGuideMedia} from "@/lib/travel/guideMedia";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
-import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
+import {claimDestinationPhoto,destinationPhotoPath,validDestinationPhoto} from "@/lib/media/destinationPhotoPool";
+import destinationManifest from "../../../public/images/destinations/attribution.json";
+import {guideCommonsFile,reviewedGuideRailPhoto} from "@/lib/travel/guideRailPhotos";
 
-/** Four discoverable rails; never invent attraction counts or imagery. */
+const reservedLocalOriginals=destinationManifest.assets.filter(validDestinationPhoto)\n .map(row=>guideCommonsFile(row.sourcePage)).filter((file):file is string=>file!==null);\n\n/** Four discoverable rails; never invent attraction counts or imagery. */
 export default function GuideDiscoveryRails({media,countries=[],mediaSession=createMediaResolverSession()}:{media:Map<string,ApprovedGuideMedia>;countries?:CountryCount[];mediaSession?:MediaResolverSession}){
- const usedSources=new Set<string>();
+ // Reserve local originals up front, so a Commons thumbnail cannot also appear\n // when the same photograph is claimed as a local crop elsewhere on the page.\n const usedSources=new Set(reservedLocalOriginals);
  const counts=new Map(countries.map(item=>[item.country_code,Number(item.records)||0]));
  return <section className="mx-auto max-w-7xl space-y-9 px-4 py-10 sm:px-6" aria-label="Destination guide collections">
   <div className="flex flex-wrap items-end justify-between gap-3">
@@ -31,14 +33,13 @@ export default function GuideDiscoveryRails({media,countries=[],mediaSession=cre
      const item=guideBySlug(slug);if(!item)return null;
      const slot="guide:"+row.title+":"+slug;
      const stored=item.city?claimDestinationPhoto(mediaSession,slot+":pool",{countryCode:item.countryCode,city:item.city}):null;
-     const prior=media.get(slug);
-     // Existing published editorial rights remain in force. Until a local
-     // replacement is reviewed, use each already approved original only once.
-     const sourceKey=prior?new URL(prior.source_page).pathname:"";
-     const legacy=!stored&&prior&&!usedSources.has(sourceKey)&&mediaSession.claimExisting(slot+":legacy",[prior.image_url])?prior:null;
+     // Published rights alone are not proof of the photo's location.
+     const prior=stored?null:reviewedGuideRailPhoto(item,media.get(slug));
+     const legacy=prior&&!usedSources.has(prior.file)&&mediaSession.claimExisting(slot+":legacy",[prior.photo.image_url])?prior.photo:null;
+     if(legacy&&prior)usedSources.add(prior.file);
      const picture=stored?{image_url:destinationPhotoPath(stored),width:stored.width,height:stored.height,alt_text:stored.subject,
        source_page:stored.sourcePage,attribution_text:stored.author,license_url:stored.licenseUrl,license_type:stored.license,modifications:stored.modifications}:legacy?{...legacy,modifications:"Responsive display crop; original unchanged"}:null;
-     if(picture)usedSources.add(new URL(picture.source_page).pathname);
+
      const count=counts.get(item.countryCode)||0;
      return <article key={slug} className="flex w-[230px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-[275px]">
       {picture&&<div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
