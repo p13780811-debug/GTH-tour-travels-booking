@@ -1,4 +1,6 @@
 import Image from "next/image";
+import MediaCredits from "@/components/media/MediaCredits";
+import {appExistingPhoto,appPhotoSelection} from "@/lib/media/appMedia";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -14,12 +16,13 @@ export default function AppPhotoCard({
   sizes?: string;
   status?: "Live Booking" | "Global" | "Instant Access";
 }) {
-  return <Link href={href} prefetch={false} aria-label={label}
+  const photograph=appExistingPhoto(image);
+  return <div className="min-w-0"><Link href={href} prefetch={false} aria-label={label}
     className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]">
     <div className={"relative overflow-hidden bg-[var(--bg-soft)] " + (wide ? "aspect-[16/9] sm:aspect-[4/3]" : "aspect-[4/3]")}>
-      <Image src={image} alt="" fill loading="lazy" sizes={sizes ?? (wide ? "(max-width: 767px) 94vw, 480px" : "(max-width: 767px) 47vw, 310px")}
-        unoptimized={image.endsWith(".webp")}
-        className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
+      {photograph&&<Image src={photograph} alt="" fill loading="lazy" sizes={sizes ?? (wide ? "(max-width: 767px) 94vw, 480px" : "(max-width: 767px) 47vw, 310px")}
+        unoptimized
+        className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />}
       {status && <span className="gth-glass absolute bottom-2 left-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[10px] font-semibold text-[var(--gold)]">{status}</span>}
     </div>
     <div className="flex flex-1 items-start justify-between gap-2 px-3 py-3 sm:px-4 sm:py-4">
@@ -31,5 +34,5 @@ export default function AppPhotoCard({
         <ArrowUpRight size={17} aria-hidden="true" />
       </span>
     </div>
-  </Link>;
+  </Link><MediaCredits selections={[appPhotoSelection(photograph)]}/></div>;
 }

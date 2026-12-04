@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
-import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
+import AppHotelBooking from "@/components/mobile/AppHotelBooking";
 import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import AppNearbyHotels from "./AppNearbyHotels";
@@ -49,7 +49,7 @@ export default function AppHotels() {
       <section aria-label="Hotel search" data-app-hotel-search="true"
         className="min-w-0 [&>.gth-hotel-booking]:my-0 [&>.gth-hotel-booking]:w-full [&>.gth-hotel-booking]:rounded-2xl [&>.gth-hotel-booking]:border [&>.gth-hotel-booking]:p-4 sm:[&>.gth-hotel-booking]:p-6">
         <Suspense fallback={<h1 className="text-2xl font-semibold">Find hotels</h1>}>
-          <HotelBookingExperience searchPath="/app/hotels" compact />
+          <AppHotelBooking compact />
         </Suspense>
       </section>
 

@@ -2,7 +2,7 @@ import {knownLocalAsset,staticAssetIdentity,licensedPhotoPool,type MediaCategory
 
 export type VerifiedSupplierPhoto={url:string;provider:"Nuitee"|"Klook"|"GetYourGuide";sourceId:string;verifiedIdentity:true;redistributionAllowed:true;alt:string};
 export type MediaSelection={url:string;identity:string;kind:"supplier"|"licensed-editorial"|"existing-editorial";alt:string;credit?:LicensedPhoto;provider?:VerifiedSupplierPhoto["provider"]};
-export type MediaRequest={slug:string;category:MediaCategory;suppliers?:readonly VerifiedSupplierPhoto[];preferredLicensed?:readonly LicensedPhoto[];existingEditorial?:readonly string[];alt?:string};
+export type MediaRequest={slug:string;category:MediaCategory;suppliers?:readonly VerifiedSupplierPhoto[];preferredLicensed?:readonly LicensedPhoto[];existingEditorial?:readonly string[];alt?:string;scope?:"app"};
 const origin="https://www.gthproglobal.com";
 const transforms=new Set(["w","h","width","height","quality","q","format","fm","auto","fit","crop","cs","dpr","ixlib"]);
 export function imageIdentity(value:string):{url:string;identity:string}|null{
@@ -31,7 +31,7 @@ function hash(value:string){let n=2166136261;for(const c of value.normalize("NFK
 function rotate<T>(values:readonly T[],key:string):T[]{if(!values.length)return [];const n=hash(key)%values.length;return [...values.slice(n),...values.slice(0,n)];}
 function licensed(p:LicensedPhoto):MediaSelection|null{
  const item=imageIdentity("/images/transport/"+p.file);
- return item?{...item,kind:"licensed-editorial",alt:p.subject+" — representative transport photograph",credit:p}:null;
+ return item?{...item,kind:"licensed-editorial",alt:p.subject+" — representative "+(["flights","train","bus","ferry","cruises","cars","transfers"].includes(p.category)?"transport":p.category)+" photograph",credit:p}:null;
 }
 export function createMediaResolverSession(initial:readonly string[]=[]){
  const usedUrls=new Set<string>(),usedAssets=new Set<string>();
@@ -48,7 +48,7 @@ export function createMediaResolverSession(initial:readonly string[]=[]){
    if(supplier.verifiedIdentity!==true||supplier.redistributionAllowed!==true||!supplier.sourceId.trim()||!["Nuitee","Klook","GetYourGuide"].includes(supplier.provider))continue;
    const m=imageIdentity(supplier.url);if(m)candidates.push({...m,kind:"supplier",alt:supplier.alt,provider:supplier.provider});
   }
-  const pool=licensedPhotoPool(input.category);
+  const pool=licensedPhotoPool(input.category,input.scope);
   // Match the provided asset to the immutable reviewed registry, not an
   // untrusted caller's claimed license or hash.
   const reviewed=(input.preferredLicensed??[]).map(x=>pool.find(p=>p.sha256===x.sha256&&p.file===x.file)).filter((x):x is LicensedPhoto=>!!x);

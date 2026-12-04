@@ -8,7 +8,7 @@ test("flagship homepage retains cinematic hero and four pillars without app mark
  assert.match(home, /GTH PRO app and Research Desk shortcuts/);
  assert.match(home, /<HomeCapabilityProof \/>/);
  const app=readFileSync("src/app/app/page.tsx","utf8");
- assert.match(app, /<MarketplaceSearch surface="app"\/>/);
- assert.match(app, /<MarketplaceDeals\/>/);
- assert.match(app, /<MarketplaceServices appHome\/>/);
+ assert.match(app, /<AppHomeHero\/>/);
+ assert.match(app, /<MarketplaceServices\/>/);
+ assert.match(app, /<MobileSupplierShowcase area=/);
 });

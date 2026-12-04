@@ -51,3 +51,20 @@ test("ten distinct photos rotate per page; exhausted or wrong identity is text-o
  assert.equal(pool.claimDestinationPhoto(session,"wrong",{...place,countryCode:"GB"}),null);
  assert.equal(pool.claimDestinationPhoto(session,"slot:0",place).sha256,selected[0].sha256);
 });
+
+test("four featured Guides cities each have an approved, distinct exact location image",()=>{
+ const manifestRows=[
+  {countryCode:"AU",slug:"brisbane-au",city:"Brisbane"},
+  {countryCode:"GB",slug:"london-gb",city:"London"},
+  {countryCode:"ES",slug:"barcelona-es",city:"Barcelona"},
+  {countryCode:"ES",slug:"segovia-es",city:"Segovia"},
+ ];
+ const chosen=manifestRows.map(place=>m.destinationPhotoPool(place)[0]);
+ assert.ok(chosen.every(Boolean),"each advertised Guides city must have reviewed media");
+ assert.equal(new Set(chosen.map(photo=>photo.sha256)).size,4);
+ assert.equal(new Set(chosen.map(photo=>photo.sourcePage)).size,4);
+ const page=readFileSync("src/app/guides/page.tsx","utf8");
+ for(const place of manifestRows)assert.ok(page.includes('slug:"'+place.slug+'"'),place.city);
+ assert.match(page,/claimDestinationPhoto\(mediaSession,"guide-featured:"\+place.slug,place\)/);
+ assert.match(page,/MappedCityDiscovery cities=\{mapped\}/);
+});

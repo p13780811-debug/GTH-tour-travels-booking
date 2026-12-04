@@ -14,7 +14,7 @@ test('every displayed cruise opens its exact product through the existing Klook 
   assert.ok(!ids.has(item.slug));ids.add(item.slug);
   const r=await GET(new Request('https://www.gthproglobal.com/go/cruises/'+item.slug),{params:Promise.resolve({slug:item.slug})});
   assert.equal(r.status,302);assert.equal(r.headers.get('cache-control'),'no-store');
-  const tracked=new URL(r.headers.get('location'));assert.equal(tracked.origin,'https://tp.media');
+  const tracked=new URL(r.headers.get('location'));assert.deepEqual([tracked.protocol,tracked.host],['https:','tp.media']);
   for(const [k,v] of Object.entries({campaign_id:'137',marker:'417668',p:'4110',trs:'504342'}))assert.equal(tracked.searchParams.get(k),v);
   assert.equal(tracked.searchParams.get('u'),item.sourceUrl);
   assert.match(new URL(item.sourceUrl).pathname,/\/activity\/[1-9]\d*-/);
@@ -41,13 +41,20 @@ test('every statically generated app service, including cruises, has a renderabl
   'next/link':{default:'link'},'next/navigation':{notFound:()=>{throw Error('not found');}},
   'lucide-react':{ArrowLeft:'icon',ArrowUpRight:'icon',ExternalLink:'icon',ShieldCheck:'icon'},
   '@/components/mobile/MobileAppHeader':{default:'header'},
-  '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero'},
+  '@/lib/mobile/home-audience':{appHomeAudience:async()=>({city:'',country:'',source:'unknown'})},'@/components/mobile/AppMatchday':{default:'matchday'},
+  '@/lib/travel/stadiums':load('src/lib/travel/stadiums.ts'),
+  '@/components/mobile/LuxuryMarketplace':{MarketplaceHero:'marketplace-hero',ModuleHomeHero:'module-hero'},
   '@/lib/destinations/visual-media':load('src/lib/destinations/visual-media.ts'),
   '@/lib/mobile/app-dashboard':dashboard,
   '@/lib/mobile/universal-search':{appServiceWebsiteHref:(_id,href)=>href},
  });
  const params=gateway.generateStaticParams();assert.ok(params.some(p=>p.id==='cruises'));
  for(const p of params)assert.ok(await gateway.default({params:Promise.resolve(p),searchParams:Promise.resolve({})}));
+ const matchday=await gateway.default({params:Promise.resolve({id:'stadiums'}),searchParams:Promise.resolve({venue:'wankhede-stadium'})});
+ assert.equal(matchday.type,'matchday');assert.equal(matchday.props.initialVenue,'wankhede-stadium');
+ for(const venue of ['unknown-venue',['wankhede-stadium','tokyo-dome'],'https://example.com']){
+  await assert.rejects(()=>gateway.default({params:Promise.resolve({id:'stadiums'}),searchParams:Promise.resolve({venue})}),/not found/);
+ }
 });
 
 test('cruise photos have local files and retained commercial-use attribution',()=>{

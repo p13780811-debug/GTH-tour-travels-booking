@@ -85,7 +85,6 @@ test("all entry points use the same dispatcher; old Explore URLs redirect on spe
 
 test("website-only tools open through an app confirmation without losing search context",()=>{
  for (const [query, category, id, website] of [
-  ["Eden Gardens", "ticket", "tickets", "/stadiums/eden-gardens"],
   ["Goa tours", "tour", "tours", "/tours?city=Goa"],
   ["apartments in Mumbai", "property", "property-search", "/search?q=apartments+in+Mumbai&category=property"],
   ["rera registry Thane", "property", "property-registry", "/real-estate/registry?q=Thane"],
@@ -97,5 +96,6 @@ test("website-only tools open through an app confirmation without losing search 
   const fallback=id==="property-registry"?"/real-estate/registry":"/"+id;
   assert.equal(route.appServiceWebsiteHref(id,fallback,query),website);
  }
+ assert.equal(route.appSearchHref(route.resolveUniversalTarget("Eden Gardens","ticket"),"Eden Gardens"),"/app/services/stadiums?venue=eden-gardens");
  assert.equal(route.appSearchHref(route.resolveUniversalTarget("Mumbai property"),"Mumbai property"),"/app/property?q=Mumbai");
 });

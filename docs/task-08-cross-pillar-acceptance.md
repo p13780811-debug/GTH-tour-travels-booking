@@ -12,7 +12,7 @@ No deployment, production writes, secrets, extra schedule or paid services are a
 
 ## TASK-07 dependency and actual production media gate
 Scheduled run 47282018580 on cc5bcffb completed 5 offline tests, 20 public routes and 4 denied/no-store private boundaries with zero failures. TASK-08 live browser gate checks default destination page 1 (City A–Z), real image load and named guide cards, records card image URLs, attribution and screenshots on desktop/mobile, and checks exact current Worker version before and after. Unverified or absent identities fail closed; do not mark complete from a generic Sentinel success. No supplier navigation or database writes.
- 
+
 ## Owner-authorized media recovery — same PR #292
 
 Live Chromium run 47371458258 on verified production 97a5f2d0 found all 18 default A–Z destination cards missing photography at both tested widths; Brisbane and Segovia mapped-city cards lack photos, London/Barcelona were absent from the sampled guides, and existing guide rails repeated originals. Do not treat missing photos as verified wrong-city photos. The separate consolidation job also reported external tender-source HTTP 504; no test bypass.
@@ -22,3 +22,10 @@ Live Chromium run 47371458258 on verified production 97a5f2d0 found all 18 defau
 - Offline bounded collector uses Wikipedia/Wikimedia first, then Pexels/Pixabay only with explicitly configured offline keys. Outputs private review candidates and coverage; never copies candidates to public or marks them approved. Inspect original source/license and photo subject independently before publication; add approved manifest rows with review evidence and verified bytes. Runtime refuses unapproved rows and matches exact city/slug/country.
 - Initial review targets are the 18 observed default directory rows plus Brisbane, London, Barcelona, Segovia, Mumbai, Paris and Dubai; the seven additional canonical identities were verified by a read-only active destination query. Other catalog entries remain available, not removed or misrepresented. Candidate collection is not publication or proof of ten photos per city.
 - The approved new manifest starts empty until actual photo/license review. Existing live acceptance remains fail-closed: require all 18 default A–Z results and target guide media checks on the exact newly deployed source; do not relax the live audit or claim completion on an empty pool. Before release, separate exact candidate QA from post-deployment production acceptance (the current baseline live check is intentionally not green while production still has the defect).
+
+## Candidate checkpoint: 4 December 2026
+
+- The scheduled TASK-07 evidence is historically verified: run 47282018580, 20 public routes with zero failures and all 4 anonymous boundaries returned 401/no-store.
+- The earlier TASK-08 pre-release browser baseline genuinely failed. That result is not erased by fixing the loader fixtures or dropping the obsolete slug-only assertion.
+- The reviewed candidate includes media for 12 of the 18 observed first-page target cities and all four Guides acceptance targets. Six directory cities still need exact, suitable, rights-reviewed photos: Afak, Aïn Azel, Aïn Deheb, Alem Ketema, Alem T’ena and Alemaya. No adjacent city, generic flag/map or guessed photo is published as a replacement.
+- Next acceptance needs an exact candidate on a protected preview, the prescribed 18/18 and 4/4 browser checks, and independent pre/post version verification on the reviewed guarded production release. Never mark TASK-08 complete from this checkpoint.

@@ -15,9 +15,10 @@ const flagship = read("src/components/home/FlagshipHome.tsx");
 const vercel = JSON.parse(read("vercel.json"));
 
 test("Installed GTH Home displays one service grid and one global bottom bar", () => {
-  assert.equal((app.match(/<EcosystemPillars appHome\/>/g) || []).length, 1);
+  assert.equal((app.match(/<MarketplaceServices\/>/g) || []).length, 1);
   assert.equal((app.match(/<MobileAppDashboard mode="tools" compactHome\/>/g) || []).length, 1);
-  assert.match(app, /<EcosystemUnifiedSearch appHome\/>/);
+  assert.match(app, /<AppHomeHero\/>/);
+  assert.match(read("src/components/mobile/AppHomeHero.tsx"), /<EcosystemUnifiedSearch appHome\/>/);
   assert.doesNotMatch(app, /<EcosystemHub appHome\/>|Super App quick access/);
   assert.match(dashboard, /!compactHome && <div role="tablist"/);
   assert.match(pillars, /<nav aria-label="Popular ecosystem destinations"/);
@@ -33,7 +34,7 @@ test("App Home restores paired Research Desk and service-navigation shortcuts wi
   assert.match(app, /href="\/app\/explore" prefetch=\{false\}/);
   assert.match(app, /href="\/app\/board" prefetch=\{false\}/);
   assert.match(app, />\s*Explore All Services\s*</);
-  assert.match(app, />\s*My Research Desk\s*</);
+  assert.match(app, /My Research Desk</);
   assert.equal((app.match(/<MobileNav/g)||[]).length, 0);
   assert.doesNotMatch(app, /display:\s*none|hidden\s+.*My Research Desk/);
 });
@@ -47,13 +48,15 @@ test("Travel, Real Estate, Tenders and Tickets open full dedicated platform page
   assert.match(read("src/components/mobile/AppPhotoCard.tsx"), /<Link href=\{href\} prefetch=\{false\}/);
 });
 
-test("App home has one accessible first-party search, no false platform-filter buttons", () => {
-  const mobile = search.slice(search.indexOf("if (appHome) return"), search.indexOf("\n  return (", search.indexOf("if (appHome) return")));
+test("App home has one accessible search whose service buttons change the submitted category", () => {
+  assert.match(search,/if \(appHome\) return <AppCommandSearch\/>/);
+  const mobile = readFileSync("src/components/mobile/AppCommandSearch.tsx","utf8");
   assert.match(mobile, /action="\/app\/search" method="get"/);
   assert.match(mobile, /name="q"/);
   assert.match(mobile, /aria-label="What would you like to find\?"/);
-  assert.match(mobile, /name="category" value="all"/);
-  assert.doesNotMatch(mobile, /setPillar|setCategory|tabs\.map|Select GTH PRO platform/);
+  assert.match(mobile, /name="category" value=\{category\}/);
+  assert.match(mobile, /aria-pressed=\{category===tab.id\}/);
+  assert.match(mobile, /onClick=\{\(\)=>setCategory\(tab.id\)\}/);
   // Non-app Ecosystem search continues to use its existing validated routing.
   assert.match(search, /action=\{appHome\?"\/app\/search":"\/search"\} method="get"/);
   assert.match(app, /AppResearchQuickAccess/);

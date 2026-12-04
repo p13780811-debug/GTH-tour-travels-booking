@@ -1,10 +1,13 @@
 import type {Metadata} from "next";
-import DiscoveryCardPhoto from "@/components/destination/DiscoveryCardPhoto";
-import {destinationServicePhoto,destinationVisual} from "@/lib/destinations/visual-media";
+import AppRecordPhoto from "@/components/mobile/AppRecordPhoto";
+import MediaCredits from "@/components/media/MediaCredits";
+import {appCityPhoto,appPhotoSelection} from "@/lib/media/appMedia";
+import {isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {ArrowLeft,ArrowUpRight,CalendarCheck,ClipboardCheck,MapPin,ShieldCheck} from "lucide-react";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import AppJourneyStrip from "@/components/mobile/AppJourneyStrip";
 import {loadAppDetail} from "@/lib/mobile/catalog";
 import EnquiryForm from "@/components/real-estate/EnquiryForm";
 import AppSaveRecord from "@/components/mobile/AppSaveRecord";
@@ -18,6 +21,7 @@ export default async function AppRecordDetail({params,searchParams}:Props){
  if(!isMobileSection(section)||section==="flights"||id.length>160)notFound();
  const record=await loadAppDetail(section,id,(await searchParams)?.country);
  if(!record)notFound();
+ const photograph=record.kind==="destination"?appCityPhoto(record.title,record.countryCode||""):record.image&&!isIllustrativeVisual(record.image)?record.image:null;
  const sectionUrl="/app/"+section;
  const identityHref=record.identityHref??sectionUrl+"/"+id;
  const [identityPath,identityQuery]=identityHref.split("?",2);
@@ -30,13 +34,14 @@ export default async function AppRecordDetail({params,searchParams}:Props){
    </Link>
    <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
     <div className="relative flex h-44 items-center justify-center bg-[var(--bg-soft)] sm:h-52">
-     <DiscoveryCardPhoto source={record.kind==="destination"?destinationVisual(id,record.countryCode,record.image):record.image} fallback={destinationServicePhoto(record.kind==="destination"?"packages":record.kind==="hotel"?"hotels":record.kind==="property"?"properties":"tenders")} title={record.title}/>
+     <AppRecordPhoto source={photograph} title={record.title}/>
      {!record.image&&record.kind==="hotel"&&<span className="sr-only">No licensed hotel photo</span>}
     </div>
-    <div className="p-5">
+    <div className="p-5"><MediaCredits selections={[appPhotoSelection(photograph)]}/>
      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">GTH PRO · {record.subtitle}</p>
      <h1 className="mt-2 text-xl font-semibold leading-7 tracking-tight">{record.title}</h1>
      <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{record.summary}</p>
+     {record.kind==="destination"&&<AppJourneyStrip city={record.title} countryCode={record.countryCode}/>}
      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <AppSaveRecord kind={record.kind} href={identityHref}
        title={record.title} subtitle={record.subtitle}/>

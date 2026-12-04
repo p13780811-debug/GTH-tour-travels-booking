@@ -1,5 +1,7 @@
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
+import {mappedCityLabel} from "@/lib/travel/mappedCities";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,6 +19,13 @@ export const metadata: Metadata = {
   description: "Travel-planning resources covering flights, accommodation, activities, booking security and destination research.",
 };
 
+const featuredCities = [
+  {city:"Brisbane",slug:"brisbane-au",country:"Australia",countryCode:"AU"},
+  {city:"London",slug:"london-gb",country:"United Kingdom",countryCode:"GB"},
+  {city:"Barcelona",slug:"barcelona-es",country:"Spain",countryCode:"ES"},
+  {city:"Segovia",slug:"segovia-es",country:"Spain",countryCode:"ES"},
+] as const;
+
 export const dynamic="force-dynamic";
 export default async function GuidesPage() {
   const [media,progress,cities]=await Promise.all([
@@ -25,6 +34,9 @@ export default async function GuidesPage() {
     withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null),
   ]);
   const mediaSession=createMediaResolverSession();
+  const featured=featuredCities.map(place=>({place,photo:claimDestinationPhoto(mediaSession,"guide-featured:"+place.slug,place)}));
+  const mapped=(cities?.items??[]).filter(item=>!featuredCities.some(place=>place.countryCode===item.country_code &&
+    place.city.toLocaleLowerCase("en")===mappedCityLabel(item.city).toLocaleLowerCase("en")));
   const blogPhotos=blogs.map((item,index)=>mediaSession.claimExisting("guide-blog:"+index,[item.image]));
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -44,7 +56,26 @@ export default async function GuidesPage() {
       </section>
       <TravelSectionNav />
       <GuideDiscoveryRails media={media} countries={progress?.countries??[]} mediaSession={mediaSession}/>
-      <MappedCityDiscovery cities={cities?.items??[]} title="Find more cities with real mapped places" mediaSession={mediaSession}/>
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6" aria-labelledby="featured-photo-cities">
+        <h2 id="featured-photo-cities" className="text-2xl font-bold">Explore four cities</h2>
+        <p className="mt-2 text-sm text-[var(--text-soft)]">Browse source-backed destination directories. Photos depict the places identified in their captions.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map(({place,photo})=><article key={place.slug} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+            {photo&&<Image src={destinationPhotoPath(photo)} width={photo.width} height={photo.height} unoptimized
+              alt={photo.subject} sizes="(max-width: 640px) 100vw, 25vw" className="aspect-video w-full object-cover" loading="lazy"/>}
+            <div className="p-4">
+              <h3 className="text-lg font-bold">{place.city}</h3>
+              <p className="mt-1 text-sm text-[var(--text-soft)]">{place.country}</p>
+              <Link href={"/destinations/"+place.slug+"?"+new URLSearchParams({country:place.country})} className="mt-3 inline-flex min-h-11 items-center underline">Open destination directory</Link>
+              {photo&&<p className="mt-2 text-xs text-[var(--text-soft)]">
+                Photo: <a href={photo.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.author}</a>{" · "}
+                <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.license}</a>{" · "}{photo.modifications}
+              </p>}
+            </div>
+          </article>)}
+        </div>
+      </section>
+      <MappedCityDiscovery cities={mapped} title="Find more cities with real mapped places" mediaSession={mediaSession}/>
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
         <div className="flex items-end justify-between gap-4">
           <div>

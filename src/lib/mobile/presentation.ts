@@ -1,0 +1,4 @@
+/** Compose existing central tokens; never define a second colour palette. */
+export const APP_QUIET_PILL="gth-glass rounded-full! border! border-[var(--border)]! bg-[var(--card)]! bg-none! shadow-none! before:hidden focus:outline-none! focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-[var(--gold)]! focus-visible:outline-offset-2!";
+export const APP_ACTION_FOCUS="shadow-none! before:hidden focus:outline-none! focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-[var(--gold)]! focus-visible:outline-offset-2!";
+export const APP_HEADER_CONTROLS="[&>button]:rounded-full! [&>button]:border! [&>button]:border-[var(--border)]! [&>button]:bg-[var(--card)]! [&>button]:bg-none! [&>button]:shadow-none! [&>button]:before:hidden [&>button]:focus:outline-none [&>button]:focus-visible:outline-2 [&>button]:focus-visible:outline-solid [&>button]:focus-visible:outline-[var(--gold)]";

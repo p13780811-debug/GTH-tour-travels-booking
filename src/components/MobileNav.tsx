@@ -1,5 +1,6 @@
 "use client";
 
+import AppBottomNav from "./mobile/AppBottomNav";
 import Link from "next/link";
 import MarketplaceDock from "./mobile/MarketplaceDock";
 import { usePathname } from "next/navigation";
@@ -19,12 +20,14 @@ const items = [
 export default function MobileNav() {
   const pathname = usePathname() || "/";
   const isApp = pathname === "/app" || pathname.startsWith("/app/");
+  if(isApp)return <AppBottomNav pathname={pathname}/>;
   return (
     <>{pathname === "/app" && <MarketplaceDock app/>}
     <nav aria-label={isApp ? "GTH PRO app navigation" : "GTH PRO mobile navigation"}
-      className={`fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom,0px)] shadow-[var(--shadow)] backdrop-blur-xl ${pathname === "/app" ? "hidden md:block" : isApp ? "" : "md:hidden"}`}
+      className={`gth-mobile-navigation fixed inset-x-0 bottom-0 z-[180] border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom,0px)] shadow-[var(--shadow)] backdrop-blur-xl ${pathname === "/app" ? "hidden md:block" : isApp ? "" : "md:hidden"}`}
       >
       <div className="mx-auto grid max-w-lg grid-cols-7 px-1">
+
         {items.map(({href,appHref,name,Icon,matches}) => {
           const target = isApp ? appHref : href;
           const active = isApp ? (pathname === appHref || (appHref !== "/app" && pathname.startsWith(appHref + "/"))) : matches.some(route => route === "/" ? pathname === "/" : pathname === route || pathname.startsWith(route + "/"));
@@ -33,7 +36,7 @@ export default function MobileNav() {
             <Link key={href} href={target} prefetch={name==="Home"?false:undefined} aria-current={active ? "page" : undefined}
               className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${active ? "border-t-2 border-[var(--gold)] font-bold text-[var(--text)]" : "text-[var(--text-soft)]"}`}>
               <Icon size={19} strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              <span className="max-w-full truncate">{label}</span>
             </Link>
           );
         })}

@@ -3,9 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, ExternalLink, ShieldCheck } from "lucide-react";
 import { appServiceWebsiteHref } from "@/lib/mobile/universal-search";
-import {MarketplaceHero,ModuleHomeHero,TicketSearchPanel,FlagshipHubRail} from "@/components/mobile/LuxuryMarketplace";
+import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {destinationServicePhoto} from "@/lib/destinations/visual-media";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
+import {appHomeAudience} from "@/lib/mobile/home-audience";
+import AppMatchday from "@/components/mobile/AppMatchday";
+import {findStadium} from "@/lib/travel/stadiums";
 import { mobileWebService, mobileWebServices } from "@/lib/mobile/app-dashboard";
 
 export const metadata: Metadata = {
@@ -135,7 +138,14 @@ export default async function AppServiceGateway({
 
   const info = serviceInfo[service.id];
   if (!info) notFound();
-  const {q} = await searchParams;
+  const query=await searchParams;
+ const {q,venue}=query;
+  if (id === "tickets" || id === "stadiums") {
+    if (venue !== undefined && (typeof venue !== "string" || !findStadium(venue))) notFound();
+    return <AppMatchday key={[id,q,venue].join(":")} initialArea={await appHomeAudience(query)}
+      initialQuery={typeof q === "string" ? q : ""}
+      initialVenue={typeof venue === "string" ? venue : ""}/>;
+  }
   const websiteHref = appServiceWebsiteHref(service.id, service.href, q);
   const related =
     service.pillar === "property"
@@ -149,7 +159,7 @@ export default async function AppServiceGateway({
   return (
     <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(94px+env(safe-area-inset-bottom))] text-[var(--text)]">
       <MobileAppHeader />
-      {service.pillar==="tickets"?<><ModuleHomeHero module="Sports & events" title="Global stays & match hospitality" subtitle="Explore match passes, official venue guides and your match-day journey." image={destinationServicePhoto("tickets")} links={[["Find stays","/app/hotels"],["Match tickets","/tickets/sports"],["Flights","/app/flights"],["Packages","/app/packages"]]}><TicketSearchPanel/></ModuleHomeHero><FlagshipHubRail/></>:<MarketplaceHero title="Discover more with GTH PRO" subtitle="Explore the existing specialist tools and booking providers" image={destinationServicePhoto(service.pillar==="property"?"properties":service.pillar==="tender"?"tenders":service.id)}/>}
+      <ModuleHomeHero compact module={service.label} title={service.label} subtitle="Explore the existing specialist tools and booking providers" image={destinationServicePhoto(service.pillar==="property"?"properties":service.pillar==="tender"?"tenders":service.pillar==="tickets"?"tickets":service.id)}/>
       <div className="mx-auto max-w-2xl px-4 pt-4 sm:px-6">
         <Link
           href="/app"

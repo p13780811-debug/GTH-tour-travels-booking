@@ -2,7 +2,7 @@
 """Offline-only licensed transport/destination enrichment. Never writes a database.
 Candidate assets require visual/editorial review before they enter the runtime registry.
 Requires Pillow. PEXELS_API_KEY may be supplied via the local environment only."""
-import argparse, hashlib, html, io, json, os, pathlib, re, time
+import argparse, hashlib, html, io, json, os, pathlib, re, time, unicodedata
 import urllib.parse, urllib.request, urllib.error
 from html.parser import HTMLParser
 from PIL import Image, ImageOps
@@ -72,8 +72,9 @@ def commons_file(title):
         "prop":"pageimages","piprop":"name","pilicense":"free","titles":title})
     pages=api("https://en.wikipedia.org/w/api.php?"+query,"en.wikipedia.org")["query"]["pages"]
     return "File:"+pages[0]["pageimage"]
-def commons_candidate(title, file=None):
-    file=file or commons_file(title)
+def commons_candidate(title,file=None):
+    return commons_file_candidate(file or commons_file(title),title)
+def commons_file_candidate(file,title):
     query=urllib.parse.urlencode({"action":"query","format":"json","formatversion":2,"redirects":1,
         "titles":file,"prop":"imageinfo","iiprop":"url|size|mime|extmetadata","iiurlwidth":1600})
     pages=api("https://commons.wikimedia.org/w/api.php?"+query,"commons.wikimedia.org")["query"]["pages"]
@@ -99,18 +100,47 @@ def commons_candidate(title, file=None):
     if not urllib.parse.urlsplit(url).path.startswith("/wikipedia/commons/"):
         raise ValueError("invalid file page")
     return {"source":"Wikimedia Commons","sourcePage":source,"author":author,
-        "license":license_name,"licenseUrl":expected,"sourceImage":url,"subject":title},fetch(url,{"upload.wikimedia.org","thumb.wikimedia.org"})
-def pexels_candidate(query,used):
+        "license":license_name,"licenseUrl":expected,"sourceImage":url,"subject":title,"sourceCaption":value("ImageDescription")[:800]},fetch(url,{"upload.wikimedia.org","thumb.wikimedia.org"})
+def commons_location_alternative(entry):
+    # Bounded images from the exact entity's article, not an unrelated city or
+    # a broad stock-image result. Each file still passes the original licence gate.
+    query=urllib.parse.urlencode({"action":"query","format":"json","formatversion":2,"redirects":1,"prop":"images","imlimit":50,"titles":entry["title"]})
+    pages=api("https://en.wikipedia.org/w/api.php?"+query,"en.wikipedia.org")["query"]["pages"]
+    images=pages[0].get("images",[])
+    aliases=entry.get("venueAliases" if entry["kind"]=="venue" else "cityAliases",[entry["title"],entry["city"]])
+    names=[normalized_text(name) for name in aliases if len(name)>=3]
+    pool=[item["title"] for item in images if isinstance(item,dict) and re.search(r"\.jpe?g$",item.get("title",""),re.I) and not re.search(r"collage|montage|flag|coat.of.arms|logo|map|diagram|portrait",item["title"],re.I)]
+    pool.sort(key=lambda name:not any(term in normalized_text(name) for term in names))
+    for file in pool[:12]:
+        try:
+            info,raw=commons_file_candidate(file,entry["title"])
+            description=normalized_text(file+" "+info.get("sourceCaption",""))
+            if not any(term in description for term in names):continue
+            return info,raw
+        except (OSError,ValueError,KeyError,IndexError,TypeError):pass
+    raise ValueError("no exact-entity Commons photograph")
+def normalized_text(value):
+    text=unicodedata.normalize("NFKD",plain(value)).casefold()
+    return " ".join(re.sub(r"[^\w]+"," ","".join(c for c in text if not unicodedata.combining(c))).split())
+def location_matches(photo,entry):
+    # Pexels does not provide an independently verified location field. Search
+    # ordering is not identity evidence: require named location in source text.
+    words=" "+normalized_text(str(photo.get("alt",""))+" "+urllib.parse.unquote(urllib.parse.urlsplit(str(photo.get("url",""))).path))+" "
+    groups=[entry.get("cityAliases",[entry["city"]]),entry.get("countryAliases",[entry["countryName"]])]
+    if entry["kind"]=="venue":groups.append(entry.get("venueAliases",[entry["title"]]))
+    return all(any(" "+normalized_text(alias)+" " in words for alias in group) for group in groups)
+def pexels_candidate(query,used,location=None):
     key=os.environ.get("PEXELS_API_KEY","").strip()
     if not key:raise ValueError("Pexels key not configured for offline run")
     q=urllib.parse.urlencode({"query":query+" photograph","orientation":"landscape","per_page":15})
     photos=api("https://api.pexels.com/v1/search?"+q,"api.pexels.com",{"Authorization":key})["photos"]
     for p in photos:
         if p["id"] in used or not p.get("photographer") or p["width"]<1000 or p["height"]<563:continue
+        if location is not None and not location_matches(p,location):continue
         source=safe_url(p["url"],{"www.pexels.com"})
         url=safe_url(p["src"]["large2x"],{"images.pexels.com"})
         return {"source":"Pexels","sourcePage":source,"author":p["photographer"],"license":"Pexels License",
-            "licenseUrl":"https://www.pexels.com/license/","sourceImage":url,"subject":query,"sourceId":p["id"]},fetch(url,{"images.pexels.com"})
+            "licenseUrl":"https://www.pexels.com/license/","sourceImage":url,"subject":query,"sourceId":p["id"],"sourceCaption":plain(p.get("alt",""))[:500]},fetch(url,{"images.pexels.com"})
     raise ValueError("no suitable Pexels candidate")
 def convert(data):
     with Image.open(io.BytesIO(data)) as raw:
@@ -147,10 +177,55 @@ def enrich(groups,out):
         if count!=2:print("INCOMPLETE",mode,count,flush=True)
     (out/"attribution.json").write_text(json.dumps({"version":1,"assets":assets},ensure_ascii=False,indent=2)+"\n")
     if len(assets)!=2*len(groups):raise SystemExit("Incomplete licensed candidate inventory; no publication.")
+def enrich_locations(plan_path,out,fetch_sources=False):
+    plan=json.loads(plan_path.read_text())
+    entries=plan.get("locations",[])
+    if not isinstance(entries,list) or not 1<=len(entries)<=32:raise ValueError("location batch must contain 1-32 entries")
+    ids=set()
+    for entry in entries:
+        if not isinstance(entry,dict) or entry.get("kind") not in ("city","venue") or not re.fullmatch(r"[A-Z]{2}",str(entry.get("country",""))) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",str(entry.get("slug",""))):raise ValueError("invalid location identity")
+        if any(not isinstance(entry.get(k),str) or not 2<=len(entry[k])<=120 for k in ("city","countryName","title")):raise ValueError("invalid location labels")
+        identity=(entry["kind"],entry["country"],entry["slug"])
+        if identity in ids:raise ValueError("duplicate location identity")
+        ids.add(identity)
+    out.mkdir(parents=True,exist_ok=True)
+    requests=[{**entry,"sourceEntity":"https://en.wikipedia.org/wiki/"+urllib.parse.quote(entry["title"].replace(" ","_"),safe=""),"fallback":"Pexels location-text match, then independent review"} for entry in entries]
+    (out/"location-requests.json").write_text(json.dumps({"version":1,"requests":requests},ensure_ascii=False,indent=2)+"\n")
+    assets=[];used_ids=set();used_pages=set();used_hashes=set()
+    if not fetch_sources:
+        (out/"location-assets.json").write_text(json.dumps({"version":1,"assets":assets,"status":"planned-no-network"},indent=2)+"\n")
+        print("LOCATION_PLAN",len(entries),"requests; zero network calls, zero publication",flush=True)
+        return
+    for entry in requests:
+        try:
+            try:info,raw=commons_candidate(entry["title"])
+            except (OSError,ValueError,KeyError,IndexError,TypeError):
+                try:info,raw=commons_location_alternative(entry)
+                except (OSError,ValueError,KeyError,IndexError,TypeError):
+                    # Existing server-only key; no browser token, new account or key rotation.
+                    info,raw=pexels_candidate(" ".join([entry["title"],entry["city"],entry["countryName"]]),used_ids,entry)
+            converted=convert(raw);digest=hashlib.sha256(converted).hexdigest()
+            if info["sourcePage"] in used_pages or digest in used_hashes:continue
+            file=entry["slug"]+"--1.webp";(out/file).write_bytes(converted)
+            assets.append({**info,"entity":{key:entry[key] for key in ("kind","slug","city","country")},"file":file,"path":"/images/locations/"+file,"sourceEntity":entry["sourceEntity"],"category":entry["kind"],"width":960,"height":540,"bytes":len(converted),"sha256":digest,"modifications":"Cropped to 16:9, resized and encoded as WebP; metadata removed.","reviewStatus":"candidate"})
+            used_pages.add(info["sourcePage"]);used_hashes.add(digest)
+            if "sourceId" in info:used_ids.add(info["sourceId"])
+            print("LOCATION_CANDIDATE",entry["slug"],info["source"],flush=True)
+        except (OSError,ValueError,KeyError,IndexError,TypeError):print("LOCATION_UNAVAILABLE",entry["slug"],flush=True)
+        time.sleep(0.7)
+    (out/"location-assets.json").write_text(json.dumps({"version":1,"assets":assets,"status":"candidates-only-no-publication"},ensure_ascii=False,indent=2)+"\n")
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("--output",type=pathlib.Path,required=True)
     p.add_argument("--destination",action="append",default=[],help="slug=Wikipedia title; offline candidate mode")
-    args=p.parse_args();groups=TRANSPORT
+    p.add_argument("--location-plan",type=pathlib.Path,help="bounded city/venue plan; no network by default")
+    p.add_argument("--fetch-locations",action="store_true",help="explicit offline source fetch; candidate output only")
+    args=p.parse_args()
+    if args.location_plan:
+        if args.destination:p.error("location plan and destination modes are separate")
+        enrich_locations(args.location_plan,args.output,args.fetch_locations);return
+    if args.fetch_locations:p.error("--fetch-locations requires --location-plan")
+    groups=TRANSPORT
     if args.destination:
         groups={}
         for value in args.destination:

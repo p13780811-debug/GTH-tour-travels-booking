@@ -51,7 +51,7 @@ function TicketUrlQuery({onQuery}:{onQuery:(query:string)=>void}){
  useEffect(()=>{onQuery(query);},[query,onQuery]);
  return null;
 }
-export default function WorldwideTicketExplorer({initialCategory="",initialQuery="",syncUrlQuery=false}:{initialCategory?:TicketCategory|"";initialQuery?:string;syncUrlQuery?:boolean}){
+export default function WorldwideTicketExplorer({initialCategory="",initialQuery="",syncUrlQuery=false,compact=false,appMode=false}:{initialCategory?:TicketCategory|"";initialQuery?:string;syncUrlQuery?:boolean;compact?:boolean;appMode?:boolean}){
  const [query,setQuery]=useState(initialQuery.slice(0,100));
  const [category,setCategory]=useState<TicketCategory|"">(initialCategory);
  const [region,setRegion]=useState("");
@@ -86,7 +86,7 @@ export default function WorldwideTicketExplorer({initialCategory="",initialQuery
    {syncUrlQuery&&<Suspense fallback={null}><TicketUrlQuery onQuery={setQuery}/></Suspense>}
    <div className="gth-glass rounded-3xl border border-[var(--border)] p-5 sm:p-7">
      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold)]"><Globe2 size={17} aria-hidden="true"/> GTH PRO worldwide ticket discovery</p>
-     <h2 id="worldwide-ticket-search-title" className="scroll-mt-24 mt-3 text-2xl font-bold sm:text-3xl">Find where to look for your next ticket</h2>
+     <h2 id="worldwide-ticket-search-title" className={compact?"mt-2 text-base! font-semibold!":"mt-3 text-2xl font-bold sm:text-3xl"}>{compact?"Discover event sources":"Find where to look for your next ticket"}</h2>
      <p className="mt-3 max-w-4xl text-sm leading-6 text-[var(--text-soft)]">
        Search our curated official ticket offices, event platforms, organizer calendars and venue guides.
        We keep useful non-affiliate links too. This is a source directory, not a live inventory of every event, seat or price.
@@ -116,7 +116,7 @@ export default function WorldwideTicketExplorer({initialCategory="",initialQuery
      </div>
    </div>
    {mode==="not-found"&&<p role="status" className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 text-sm leading-6 text-[var(--text-soft)]">
-     No verified matching venue or ticket-source listing was found for these terms and filters. <Link href="/stadiums" className="font-semibold underline">Browse official stadium guides</Link>, or change the search. Generic destination tours are not venue or match tickets.
+    No verified matching venue or ticket-source listing was found for these terms and filters. <Link href={appMode?"/app/services/stadiums":"/stadiums"} className="font-semibold underline">Browse official stadium guides</Link>, or change the search. Generic destination tours are not venue or match tickets.
    </p>}
    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
      {shown.map(item=><article key={item.id} className="gth-glass flex min-w-0 flex-col rounded-2xl border border-[var(--border)] p-5">
@@ -124,7 +124,7 @@ export default function WorldwideTicketExplorer({initialCategory="",initialQuery
        <h3 className="mt-2 text-lg font-bold">{item.name}</h3>
        <p className="mt-2 flex-1 text-xs leading-5 text-[var(--text-soft)]">{kinds[item.kind].label}</p>
        {item.kind==="venue-guide"?
-         <Link href={item.href} prefetch={false} className="gth-btn-gold mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">{kinds[item.kind].action}<Ticket size={16} aria-hidden="true"/></Link>:
+         <Link href={appMode?"/app/services/stadiums?venue="+encodeURIComponent(item.href.split("/").pop()||"")+"#venue-guide":item.href} prefetch={false} className="gth-btn-gold mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">{kinds[item.kind].action}<Ticket size={16} aria-hidden="true"/></Link>:
          <a href={item.href} target="_blank" rel="noopener noreferrer" className="gth-btn-gold mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold">{kinds[item.kind].action}<ArrowUpRight size={16} aria-hidden="true"/></a>}
      </article>)}
    </div>

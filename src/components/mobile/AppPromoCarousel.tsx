@@ -1,12 +1,14 @@
 "use client";
 import Image from "next/image";
+import {appDashboardPhotos} from "@/lib/media/appMedia";
+import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play} from "lucide-react";
 import {appPromotions,type AppPillar} from "@/lib/mobile/app-dashboard";
 
 /** Editorial service promotions. Rotation stops when hidden, focused or reduced-motion is set. */
-export default function AppPromoCarousel({pillar}:{pillar:AppPillar}){
+export default function AppPromoCarousel({pillar,reserveJourneys=false}:{pillar:AppPillar;reserveJourneys?:boolean}){
  const slides=appPromotions.filter(slide=>pillar==="all"||slide.pillar===pillar);
  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[interacting,setInteracting]=useState(false),[requestedPlay,setRequestedPlay]=useState(false);
  const [visible,setVisible]=useState(false),[reduced,setReduced]=useState(true),[hidden,setHidden]=useState(false);
@@ -27,7 +29,7 @@ export default function AppPromoCarousel({pillar}:{pillar:AppPillar}){
   return ()=>window.clearTimeout(timer);
  },[automatic,current,slides.length]);
  function move(value:number){setPaused(true);setRequestedPlay(false);setIndex((value+slides.length)%slides.length);}
- const slide=slides[current];
+ const slide=slides[current],photo=appDashboardPhotos(reserveJourneys).promotions[slide.id];
  return <div ref={root} role="region" aria-roledescription="carousel" aria-label="Featured GTH PRO services"
   onMouseEnter={()=>setInteracting(true)} onMouseLeave={()=>{setInteracting(false);setRequestedPlay(false);}}
   onFocusCapture={event=>{setInteracting(true);if(!(event.target as HTMLElement).closest("[data-rotation-control]"))setRequestedPlay(false);}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget)){setInteracting(false);setRequestedPlay(false);}}}
@@ -43,9 +45,10 @@ export default function AppPromoCarousel({pillar}:{pillar:AppPillar}){
       <p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">{slide.description}</p>
       <Link href={slide.href} className="mt-auto inline-flex min-h-11 items-center gap-2 text-xs font-bold text-[var(--gold)]">{slide.action}<ArrowRight size={15} aria-hidden="true"/></Link>
      </div>
-     <div className="relative min-w-0"><Image key={slide.id} src={slide.image} alt="" fill sizes="(max-width:640px) 38vw,400px" className="object-cover"/></div>
+     <div className="relative min-w-0">{photo&&<Image unoptimized key={slide.id} src={photo.url} alt={photo.alt} fill sizes="(max-width:640px) 38vw,400px" className="object-cover"/>}</div>
     </div>
    </div>
+   <div className="px-3"><MediaCredits selections={[photo]}/></div>
    <div className="flex min-h-11 items-center justify-between gap-2 border-t border-[var(--border)] px-2">
     <p className="pl-2 text-[10px] text-[var(--text-soft)]">GTH PRO highlights</p>
     <div className="flex items-center">

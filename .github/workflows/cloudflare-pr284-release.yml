@@ -1,4 +1,4 @@
-name: GTH PR284 guarded production release
+name: GTH PR264 guarded production release
 on:
   push:
     branches: [main]
@@ -12,6 +12,8 @@ permissions:
 concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
+env:
+  RELEASE_SOURCE: a2087dc4b06e86c89cd5762177750225cd92b2e9
 jobs:
   deploy:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
@@ -38,7 +40,7 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
-          ref: 97a5f2d047f5debe5bad70c572d13b8fbec2603d
+          ref: ${{ env.RELEASE_SOURCE }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
         with:
@@ -316,9 +318,10 @@ jobs:
           merged=gh("git/commits/"+source)
           tested=gh("git/commits/"+approved)
           assert merged["tree"]["sha"]==tested["tree"]["sha"]=="3b190034c6c0bed66a6560943100b0388d9d0b75"
-          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          prior_release=gh("actions/runs/47187982392")
+          assert prior_release["head_sha"]=="6470daed40e48805abd8c227ecd0f4ee24c80e32" and prior_release["conclusion"]=="success"
           assert gh("git/ref/heads/main")["object"]["sha"]==workflow,"Main moved; refuse stale deployment"
-          delta=gh("compare/"+source+"..."+workflow)
+          delta=gh("compare/"+source+"..."+prior_release["head_sha"])
           assert delta["status"]=="ahead" and delta["merge_base_commit"]["sha"]==source
           assert len(delta["files"])==1 and delta["files"][0]["filename"]==".github/workflows/cloudflare-pr284-release.yml" and delta["files"][0]["status"]=="modified","Release-only workflow must be the sole difference"
           change=gh("compare/"+baseline+"..."+source)
@@ -346,6 +349,49 @@ jobs:
           jobs=gh("actions/runs/47156364346/jobs?per_page=100")["jobs"]
           assert any(step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success" for job in jobs for step in job["steps"])
           print("EXACT_NATIVE_TENDER_CORRECTED_TREE_VERIFIED",source,flush=True)
+
+          # Prove the app merge, its protected paths, both CI runs and the release-only commit.
+          source=os.environ["RELEASE_SOURCE"]
+          approved="5aaaf128d0d6b23957bf9f66a5910a82c1d54d8d"
+          baseline="cc5bcffb2e6c347392639a24c2a49714f0dbb4a5"
+          app=gh("pulls/264")
+          assert app["merged"] and app["merge_commit_sha"]==source and app["base"]["ref"]=="main"
+          assert app["head"]["repo"]["full_name"]==repo and app["head"]["sha"]==approved
+          merged=gh("git/commits/"+source)
+          assert [p["sha"] for p in merged["parents"]]==[baseline,approved]
+          assert merged["tree"]["sha"]==gh("git/commits/"+approved)["tree"]["sha"]=="2413bbe0dd207676db8b6bfc1254d765d497ddab"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==source
+          op=gh("git/commits/"+workflow)
+          assert [p["sha"] for p in op["parents"]]==[source], "Release must directly follow the tested source"
+          delta=gh("compare/"+source+"..."+workflow)["files"]
+          assert [(f["filename"],f["status"]) for f in delta]==[(".github/workflows/cloudflare-pr284-release.yml","modified")]
+          old_tree=gh("git/trees/"+gh("git/commits/"+baseline)["tree"]["sha"]+"?recursive=1")
+          new_tree=gh("git/trees/"+merged["tree"]["sha"]+"?recursive=1")
+          assert not old_tree["truncated"] and not new_tree["truncated"]
+          old_files={f["path"]:f["sha"] for f in old_tree["tree"] if f["type"]=="blob"}
+          new_files={f["path"]:f["sha"] for f in new_tree["tree"] if f["type"]=="blob"}
+          changed={p for p in set(old_files)|set(new_files) if old_files.get(p)!=new_files.get(p)}
+          assert len(changed)==app["changed_files"]==283
+          factory="src/lib/media/mediaFactory.ts"
+          assert {p for p in changed if protected(p)}=={factory}
+          assert (old_files[factory],new_files[factory])==("2a30d7441ceeabb56efb8b3233409162a1a347d6","d5890c46fad53a2d466d8f953e5b8703f7069a08")
+          assert not any(p.startswith((".github/workflows/","src/app/api/","supabase/")) or p=="src/app/page.tsx" for p in changed)
+          for run_id in (47286867593,47286867605,47286867611,47286867621,47286867622,
+                         47286867635,47286867648,47286867651,47286867671,47286867672,
+                         47286867700,47286867712,47286867714,47286867729,47286867742):
+              run=gh("actions/runs/"+str(run_id))
+              assert run["head_sha"]==approved and run["event"]=="pull_request" and run["conclusion"]=="success",run_id
+          checks=gh("commits/"+approved+"/check-runs?per_page=100")
+          assert checks["total_count"]==len(checks["check_runs"])==21
+          assert all(c["status"]=="completed" for c in checks["check_runs"])
+          assert Counter(c["conclusion"] for c in checks["check_runs"])=={"success":18,"skipped":3}
+          assert {c["name"] for c in checks["check_runs"] if c["conclusion"]=="skipped"}=={"repair","maharera-authorized-daily-ingestion","Supabase Preview"}
+          for run_id in (47387058754,47387058774,47387058821,47387059308):
+              run=gh("actions/runs/"+str(run_id))
+              assert run["head_sha"]==source and run["event"]=="push" and run["conclusion"]=="success",run_id
+          monitor=gh("actions/runs/47282018580")
+          assert monitor["head_sha"]==baseline and monitor["event"]=="schedule" and monitor["conclusion"]=="success"
+          print("PR264_TESTED_MERGE_VERIFIED",source,flush=True)
           PY
       - name: Confirm previously verified production version before deployment
         env:
@@ -359,8 +405,8 @@ jobs:
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100
-          assert v[0]["version_id"]=="e85a14d4-e62f-40e9-9929-63b569d0b057","Unexpected current production version; no upload permitted"
-          print("TASK03_PRIOR_LIVE_VERSION_CONFIRMED")
+          assert v[0]["version_id"]=="5d3bee86-4fdd-43df-949d-42458ea84a62","Unexpected current production version; no upload permitted"
+          print("PR264_PRIOR_LIVE_VERSION_CONFIRMED")
           PY
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
@@ -488,7 +534,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA=97a5f2d047f5debe5bad70c572d13b8fbec2603d node scripts/cloudflare-release-pr273.mjs
+        run: GITHUB_SHA="$RELEASE_SOURCE" node scripts/cloudflare-release-pr273.mjs
       - name: Verify unchanged DNS and Worker binding metadata
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -500,7 +546,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gth-pr284-version"
           cp "$RUNNER_TEMP/gth-release-previous-version" "$RUNNER_TEMP/gth-release-new-version" "$RUNNER_TEMP/gth-pr284-version/"
           cp wrangler.jsonc "$RUNNER_TEMP/gth-pr284-version/"
-          printf '%s' '97a5f2d047f5debe5bad70c572d13b8fbec2603d' > "$RUNNER_TEMP/gth-pr284-version/source-sha"
+          printf '%s' "$RELEASE_SOURCE" > "$RUNNER_TEMP/gth-pr284-version/source-sha"
       - name: Transfer deployment receipt to post-deployment job
         uses: actions/upload-artifact@v4
         with:
@@ -536,7 +582,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR284 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR264 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
@@ -550,7 +596,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 97a5f2d047f5debe5bad70c572d13b8fbec2603d
+          ref: ${{ env.RELEASE_SOURCE }}
       - uses: actions/download-artifact@v4
         with:
           name: pr284-production-version
@@ -563,7 +609,7 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="97a5f2d047f5debe5bad70c572d13b8fbec2603d"
+          assert (root/"source-sha").read_text()==os.environ["RELEASE_SOURCE"]
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
@@ -788,6 +834,39 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24"
+      - name: Verify the live PR264 app and approved location photos
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, urllib.request
+          from html.parser import HTMLParser
+          base = "https://www.gthproglobal.com"
+          class Markers(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.names = set()
+              def handle_starttag(self, tag, attrs):
+                  self.names.update(name for name, value in attrs)
+          def get(path, content_type, limit):
+              req = urllib.request.Request(base + path, headers={"User-Agent": "GTH-PR264-Live-QA/1.0", "Cache-Control": "no-cache"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  assert response.status == 200 and response.url == base + path, path
+                  assert response.headers.get_content_type() == content_type, path
+                  data = response.read(limit + 1)
+                  assert len(data) <= limit, path
+                  return data
+          page = Markers()
+          page.feed(get("/app", "text/html", 4_000_000).decode())
+          assert {"data-app-editorial-hero", "data-app-search-dock"} <= page.names, "Live app is missing the reviewed Home"
+          assets = json.loads(pathlib.Path("src/lib/media/location-assets.json").read_text())["assets"]
+          assert len(assets) == len({a["sha256"] for a in assets}) == 29
+          assert sum(a["entity"]["kind"] == "venue" for a in assets) == 11
+          for a in assets:
+              path = a["path"]
+              assert re.fullmatch(r"/images/locations/[a-z0-9-]+\.webp", path), path
+              data = get(path, "image/webp", a["bytes"])
+              assert len(data) == a["bytes"] and hashlib.sha256(data).hexdigest() == a["sha256"], path
+          print("PR264_LIVE_APP_AND_PHOTOS_VERIFIED", len(assets), flush=True)
+          PY
       - name: TASK-04 live bounded sitemap and canonical monitor
         run: node scripts/monitor-seo.mjs
       - name: TASK-06 live private enquiry authorization and public route rendering (no writes)
@@ -824,14 +903,14 @@ jobs:
               source=source.replace(old,new)
           package=Path(os.environ["RUNNER_TEMP"])/"gth-live-browser/node_modules/playwright/index.mjs"
           patch('from "playwright"', 'from '+repr(package.as_uri()))
-          patch('const origin="http://127.0.0.1:3000"', 'const origin="https://www.gthproglobal.com"')
+          assert 'const origin=process.env.GTH_QA_BASE||' in source
           patch('return u.origin===origin||r.request().resourceType()==="image"?r.continue():r.abort();','return ["GET","HEAD"].includes(r.request().method())&&(u.origin===origin||r.request().resourceType()==="image")?r.continue():r.abort();')
           patch('assert.ok(res&&res.ok(),"HTTP response");','assert.ok(res&&res.status()===200&&page.url()===origin+path,"Exact live HTTP 200 response");')
           patch('return entries;','await Promise.all(entries.filter(e=>e.background).map(async e=>{const image=new Image();image.src=e.src;try{await Promise.race([image.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error("CSS image timeout")),15000))]);e.broken=image.naturalWidth===0;}catch{e.broken=true;}}));return entries;')
           patch('scenarios.push(row);await page.close();','console.log("LIVE_MEDIA",JSON.stringify({path,width,theme,images:row.images,broken:row.broken.length,duplicates:row.duplicates.length,clipped:row.clipped.length,error:row.error||null}));scenarios.push(row);await page.close();')
           Path(os.environ["RUNNER_TEMP"],"gth-pr284-media-live.mjs").write_text(source)
           PY
-          node "$RUNNER_TEMP/gth-pr284-media-live.mjs"
+          GTH_QA_BASE=https://www.gthproglobal.com node "$RUNNER_TEMP/gth-pr284-media-live.mjs"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -846,20 +925,20 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-pr284-version"
-          assert (root/"source-sha").read_text()=="97a5f2d047f5debe5bad70c572d13b8fbec2603d"
+          assert (root/"source-sha").read_text()==os.environ["RELEASE_SOURCE"]
           url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
           with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r:d=json.load(r)
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
-          print("TASK04_05_06_LIVE_VERIFIED","97a5f2d047f5debe5bad70c572d13b8fbec2603d",v[0]["version_id"],flush=True)
+          print("PR264_LIVE_VERIFIED",os.environ["RELEASE_SOURCE"],v[0]["version_id"],flush=True)
           PY
       - name: Restore guarded rollback receipt and pinned CLI if verification failed
         if: failure()
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/gth-pr284-version"
-          test "$(cat "$root/source-sha")" = "97a5f2d047f5debe5bad70c572d13b8fbec2603d"
+          test "$(cat "$root/source-sha")" = "$RELEASE_SOURCE"
           cp "$root/gth-release-previous-version" "$root/gth-release-new-version" "$RUNNER_TEMP/"
           cp "$root/wrangler.jsonc" wrangler.jsonc
           printf 1 > "$RUNNER_TEMP/gth-release-upload-attempted"
@@ -894,7 +973,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR284 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR264 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")

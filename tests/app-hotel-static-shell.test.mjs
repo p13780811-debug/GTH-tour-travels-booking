@@ -12,7 +12,10 @@ test("default booking route does not import the dynamic catalogue",()=>{
  const page=read("src/app/app/hotels/page.tsx"),dir=read("src/app/app/hotels/directory/page.tsx");
  assert.doesNotMatch(page,/force-dynamic|MobileAppSection|searchParams\s*:/);
  assert.match(page,/<Suspense fallback=/);
- assert.match(page,/HotelBookingExperience searchPath="\/app\/hotels" compact/);
+ assert.match(page,/<AppHotelBooking compact \/>/);
+ const booking=read("src/components/mobile/AppHotelBooking.tsx");
+ assert.match(booking,/ready\?<HotelBookingExperience searchPath="\/app\/hotels"/);
+ assert.match(booking,/compact=\{compact\}/);
  assert.match(dir,/force-dynamic/);
  assert.match(dir,/MobileAppSection params=/);
  assert.match(read("scripts/cloudflare-prepare-static-shells.mjs"),/Missing immutable app hotel booking shell/);
