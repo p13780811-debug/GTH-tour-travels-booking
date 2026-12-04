@@ -41,6 +41,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/thali-edge-activate.mjs
+      - name: Restore only our obsolete unused staging instance
+        if: startsWith(github.event.head_commit.message, '[thali-edge-cleanup]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/thali-edge-cleanup.mjs
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('thali-edge-state/public-key.json') != ''
         with:
