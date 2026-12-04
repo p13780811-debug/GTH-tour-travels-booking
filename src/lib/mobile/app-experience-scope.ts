@@ -13,9 +13,9 @@ export async function findAppExperienceProducts(area:Area,countryName:string,rea
  const cities=nearby&&!sameTravelCity(nearby,area.city)?[area.city,nearby]:[area.city];
  for(const city of cities){
   const batches=await read(city);
-  const results=uniqueSupplierProducts(batches.filter(batch=>batch.status==="ready").flatMap(batch=>batch.items)).filter(item=>
+  const results=uniqueSupplierProducts(batches.filter(batch=>batch.status==="ready").flatMap(batch=>batch.items).filter(item=>
    sameTravelCity(item.city.name,city)&&item.city.country.normalize("NFKC").trim().toLowerCase()===countryName.normalize("NFKC").trim().toLowerCase()
-  ).slice(0,10);
+  )).slice(0,10);
   const unavailable=batches.some(batch=>batch.status==="unavailable");
   status.push({city,unavailable});
   if(results.length)return {items:results,city,nearby,status};
@@ -31,9 +31,9 @@ export function appExperienceDiscoveryHref(city:string,filters:TourSearch){
 export function appExperiencePartnerLinks(area:Area,nearby:string|null,countryName:string){
  // This is a verified supplier destination, not a tour, availability or dated search.
  const kolkata=area.country==="IN"&&(sameTravelCity(area.city,"Kolkata")||nearby==="Kolkata");
- const city=kolkata?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/c271-kolkata/"),"gth_app_experiences_kolkata"):null;
+ const city=kolkata?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/c271-kolkata/1-things-to-do/"),"gth_app_experiences_kolkata"):null;
  const country=area.country==="IN"
-  ?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/co1039-india/"),"gth_app_experiences_india")
+  ?trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/co1039-india/1-things-to-do/"),"gth_app_experiences_india")
   :partnerSearchHref("activities",countryName);
  return {city,country};
 }
