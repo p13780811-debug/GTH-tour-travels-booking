@@ -15,7 +15,7 @@ const titles: Record<TransportConsoleMode,string> = {
   pass:"Go further by rail.",
 };
 
-export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean}) {
+export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:TransportConsoleMode;title?:string}) {
   const photo=createMediaResolverSession().resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-16 sm:px-6">
@@ -38,7 +38,7 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         </figure>}
       </header>
       <MediaCredits selections={[photo]}/>
-      <FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison}/>
+      <FlagshipTransportConsole initialMode={mode} headingClass={heading.className}/>
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
         <summary className="cursor-pointer font-semibold">Route planning guides</summary>
         <div className="mt-5"><TransportRouteDiscovery mode={mode}/></div>

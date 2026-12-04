@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function TransportPage() {
-  return <FlagshipTransportPage mode="train" title="Book your next journey." enableComparison/>;
+  return <FlagshipTransportPage mode="train" title="Book your next journey."/>;
 }
