@@ -10,9 +10,14 @@ import {claimDestinationPhoto,destinationPhotoPath,validDestinationPhoto} from "
 import destinationManifest from "../../../public/images/destinations/attribution.json";
 import {guideCommonsFile,reviewedGuideRailPhoto} from "@/lib/travel/guideRailPhotos";
 
-const reservedLocalOriginals=destinationManifest.assets.filter(validDestinationPhoto)\n .map(row=>guideCommonsFile(row.sourcePage)).filter((file):file is string=>file!==null);\n\n/** Four discoverable rails; never invent attraction counts or imagery. */
+const reservedLocalOriginals=destinationManifest.assets.filter(validDestinationPhoto)
+ .map(row=>guideCommonsFile(row.sourcePage)).filter((file):file is string=>file!==null);
+
+/** Four discoverable rails; never invent attraction counts or imagery. */
 export default function GuideDiscoveryRails({media,countries=[],mediaSession=createMediaResolverSession()}:{media:Map<string,ApprovedGuideMedia>;countries?:CountryCount[];mediaSession?:MediaResolverSession}){
- // Reserve local originals up front, so a Commons thumbnail cannot also appear\n // when the same photograph is claimed as a local crop elsewhere on the page.\n const usedSources=new Set(reservedLocalOriginals);
+ // Reserve local originals up front, so a Commons thumbnail cannot also appear
+ // when the same photograph is claimed as a local crop elsewhere on the page.
+ const usedSources=new Set(reservedLocalOriginals);
  const counts=new Map(countries.map(item=>[item.country_code,Number(item.records)||0]));
  return <section className="mx-auto max-w-7xl space-y-9 px-4 py-10 sm:px-6" aria-label="Destination guide collections">
   <div className="flex flex-wrap items-end justify-between gap-3">
