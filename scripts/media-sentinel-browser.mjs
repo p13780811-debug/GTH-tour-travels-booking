@@ -1,12 +1,12 @@
 import {chromium} from "playwright";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
-const origin="http://127.0.0.1:3000",out="/tmp/gth-media-audit";
+const origin=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",out="/tmp/gth-media-audit";
 mkdirSync(out,{recursive:true});
-const aliases=JSON.parse(readFileSync("src/lib/media/local-asset-index.json","utf8"));
+const aliases={...JSON.parse(readFileSync("src/lib/media/local-asset-index.json","utf8")),...JSON.parse(readFileSync("src/lib/media/app-asset-index.json","utf8"))};
 for(const a of JSON.parse(readFileSync("src/lib/media/transport-assets.json","utf8")).assets)aliases["/images/transport/"+a.file]=a.sha256;
 const paths=["/","/app","/travel","/transport","/train","/bus","/ferry","/cars","/transfers","/cruises","/flights","/hotels","/tours","/destinations","/stadiums","/real-estate","/tender"];
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 const scenarios=[],failures=[];
 try{
  for(const width of [390,1440])for(const theme of ["day","night"]){

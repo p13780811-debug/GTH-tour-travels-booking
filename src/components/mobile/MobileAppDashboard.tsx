@@ -95,7 +95,7 @@ export default function MobileAppDashboard({data={destinations:[],hotels:[],prop
     {shown.length?<AppServiceGrid services={shown} favourites={preferences.favourites} editing={editing} onToggle={id=>update(value=>toggleAppFavourite(value,id))} onSelect={select}/>:<p role="status" className="py-6 text-sm text-[var(--text-soft)]">No matching service here. Try another category or search term.</p>}
    </section>
    {!editing&&!query&&<AppRecentServices recent={preferences.recent} onSelect={select} onClear={()=>update(value=>({...value,recent:[]}))}/>}
-   {pillar!=="all"&&<AppPromoCarousel key={pillar} pillar={pillar}/>}
+   {pillar!=="all"&&<AppPromoCarousel key={pillar} pillar={pillar} reserveJourneys={mode==="full"}/>}
    {!compactHome&&(pillar==="all"||pillar==="travel")&&<PartnerDeals/>}
    {mode==="full"&&<>
    <div className="mx-4 mt-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:mx-6"><AppInstall /></div>

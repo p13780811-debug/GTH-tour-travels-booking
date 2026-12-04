@@ -15,9 +15,10 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Re
  const useAlternative=isResultsView||query.engine==="alternative";
  return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
-  <ModuleHomeHero module="Flights" title="The world is within reach." subtitle="Compare routes and travel dates through existing booking services." image={MODULE_HEROES.flights.image} links={[["Stays","/app/hotels"],["Packages","/app/packages"],["Destinations","/app/destinations"]]}>
-   <h1 className="mb-3 text-xl font-semibold">Flights</h1>
+  <ModuleHomeHero compact module="Flights" title="Flights" subtitle="Compare routes and travel dates through existing booking services." image={MODULE_HEROES.flights.image} links={[["Stays","/app/hotels"],["Packages","/app/packages"],["Destinations","/app/destinations"]]}>
+   <h1 className="sr-only">Flights</h1>
    {!useAlternative && <div><GTHTransportSearchWidget mode="flight" flightOnly /><Link href="/app/flights?engine=alternative#flight-search" className="gth-btn inline-flex min-h-11 items-center">Compare another flight option</Link></div>}
+
   </ModuleHomeHero>
   <div className="mx-auto w-full max-w-7xl pt-3">
    <FlightServiceShortcuts/>

@@ -8,7 +8,7 @@ test("gateway has one hero, no request-time DB, and preserves app mode",()=>{
  assert.equal((page.match(/<EcosystemHeroCarousel gateway \/>/g)||[]).length,1);
  assert.doesNotMatch(page,/createClient|\.from\(|<HeroSlider/);
  assert.match(page,/export const dynamic = "force-static"/);
- assert.match(read("src/app/app/page.tsx"),/<EcosystemHeroCarousel embedded\/>/);
+ assert.match(read("src/app/app/page.tsx"),/<AppHomeHero\/>/);
  assert.match(page,/href="\/destinations"/);
  assert.match(page,/href="\/maldives-elite-escape"/);
  assert.match(hero,/href="\/ai-trip"/);

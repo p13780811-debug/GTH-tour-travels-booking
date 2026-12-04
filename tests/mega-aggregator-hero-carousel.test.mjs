@@ -31,7 +31,8 @@ test("first-party search follows the responsive carousel",()=>{
  assert.match(hero,/aspect-\[2\/1\]/);
  assert.match(search,/action=\{appHome\?"\/app\/search":"\/search"\} method="get"/);
  assert.match(page,/<EcosystemUnifiedSearch \/>/);
- assert.match(read("src/app/app/page.tsx"),/<EcosystemUnifiedSearch appHome\/>/);
+ assert.match(read("src/app/app/page.tsx"),/<AppHomeHero\/>/);
+ assert.match(read("src/components/mobile/AppHomeHero.tsx"),/<EcosystemUnifiedSearch appHome\/>/);
 });
 test("no custom backgrounds or duplicated intro/hero panels",()=>{
  assert.doesNotMatch(hero,/bg-black|bg-gradient|style=\{|gth-glass|from-black|via-black/);

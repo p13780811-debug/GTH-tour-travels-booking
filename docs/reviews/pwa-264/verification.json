@@ -1,0 +1,71 @@
+{
+  "base": "cc5bcffb2e6c347392639a24c2a49714f0dbb4a5",
+  "unitTests": 1294,
+  "pythonTests": 7,
+  "responsiveRenders": 72,
+  "pixelChecks": 6,
+  "geoAndWorkflowChecks": 22,
+  "venuePhotoChecks": 22,
+  "localPhotoEvidenceContexts": 4,
+  "marketplaceDayNightRenders": 44,
+  "approvedLocationPhotos": 29,
+  "venueIdentities": 11,
+  "cityIdentities": 17,
+  "licensedAssetsAudited": 48,
+  "mediaStaticErrors": 0,
+  "strictLinkUnresolved": 0,
+  "dbAuditViolations": 0,
+  "cloudflare": {
+    "build": "passed",
+    "dryRun": "passed",
+    "rawKiB": 21634.26,
+    "gzipKiB": 4769.16,
+    "runtimeResponses": [
+      {
+        "path": "/app?country=IN&city=Kolkata",
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "bytes": 174651,
+        "sha256": null,
+        "hasExpectedVenue": true
+      },
+      {
+        "path": "/app/services/stadiums?country=IN&city=Mumbai",
+        "status": 200,
+        "type": "text/html; charset=utf-8",
+        "bytes": 140934,
+        "sha256": null,
+        "hasExpectedVenue": true
+      },
+      {
+        "path": "/images/locations/eden-gardens--1.webp",
+        "status": 200,
+        "type": "image/webp",
+        "bytes": 74680,
+        "sha256": "6eab3bd9d9d21d653caea650e5ffdc6223229966b500be8397c505f3c77cf940",
+        "hasExpectedVenue": null
+      },
+      {
+        "path": "/images/transport/flights-01.webp",
+        "status": 200,
+        "type": "image/webp",
+        "bytes": 19228,
+        "sha256": "93a599edc4c84eb170371a1f740154af7010fb8ecf70cfa6685db9a15f7b4618",
+        "hasExpectedVenue": null
+      }
+    ]
+  },
+  "productionDeployed": false,
+  "liveDatabaseWrites": false,
+  "paidApiRequestsAdded": false,
+  "knownLocalExternalBrowserLimitation": {
+    "scenarios": 68,
+    "failures": 12,
+    "scope": "Unchanged public /transfers and /cruises remote images fail Chromium certificate trust; /tours uses a source fixture image URL. HTTPS source probes succeed. No TLS weakening or Sentinel exclusions."
+  },
+  "slowHydrationChecks": 4,
+  "filterReadinessGuard": true,
+  "supplierWidgetAndFlightJourneyCases": 4,
+  "supplierFrameRequiresExplicitOpen": true,
+  "appSiteBoundaryJourney": true
+}

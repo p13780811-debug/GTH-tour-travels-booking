@@ -60,3 +60,24 @@ class OfflineEnrichment(unittest.TestCase):
             self.assertIn("orientation=landscape",api.call_args.args[0])
             self.assertEqual(info["author"],"Fixture photographer")
             self.assertEqual(info["licenseUrl"],"https://www.pexels.com/license/")
+
+class LocationPlanTests(unittest.TestCase):
+    def test_location_plan_has_zero_network_even_with_a_key(self):
+        entry={"kind":"city","slug":"kolkata","city":"Kolkata","country":"IN","countryName":"India","title":"Kolkata"}
+        with tempfile.TemporaryDirectory() as directory,patch.dict(media.os.environ,{"PEXELS_API_KEY":"fixture-only"}),patch.object(media,"commons_candidate") as commons,patch.object(media,"pexels_candidate") as pexels:
+            root=pathlib.Path(directory);plan=root/"plan.json";plan.write_text(json.dumps({"locations":[entry]}))
+            media.enrich_locations(plan,root/"out")
+            commons.assert_not_called();pexels.assert_not_called()
+            result=json.loads((root/"out/location-assets.json").read_text())
+            self.assertEqual(result["assets"],[]);self.assertEqual(result["status"],"planned-no-network")
+    def test_pexels_city_country_and_venue_must_match_source_text(self):
+        entry={"kind":"venue","title":"Eden Gardens","city":"Kolkata","countryName":"India"}
+        self.assertTrue(media.location_matches({"alt":"Eden Gardens in Kolkata, India","url":"https://www.pexels.com/photo/1/"},entry))
+        for caption in ["MCG stadium in Melbourne Australia","Garden in Kolkata India","Eden Gardens in London United Kingdom",""]:
+            self.assertFalse(media.location_matches({"alt":caption,"url":"https://www.pexels.com/photo/1/"},entry))
+    def test_wrong_country_first_search_result_is_not_downloaded(self):
+        entry={"kind":"city","title":"London, Ontario","city":"London","countryName":"Canada"}
+        photo={"id":7,"photographer":"Fixture author","alt":"London, United Kingdom skyline","width":1200,"height":675,"url":"https://www.pexels.com/photo/london-7/","src":{"large2x":"https://images.pexels.com/photos/7/fixture.jpg"}}
+        with patch.dict(media.os.environ,{"PEXELS_API_KEY":"fixture-only"},clear=True),patch.object(media,"api",return_value={"photos":[photo]}),patch.object(media,"fetch") as fetch:
+            with self.assertRaises(ValueError):media.pexels_candidate("London Canada",set(),entry)
+            fetch.assert_not_called()

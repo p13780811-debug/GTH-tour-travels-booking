@@ -1,24 +1,18 @@
-import BrandVideo from "@/components/brand/BrandVideo";
+import AppMonogram from "./AppMonogram";
 import Link from "next/link";
-import {Bookmark,Search} from "lucide-react";
+import AppDisplayPicker from "./AppDisplayPicker";
 import ThemeToggle from "@/components/ThemeToggle";
-/** Same circular motion logo and brand identity as the approved website header. */
+import {APP_HEADER_CONTROLS} from "@/lib/mobile/presentation";
+/** App-only vector identity; the public website keeps its approved logo. */
 export default function MobileAppHeader(){
- return <header data-marketplace-header="true" className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg)] px-4 py-2 backdrop-blur-xl sm:px-6">
-   <Link href="/app" aria-label="GTH PRO Home" className="flex min-w-0 items-center">
-    <span className="relative flex size-11 shrink-0 overflow-hidden rounded-full border border-[var(--border)]"><BrandVideo name="logo-motion" label="GTH PRO animated logo" className="h-full w-full object-cover" controls={false}/></span>
-    <span className="ml-2 min-w-0 leading-tight"><strong className="block text-base">GTH <span className="gold-text">PRO</span></strong><span className="block text-[10px] text-[var(--text-soft)]">Global Marketplace</span></span>
+ return <header data-marketplace-header="true" className="gth-app-header sticky top-0 z-40 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)] px-4 py-1 text-[var(--text)]">
+   <Link href="/app" aria-label="GTH PRO Home" className="gth-app-brand flex min-h-11 min-w-0 items-center gap-2">
+    <AppMonogram/>
    </Link>
-   <div className="flex shrink-0 items-center gap-2">
+   <nav aria-label="Desktop app sections" className="hidden items-center gap-4 text-xs font-semibold md:flex">{[["/app","Explore"],["/app/hotels","Hotels"],["/app/flights","Flights"],["/app/services/stadiums","Stadiums"],["/app/property","Real Estate"],["/app/tenders","Tenders"]].map(([href,label])=><Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center">{label}</Link>)}</nav>
+   <div className={"gth-app-header-actions flex shrink-0 items-center gap-2 "+APP_HEADER_CONTROLS}>
     <ThemeToggle/>
-    <Link href="/app/explore" aria-label="Search all GTH PRO ecosystems"
-     className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)]">
-     <Search size={19} aria-hidden="true"/>
-    </Link>
-    <Link href="/app/board" aria-label="Open my Research Desk"
-     className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)]">
-     <Bookmark size={19} aria-hidden="true"/>
-    </Link>
+    <AppDisplayPicker/>
    </div>
   </header>;
 }

@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
-const base="http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
+const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
 await mkdir(folder,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 try{
  for(const width of [390,1440])for(const theme of ["day","night"]){
   const page=await browser.newPage({viewport:{width,height:900}});
   const errors=[],requests=[];
   page.on("pageerror",e=>errors.push(e.message));
-  await page.addInitScript(mode=>localStorage.setItem("theme-mode",mode),theme);
-  await page.route("https://www.trip.com/partners/ad/**",route=>{
+  await page.addInitScript(mode=>{if(window===window.top)localStorage.setItem("theme-mode",mode);},theme);
+  await page.route(url=>url.protocol==="https:"&&url.host==="www.trip.com"&&url.pathname.startsWith("/partners/ad/"),route=>{
    requests.push(route.request().url());
    return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Trip.com fixture</title><p>Supplier embed fixture — no live offer or booking</p>"});
   });
@@ -80,7 +80,7 @@ try{
   const handoff=await page.request.get(base+"/go/transport/reserve?"+new URLSearchParams({mode:"transfer",from:"Mumbai",to:"Pune",date:departure,people:"1"}),{maxRedirects:0});
   assert.equal(handoff.status(),303);
   const target=new URL(handoff.headers().location);
-  assert.equal(target.origin,"https://transport.gthproglobal.com");assert.equal(target.pathname,"/en/taxi/mumbai/pune");assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"1");
+  assert.deepEqual([target.protocol,target.host],["https:","transport.gthproglobal.com"]);assert.equal(target.pathname,"/en/taxi/mumbai/pune");assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"1");
   const jr=await page.request.get(base+"/go/transport/reserve?pass=japan",{maxRedirects:0});assert.equal(jr.status(),303);assert.ok(["tp.media","www.klook.com"].includes(new URL(jr.headers().location).hostname));
   const card=page.locator("#route-explorer article").first();
   await card.waitFor();
@@ -108,12 +108,30 @@ try{
   // Deterministic geo fixture verifies UI selection, not supplier inventory.
   await page.route("**/api/marketplace/geo",r=>r.fulfill({json:{country:"IN",city:"Mumbai"}}));
   await page.goto(base+"/app",{waitUntil:"domcontentloaded",timeout:60000});
-  const market=page.locator("#marketplace-search");
-  const flightsTab=market.getByRole("button",{name:"Flights",exact:true});
+  const command=page.locator("#ecosystem-search");
+  await command.getByRole("search",{name:"GTH PRO Home search",exact:true}).waitFor({state:"visible"});
+  assert.equal(await command.getByRole("search",{name:"GTH PRO Home search",exact:true}).count(),1);
+  await page.waitForFunction(()=>{const b=document.querySelector('button[aria-label="App currency"]');return b&&!b.disabled;});
+  const flightsTab=command.getByRole("button",{name:"Flights",exact:true});
   await flightsTab.click();
   assert.equal(await flightsTab.getAttribute("aria-pressed"),"true");
-  assert.ok((await flightsTab.getAttribute("class")).includes("gth-btn-gold"));
-  assert.ok(!(await market.getByRole("button",{name:"Hotels",exact:true}).getAttribute("class")).includes("gth-btn-gold"));
+  assert.equal(await command.getByRole("button",{name:"Hotels",exact:true}).getAttribute("aria-pressed"),"false");
+  assert.equal(await command.locator('[aria-pressed="true"]').count(),1,"One active service");
+  await flightsTab.evaluate(async node=>{
+   const finite=node.getAnimations().filter(animation=>Number.isFinite(animation.effect?.getTiming().iterations));
+   await Promise.allSettled(finite.map(animation=>animation.finished));
+  });
+  const palette=await flightsTab.evaluate(node=>{
+   const probe=document.createElement("button");probe.className="gth-btn-gold";probe.hidden=true;document.body.append(probe);
+   const appearance=element=>{const s=getComputedStyle(element);return [s.backgroundImage,s.backgroundColor,s.color];};
+   const result={actual:appearance(node),expected:appearance(probe)};probe.remove();return result;
+  });
+  assert.deepEqual(palette.actual,palette.expected,"The selected service follows the original global Day/Night palette");
+  // Compact Home selects intent; the existing flight page owns the full form.
+  await command.getByRole("searchbox",{name:"What would you like to find?",exact:true}).fill("Mumbai to New York");
+  await command.getByRole("button",{name:"Search GTH PRO",exact:true}).click();
+  await page.waitForURL(url=>url.pathname==="/app/flights");
+  const market=page.locator('form[action="/go/marketplace"]');
   await market.getByRole("combobox",{name:"From",exact:true}).fill("BOM");
   await market.getByRole("option").filter({hasText:"BOM"}).first().click();
   await market.getByRole("combobox",{name:"To",exact:true}).fill("JFK");
@@ -123,6 +141,12 @@ try{
   await page.unroute("**/api/marketplace/geo");
   for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});
+   if(path==="/app"){
+    const extra=page.locator("details").filter({has:page.locator("summary",{hasText:"More travel options"})});
+    assert.equal(await extra.count(),1,"The original supplier integration remains in Home");
+    assert.equal(await page.locator("[data-trip-affiliate] iframe").count(),0,"No supplier frame loads before the customer opens it");
+    await extra.locator("summary").click();
+   }
    const widget=page.locator("[data-trip-affiliate]");
    await widget.scrollIntoViewIfNeeded({timeout:30000});
    const iframe=widget.locator("iframe");
@@ -131,7 +155,7 @@ try{
    const rect=await iframe.boundingBox();
    assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width+1,"iframe must fit");
    const source=new URL(await iframe.getAttribute("src"));
-   assert.equal(source.origin,"https://www.trip.com");
+   assert.deepEqual([source.protocol,source.host],["https:","www.trip.com"]);
    assert.equal(source.search,"?Allianceid=11527727&SID=337245420&trip_sub1=");
    if(width===390)assert.equal(source.pathname,"/partners/ad/SB21695284");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"page must not overflow");
