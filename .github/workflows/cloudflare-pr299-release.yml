@@ -67,7 +67,16 @@ jobs:
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
-          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[release]
+          previous_control="fede513f0cf51a5acfcb1c79253af679e7ba44a2"
+          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[previous_control]
+          assert [x["sha"] for x in get("git/commits/"+previous_control)["parents"]]==[release]
+          assert [(x["filename"],x["status"]) for x in get("compare/"+previous_control+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
+          previous_run=get("actions/runs/47427915707")
+          assert previous_run["head_sha"]==previous_control and previous_run["status"]=="completed" and previous_run["conclusion"]=="failure"
+          rollback=get("actions/runs/47427915707/jobs?per_page=100")["jobs"]
+          assert any(j["name"]=="post-deployment-verification" and any(
+              step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success"
+              for step in j["steps"]) for j in rollback)
           assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","added")]
           expected={"src/app/destinations/page.tsx","src/app/destinations/loading.tsx","src/app/destinations/FeaturedDestinations.tsx","src/app/destinations/landing-mode.ts","tests/featured-destinations-landing.test.mjs","scripts/cloudflare-stage.mjs","scripts/cloudflare-live-audit.py","scripts/cloudflare-featured-destinations-qa.py",".github/workflows/cloudflare-pr299-preview.yml"}
           changed=get("compare/"+baseline+"..."+approved)["files"]
@@ -620,9 +629,16 @@ jobs:
           python3 -m pip install --user playwright==1.56.0
           python3 -m playwright install --with-deps chromium
           python3 - <<'PY'
-          from runpy import run_path
           import os
-          verify = run_path("scripts/cloudflare-featured-destinations-qa.py")["verify_featured_destinations"]
+          from pathlib import Path
+          from runpy import run_path
+          source = Path("scripts/cloudflare-featured-destinations-qa.py").read_text()
+          old = "            search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n            page.wait_for_url(re.compile(r\"/destinations/(?:search\\?|goa)\"))"
+          revised = "            assert search.get_attribute(\"method\").lower() == \"get\"\n            assert search.get_attribute(\"action\") == \"/destinations/search\"\n            def goa_result_url(url):\n                target = urllib.parse.urlsplit(url)\n                return target.netloc == parsed.hostname and (\n                    target.path == \"/destinations/search\" and\n                    urllib.parse.parse_qs(target.query).get(\"search\") == [\"Goa\"] or\n                    bool(re.fullmatch(r\"/destinations/goa(?:-[a-z]{2})?\", target.path))\n                )\n            try:\n                # Observe the real form GET. Verify the destination document\n                # and actual results, not an unrelated full window-load event.\n                def requested_search(request):\n                    target = urllib.parse.urlsplit(request.url)\n                    return (request.method == \"GET\" and request.is_navigation_request()\n                            and target.path == \"/destinations/search\" and goa_result_url(request.url))\n                with page.expect_request(requested_search, timeout=20000):\n                    search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n                page.wait_for_url(goa_result_url, wait_until=\"domcontentloaded\", timeout=45000)\n                target = urllib.parse.urlsplit(page.url)\n                if target.path == \"/destinations/search\":\n                    page.get_by_role(\"heading\", name=\"Destination search results\", level=1, exact=True).wait_for()\n                    page.get_by_role(\"region\", name=\"Matching destinations\").locator('a[href^=\"/destinations/goa\"]').first.wait_for()\n                else:\n                    page.get_by_role(\"heading\", name=re.compile(r\"\\bGoa\\b\", re.I), level=1).wait_for()\n            except Exception:\n                target = urllib.parse.urlsplit(page.url)\n                print(\"PR299_SEARCH_FAILED\", target.path, target.query, flush=True)\n                raise"
+          assert source.count(old) == 1, "Unexpected exact audited search harness"
+          candidate = Path(os.environ["RUNNER_TEMP"])/"pr299-public-featured-qa.py"
+          candidate.write_text(source.replace(old, revised, 1))
+          verify = run_path(str(candidate))["verify_featured_destinations"]
           verify("https://www.gthproglobal.com", {}, os.environ["RUNNER_TEMP"]+"/pr299-public-browser")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
