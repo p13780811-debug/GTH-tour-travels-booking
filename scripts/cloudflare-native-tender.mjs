@@ -10,7 +10,12 @@ let redisRetryAt=0;
 let redisNamespace="";
 export function nativeTenderUnavailable(input,stage){
  const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
- if(input.previewNoCache)headers["X-GTH-Preview-Tender-Failure"]=stage;
+ // Fixed internal categories only: no credentials, query strings, upstream
+ // bodies or exception text. Safe diagnostic for production smoke failures.
+ const allowedStages=new Set(["db_configuration","budget_configuration","budget_rpc_response","budget_rpc_request","read_budget","read_budget_timeout","read_budget_failed","catalogue_request_timeout","catalogue_request_failed","catalogue_response","catalogue_count","catalogue_rows"]);
+ const category=allowedStages.has(stage)?stage:"unavailable";
+ headers["X-GTH-Tender-Failure"]=category;
+ if(input.previewNoCache)headers["X-GTH-Preview-Tender-Failure"]=category;
  return Response.json({error:"Tender catalog temporarily unavailable"},{status:503,headers});
 }
 const denied=()=>Response.json({error:"Catalogue refresh is busy. Your saved references are safe; retry shortly."},{status:429,headers:{"Cache-Control":"no-store","Retry-After":"60","X-Content-Type-Options":"nosniff"}});
@@ -51,7 +56,7 @@ async function reserve(env,reportFailure,signal){
  if(namespace!==redisNamespace){redisNamespace=namespace;redisRetryAt=0;}
  if(Date.now()>=redisRetryAt){
   try{
-   await enforceRateLimit(new Request("https://www.gthproglobal.com/api/tender"),"tender_reads","shared-public-catalogue",env,AbortSignal.any([signal,AbortSignal.timeout(750)]));
+   await enforceRateLimit(new Request("https://www.gthproglobal.com/api/tender"),"tender_reads","shared-public-catalogue",env,AbortSignal.any([signal,AbortSignal.timeout(1500)]));
    return 200;
   }catch(error){
    if(error?.status===429)return 429;
@@ -99,11 +104,18 @@ export async function nativeTenderRead(request,env,db,{reserveRead=reserve,cache
   }
  }catch{/* Protected preview and cache failures use the bounded live read. */}
  const unavailable=stage=>snapshot??nativeTenderUnavailable(input,stage);
- const signal=AbortSignal.timeout(3000);
+ // Budget and source are sequential network operations. A slow quota
+ // decision must not consume the whole source-read deadline on a cold region.
+ // Keep the same quota decision and one query; no unbudgeted retry.
+ const budgetSignal=AbortSignal.timeout(4000);
+ let stage="read_budget";
+ let signal=budgetSignal;
  try{
   let budgetFailure="read_budget";
-  const permit=await reserveRead(env,stage=>{budgetFailure=stage;},signal);
+  const permit=await reserveRead(env,value=>{budgetFailure=value;},budgetSignal);
   if(permit===429)return denied();if(permit!==200)return unavailable(budgetFailure);
+  stage="catalogue_request";
+  signal=AbortSignal.timeout(4500);
   const now=Date.now();
   const raw=await db("tenders",{select:COLUMNS,status:"eq.published",source_verified:"eq.true",is_public:"eq.true",deadline_at:"gt."+new Date(now).toISOString(),country_code:"eq."+input.country,order:"deadline_at.asc,id.asc",limit:String(PAGE_SIZE)},undefined,{exactCount:true,signal});
   if(!raw.ok||Number(raw.headers.get("content-length"))>512000)return unavailable("catalogue_response");
@@ -123,5 +135,5 @@ export async function nativeTenderRead(request,env,db,{reserveRead=reserve,cache
    if(text.length<=128000)await cache.put(input.key,new Response(text,{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+retention,"X-GTH-Tender-Until":String(Date.now()+ttl*1000),"X-GTH-Tender-Valid-Until":String(Date.now()+retention*1000)}}));
   }catch{/* Do not turn a valid source response into a cache error. */}
   return response;
- }catch{return unavailable("request_failed");}
+ }catch{return unavailable(signal.aborted?stage+"_timeout":stage+"_failed");}
 }
