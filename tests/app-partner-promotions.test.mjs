@@ -58,7 +58,7 @@ test("a readable disclosure, visible tag, and accessible navigation do not trigg
  const css=read("src/components/mobile/AppPromotionRail.module.css");
  assert.match(disclosure,/may earn a commission on qualifying bookings/);
  assert.match(rail,/>Promotion<\/span>/);
- assert.match(rail,/aria-describedby=\{uid\+"-disclosure"\}/);
+ assert.match(rail,/aria-describedby=\{descriptionId\}/);
  assert.match(rail,/aria-current=\{active===index/);
  assert.match(rail,/case "ArrowRight"/);
  assert.match(rail,/prefers-reduced-motion: reduce/);
@@ -82,6 +82,7 @@ test("static placement only admits evergreen cards and points back to the in-pla
  assert.doesNotMatch(layout,/searchParams|cookies\(|headers\(|force-dynamic|fetch\(/);
  const slot=read("src/components/mobile/AppVerticalPromotionSlot.tsx");
  assert.match(slot,/evergreenOnly:true/);
+ assert.match(read("src/components/mobile/AppPromotionRail.tsx"),/card\.href\.startsWith\("#"\)[\s\S]*?<a href=\{card\.href\}/);
  assert.match(slot,/if\(!props.verifiedArrival&&!props.reviewDisruption\)return null/);
  assert.match(slot,/if\(!props.verifiedMode\)return null/);
 });

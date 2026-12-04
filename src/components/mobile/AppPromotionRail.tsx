@@ -13,6 +13,15 @@ export type PromotionCard={
  image:{src:string;alt:string};
 };
 
+function PromotionCTA({card,descriptionId}:{card:PromotionCard;descriptionId:string}){
+ const body=<>{card.cta}<ArrowUpRight aria-hidden="true" size={17}/></>;
+ const className="gth-btn-gold "+styles.cta;
+ // A same-page booking jump must not refetch or reset the existing search.
+ return card.href.startsWith("#")
+  ? <a href={card.href} className={className} aria-describedby={descriptionId}>{body}</a>
+  : <Link href={card.href} className={className} prefetch={false} aria-describedby={descriptionId}>{body}</Link>;
+}
+
 /** Scroll is always user-initiated: swipe, keyboard, or a labelled dot. */
 export default function AppPromotionRail({cards,disclosure,children}:{cards:readonly PromotionCard[];disclosure:string;children?:ReactNode}){
  const uid=useId();
@@ -69,7 +78,7 @@ export default function AppPromotionRail({cards,disclosure,children}:{cards:read
       <div className={styles.labels}><span className={styles.badge}>Promotion</span><span className={styles.tag}>{card.tag}</span></div>
       <h3 id={uid+"-card-title-"+index} className={styles.title}>{card.title}</h3>
       <p className={styles.description}>{card.description}</p>
-      <Link href={card.href} className={"gth-btn-gold "+styles.cta} prefetch={false} aria-describedby={uid+"-disclosure"}>{card.cta}<ArrowUpRight aria-hidden="true" size={17}/></Link>
+      <PromotionCTA card={card} descriptionId={uid+"-disclosure"}/>
      </div>
     </article>
    </li>)}
