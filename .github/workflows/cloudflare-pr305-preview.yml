@@ -36,14 +36,14 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          fetch-depth: 5
+          fetch-depth: 12
       - name: Verify exact owner-repository media candidate before using preview credentials
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "69e42869e760816b6975592285ee202a70624385"
+          test "$(git rev-parse HEAD^)" = "8f438b5a5a08a4f777e7ba87b55dfa066d721344"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "bf01de0749225225ebe291b621da1a08899abe94"
           git merge-base --is-ancestor "bf01de0749225225ebe291b621da1a08899abe94" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr305-preview.yml"
