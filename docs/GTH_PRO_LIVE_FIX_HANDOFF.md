@@ -67,6 +67,10 @@
 - Separate no service (normal verified result, exercise fallback), supplier failures (retry/status and verified alternative), and invalid links or wrong geographic identity (release failure). Prioritize a user journey with real coverage over a forced number of cards.
 - For Tender upstream timeouts, deterministic release tests simulate the outage and require a useful failure state, last verified records with their timestamp if available, and retry. Monitor live source health separately; a transient supplier timeout alone must not block an unrelated release, but broken app behavior must.
 
+## No blank photo cards
+- Every item rendered as a visual photo card must load an approved, relevant image. Block blank, missing, broken, repeated and wrong-city image assets. Do not replace them with a misleading generic placeholder or image from a different city. If no exact image is available, keep the destination or record discoverable in a clearly styled text row (not a photo card), and keep its details and handoff accessible.
+- Verify asset manifest paths/rights and image-load behavior by card template, on mobile and desktop. Test empty/missing/failed image fixtures and verify the text-row fallback. Crawl priority routes and sample all variants after release, without making an unverified claim that every historical URL was inspected.
+
 ## Guides photo acceptance
 - Public `/guides` showed the same Wikimedia asset in multiple slots (Paris Tuileries panorama, Mumbai Gateway skyline, and Goa beach); the current photo PR was not live at that check. Reproduce on phone and desktop and keep evidence of the city, card slot, original image identity and source.
 - Require exact identity (city + country, with a category/landmark fit) for every card. Ten London or New York slots should use ten distinct approved real originals when that many are available; no same image at a different crop, no wrong-city fallback and no across-rail re-use on the same rendered page. Do not display filler media just to keep a count.
