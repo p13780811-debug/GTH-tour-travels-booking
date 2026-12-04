@@ -38,6 +38,12 @@
 - [PR #292](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/292) covers TASK-08. It includes exact reviewed photos for the four Guides targets, and verified photos for 12 of the old 18 default A–Z cities. Changing the product default does not retroactively pass the old test: replace the default-path expectation with the verified Featured path, keep explicit directory and guide checks, and track any remaining full A–Z photo coverage separately. Never substitute wrong-city or repeated visuals. Reconcile overlaps with the newer Destinations change before release.
 - Do not start TASK-09 through TASK-14 unless the owner explicitly reopens them.
 
+## Flight comparison (separate from the Flights shortcut)
+- On `/flights` and `/app/flights`, search once, then compare Aviasales, Nuitée, 12Go and Klook. Preserve route, dates, passengers and currency where the partner supports it; tab switches never reset the search. Keep the working Aviasales direct flow.
+- Verify each partner: Aviasales widget and results, Nuitée hosted Flights and actual Rates API access, and the route-specific 12Go/Klook flight contracts. The repo's Klook activities link is not a flight option.
+- Compare only real totals for the same itinerary, cabin/fare, baggage, people, currency and fees. If a partner is handoff-only, say “Check price on partner” and don't rank a guessed fare. Providers confirm final prices. No paid API enablement, bookings or prebooking.
+- Verify web and phone, one-way and return, preserved selections, no-fare states and supported partner pages independently.
+
 ## Release checklist
 
 1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
