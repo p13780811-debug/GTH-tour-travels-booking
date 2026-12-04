@@ -35,7 +35,7 @@ export default async function MobileAppHome({searchParams}:{searchParams:Promise
   <AppMissionRestore key={area.country+area.city+String(query.mission||"")} purpose={typeof query.mission==="string"?query.mission:undefined}/>
   <AppContinueStrip/>
   <AppHomeHero/>
-  <div className="gth-app-home-sheet mx-auto w-full max-w-6xl rounded-t-3xl bg-[var(--bg)]">
+  <div className="gth-app-home-sheet mx-auto w-full max-w-6xl space-y-2 rounded-t-3xl bg-[var(--bg)] pt-2">
    <MarketplaceServices/>
    <div className="px-4"><Suspense fallback={<section role="status" aria-label="Loading city previews" className="py-3"><span className="sr-only">Loading city previews…</span><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="mt-3 grid grid-cols-2 gap-3"><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/></div></section>}><AppDestinationRail area={area}/></Suspense></div>
    <div className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">
