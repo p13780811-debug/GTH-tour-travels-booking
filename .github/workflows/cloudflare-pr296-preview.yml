@@ -36,15 +36,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Verify exact owner-repository PR296 head before using preview credentials
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "5a734c1a7f97897867755ee735df338cbaf5dcdb"
-          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr296-preview.yml"
+          test "$(git rev-parse HEAD^)" = "64389c13e62a80c6d1d5589b09fd6797c35481cb"
+          test "$(git rev-parse HEAD^^)" = "5a734c1a7f97897867755ee735df338cbaf5dcdb"
+          test "$(git diff --name-only HEAD^^ HEAD)" = "$(printf '%s\n' .github/workflows/cloudflare-pr296-preview.yml scripts/cloudflare-stage.mjs)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/296 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/296 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/296 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
