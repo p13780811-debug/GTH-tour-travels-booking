@@ -67,20 +67,22 @@ test("Kolkata and India discovery use separate exact supplier activity pages and
  const links=scope.appExperiencePartnerLinks(area,"Kolkata","India");
  for(const [key,path] of [["city","/en-IN/destination/c271-kolkata/1-things-to-do/"],["country","/en-IN/destination/co1039-india/1-things-to-do/"]]){
   const tracked=new URL(links[key]);
-  assert.equal(tracked.origin,"https://tp.media");
+  assert.equal(tracked.protocol,"https:");
+  assert.equal(tracked.hostname,"tp.media");
   assert.equal(tracked.searchParams.get("marker"),"417668");
   const supplier=new URL(tracked.searchParams.get("u"));
-  assert.equal(supplier.origin,"https://www.klook.com");
+  assert.equal(supplier.protocol,"https:");
+  assert.equal(supplier.hostname,"www.klook.com");
   assert.equal(supplier.pathname,path);
   assert.equal(supplier.searchParams.size,0);
  }
  const gb=scope.appExperiencePartnerLinks({city:"Bhatpara",country:"GB"},null,"United Kingdom");
  assert.equal(gb.city,null);
- assert.equal(new URL(gb.country,"https://www.gthproglobal.com").searchParams.get("destination"),"United Kingdom");
+ assert.equal(new URL(gb.country,"https://gth.test").searchParams.get("destination"),"United Kingdom");
 });
 test("supported budget and currency stay on first-party Kolkata discovery",()=>{
  const filters=discovery.parseTourFilters({city:"Bhatpara",maxPrice:"1200",currency:"INR"}).filters;
- const url=new URL(scope.appExperienceDiscoveryHref("Kolkata",filters),"https://www.gthproglobal.com");
+ const url=new URL(scope.appExperienceDiscoveryHref("Kolkata",filters),"https://gth.test");
  assert.equal(url.pathname,"/tours");
  assert.equal(url.searchParams.get("city"),"Kolkata");
  assert.equal(url.searchParams.get("currency"),"INR");
