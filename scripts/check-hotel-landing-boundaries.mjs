@@ -548,15 +548,19 @@ const hotelComparisonFiles=new Set([
 const hotelComparisonWeb="src/app/hotels/page.tsx";
 const hotelComparisonApp="src/app/app/hotels/page.tsx";
 let hotelComparisonScope=false;
-if(process.env.GITHUB_EVENT_NAME==="pull_request"&&
- process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&baseBranch==="main"&&
- process.env.GITHUB_HEAD_REF==="feat/verified-hotel-transport-comparison"){
- const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));
- const pull=event.pull_request;
- const owner="p13780811-debug/GTH-tour-travels-booking";
- hotelComparisonScope=event.number===302&&event.repository?.full_name===owner&&
-  pull?.base?.repo?.full_name===owner&&pull.base.ref==="main"&&
-  pull?.head?.repo?.full_name===owner&&pull.head.ref===process.env.GITHUB_HEAD_REF;
+const hotelComparisonHead="feat/verified-hotel-transport-comparison";
+if(process.env.GITHUB_EVENT_NAME==="pull_request"&&baseBranch==="main"&&
+ process.env.GITHUB_HEAD_REF===hotelComparisonHead){
+ // actions/checkout fetches these refs from the canonical origin. Verify
+ // the provider-created PR #302 merge and its owned branch parent, not the
+ // spelling of a possibly copied branch or the availability of webhook metadata.
+ const canonicalOrigin="https://github.com/p13780811-debug/GTH-tour-travels-booking";
+ try{
+  const origin=git("remote","get-url","origin").trim();
+  hotelComparisonScope=[canonicalOrigin,canonicalOrigin+".git"].includes(origin)&&
+   git("rev-parse","refs/remotes/pull/302/merge").trim()===git("rev-parse","HEAD").trim()&&
+   git("rev-parse","HEAD^2").trim()===git("rev-parse","refs/remotes/origin/"+hotelComparisonHead).trim();
+ }catch{/* Missing verified PR checkout refs never grant this exception. */}
 }
 function matchesHotelComparisonSnapshot(path){
  return hotelComparisonScope&&hotelComparisonFiles.has(path)&&
