@@ -36,17 +36,17 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          fetch-depth: 11
+          fetch-depth: 13
       - name: Verify exact owner-repository PR299 head before using preview credentials
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "df9097143a1e4032226eabfd51cdda90f28cb18a"
-          test "$(git rev-parse HEAD~2)" = "867c5f61cb60c2e5d9ec275b9f6fcff105a4b9df"
-          test "$(git rev-parse HEAD~10)" = "ca46564c887a87ace050845bab31d5c48cf01812"
-          test "$(git diff --name-only HEAD~2 HEAD)" = "$(printf '%s\n' .github/workflows/cloudflare-pr299-preview.yml scripts/cloudflare-featured-destinations-qa.py)"
+          test "$(git rev-parse HEAD^)" = "2a91c24941e0c3ebb82ebda14dd16f9a758ff46e"
+          test "$(git rev-parse HEAD~2)" = "902bf6bb97fec2764d0b2d2bd267ae6ce7cda554"
+          test "$(git rev-parse HEAD~12)" = "ca46564c887a87ace050845bab31d5c48cf01812"
+          test "$(git diff --name-only HEAD~2 HEAD)" = "$(printf '%s\n' .github/workflows/cloudflare-pr299-preview.yml src/app/destinations/FeaturedDestinations.tsx)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/299 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/299 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/299 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
