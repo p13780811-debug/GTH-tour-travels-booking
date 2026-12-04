@@ -60,11 +60,17 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
  const reader=loadTenderTs("src/lib/tender/public-reader.ts",{
   "server-only":{},"next/cache":{unstable_cache:fn=>fn},
   "./catalog":catalog,"@/lib/supabase/public-read-shield":shield,
-  "./read-budget":{reserveTenderRefresh:async signal=>{
-   budget++;reservations.push(signal?timeoutMs.at(-1):null);
-   if(budget===deny)throw {status:429,error:privateFailure};
-   if(budget===abortBudget)controllers.get(signal).abort();
-  }},
+  "./read-budget":{
+   reserveTenderRefresh:async()=>{
+    budget++;reservations.push(null);
+    if(budget===deny)throw {status:429,error:privateFailure};
+   },
+   reserveTenderDetailRetry:async signal=>{
+    budget++;reservations.push(timeoutMs.at(-1));
+    if(budget===deny)throw {status:429,error:privateFailure};
+    if(budget===abortBudget)controllers.get(signal).abort();
+   }
+  },
  },{Date:clock,AbortSignal:AbortFixture,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"production"}},
  caches:{default:{match:async key=>cache.get(key.url)?.clone(),put:async(key,value)=>{cache.set(key.url,value.clone());puts++;}}},
  console:{warn:(msg,category)=>diagnostics.push([msg,category]),info:(msg,category)=>diagnostics.push([msg,category])}});
@@ -168,10 +174,10 @@ test("retry quota reservation observes the existing limiter and absolute cancell
    throw new RequestError(privateFailure,503);
   }}
  },{process:{env:{UPSTASH_REDIS_REST_URL:"https://redis.test",UPSTASH_REDIS_REST_TOKEN:"fixture"}}});
- await assert.rejects(budget.reserveTenderRefresh(parent.signal),error=>error.status===503);
+ await assert.rejects(budget.reserveTenderDetailRetry(parent.signal),error=>error.status===503);
  assert.equal(limiterReads,1);
  assert.equal(databaseReads,0);
- await assert.rejects(budget.reserveTenderRefresh(parent.signal),error=>error.status===503);
+ await assert.rejects(budget.reserveTenderDetailRetry(parent.signal),error=>error.status===503);
  assert.equal(limiterReads,1,"an already aborted retry consumes no additional quota");
 });
 
@@ -192,4 +198,33 @@ test("the actual Tender entry coalesces metadata and body and stays noindex when
  assert.equal(unqualified.alternates,undefined);
  assert.match(JSON.stringify(unavailable),/Tender record unavailable/);
  assert.doesNotMatch(JSON.stringify({unavailable,logs:expired.diagnostics}),/private gateway body diagnostic/);
+});
+
+test("retry-only shared limiter failure never invokes the DB quota writer; primary fallback remains available",async()=>{
+ let limiterCalls=0,rpcCalls=0;
+ class RequestError extends Error{constructor(message,status){super(message);this.status=status;}}
+ const deps={
+  "server-only":{},"@/lib/security/request":{RequestError},
+  "@/lib/security/rate-limit":{async enforceRateLimit(){limiterCalls++;throw new RequestError(privateFailure,503);}},
+  "@supabase/supabase-js":{createClient(){return {rpc(name){
+   assert.equal(name,"tender_reserve_fallback_read");rpcCalls++;
+   return {abortSignal:async()=>({data:true,error:null})};
+  }};}}
+ };
+ const deployed={UPSTASH_REDIS_REST_URL:"https://redis.test",UPSTASH_REDIS_REST_TOKEN:"fixture",
+  NEXT_PUBLIC_SUPABASE_URL:"https://catalogue.test",SUPABASE_SERVICE_ROLE_KEY:"fixture-private",VERCEL_ENV:"production"};
+ const budget=loadTenderTs("src/lib/tender/read-budget.ts",deps,{process:{env:deployed}});
+ await assert.rejects(budget.reserveTenderDetailRetry(new AbortController().signal),error=>error.status===503);
+ assert.equal(limiterCalls,1);
+ assert.equal(rpcCalls,0,"an unavailable Redis cannot start a second quota-writer RPC");
+ await budget.reserveTenderRefresh();
+ assert.equal(limiterCalls,2,"retry failure did not activate the first-read fallback cooldown");
+ assert.equal(rpcCalls,1,"the original primary fallback remains available");
+ await assert.rejects(budget.reserveTenderDetailRetry(new AbortController().signal),error=>error.status===503);
+ assert.equal(limiterCalls,2,"existing Redis fallback cooldown blocks retries");
+ assert.equal(rpcCalls,1);
+ const missing=loadTenderTs("src/lib/tender/read-budget.ts",deps,{process:{env:{...deployed,UPSTASH_REDIS_REST_TOKEN:""}}});
+ await assert.rejects(missing.reserveTenderDetailRetry(new AbortController().signal),error=>error.status===503);
+ assert.equal(limiterCalls,2);
+ assert.equal(rpcCalls,1);
 });
