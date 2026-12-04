@@ -1,6 +1,6 @@
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
-import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
+import {resolveLocationPhoto} from "@/lib/media/locationMedia";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
@@ -217,7 +217,13 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const countryParam = country || "";
   const regionParam = region || "";
   const mediaSession=createMediaResolverSession([MODULE_HEROES.destinations.image]);
-  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{const image=destinationVisual(item.slug,destinationCountryCode(item.country,item.countryCode),item.image);return {...item,resolvedVisual:mediaSession.claimExisting("destination:"+section+":"+index,[isIllustrativeVisual(image)?null:image])};});
+  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{
+    const country=destinationCountryCode(item.country,item.countryCode);
+    // City identity is matched by reviewed name and country, never a generic
+    // photograph or a legacy filename shared by an unrelated destination.
+    const selected=country?resolveLocationPhoto(mediaSession,`destination:${section}:${index}`,{city:item.title,country}):null;
+    return {...item,resolvedVisual:selected?.url??null,visualCredit:selected?.credit};
+  });
   const mediaVisible=selectImages(visible,"results");
   const mediaFeatured=selectImages(featuredDestinations,"featured");
   const mediaRails=rails.map(rail=>({...rail,items:selectImages(rail.items,"region:"+rail.name)}));

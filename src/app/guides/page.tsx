@@ -4,8 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Compass, Hotel, Plane } from "lucide-react";
 import { blogs } from "@/data/blogs";
-import {discoveryRows} from "@/lib/travel/guideCatalog";
-import {publishedMedia} from "@/lib/travel/guideMedia";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import GuideDiscoveryRails from "@/components/travel/GuideDiscoveryRails";
 import {cachedSourceProgress,cachedHomepageCities,withDiscoveryDeadline} from "@/lib/travel/cachedDiscovery";
 import MappedCityDiscovery from "@/components/travel/MappedCityDiscovery";
@@ -18,11 +17,13 @@ export const metadata: Metadata = {
 
 export const dynamic="force-dynamic";
 export default async function GuidesPage() {
-  const [media,progress,cities]=await Promise.all([
-    withDiscoveryDeadline(publishedMedia(discoveryRows.flatMap(r=>[...r.slugs]))).catch(()=>new Map()),
+  const [progress,cities]=await Promise.all([
     withDiscoveryDeadline(cachedSourceProgress()).catch(()=>null),
     withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null),
   ]);
+  const photoSession=createMediaResolverSession();
+  // All imagery shares one page-scoped identity ledger.
+  const guideRails=<GuideDiscoveryRails media={new Map()} countries={progress?.countries??[]} photoSession={photoSession}/>;
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24" data-travel-hero="true">
@@ -40,7 +41,7 @@ export default async function GuidesPage() {
         </nav>
       </section>
       <TravelSectionNav />
-      <GuideDiscoveryRails media={media} countries={progress?.countries??[]}/>
+      {guideRails}
       <MappedCityDiscovery cities={cities?.items??[]} title="Find more cities with real mapped places"/>
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
         <div className="flex items-end justify-between gap-4">
@@ -51,12 +52,14 @@ export default async function GuidesPage() {
           <Link href="/blog" className="shrink-0 text-sm underline">All topics</Link>
         </div>
         <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {blogs.map((item) => (
+          {blogs.map((item) => {
+            const image=photoSession.claimExisting("guide-article:"+item.slug,[item.image]);
+            return (
             <Link key={item.slug} href={`/blog/${item.slug}`}
               className="gth-glass group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] transition-shadow hover:shadow-lg">
-              <div className="relative aspect-[16/9]">
-                <Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-              </div>
+              {image&&<div className="relative aspect-[16/9]">
+                <Image src={image} alt={item.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+              </div>}
               <div className="p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--text-soft)]">{item.category}</p>
                 <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>
@@ -66,7 +69,7 @@ export default async function GuidesPage() {
                 </p>
               </div>
             </Link>
-          ))}
+          );})}
         </div>
       </section>
     </main>
