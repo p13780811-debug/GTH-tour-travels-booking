@@ -55,6 +55,9 @@ export function matchDayHotelHref(city:string,country:string,plan:NonNullable<Re
   const {arrival,return:departure,people,rooms}=plan.input;
   return "/api/hotels/booking?"+new URLSearchParams({city,country,checkin:arrival,checkout:departure,adults:people,rooms,currency:country==="GB"?"GBP":"INR"});
 }
+export function matchDayTransferHref(from:string,to:string,date:string,people:number) {
+  return "/transfers?"+new URLSearchParams({from,to,date,people:String(people)})+"#planned-transfer";
+}
 export function matchDayShareHref(slug:string,plan:NonNullable<ReturnType<typeof resolveMatchDayPlan>>) {
   return "/stadiums/"+encodeURIComponent(slug)+"?"+new URLSearchParams(plan.input)+"#match-day-plan";
 }

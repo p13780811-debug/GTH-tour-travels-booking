@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {matchDayDirections,matchDayHotelHref,matchDayShareHref,nextDay,readMatchDayDraft,resolveMatchDayPlan,venueToday} from "../src/lib/travel/match-day-plan.ts";
+import {matchDayDirections,matchDayHotelHref,matchDayShareHref,matchDayTransferHref,nextDay,readMatchDayDraft,resolveMatchDayPlan,venueToday} from "../src/lib/travel/match-day-plan.ts";
 
 const mumbai={date:"2027-01-13",arrival:"2027-01-12",return:"2027-01-14",people:"3",rooms:"2",pickup:"BOM-T2"};
 const now="2027-01-01";
@@ -40,4 +40,13 @@ test("share only carries bounded itinerary, directions have a fixed host and cor
 test("stadium public entry renders fan planner above group enquiries without changing route", ()=>{
  const page=readFileSync(new URL("../src/app/stadiums/[slug]/page.tsx",import.meta.url),"utf8");
  assert.ok(page.indexOf("<MatchDayPlanner ")<page.indexOf("<EventShockwave "));
+});
+
+test("transfer handoff presents the complete itinerary on the first-party hub",()=>{
+ const url=new URL(matchDayTransferHref("Mumbai Airport Terminal 2","Wankhede Stadium, Mumbai","2027-01-12",3),"https://example.test");
+ assert.equal(url.pathname,"/transfers");
+ assert.equal(url.hash,"#planned-transfer");
+ assert.deepEqual(Object.fromEntries(url.searchParams),{from:"Mumbai Airport Terminal 2",to:"Wankhede Stadium, Mumbai",date:"2027-01-12",people:"3"});
+ const transferPage=readFileSync(new URL("../src/app/transfers/page.tsx",import.meta.url),"utf8");
+ assert.match(transferPage,/<PlannedAirportTransfer\/>/);
 });

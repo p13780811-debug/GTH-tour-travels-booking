@@ -1,7 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {contextualGroundBookingHref} from "@/lib/router/deepLinkFactory";
-import {emptyMatchDayDraft,matchDayConfig,matchDayDirections,matchDayHotelHref,matchDayShareHref,nextDay,readMatchDayDraft,resolveMatchDayPlan,venueToday,type MatchDayDraft} from "@/lib/travel/match-day-plan";
+import {emptyMatchDayDraft,matchDayConfig,matchDayDirections,matchDayHotelHref,matchDayShareHref,matchDayTransferHref,nextDay,readMatchDayDraft,resolveMatchDayPlan,venueToday,type MatchDayDraft} from "@/lib/travel/match-day-plan";
 
 type Venue = {slug:string;name:string;city:string;countryCode:string;timeZone:string;schedule:{url:string;label:string};tickets?:{url:string;label:string};seatMap?:{url:string;label:string}};
 const fieldStyle="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--text)]";
@@ -38,7 +37,7 @@ export default function MatchDayPlanner({venue}:{venue:Venue}){
     setPlan(null);setStatus("");
   };
   const stay=plan&&matchDayHotelHref(venue.city,venue.countryCode,plan);
-  const transfer=(from:string,to:string,date:string)=>plan&&contextualGroundBookingHref({mode:"transfer",from,to,date,people:plan.people});
+  const transfer=(from:string,to:string,date:string)=>plan&&matchDayTransferHref(from,to,date,plan.people);
   const arrival=plan&&transfer(plan.airport,venueName,plan.input.arrival);
   const back=plan&&transfer(venueName,plan.airport,plan.input.return);
   const sharePath=plan&&matchDayShareHref(venue.slug,plan);
@@ -106,7 +105,7 @@ export default function MatchDayPlanner({venue}:{venue:Venue}){
         <a className="mt-2 block underline" href={config.source}>Official travel information</a>
         <a className="mt-2 block underline" href={matchDayDirections(config.transit,venueName,"walking")}>Walking directions from {config.transit}</a>
         {plan&&<a className="mt-2 block underline" href={matchDayDirections(plan.airport,venueName,"transit")}>Transit directions from your airport</a>}
-        {arrival&&<a className="mt-2 block underline" href={arrival} onClick={()=>record("booking_link_opened",venue.slug,"arrival_transfer")}>Open prefilled arrival transfer</a>}
+        {arrival&&<a className="mt-2 block underline" href={arrival} onClick={()=>record("booking_link_opened",venue.slug,"arrival_transfer")}>Open arrival transfer plan</a>}
       </section>
       <section className="rounded-xl border border-[var(--border)] p-4">
         <h3 className="font-semibold">3. Stay</h3>
@@ -120,7 +119,7 @@ export default function MatchDayPlanner({venue}:{venue:Venue}){
         <h3 className="font-semibold">4. Plan your return</h3>
         <p className="mt-1 text-sm">Check the last train, official road restrictions, and the pickup point permitted after the event. If staying overnight, route from your confirmed hotel instead.</p>
         {plan&&<a className="mt-2 block underline" href={matchDayDirections(venueName,plan.airport,"transit")}>Transit directions back to your airport</a>}
-        {back&&<a className="mt-2 block underline" href={back} onClick={()=>record("booking_link_opened",venue.slug,"return_transfer")}>Open prefilled return transfer</a>}
+        {back&&<a className="mt-2 block underline" href={back} onClick={()=>record("booking_link_opened",venue.slug,"return_transfer")}>Open return transfer plan</a>}
       </section>
     </div>
     {sharePath&&<div className="mt-4 flex flex-wrap items-center gap-4">
