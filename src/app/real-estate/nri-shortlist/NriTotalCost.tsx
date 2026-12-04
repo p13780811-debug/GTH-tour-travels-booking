@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {estimateNriCost} from "@/lib/real-estate/nri-cost";
+import {estimateNriCost} from "./nri-cost";
 
 const fields = ["Property price", "Stamp duty", "Registration", "Applicable tax (if any)", "Other fees"] as const;
 const format = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});

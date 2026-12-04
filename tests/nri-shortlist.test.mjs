@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {estimateNriCost,nriCostPaise} from "../src/lib/real-estate/nri-cost.ts";
+import {estimateNriCost,nriCostPaise} from "../src/app/real-estate/nri-shortlist/nri-cost.ts";
 test("NRI estimate uses exact paise and counts costs left unknown", () => {
   assert.deepEqual(estimateNriCost(["8000000.01","500000","0",""," "]), {totalPaise:850000001,omitted:2});
   assert.deepEqual(estimateNriCost(["1.01","0.09","0","0","0"]), {totalPaise:110,omitted:0});

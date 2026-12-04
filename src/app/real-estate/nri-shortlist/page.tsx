@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import Link from "next/link";
 import {Suspense} from "react";
-import NriTotalCost from "@/components/real-estate/NriTotalCost";
+import NriTotalCost from "./NriTotalCost";
 import {readRegistryRecords} from "@/lib/real-estate/registry-reader";
 import {isPublicLaunch,siteUrl} from "@/lib/seo/site";
 import RegistryTable from "../registry/RegistryTable";
