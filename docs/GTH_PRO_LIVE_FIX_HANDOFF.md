@@ -39,10 +39,11 @@
 - Do not start TASK-09 through TASK-14 unless the owner explicitly reopens them.
 
 ## Flight comparison (separate from the Flights shortcut)
-- On `/flights` and `/app/flights`, search once, then compare Aviasales, Nuitée, 12Go and Klook. Preserve route, dates, passengers and currency where the partner supports it; tab switches never reset the search. Keep the working Aviasales direct flow.
-- Verify each partner: Aviasales widget and results, Nuitée hosted Flights and actual Rates API access, and the route-specific 12Go/Klook flight contracts. The repo's Klook activities link is not a flight option.
+- On `/flights` and `/app/flights`, search once, then compare Aviasales, Nuitée and 12Go. Klook is out of flight comparison; keep its existing experiences use. Preserve route, dates, passengers and currency where the partner supports it; tab switches never reset the search. Keep the working Aviasales direct flow.
+- Verify each partner: Aviasales widget and results, Nuitée hosted Flights and actual Rates API access, and the route-specific 12Go flight contracts.
 - Compare only real totals for the same itinerary, cabin/fare, baggage, people, currency and fees. If a partner is handoff-only, say “Check price on partner” and don't rank a guessed fare. Providers confirm final prices. No paid API enablement, bookings or prebooking.
-- Verify web and phone, one-way and return, preserved selections, no-fare states and supported partner pages independently.
+- If the exact search yields no confirmed fare, preserve the itinerary and offer concrete alternatives: a verified prefilled partner, flexible dates, nearby airports, or another mode when relevant. Clearly disclose any changed dates or airport before the user chooses; never substitute silently. Track useful-result rate and search-to-next-step completion without logging personal itinerary data unnecessarily.
+- Verify web and phone, one-way and return, preserved selections, actionable no-fare states and supported partner pages independently.
 
 ## Release checklist
 
