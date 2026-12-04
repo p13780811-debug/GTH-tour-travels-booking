@@ -79,6 +79,12 @@
 - Reuse the module on Flights, Hotels and Transport, not just Home. Rank by page and itinerary tags: Flights shows flight options first plus appropriate arrival transfers, arrival-city stays, or eligible disruption-assistance entry; Hotels shows stay options first; Transport shows matching modes/routes. Cross-sell only when relevant to the current route or destination. Link each approved in-house/affiliate campaign to its actual supported entry (e.g. Travelpayouts, Nuitée, HopeGoo, 12Go), without publishing generic partner names on cards unless required, inventing a promotion, or asserting flight compensation eligibility. No image repeats on a rendered page.
 - Keep search context on every supported CTA and test cropping, image loading/weight, touch and keyboard navigation, contrast, small screens, availability expiry, disclosure and actual destination handoffs. No new paid ad platform or third-party tracking required.
 
+## Engineering verification is not the same as a user-flow pass
+
+- TASK-01 through TASK-06 and TASK-03A have merged release and post-deployment evidence. TASK-07 has merged PR #291 and [scheduled live evidence](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47282018580): 20 public routes passed and all four anonymous private-boundary checks were denied with no-store. Keep those checks.
+- Add real user-facing assertions alongside them. An HTTP 200 or valid link does not prove a plane icon opens Flights; correct image licensing does not prove the same image is not repeated; valid country data does not prove a hotel was shown under the right locality.
+- Automate route, photo and context verification on exact releases so the owner does not have to manually test pages. When supplier data is missing, preserve a useful route and label the fallback instead of paging the owner for ordinary no-coverage cases.
+
 ## Release checklist
 
 1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
