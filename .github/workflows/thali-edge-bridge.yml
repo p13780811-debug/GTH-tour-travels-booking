@@ -1,4 +1,5 @@
 name: Thali existing-app subdomain edge bridge
+# Owner-approved native hostname activation after original-app verification.
 on:
   push:
     branches: [ops/thali-subdomain-20261204]
