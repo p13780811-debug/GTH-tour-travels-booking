@@ -70,7 +70,11 @@ try{
   assert.ok(await page.getByLabel("App language",{exact:true}).isVisible());
   assert.ok(await page.getByRole("searchbox",{name:"What would you like to find?"}).isVisible());
   await page.getByRole("heading",{name:"Tours & activities",exact:true}).waitFor({state:"visible",timeout:30000});
-  assert.equal(await page.getByRole("navigation",{name:"GTH PRO app navigation"}).count(),1);
+  const bottomNav=page.getByRole("navigation",{name:"GTH PRO app navigation",exact:true});
+  assert.equal(await bottomNav.count(),1);
+  const bottomFlights=bottomNav.getByRole("link",{name:"Flights",exact:true});
+  assert.ok(await bottomFlights.isVisible(),"The bottom mobile Flights icon must be visible");
+  assert.equal(await bottomFlights.getAttribute("href"),"/app/flights","Bottom Flights must not open Hotels");
   assert.equal(await page.getByRole("tablist",{name:"GTH PRO service categories"}).count(),0);
   assert.equal(await page.getByRole("navigation",{name:"Popular ecosystem destinations"}).count(),0);
   const dimensions=await page.evaluate(()=>({screen:window.innerWidth,document:document.documentElement.scrollWidth}));
@@ -98,6 +102,10 @@ try{
    assert.equal(await page.locator('[data-gth-compact-hotel-booking="true"]').count(),0);
    assert.ok(await page.getByRole("link",{name:"Find stays",exact:true}).count()>0,"The genuine booking search remains reachable");
    await page.screenshot({path:folder+"app-home-390.png",fullPage:true});
+   await bottomFlights.tap();
+   await page.waitForURL(url=>url.pathname==="/app/flights",{timeout:25000});
+   await page.waitForFunction(()=>document.title.includes("Flights"));
+   assert.equal(new URL(page.url()).pathname,"/app/flights");
   }
   await context.close();
  }
