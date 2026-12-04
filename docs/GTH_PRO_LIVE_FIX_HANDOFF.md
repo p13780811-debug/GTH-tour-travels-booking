@@ -59,6 +59,11 @@
 - Separate no service (normal verified result, exercise fallback), supplier failures (retry/status and verified alternative), and invalid links or wrong geographic identity (release failure). Prioritize a user journey with real coverage over a forced number of cards.
 - For Tender upstream timeouts, deterministic release tests simulate the outage and require a useful failure state, last verified records with their timestamp if available, and retry. Monitor live source health separately; a transient supplier timeout alone must not block an unrelated release, but broken app behavior must.
 
+## Guides photo acceptance
+- Public `/guides` showed the same Wikimedia asset in multiple slots (Paris Tuileries panorama, Mumbai Gateway skyline, and Goa beach); the current photo PR was not live at that check. Reproduce on phone and desktop and keep evidence of the city, card slot, original image identity and source.
+- Require exact identity (city + country, with a category/landmark fit) for every card. Ten London or New York slots should use ten distinct approved real originals when that many are available; no same image at a different crop, no wrong-city fallback and no across-rail re-use on the same rendered page. Do not display filler media just to keep a count.
+- Build the pool offline from verified Wikimedia/Wikipedia and existing Pexels access where commercial rights, accurate city, dimensions and attribution are established. Compress reviewed WebPs, retain original source IDs/hashes, credit/license and crop notes, and use existing authorized storage without new spend. Do not use live external image API calls during page render. Re-test all strict TASK08 target cities and whole-page duplicate identities.
+
 ## Release checklist
 
 1. Run exact-head CI, scoped browser checks at phone and desktop widths, and owner-protected preview. Share the verified owner preview before merge. Do not let concurrent candidates overwrite the shared preview during acceptance.
