@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
+import TransportComparison from "./TransportComparison";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
 
@@ -50,7 +51,7 @@ function pill(selected: boolean) {
   return selected ? "gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" : outline;
 }
 
-export default function FlagshipTransportConsole({initialMode,headingClass}:{initialMode:TransportConsoleMode;headingClass:string}) {
+export default function FlagshipTransportConsole({initialMode,headingClass,enableComparison=false}:{initialMode:TransportConsoleMode;headingClass:string;enableComparison?:boolean}) {
   // Prevent pre-hydration clicks being lost when the interactive console mounts.
   const ready = useSyncExternalStore(subscribeToLocation,()=>true,()=>false);
   const [mode,setMode] = useState(initialMode);
@@ -63,6 +64,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
   const [requestedCurrency,setRequestedCurrency]=useState<string|null>(null);
   const [requestedLocale,setRequestedLocale]=useState<string|null>(null);
   const [railFallback,setRailFallback]=useState(false);
+  const [compare,setCompare]=useState(false);
   useEffect(()=>{
     const p=new URLSearchParams(window.location.search);
     const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
@@ -81,7 +83,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
   if (preference==="Fastest") routes.sort((a,b)=>a.minutes-b.minutes);
   if (preference==="Cheapest" && new Set(routes.map(route=>route.currency)).size===1) routes.sort((a,b)=>a.fare-b.fare);
   function selectMode(next: TransportConsoleMode) {
-    setMode(next);setRailFallback(false);
+    setMode(next);setRailFallback(false);setCompare(false);
     if (next!=="pass") setRegion(regionFor(next));
   }
 
@@ -136,8 +138,10 @@ export default function FlagshipTransportConsole({initialMode,headingClass}:{ini
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
               <button type="submit" name={railFallback&&mode==="train"?"option":undefined} value={railFallback&&mode==="train"?"alternative":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{railFallback&&mode==="train"?"Find route alternatives":mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
+              {enableComparison&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
+          {enableComparison&&compare&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>
         </form>}
     </section>
