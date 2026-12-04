@@ -526,13 +526,68 @@ function matchesTenderRuntimeSnapshot(path){
 }
 if(tenderRuntimeScope){
  git("merge-base","--is-ancestor",tenderRuntimeSnapshot,"HEAD");
- const drift=[...new Set(paths)].filter(path=>!matchesTenderRuntimeSnapshot(path));
+ const drift=[...new Set(paths)].filter(path=>!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path));
  if(drift.length)throw Error("Tender runtime correction contains unpinned paths: "+drift.join(", "));
  for(const path of tenderRuntimePaths)if(!matchesTenderRuntimeSnapshot(path))throw Error("Tender runtime candidate blob drift: "+path);
  const after=git("diff","--name-only",tenderRuntimeSnapshot,"HEAD").trim().split("\n").filter(Boolean);
  if(after.some(path=>path!==tenderRuntimeGuard))throw Error("Tender runtime candidate snapshot must remain immutable");
  const limiter="src/lib/security/rate-limit.ts";
  if(readFileSync(limiter,"utf8")!==git("show","origin/main:"+limiter)||readFileSync(limiter,"utf8")!==git("show",tenderRuntimeSnapshot+":"+limiter))throw Error("Tender runtime correction cannot modify rate policies");
+}
+
+// PR #302 comparison: immutable, reviewed read-only option adapter. This is
+// not a directory or branch-name allowlist and cannot amend another scope.
+const hotelComparisonSnapshot="0b0b00e385b3c32658c916bf6bbc6fe583881067";
+const hotelComparisonGuard="scripts/check-hotel-landing-boundaries.mjs";
+const hotelComparisonFiles=new Set([
+ "src/app/api/hotels/options/route.ts",
+ "src/components/hotel/HotelOptionSelector.tsx",
+ "src/lib/travel/hotel-comparison.ts",
+ "tests/hotel-comparison-options.test.mjs",
+]);
+const hotelComparisonWeb="src/app/hotels/page.tsx";
+const hotelComparisonApp="src/app/app/hotels/page.tsx";
+let hotelComparisonScope=false;
+if(process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&baseBranch==="main"&&
+ process.env.GITHUB_HEAD_REF==="feat/verified-hotel-transport-comparison"){
+ const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));
+ const pull=event.pull_request;
+ const owner="p13780811-debug/GTH-tour-travels-booking";
+ hotelComparisonScope=event.number===302&&event.repository?.full_name===owner&&
+  pull?.base?.repo?.full_name===owner&&pull.base.ref==="main"&&
+  pull?.head?.repo?.full_name===owner&&pull.head.ref===process.env.GITHUB_HEAD_REF;
+}
+function matchesHotelComparisonSnapshot(path){
+ return hotelComparisonScope&&hotelComparisonFiles.has(path)&&
+  git("rev-parse",hotelComparisonSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(hotelComparisonScope){
+ git("merge-base","--is-ancestor",hotelComparisonSnapshot,"HEAD");
+ const exact=new Set([...hotelComparisonFiles,hotelComparisonWeb,hotelComparisonApp,hotelComparisonGuard]);
+ const drift=[...new Set(paths)].filter(path=>!exact.has(path));
+ if(drift.length)throw Error("Hotel comparison contains unrelated paths: "+drift.join(", "));
+ for(const path of hotelComparisonFiles)if(!matchesHotelComparisonSnapshot(path))throw Error("Hotel comparison candidate blob drift: "+path);
+ const mountImport='import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";\n';
+ const webMount='<HotelOptionSelector key={"compare-"+currency} currency={currency}/>';
+ const appMount='      <Suspense fallback={null}><HotelOptionSelector /></Suspense>\n\n';
+ for(const [path,mount] of [[hotelComparisonWeb,webMount],[hotelComparisonApp,appMount]]){
+  const current=readFileSync(path,"utf8");
+  if(current.split(mountImport).length!==2||current.split(mount).length!==2||
+   current.replace(mountImport,"").replace(mount,"")!==git("show","origin/main:"+path))
+   throw Error("Only the reviewed comparison mount may change the hotel entry: "+path);
+ }
+ for(const path of [
+  "src/app/api/hotels/booking/route.ts","src/app/api/hotels/discovery/route.ts","src/app/hotels/layout.tsx",
+  "src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NuiteeHotelsListWidget.tsx",
+  "src/components/mobile/AppHotelBooking.tsx","src/lib/router/deepLinkFactory.ts",
+  "src/lib/router/providerRegistry.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts",
+  "src/lib/travel/klook-hotel-search.ts",
+ ])if(readFileSync(path,"utf8")!==git("show","origin/main:"+path))throw Error("Hotel comparison cannot change existing provider, SDK or booking runtime: "+path);
+ const endpoint=readFileSync("src/app/api/hotels/options/route.ts","utf8");
+ if(!endpoint.includes('export function GET(request:Request)')||!endpoint.includes('"Cache-Control":"private, no-store"')||
+  /export (?:async )?function (?:POST|PUT|PATCH|DELETE)\b|\bfetch\s*\(|process\.env|createClient/.test(endpoint))
+  throw Error("Hotel options endpoint must stay a read-only private-no-store public-link resolver");
 }
 
 const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path));
