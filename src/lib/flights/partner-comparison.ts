@@ -39,12 +39,12 @@ export function readFlightComparison(query: Query, now = new Date()) {
 export function flightComparisonLinks(context: FlightComparison, surface: ComparisonSurface) {
   const {origin,destination,departDate,returnDate,people,currency} = context;
   const itinerary = {origin,destination,departDate,people,...(returnDate ? {returnDate} : {}),...(currency ? {currency} : {})};
-  const useSurface = (target: ComparisonSurface) => comparisonPath(target) + "?" + new URLSearchParams({compare:"1",...itinerary}) + "#flight-comparison";
+  const hrefForSurface = (target: ComparisonSurface) => comparisonPath(target) + "?" + new URLSearchParams({compare:"1",...itinerary}) + "#flight-comparison";
   const aviasales = "/go/marketplace?" + new URLSearchParams({mode:"flights",surface,from:origin,to:destination,start:departDate,people,...(returnDate ? {end:returnDate} : {}),...(currency ? {currency} : {})});
   const key = origin + "-" + destination;
   const cities = Object.hasOwn(routeSlugs,key) ? routeSlugs[key as keyof typeof routeSlugs] : undefined;
   // Existing 12Go handler takes date/people. It does not support return/currency;
   // keep those visible in GTH and prompt the traveller to confirm on 12Go.
   const twelveGo = cities ? "/go/transport/search?" + new URLSearchParams({mode:"flight",from:cities[0],to:cities[1],date:departDate,people}) : null;
-  return {aviasales,twelveGo,otherSurface:useSurface(surface === "app" ? "web" : "app")};
+  return {aviasales,twelveGo,otherSurface:hrefForSurface(surface === "app" ? "web" : "app")};
 }
