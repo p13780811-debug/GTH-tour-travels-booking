@@ -252,61 +252,22 @@ export default function RealEstatePage() {
                 {error && <div className={styles.empty} role="alert"><h3>We could not load the inventory</h3><p>{error}</p><button className={`gth-btn gth-btn-gold ${styles.button}`} onClick={() => load(page)}>Retry</button></div>}
                 {!loading && !error && properties.length === 0 && <div className={styles.empty}><h3>{page > 1 ? "You have reached the end of these results" : activeFilters.length === 0 ? "Verified property offers are coming to this marketplace" : "No reviewed property offers match these filters"}</h3><p>Sale and rental offers appear after submission and photo review. Explore registered projects separately or be among the first to list your property.</p><div className="flex flex-wrap gap-3"><Link href={"/real-estate/registry" + ((activeFilters.find(([key]) => key === "city" || key === "query")?.[1]) ? "?q=" + encodeURIComponent((activeFilters.find(([key]) => key === "city" || key === "query")?.[1] || "").slice(0,70)) : "")} className={`gth-btn gth-btn-gold ${styles.button}`}>Research registered projects</Link><Link href="/real-estate/post-property" className={`gth-btn ${styles.button}`}>Submit a property for review</Link>{activeFilters.length > 0 && <button className={`gth-btn ${styles.button}`} onClick={reset}>Clear search filters</button>}</div></div>}
                 {!loading && !error && view === "map" && <div className={styles.empty}><p>{coordinates.length} results on this page have stored coordinates. Map pins are not location verification.</p>{coordinates.length ? <div className="h-[450px] rounded-xl overflow-hidden"><MapWrapper data={coordinates} /></div> : <p>No mapped listings on this page. Switch to the grid to explore the available records.</p>}</div>}
-                {!loading && !error && view === "list" && <div className={styles.grid}>{visibleProperties.map(property => <ExplorerCard key={property.id…10692 tokens truncated…   {item.visualCredit&&<p className="mt-2"><DiscoveryPhotoCredit photo={item.visualCredit}/></p>}
-       <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-        <span className="rounded-full border border-[var(--border)] px-2.5 py-1">Country: {item.country||"Not recorded"}</span>
-        {item.region&&<span className="rounded-full border border-[var(--border)] px-2.5 py-1">{item.region}</span>}
-       </div>
-       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-        <button type="button" aria-pressed={isCompared} onClick={()=>toggleCompare(item.slug)}
-         className={"inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold "+(isCompared?"border-[var(--gold)] bg-[var(--bg)]":"border-[var(--border)]")}>
-         {isCompared?<Check size={15}/>:<GitCompareArrows size={15}/>} {isCompared?"Comparing":"Compare"}
-        </button>
-        <Link href={destinationDetailHref(item)} className="gth-btn-gold inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-semibold">
-         Explore guide <ArrowRight size={15}/>
-        </Link>
-       </div>
-       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3 text-xs">
-        <Link className="inline-flex min-h-8 items-center gap-1 underline underline-offset-4" href={"/hotels?view=booking&city="+encodeURIComponent(item.title)+"&destination="+encodeURIComponent(item.slug)+(destinationCountryCode(item.country,item.countryCode)?"&country="+destinationCountryCode(item.country,item.countryCode):"")}><Hotel size={13}/> Hotels</Link>
-        <Link className="inline-flex min-h-8 items-center gap-1 underline underline-offset-4" href={"/tours?city="+encodeURIComponent(item.title)+"#discover"}><Columns3 size={13}/> Tours</Link>
-        <Link className="inline-flex min-h-8 items-center gap-1 underline underline-offset-4" href={destinationFlightHref(item.title,destinationCountryCode(item.country,item.countryCode))}><Plane size={13}/> Flights</Link>
-       </div>
-      </div>
-     </article>;
-    })}
-   </div>
-  )}
-  {compared.length>0&&<div className="sticky bottom-16 z-30 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--gold)] bg-[var(--card)] p-3 shadow-lg md:bottom-4">
-   <div className="min-w-0">
-    <p className="text-sm font-semibold">{compared.length}/3 destinations selected</p>
-    <p className="max-w-[240px] truncate text-xs text-[var(--text-soft)] sm:max-w-lg">{compared.map(item=>item.title).join(" · ")}</p>
-   </div>
-   <div className="flex gap-2">
-    <button type="button" className="min-h-10 rounded-lg border border-[var(--border)] px-3 text-xs" onClick={()=>{setSelected([]);setNotice("");}}>Clear</button>
-    <button type="button" onClick={()=>dialog.current?.showModal()} className="gth-btn-gold inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-xs font-bold"><GitCompareArrows size={15}/> Compare</button>
-   </div>
-  </div>}
-  <dialog ref={dialog} aria-label="Compare destination research" className="m-auto max-h-[90dvh] w-[min(94vw,1000px)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/70">
-   <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--card)] px-4 py-3 sm:px-6">
-    <div><p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]">Research workspace</p><h3 className="text-lg font-bold">Compare destination details</h3></div>
-    <button type="button" onClick={()=>dialog.current?.close()} aria-label="Close comparison" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)]"><X size={18}/></button>
-   </div>
-   <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 overflow-x-auto p-4 sm:p-6">
-    {compared.map(item=><div key={item.slug} className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-     <h4 className="break-words text-sm font-bold">{item.title}</h4>
-     <dl className="mt-3 space-y-3 text-xs">
-      <div><dt className="text-[var(--text-soft)]">Country</dt><dd className="mt-1 font-medium">{item.country||"Not recorded"}</dd></div>
-      <div><dt className="text-[var(--text-soft)]">Region</dt><dd className="mt-1 font-medium">{item.region||"Not recorded"}</dd></div>
-      <div><dt className="text-[var(--text-soft)]">Content type</dt><dd className="mt-1 font-medium">{item.location}</dd></div>
-     </dl>
-     <label className="mt-4 block text-xs font-medium">My private notes
-      <textarea rows={3} maxLength={1500} value={notes[item.slug]||""} onChange={event=>changeNote(item.slug,event.target.value)}
-       placeholder="Questions to check before booking" className="mt-2 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--card)] p-2 text-xs"/>
-     </label>
-     <Link href={destinationDetailHref(item)} className="mt-4 inline-flex min-h-10 items-center gap-1 text-xs font-semibold underline"><BookOpen size={14}/> Open guide</Link>
-    </div>)}
-   </div>
-   <p className="px-4 pb-5 text-xs leading-5 text-[var(--text-soft)] sm:px-6">Private notes stay on this device. Editorial geography and images do not prove accommodation availability, ticket inventory, provider partnership or AI verification.</p>
-  </dialog>
- </>;
+                {!loading && !error && view === "list" && <div className={styles.grid}>{visibleProperties.map(property => <ExplorerCard key={property.id} property={property} displayImage={listingMedia[String(property.id)]??null} currency={investorCurrency} selected={compared.some(item => item.slug === property.slug)} compareFull={compared.length >= 3} onCompare={() => setCompared(previous => compareSelection(previous, property))} onInfo={kind => showInfo(kind, property)} />)}</div>}
+                <nav aria-label="Property result pages" className={styles.pagination}><button disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><span>Page {page}</span><button disabled={loading || Boolean(error) || !hasNext} onClick={() => changePage(page + 1)}>Next</button></nav>
+                <section className={styles.researchTip}><Compass size={25} /><div><h3>A good decision starts with good questions.</h3><p>Compare the recorded details, check the official registration and request current availability before your next step.</p><div className="mt-2 flex flex-wrap gap-3"><Link href="/real-estate/tools" className="text-xs underline">Explore property tools ↗</Link><Link href="/real-estate/guides" className="text-xs underline">Read property research guides ↗</Link></div></div></section>
+            </section>
+        </div>
+        </div>
+        <CampaignPromotions slot="discovery" textOnly/>
+        <section aria-labelledby="private-workspace-title" className="gth-glass mt-8 rounded-2xl p-5"><h2 id="private-workspace-title" className="text-lg font-semibold">Keep your property research together</h2><p className="mt-2 text-sm">Save questions, plan a personal visit reminder and track your research on this device.</p><Link href="/real-estate/saved#research-workspace" className="gth-btn mt-4 inline-flex min-h-11 items-center">Private buyer workspace</Link></section>
+        <RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>
+        <section id="buyer-tools" className="mt-10 scroll-mt-24"><div className="flex flex-wrap items-center justify-between gap-3"><p className="gold-text text-xs uppercase tracking-widest">Buyer planning</p><Link href="/real-estate/tools#buyer-planning-studio" className="gth-btn inline-flex min-h-11 items-center">Ownership cost & affordability</Link></div><div className="mt-4 grid items-start gap-6 lg:grid-cols-2"><HomeLoanCalculator /><AreaConverter /></div></section>
+        <EcosystemPromotions textOnly />
+        <div className={styles.support}><GlobalMarkets /><Link href="/real-estate/registry" className="gth-btn mt-4 inline-flex min-h-11 items-center">Search & compare registry projects</Link><TrustStandard /></div>
+        <section className={styles.submit}><div><h2>Owners, developers & channel partners</h2><p>List a resale home, rental, new launch, commercial space or plot. Add real photographs, specifications and your asking price for independent review.</p><p className="mt-3 text-xs">Create your account → Submit property & rights evidence → Listing and photo review → Publication. Registration is checked separately; a submission is never an automatic verification.</p></div><Link href="/real-estate/post-property" className={`gth-btn gth-btn-gold ${styles.button}`}>List your property<ArrowUpRight size={15} /></Link></section>
+        <CampaignPromotions slot="planning" textOnly/>
+        {compared.length > 0 && <section className={styles.compareTray} aria-label="Selected property comparison"><strong><GitCompareArrows size={17} />{compared.length} selected</strong><div className={styles.compareNames}>{compared.map(property => <button key={property.slug} onClick={() => setCompared(previous => previous.filter(item => item.slug !== property.slug))} aria-label={`Remove ${property.title} from comparison`}><span>{property.title}</span><X size={12} /></button>)}</div><button className={styles.compareClear} onClick={() => setCompared([])}>Clear</button><button className={`gth-btn gth-btn-gold ${styles.button}`} disabled={compared.length < 2} onClick={() => setDialog({ kind:"compare", properties:compared })}>Compare<ArrowUpRight size={14} /></button></section>}
+        {dialog && <ExplorerDialog state={dialog} onClose={() => setDialog(null)} />}
+        <BottomNav user={user} />
+    </main>
 }

@@ -1,3 +1,4 @@
+import MatchDayPlanner from "@/components/travel/MatchDayPlanner";
 import {venueVisual} from "@/lib/destinations/visual-media";
 import {MarketplaceHero} from "@/components/mobile/LuxuryMarketplace";
 import EventShockwave from "@/components/intelligence/EventShockwave";
@@ -82,8 +83,9 @@ export default async function StadiumPage({ params }: Props) {
         <ShareTripPlanButton title={venue.name+" stadium visit"} venue={venue.name} city={venue.city} countryCode={venue.countryCode} path={"/stadiums/"+venue.slug}/>
         <p className="mt-4 max-w-3xl leading-7 text-[var(--text-soft)]">{venue.overview}</p>
       </header>
-      <EventShockwave target={{kind:"stadium",id:venue.slug}}/>
+      <MatchDayPlanner key={venue.slug} venue={{slug:venue.slug,name:venue.name,city:venue.city,countryCode:venue.countryCode,timeZone:venue.timeZone,schedule:venue.schedule,tickets:venue.tickets,seatMap:venue.seatMap}}/>
       <MatchDayConcierge slug={venue.slug} name={venue.name} bookingUrl={safeHotelHandoff(venue)}/>
+      <EventShockwave target={{kind:"stadium",id:venue.slug}}/>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="gth-glass rounded-2xl border border-[var(--border)] p-6">
           <h2 className="text-2xl font-bold">Events & official sources</h2>

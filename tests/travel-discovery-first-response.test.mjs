@@ -44,8 +44,8 @@ test("discovery starters and city cards render navigable HTML without the catalo
  function load(file){
   const full=path.resolve(file);
   if(moduleCache.has(full))return moduleCache.get(full).exports;
-  const module={exports:{}};
-  moduleCache.set(full,module);
+  const compiled={exports:{}};
+  moduleCache.set(full,compiled);
   const deps=name=>{
    if(name==="next/link")return {default:({href,children,className})=>React.createElement("a",{href,className},children)};
    if(name==="next/image")return {default:({src,alt})=>React.createElement("img",{src,alt})};
@@ -61,8 +61,8 @@ test("discovery starters and city cards render navigable HTML without the catalo
   const js=ts.transpileModule(readFileSync(full,"utf8"),{fileName:full,compilerOptions:{
    module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,
   }}).outputText;
-  Function("module","exports","require",js)(module,module.exports,deps);
-  return module.exports;
+  Function("module","exports","require",js)(compiled,compiled.exports,deps);
+  return compiled.exports;
  }
  const Starter=load("src/components/travel/DiscoveryStartingPoints.tsx").default;
  for(const mode of ["destinations","guides"]){

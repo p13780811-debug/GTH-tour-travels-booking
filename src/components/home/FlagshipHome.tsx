@@ -169,7 +169,7 @@ export default function FlagshipHome() {
               <span>Search</span><ArrowUpRight size={18} aria-hidden="true" />
             </button>
           </form>
-          <nav aria-label="Find a verified next step" className="relative z-[5] mt-2 flex max-w-full flex-wrap justify-center gap-2">
+          <nav aria-label="Find a verified next step" className="relative z-[5] mt-1 flex max-w-full flex-wrap justify-center gap-2">
             <Link href="/intelligence" prefetch={false} aria-label="Ask GTH AI in the source-backed Decision Desk"
               className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:px-4 sm:text-sm">
               <Sparkles size={15} aria-hidden="true" /> Ask GTH AI

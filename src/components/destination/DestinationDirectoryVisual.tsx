@@ -7,7 +7,7 @@ const palettes=[["#c6e7ed","#fff3c5","#6fa6a4","#386e8d"],["#e5dcf2","#ffedc1","
  * The identity determines the composition, not an invented city landmark. */
 export default function DestinationDirectoryVisual({visual,identity,title,sizes,className="object-cover"}:{visual:string|null;identity:string;title:string;sizes:string;className?:string}){
  if(!visual)return <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[var(--text-soft)]">Destination guide · Photo unavailable</div>;
- if(!isIllustrativeVisual(visual))return <Image src={visual} alt={title+" destination scenery"} fill loading="lazy" sizes={sizes} className={className}/>;
+ if(!isIllustrativeVisual(visual))return <Image src={visual} alt={title+" destination scenery"} fill loading="lazy" unoptimized={visual.startsWith("/images/locations/")} sizes={sizes} className={className}/>;
  let seed=seedFor(identity);const [sky,sun,ground,ink]=palettes[seed%palettes.length];
  const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
  const buildings=Array.from({length:8},(_,index)=>({x:40+index*113,h:85+next()%190,w:68+next()%35,roof:next()%3}));

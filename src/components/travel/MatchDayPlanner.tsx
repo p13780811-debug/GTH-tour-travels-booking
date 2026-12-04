@@ -87,8 +87,8 @@ export default function MatchDayPlanner({venue}:{venue:Venue}){
       <label>Arrival and return airport<select required className={fieldStyle} value={draft.pickup} onChange={e=>change("pickup",e.target.value)}>
         <option value="">Choose your airport or terminal</option>{Object.entries(config.options).map(([code,label])=><option key={code} value={code}>{code} · {label}</option>)}
       </select></label>
-      <label>Adults<select className={fieldStyle} value={draft.people} onChange={e=>change("people",e.target.value)}>{Array.from({length:8},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
-      <label>Rooms<select className={fieldStyle} value={draft.rooms} onChange={e=>change("rooms",e.target.value)}>{Array.from({length:8},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
+      <label>Adults<select aria-label="Adults" className={fieldStyle} value={draft.people} onChange={e=>change("people",e.target.value)}>{Array.from({length:8},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
+      <label>Rooms<select aria-label="Rooms" className={fieldStyle} value={draft.rooms} onChange={e=>change("rooms",e.target.value)}>{Array.from({length:8},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
       <button type="submit" className="gth-btn-gold min-h-11 rounded-xl px-4">Build my match-day plan</button>
     </form>
     <p role="status" className="mt-3 text-sm">{status}</p>
