@@ -21,7 +21,9 @@ test("index and city guide are global theme token consumers, not second CSS them
 });
 
 test("all destination, category, tour and guide cards have the same fixed geometry and scroll horizontally at every breakpoint",()=>{
- assert.match(card,/h-72 w-60 shrink-0 snap-start/);
+ assert.match(card,/w-60 shrink-0 snap-start/);
+ assert.match(card,/visual\?"min-h-72":"min-h-0"/);
+ assert.match(card,/\{visual&&<div className="relative aspect-/);
  assert.match(rail,/h-72 w-60 shrink-0 snap-start/);
  assert.match(supplier,/h-72 w-60 shrink-0 snap-start/);
  assert.match(index,/<DestinationCard/);
@@ -63,7 +65,12 @@ test("every ecosystem link points to an existing app route; country-filtered ten
 
 test("live hotel and tour data, SEO and source honesty preserved",()=>{
  assert.match(index,/curatedDestinations\.map/);
- assert.match(index,/destinationImageForSlug\(item\.slug\)/);
+ assert.match(index,/const labelCode=destinationCountryCode\(item\.storedCountry===undefined\?item\.country:item\.storedCountry\)/);
+ assert.match(index,/labelCode&&recordedCode&&labelCode!==recordedCode\?null/);
+ assert.match(index,/claimDestinationPhoto\(mediaSession,slot\+":pool",\{countryCode,slug:item\.slug,city:item\.title\}\)/);
+ assert.match(index,/resolvedVisual:photo\?destinationPhotoPath\(photo\):null/);
+ assert.doesNotMatch(index,/slot\+":legacy"/);
+ assert.doesNotMatch(index,/destinationImageForSlug\(item\.slug\)/);
  assert.match(index,/\.is\("is_active", true\)/);
  assert.match(index,/pageLink\(search,\s*page\s*\+\s*1,\s*country,\s*region,\s*sort,\s*view\)/);
  assert.match(detail,/<DestinationSupplierPicks city=\{destination\.name\} country=\{destination\.country\} countryCode=\{destination\.countryCode\}\/>/);
