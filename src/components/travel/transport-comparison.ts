@@ -33,7 +33,7 @@ export function transportComparison({mode,from,to,date,people}:{
  const key=mode+":"+origin.key+":"+destination.key;
  const countryMatched=origin.reviewedCountry&&destination.reviewedCountry;
  const listed12Go=countryMatched&&(additional12Go.has(key)||transportRoutes.some(r=>r.mode===mode&&
-   normalize(r.from)===origin.key&&normalize(r.to)===destination.key&&r.source.startsWith("https://12go.asia/")));
+   normalize(r.from)===origin.key&&normalize(r.to)===destination.key&&URL.canParse(r.source)&&new URL(r.source).hostname==="12go.asia"));
  const bookaway=countryMatched?findBookawayRoute(mode,origin.name,destination.name):undefined;
  const klook=countryMatched&&klookRoutes.has(key);
  const params=new URLSearchParams({mode,from:origin.original,to:destination.original,date,people:String(people)});
@@ -44,8 +44,8 @@ export function transportComparison({mode,from,to,date,people}:{
  return {retained,
   expressHref:listed12Go?"/go/transport/reserve?"+params.toString():null,
   // The existing Bookaway checkout does not support the complete itinerary.
-  // The exact reviewed editorial route can be consulted, not called booking.
-  bookawaySource:bookaway?"https://www.bookaway.com"+bookaway.path:null,
+  // Report exact reviewed coverage, but never make an unsupported checkout CTA.
+  bookawayMatched:!!bookaway,
   discoveryHref:klook?"/go/transport/reserve?"+klookParams.toString():null,
  };
 }

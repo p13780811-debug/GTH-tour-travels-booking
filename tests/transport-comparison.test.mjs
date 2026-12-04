@@ -22,17 +22,17 @@ test("reviewed 12Go and Klook handoffs preserve the same itinerary; exact Bookaw
  assert.deepEqual({...on.retained},ferry);
  assert.deepEqual(query(on.expressHref),expected);
  assert.deepEqual(query(on.discoveryHref),{...expected,option:"alternative"});
- assert.equal(on.bookawaySource,"https://www.bookaway.com/ferry/koh-phi-phi/phuket");
- assert.ok(!on.bookawaySource.includes("?"));
+ assert.equal(on.bookawayMatched,true);
+ assert.equal(Object.keys(on).some(key=>key==="bookawayHref"),false);
 });
 test("direction, mode and country remain exact; unsupported regional options stay unlinked",()=>{
  const from={mode:"train",from:"Tokyo, JP",to:"Kyoto, JP",date:"2027-01-15",people:2};
- const reviewed=transportComparison(from,now);assert.ok(reviewed.expressHref&&reviewed.discoveryHref);assert.equal(reviewed.bookawaySource,null);
+ const reviewed=transportComparison(from,now);assert.ok(reviewed.expressHref&&reviewed.discoveryHref);assert.equal(reviewed.bookawayMatched,false);
  for(const input of [{...from,from:"Tokyo, US"},{...from,mode:"ferry"},{...from,from:"London, GB",to:"Edinburgh, GB"}]){
-  const result=transportComparison(input,now);assert.ok(result.retained);assert.equal(result.expressHref,null);assert.equal(result.bookawaySource,null);assert.equal(result.discoveryHref,null);
+  const result=transportComparison(input,now);assert.ok(result.retained);assert.equal(result.expressHref,null);assert.equal(result.bookawayMatched,false);assert.equal(result.discoveryHref,null);
  }
  const backwards=transportComparison({...ferry,from:ferry.to,to:ferry.from},now);
- assert.equal(backwards.bookawaySource,null);assert.ok(backwards.expressHref&&backwards.discoveryHref);
+ assert.equal(backwards.bookawayMatched,false);assert.ok(backwards.expressHref&&backwards.discoveryHref);
 });
 test("invalid date, passenger count and malformed place do not create links",()=>{
  for(const patch of [{date:"2027-02-31"},{date:"2026-12-01"},{people:0},{people:9},{from:"https://evil.example"},{to:ferry.from},{mode:"pass"}])
@@ -46,6 +46,6 @@ test("mobile transport console compares the same selected itinerary without repl
  assert.ok(consoleSource.includes('action="/go/transport/reserve" method="GET"'));
  assert.ok(consoleSource.includes("<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>"));
  assert.match(panel,/Powered by 12Go/);
- assert.match(panel,/not a booking link/);
+ assert.match(panel,/no booking link is shown/);
  assert.match(panel,/not live seats or prices/);
 });

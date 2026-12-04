@@ -27,8 +27,7 @@ export default function TransportComparison({mode,from,to,date,people}:{
    </article>
    <article className={card}>
     <h4 className="font-semibold">GTH · Compare route details</h4>
-    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.bookawaySource?"Bookaway has an exact route guide. This is a reference, not a booking link: your date and party stay here.":"No reviewed Bookaway route guide matches this itinerary."}</p>
-    {options.bookawaySource&&<a className={link} href={options.bookawaySource} target="_blank" rel="noopener noreferrer">Read route guide <ArrowUpRight size={15} aria-hidden="true"/></a>}
+    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.bookawayMatched?"Bookaway lists this exact route. An itinerary-prefilled checkout is not verified, so your date and party stay here and no booking link is shown.":"No reviewed Bookaway route guide matches this itinerary."}</p>
    </article>
    <article className={card}>
     <h4 className="font-semibold">GTH · Discover route alternatives</h4>
