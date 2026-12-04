@@ -16,6 +16,7 @@ import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import MobileAppDashboard from "@/components/mobile/MobileAppDashboard";
 import AppInstall from "@/components/mobile/AppInstall";
 import AppTravelOptions from "@/components/mobile/AppTravelOptions";
+import AppPartnerPromotions from "@/components/mobile/AppPartnerPromotions";
 import AppResearchQuickAccess from "@/components/mobile/AppResearchQuickAccess";
 import MobileSupplierShowcase from "@/components/mobile/MobileSupplierShowcase";
 
@@ -37,6 +38,7 @@ export default async function MobileAppHome({searchParams}:{searchParams:Promise
   <AppHomeHero/>
   <div className="gth-app-home-sheet mx-auto w-full max-w-6xl space-y-2 rounded-t-3xl bg-[var(--bg)] pt-2">
    <MarketplaceServices/>
+   <AppPartnerPromotions/>
    <div className="px-4"><Suspense fallback={<section role="status" aria-label="Loading city previews" className="py-3"><span className="sr-only">Loading city previews…</span><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="mt-3 grid grid-cols-2 gap-3"><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/></div></section>}><AppDestinationRail area={area}/></Suspense></div>
    <div className="gth-app-section mx-auto w-full max-w-6xl px-4 py-3">
     <nav aria-label="GTH PRO Home and Research Desk shortcuts" className="gth-app-home-shortcuts grid grid-cols-2 gap-2 rounded-2xl p-1">
