@@ -549,19 +549,25 @@ const hotelComparisonWeb="src/app/hotels/page.tsx";
 const hotelComparisonApp="src/app/app/hotels/page.tsx";
 let hotelComparisonScope=false;
 const hotelComparisonHead="feat/verified-hotel-transport-comparison";
-if(process.env.GITHUB_EVENT_NAME==="pull_request"&&baseBranch==="main"&&
- process.env.GITHUB_HEAD_REF===hotelComparisonHead){
- // actions/checkout fetches these refs from the canonical origin. Verify
- // the provider-created PR #302 merge and its owned branch parent, not the
- // spelling of a possibly copied branch or the availability of webhook metadata.
+if(paths.some(path=>hotelComparisonFiles.has(path))){
+ // A match requires the checkout produced for the exact PR in the owned
+ // repository. CI mirrors may rewrite transport URLs; inspect the origin
+ // stored by actions/checkout rather than the effective fetch URL.
  const canonicalOrigin="https://github.com/p13780811-debug/GTH-tour-travels-booking";
- try{
-  const origin=git("remote","get-url","origin").trim();
-  hotelComparisonScope=[canonicalOrigin,canonicalOrigin+".git"].includes(origin)&&
-   git("rev-parse","refs/remotes/pull/302/merge").trim()===git("rev-parse","HEAD").trim()&&
-   git("rev-parse","HEAD^1").trim()===git("rev-parse","refs/remotes/origin/main").trim()&&
-   git("rev-parse","HEAD^2").trim()===git("rev-parse","refs/remotes/origin/"+hotelComparisonHead).trim();
- }catch{/* Missing verified PR checkout refs never grant this exception. */}
+ const readGit=(...args)=>{try{return git(...args).trim();}catch{return "";}};
+ const origin=readGit("config","--local","--get","remote.origin.url");
+ const ownedMain=readGit("rev-parse","--verify","refs/remotes/origin/main");
+ const ownedHead=readGit("rev-parse","--verify","refs/remotes/origin/"+hotelComparisonHead);
+ const pr302=readGit("rev-parse","--verify","refs/remotes/pull/302/merge");
+ const checkedOut=readGit("rev-parse","--verify","HEAD");
+ const proof={
+  ownedOrigin:[canonicalOrigin,canonicalOrigin+".git"].includes(origin),
+  mainBase:baseBranch==="main"&&!!ownedMain&&readGit("rev-parse","--verify","HEAD^1")===ownedMain,
+  numberedMerge:!!pr302&&pr302===checkedOut,
+  ownedBranch:!!ownedHead&&readGit("rev-parse","--verify","HEAD^2")===ownedHead,
+ };
+ hotelComparisonScope=Object.values(proof).every(Boolean);
+ if(!hotelComparisonScope)console.warn("Hotel comparison checkout proof missing: "+Object.keys(proof).filter(name=>!proof[name]).join(", "));
 }
 function matchesHotelComparisonSnapshot(path){
  return hotelComparisonScope&&hotelComparisonFiles.has(path)&&
