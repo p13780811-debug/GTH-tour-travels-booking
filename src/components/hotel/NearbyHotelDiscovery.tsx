@@ -7,23 +7,37 @@ import {hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whi
 import {resolveHotelDates} from "@/lib/travel/hotel-routing";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import {localHotelAlternativeHref} from "@/lib/travel/klook-hotel-search";
+import {sameTravelCity} from "@/lib/mobile/nearby-travel-area";
 import type {HotelProfile} from "@/lib/travel/nuitee-free-hotels";
 type Discovery={scope:{country:string;city:string;page:number};countries:{code:string;name:string}[];nearby:HotelProfile[];items:HotelProfile[];hasMore:boolean;available:boolean;partial?:boolean;stale?:boolean};
-export default function NearbyHotelDiscovery({currency,onCountry,initialArea,stayQuery,showAreaForm=true}:{currency:string;onCountry:(country:string)=>void;initialArea?:{country:string;city:string};stayQuery?:string;showAreaForm?:boolean}){
+export default function NearbyHotelDiscovery({currency,onCountry,initialArea,stayQuery,showAreaForm=true,cityOnly=false,nearbyCity}:{currency:string;onCountry:(country:string)=>void;initialArea?:{country:string;city:string};stayQuery?:string;showAreaForm?:boolean;cityOnly?:boolean;nearbyCity?:string}){
   const params=useSearchParams(),[query,setQuery]=useState(initialArea?.country?new URLSearchParams({country:initialArea.country,...(initialArea.city?{city:initialArea.city}:{})}).toString():""),[retry,setRetry]=useState(0),[country,setCountry]=useState(initialArea?.country||""),[city,setCity]=useState(initialArea?.city||"");
   const [data,setData]=useState<Discovery|null>(null),[loading,setLoading]=useState(true),[moreLoading,setMoreLoading]=useState(false),[error,setError]=useState("");
+  const [secondary,setSecondary]=useState<HotelProfile[]>([]);
   const [shown,setShown]=useState(8),currentKey=query+":"+retry;
   const active=useRef("");active.current=currentKey;
   useEffect(()=>{
-    const controller=new AbortController();setLoading(true);setError("");setData(null);setMoreLoading(false);setShown(8);
+    const controller=new AbortController();setLoading(true);setError("");setData(null);setSecondary([]);setMoreLoading(false);setShown(8);
     void fetch("/api/hotels/discovery"+(query?"?"+query:""),{signal:controller.signal}).then(async response=>{
       const value=await response.json();if(!value?.scope||!Array.isArray(value.countries)||!Array.isArray(value.items)||!Array.isArray(value.nearby))throw Error();
       if(controller.signal.aborted)return;
+      const requested=new URLSearchParams(query);
+      const requestedCity=requested.get("city"),requestedCountry=requested.get("country");
+      if(cityOnly&&requestedCity&&(!sameTravelCity(value.scope.city,requestedCity)||value.scope.country!==requestedCountry))throw Error();
       setData(value);onCountry(value.scope.country);
       if(!response.ok)throw Error();
+      if(cityOnly&&nearbyCity&&requestedCity&&requestedCountry&&!value.nearby.some((item:HotelProfile)=>sameTravelCity(item.city,requestedCity))){
+        const lookup=new URLSearchParams({city:nearbyCity,country:requestedCountry});
+        const alternate=await fetch("/api/hotels/discovery?"+lookup,{signal:controller.signal});
+        if(alternate.ok&&!controller.signal.aborted){
+          const result:Discovery=await alternate.json();
+          if(!controller.signal.aborted&&result.scope.country===requestedCountry&&sameTravelCity(result.scope.city,nearbyCity))
+            setSecondary(result.nearby.filter(item=>sameTravelCity(item.city,nearbyCity)));
+        }
+      }
     }).catch(()=>{if(!controller.signal.aborted)setError("Local hotel previews could not be checked. Try another area, retry, or use the worldwide booking search above.");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  },[query,retry,onCountry]);
+  },[query,retry,onCountry,cityOnly,nearbyCity]);
   async function more(){
     if(!data||moreLoading)return;
     if(data.items.length>shown){setShown(n=>n+8);return;}
@@ -52,7 +66,18 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
     return hotelWhiteLabelUrl({hotelId:hotel.id,checkin:dates.checkin,
       checkout:dates.checkout,occupancies:[{adults:2,children:[]}],currency:selectedCurrency});
   };
-  const alternative=data?.scope.city&&!data.nearby.length?localHotelAlternativeHref(data.scope.city,data.scope.country):null;
+  const scoped=cityOnly&&Boolean(data?.scope.city);
+  const exactHotels=scoped?data?.nearby.filter(item=>sameTravelCity(item.city,data.scope.city))??[]:data?.nearby??[];
+  const wideHotels=scoped?[]:data?.items??[];
+  const handoff=nearbyCity&&initialArea?.country?(()=>{
+    const fields=new URLSearchParams(stayQuery??params.toString());
+    const stay=new URLSearchParams({view:"booking",city:nearbyCity,country:initialArea.country,currency:selectedCurrency});
+    for(const key of ["checkin","checkout","adults","rooms","occupancies"]){
+      const values=fields.getAll(key);if(values.length===1)stay.set(key,values[0]);
+    }
+    return "/app/hotels?"+stay;
+  })():null;
+  const alternative=data?.scope.city&&!exactHotels.length?localHotelAlternativeHref(data.scope.city,data.scope.country):null;
   const name=data?.countries.find(item=>item.code===data.scope.country)?.name||data?.scope.country;
   const cards=(items:HotelProfile[])=> <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">{items.map(hotel=><article key={hotel.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
     <a href={href(hotel)} target="_blank" rel="noopener noreferrer sponsored" className="block h-40 overflow-hidden bg-[var(--bg-soft)]" aria-label={"Check rooms at "+hotel.name}>
@@ -72,13 +97,15 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
       <button className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold" type="submit">Explore area</button>
     </form>}
     {loading&&<p role="status" className="rounded-2xl border border-[var(--border)] p-5 text-sm">Finding hotel previews for your area…</p>}
-    {data?.nearby.length? <div className="mb-7"><h3 className="mb-4 text-lg font-semibold">Around {data.scope.city}</h3>{cards(data.nearby)}</div>:null}
-    {data?.items.length?<div><h3 className="mb-4 text-lg font-semibold">More stays in {name}</h3>{cards(data.items.slice(0,shown))}</div>:null}
-    {!loading&&!error&&data?.available&&!data.items.length&&!data.nearby.length&&<p className="rounded-2xl border border-[var(--border)] p-5 text-sm text-[var(--text-soft)]">{data.scope.country?"No property previews were returned for this area. This does not mean rooms are sold out. Try the worldwide booking search above.":"Select a country to explore its hotels, or search any destination above."}</p>}
+    {exactHotels.length? <div className="mb-7"><h3 className="mb-4 text-lg font-semibold">Around {data?.scope.city}</h3>{cards(exactHotels)}</div>:null}
+    {secondary.length?<div className="mb-7"><h3 className="mb-4 text-lg font-semibold">Stays in nearby {nearbyCity}</h3>{cards(secondary)}</div>:null}
+    {wideHotels.length?<div><h3 className="mb-4 text-lg font-semibold">More stays in {name}</h3>{cards(wideHotels.slice(0,shown))}</div>:null}
+    {!loading&&!error&&data?.available&&!wideHotels.length&&!exactHotels.length&&!secondary.length&&<p className="rounded-2xl border border-[var(--border)] p-5 text-sm text-[var(--text-soft)]">{data.scope.country?"No property previews were returned for this area. This does not mean rooms are sold out. Try the worldwide booking search above.":"Select a country to explore its hotels, or search any destination above."}</p>}
     {error&&<p role="status" className="mt-4 text-sm leading-6 text-[var(--text-soft)]">{error}<button type="button" onClick={()=>setRetry(n=>n+1)} className="gth-btn ms-3 inline-flex min-h-11 items-center gap-2 px-4"><RotateCcw size={14} aria-hidden="true"/>Retry local hotels</button></p>}
     {!loading&&alternative&&<a href={alternative} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold mt-3 inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold">Explore hotels in {data?.scope.city} <ArrowUpRight size={15} aria-hidden="true"/></a>}
+    {handoff&&!loading&&<a href={handoff} className="gth-btn min-h-11 mt-3 inline-flex items-center gap-2 px-4 text-sm font-semibold">Search rooms in nearby {nearbyCity} <ArrowUpRight size={15} aria-hidden="true"/></a>}
     {data?.partial&&!error&&<p role="status" className="mt-4 text-sm text-[var(--text-soft)]">{data.stale?"Showing recently cached supplier hotel profiles. Check the booking site for current rooms and prices.":"Some area previews could not be checked. The available hotel profiles are shown above."}<button type="button" className="gth-btn ms-3 inline-flex min-h-11 items-center px-4" onClick={()=>setRetry(n=>n+1)}>Retry area previews</button></p>}
-    {data&&(data.hasMore||data.items.length>shown)&&<button type="button" disabled={moreLoading} onClick={()=>void more()} className="gth-btn mt-5 inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold">{moreLoading?"Loading more hotels…":"Explore more in "+name}</button>}
+    {data&&!scoped&&(data.hasMore||data.items.length>shown)&&<button type="button" disabled={moreLoading} onClick={()=>void more()} className="gth-btn mt-5 inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold">{moreLoading?"Loading more hotels…":"Explore more in "+name}</button>}
     <p className="mt-4 text-xs leading-5 text-[var(--text-soft)]">Hotel profiles and photographs are supplied by connected accommodation providers. Choose dates on the booking site to check current rooms, total prices and cancellation terms.</p>
   </section>;
 }
