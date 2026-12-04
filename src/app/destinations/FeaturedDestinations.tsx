@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type {ReactNode} from "react";
 import {ArrowDown,ArrowRight,Globe2,Search} from "lucide-react";
 import Image from "next/image";
 import {destinationDetailHref} from "@/lib/destinations/detail-link";
@@ -28,7 +29,7 @@ export function reviewedFeaturedDestinations() {
  });
 }
 
-export default function FeaturedDestinations({language,geoIntro=false}:{language?:string;geoIntro?:boolean}={}) {
+export default function FeaturedDestinations({language,geoIntro=false,navigation}:{language?:string;geoIntro?:boolean;navigation?:ReactNode}={}) {
  const cards=reviewedFeaturedDestinations();
  return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
   {geoIntro&&<GeoCityIntro language={language}/>}
@@ -71,6 +72,6 @@ export default function FeaturedDestinations({language,geoIntro=false}:{language
     </article>)}
    </div>
   </section>
-  <TravelSectionNav/>
+  {navigation??<TravelSectionNav/>}
  </main>;
 }

@@ -10,8 +10,12 @@ FEATURED = {"London", "Tokyo", "New York", "Paris", "Dubai", "Singapore", "Mumba
 
 def verify_featured_destinations(origin, headers, directory):
     parsed = urllib.parse.urlsplit(origin)
-    assert parsed.scheme == "https" and parsed.hostname == "gth-pro-preview-20261126.p13780811.workers.dev"
+    preview = "gth-pro-preview-20261126.p13780811.workers.dev"
+    public = "www.gthproglobal.com"
+    assert parsed.scheme == "https" and parsed.hostname in (preview, public)
     assert parsed.netloc == parsed.hostname and not parsed.path and not parsed.query and not parsed.fragment
+    # No Access headers may ever be used against a public verification endpoint.
+    assert parsed.hostname == preview or not headers
     output = Path(directory)
     output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:

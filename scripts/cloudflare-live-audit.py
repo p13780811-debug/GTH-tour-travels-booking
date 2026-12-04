@@ -92,8 +92,12 @@ def request(url,headers=None):
         result["html_bytes"]=len(data)
         result["runtime_error_marker"]=b"application error: a server-side exception" in lower or b"worker threw exception" in lower
         if urllib.parse.urlsplit(url).path=="/app":
+            # The Featured-only candidate is based on the already guarded PR264
+            # App Home, not the earlier PR273 markup. Keep the old contract for
+            # legacy callers and enforce both PR264 surfaces for this release.
+            app_markers = (b'data-app-editorial-hero', b'data-app-search-dock') if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT") else (b'data-app-floating-search="true"',)
             result["app_redesign"]=all(marker in lower for marker in (
-                b'data-app-floating-search="true"', b'href="/app/explore"', b'href="/app/board"'
+                *app_markers, b'href="/app/explore"', b'href="/app/board"'
             ))
     return result
 print("PREVIEW_ANONYMOUS",json.dumps(request("https://"+host+"/")),flush=True)

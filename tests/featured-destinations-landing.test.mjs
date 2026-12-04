@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 test("featured mode is selected before directory reads; search and filters retain their routes",()=>{
  const page=readFileSync("src/app/destinations/page.tsx","utf8");
  const fallback=readFileSync("src/app/destinations/loading.tsx","utf8");
- assert.match(fallback,/<FeaturedDestinations\/>/);
+ assert.match(fallback,/<FeaturedDestinations navigation=\{<TravelSectionNav\/>\}\/>/);
  assert.match(page,/redirect\("\/destinations\/search\?"/);
  assert.ok(page.indexOf('if (destinationLandingMode(params)')<page.indexOf('const mappedPromise='));
  assert.match(page,/params\.set\("sort", sort\)/);
@@ -27,7 +27,8 @@ test("featured mode renders eleven reviewed, distinct and attributable photos wi
   const compiled={exports:{}};
   moduleCache.set(full,compiled);
   const deps=name=>{
-   if(["@/components/destination/GeoCityIntro","@/components/travel/TravelSectionNav"].includes(name))return {default:()=>null};
+   if(name==="@/components/destination/GeoCityIntro")return {default:()=>null};
+   if(name==="@/components/travel/TravelSectionNav")return {default:()=>React.createElement("nav",{"aria-label":"Travel categories"})};
    if(name==="next/link")return {default:({href,children,className})=>React.createElement("a",{href,className},children)};
    if(name==="next/image")return {default:({src,alt})=>React.createElement("img",{src,alt})};
    if(name==="@/components/tours/TourCarousel")return {default:({children})=>React.createElement("div",{},children)};
@@ -65,4 +66,12 @@ test("featured mode renders eleven reviewed, distinct and attributable photos wi
  assert.match(featureHtml,/\/images\/locations\/mumbai--1\.webp/);
  assert.match(featureHtml,/creativecommons\.org/);
  assert.doesNotMatch(featureHtml,/Photo unavailable|Illustrative visual/);
+ const Loading=load("src/app/destinations/loading.tsx").default;
+ const fallback=renderToStaticMarkup(React.createElement(Loading));
+ assert.match(fallback,/role="status" aria-live="polite"[^>]*>Loading destination view/);
+ assert.match(fallback,/aria-busy="true"/);
+ assert.equal([...fallback.matchAll(/aria-label="Travel categories"/g)].length,1);
+ assert.match(fallback,/Featured Destinations/);
+ assert.match(fallback,/action="\/destinations\/search"/);
+ assert.equal(new Set([...fallback.matchAll(/<img[^>]*src="([^"]+)"/g)].map(row=>row[1])).size,11);
 });
