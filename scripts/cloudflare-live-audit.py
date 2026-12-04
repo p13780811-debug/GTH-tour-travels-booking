@@ -170,6 +170,22 @@ try:
             raise RuntimeError("Protected browser audit exceeded 220 seconds")
         if audit.exitcode != 0:
             raise RuntimeError("Protected browser audit failed")
+    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
+        from multiprocessing import get_context
+        from runpy import run_path
+        verify_featured = run_path("scripts/cloudflare-featured-destinations-qa.py")["verify_featured_destinations"]
+        audit = get_context("fork").Process(
+            target=verify_featured,
+            args=("https://"+host, headers, os.environ["GTH_PR299_DESTINATIONS_QA_OUTPUT"]),
+        )
+        audit.start()
+        audit.join(170)
+        if audit.is_alive():
+            audit.kill()
+            audit.join(5)
+            raise RuntimeError("Protected featured destination audit exceeded 170 seconds")
+        if audit.exitcode != 0:
+            raise RuntimeError("Protected featured destination browser audit failed")
     routes=[
       "/", "/mega-aggregator","/app","/app/hotels","/hotels","/flights","/travel","/tours","/activities","/destinations","/destinations/goa","/destinations/tokyo","/maldives-elite-escape","/robots.txt","/transport",
       "/mobility","/mobility/mumbai","/mobility/kolkata","/go/transport","/real-estate",
