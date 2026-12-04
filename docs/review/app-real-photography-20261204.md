@@ -50,3 +50,11 @@ All images below are new 390px captures from the reviewed source. Read-only cata
 [Connected mission](../reviews/pwa-264/mission-kolkata-day-390.png) · [Source product preview](../reviews/pwa-264/supplier-preview-day-390.png) · [Machine-readable checks](../reviews/pwa-264/verification.json).
 
 Production smoke belongs to the existing owner-approved one-shot release after all required exact-head CI gates pass. Production is unchanged by this review.
+
+## CI base-transition finding
+
+The first push arrived while PR #264 still targeted `infra/cloudflare-preflight-20261125`, triggering its legacy Global navigation handoff workflow. Its `transport-https` job failed on revision `72e959bf`: it expected a context-free `/go/transport` to go directly to the supplier, but production correctly returned 307 to `/transport` and then HTTP 200. Supplier TLS and the independent White Label HTTPS probe both passed.
+
+Current main deliberately implements the first-party planner for requests without travel context; its existing guarded release workflow (`cloudflare-pr284-release.yml`, live booking smoke) already asserts that exact 307/no-store/planner behavior separately from the supplier TLS probe. The legacy workflow is filtered to the old integration base. No runtime redirect, test assertion, workflow or security rule was altered to force that job green. Following retargeting to main, a documentation-only refresh requests the applicable main-base checks on a new exact review head. All implementation, assets and local test/build evidence remain the same as source revision `72e959bf`.
+
+[Recorded legacy run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47278394695). The owner must use the latest head's applicable checks, not an earlier run or a stale certification.
