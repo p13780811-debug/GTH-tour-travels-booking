@@ -70,7 +70,10 @@ def verify_featured_destinations(origin, headers, directory):
                 assert sorter.input_value() == "name"
                 page.locator('#discover article').nth(17).wait_for(state="attached", timeout=25000)
                 assert page.locator('#discover article').count() == 18
-                assert featured.count() == 0, "Featured fallback still mounted after directory navigation"
+                # The settled directory may still offer a secondary featured
+                # guides rail. Only the Featured *landing heading* identifies a
+                # stale landing/fallback; the real directory above is required.
+                page.get_by_role("heading", name="Featured Destinations", level=1, exact=True).wait_for(state="hidden", timeout=12000)
             except Exception:
                 print("PR299_AZ_FAILED", urllib.parse.urlsplit(page.url).path, urllib.parse.urlsplit(page.url).query, flush=True)
                 raise
