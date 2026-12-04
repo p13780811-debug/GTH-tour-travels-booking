@@ -16,11 +16,21 @@ function load(path,imports={}){
  return mod.exports;
 }
 const discovery=load("src/lib/tours/discovery.ts");
+const partnerSearch=load("src/lib/travel/partner-search.ts");
+const destinationAdapter=load("src/lib/tours/destination-partner-catalog.ts",{
+ "server-only":{},
+ "../router/deepLinkFactory":{reviewedExperienceProductHref:()=>null},
+ "@supabase/supabase-js":{},
+ "next/cache":{unstable_cache:fn=>fn},
+ "@/lib/travel/partner-search":partnerSearch,
+ "@/lib/travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"test"}
+});
 const scope=load("src/lib/mobile/app-experience-scope.ts",{
  "./nearby-travel-area":load("src/lib/mobile/nearby-travel-area.ts"),
  "../tours/discovery":discovery,
  "../tours/supplier-products":load("src/lib/tours/supplier-products.ts",{"../router/deepLinkFactory":{}}),
- "../travel/partner-search":load("src/lib/travel/partner-search.ts")
+ "../travel/partner-search":partnerSearch,
+ "../tours/destination-partner-catalog":destinationAdapter
 });
 const area={city:"Bhatpāra",country:"IN"};
 const ready=(...items)=>({status:"ready",items});
@@ -87,4 +97,19 @@ test("supported budget and currency stay on first-party Kolkata discovery",()=>{
  assert.equal(url.searchParams.get("city"),"Kolkata");
  assert.equal(url.searchParams.get("currency"),"INR");
  assert.equal(url.searchParams.get("maxPrice"),"1200");
+});
+
+test("existing destination adapter keeps its reviewed city routes and rejects unreviewed IDs",()=>{
+ const cases=[
+  ["Goa","India","c178-goa"],["Mumbai","India","c132-mumbai"],
+  ["London","United Kingdom","c106-london"],["Dubai","United Arab Emirates","c78-dubai"]
+ ];
+ for(const [city,country,id] of cases)for(const [group,suffix] of [["tours","1001-tours"],["activities","1-things-to-do"]]){
+  const link=new URL(destinationAdapter.destinationExperienceLinks(city,country,group).klook);
+  assert.equal(link.searchParams.get("sub_id"),"gth_destination_"+group);
+  assert.equal(new URL(link.searchParams.get("u")).pathname,`/en-IN/destination/${id}/${suffix}/`);
+ }
+ assert.equal(destinationAdapter.reviewedKlookExperienceHref("unreviewed","activities"),null);
+ assert.equal(destinationAdapter.reviewedKlookExperienceHref("c271-kolkata","tours"),null);
+ assert.equal(destinationAdapter.reviewedKlookExperienceHref("co1039-india","tours"),null);
 });
