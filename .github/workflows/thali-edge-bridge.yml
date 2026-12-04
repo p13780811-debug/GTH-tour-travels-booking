@@ -1,0 +1,43 @@
+name: Thali existing-app subdomain edge bridge
+on:
+  push:
+    branches: [ops/thali-subdomain-20261204]
+    paths:
+      - '.github/workflows/thali-edge-bridge.yml'
+      - 'scripts/thali-edge-*.mjs'
+      - 'tests/thali-edge-*.test.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: thali-existing-app-edge
+  cancel-in-progress: false
+jobs:
+  stage-edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/thali-edge-*.mjs
+            tests/thali-edge-*.test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Verify signed ingress and tamper rejection
+        run: node --test tests/thali-edge-*.test.mjs
+      - name: Stage only the unused same-account Thali Worker
+        if: startsWith(github.event.head_commit.message, '[thali-edge-stage]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/thali-edge-bootstrap.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('thali-edge-state/public-key.json') != ''
+        with:
+          name: thali-edge-public-state
+          path: thali-edge-state/
+          if-no-files-found: error
+          retention-days: 14
