@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Building2, CalendarCheck, LifeBuoy, ShieldCheck } from "lucide-react";
 import AppHotelBooking from "@/components/mobile/AppHotelBooking";
+import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";
 import AppPhotoCard from "@/components/mobile/AppPhotoCard";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import AppNearbyHotels from "./AppNearbyHotels";
@@ -52,6 +53,8 @@ export default function AppHotels() {
           <AppHotelBooking compact />
         </Suspense>
       </section>
+
+      <Suspense fallback={null}><HotelOptionSelector /></Suspense>
 
       <Suspense fallback={<p role="status" className="py-4 text-sm text-[var(--text-soft)]">Finding hotels for your area…</p>}>
         <AppNearbyHotels />
