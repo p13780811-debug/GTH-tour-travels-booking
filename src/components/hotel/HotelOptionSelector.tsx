@@ -20,6 +20,10 @@ const guidance={
 
 export default function HotelOptionSelector({currency}:{currency?:string}){
  const current=useSearchParams();
+ return <HotelOptionForm key={current.toString()} current={current} currency={currency}/>;
+}
+
+function HotelOptionForm({currency,current}:{currency?:string;current:ReturnType<typeof useSearchParams>}){
  const [selection,setSelection]=useState<{city:string;country:string;options:HotelComparisonOption[]}|null>(null);
  const [error,setError]=useState("");
  const [pending,setPending]=useState(false);
@@ -47,6 +51,7 @@ export default function HotelOptionSelector({currency}:{currency?:string}){
   active.current=controller;
   try{
    const response=await fetch("/api/hotels/options?"+params,{cache:"no-store",signal:controller.signal});
+   if(controller.signal.aborted)return;
    if(response.status===400){setError("Check the city, two-letter country code, and any dates or guests.");return;}
    if(!response.ok)throw new Error("Hotel comparison unavailable");
    const data:{options:HotelComparisonOption[]}=await response.json();
