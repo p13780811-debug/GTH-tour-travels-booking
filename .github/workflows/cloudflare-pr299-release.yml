@@ -13,7 +13,7 @@ concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
 env:
-  RELEASE_SOURCE: efb1058597649e88bc4ab2ee66e4894a3c688659
+  RELEASE_SOURCE: 03934aa4ad32ddc33e0af657f299f569b12051a8
 jobs:
   deploy:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
@@ -55,21 +55,23 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           def get(path):
               return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path],timeout=35))
-          approved="1addd3e4981cccc7d802eca51881f09d6a855081"
-          baseline="772f98b93d921af5e3d842377b070a6763426553"
+          approved="a6554634c0a5f164ba7f567cff80ad2b6595811f"
+          baseline="bf01de0749225225ebe291b621da1a08899abe94"
           release=os.environ["RELEASE_SOURCE"]
           control=os.environ["GITHUB_SHA"]
           assert get("git/ref/heads/main")["object"]["sha"]==control
           assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==release
-          p=get("pulls/304")
+          p=get("pulls/305")
           assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==release
           assert p["head"]["repo"]["full_name"]==repo and p["head"]["sha"]==approved
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
           assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[release]
-          assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr299-release.yml","modified")]
-          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553"}
+          previous_media=get("pulls/304")
+          assert previous_media["merged"] and previous_media["head"]["sha"]=="1addd3e4981cccc7d802eca51881f09d6a855081"
+          assert previous_media["merge_commit_sha"]=="efb1058597649e88bc4ab2ee66e4894a3c688659"
+          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553",47436816135:"082bd17b1bc9a5bc2995e45debe2f959f45e7a16",47441036079:baseline}
           for run_id,run_sha in failed_reports.items():
               history=get(f"actions/runs/{run_id}")
               assert history["head_sha"]==run_sha and history["head_branch"]=="main" and history["status"]=="completed" and history["conclusion"]=="failure"
@@ -77,8 +79,8 @@ jobs:
               assert any(j["name"]=="post-deployment-verification" and j["conclusion"]=="failure" and any(
                   step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success"
                   for step in j["steps"]) for j in rollback)
-          assert baseline=="772f98b93d921af5e3d842377b070a6763426553"
-          expected={'.github/workflows/cloudflare-pr304-preview.yml','public/dubai.jpg','public/images/cities/bali.jpg','public/images/cities/bangkok.jpg','public/images/cities/dubai.jpg','public/images/cities/tokyo.jpg','public/images/hotels/paris3.jpg','public/images/paris3.jpg','src/lib/media/app-asset-index.json','src/lib/media/local-asset-index.json'}
+          assert baseline=="bf01de0749225225ebe291b621da1a08899abe94"
+          expected={'.github/workflows/cloudflare-pr305-preview.yml','src/app/destinations/directory-window.ts','src/app/destinations/page.tsx','tests/destination-directory-window.test.mjs','tests/destination-explorer-contract.test.mjs','tests/destination-marketplace.test.mjs'}
           changed=get("compare/"+baseline+"..."+approved)["files"]
           assert len(changed)==p["changed_files"] and {x["filename"] for x in changed}==expected
           prior_app_head="1afae700f7c4e362cfdb38c874fa9db95ad31eec"
@@ -86,7 +88,7 @@ jobs:
           prior_app_runs=get("actions/runs?head_sha="+prior_app_head+"&event=pull_request&per_page=100")["workflow_runs"]
           assert {r["id"] for r in prior_app_runs}==prior_ci
           assert all(r["head_sha"]==prior_app_head and r["status"]=="completed" and r["conclusion"]=="success" for r in prior_app_runs)
-          required=[47435181003, 47435181009, 47435181015, 47435181021, 47435181029, 47435181050, 47435181154]
+          required=[47445195742, 47445195786, 47445195791, 47445195801, 47445195814, 47445195819, 47445195835, 47445195863]
           assert len(required)>=7 and len(required)==len(set(required))
           runs=get("actions/runs?head_sha="+approved+"&event=pull_request&per_page=100")["workflow_runs"]
           assert {r["id"] for r in runs}==set(required)
@@ -96,9 +98,9 @@ jobs:
           checks=get("commits/"+approved+"/check-runs?per_page=100")
           assert 0<checks["total_count"]==len(checks["check_runs"])<100
           assert all(c["head_sha"]==approved and c["status"]=="completed" and (c["conclusion"]=="success" or (c["conclusion"]=="skipped" and c["name"] in {"repair","maharera-authorized-daily-ingestion","Supabase Preview"})) for c in checks["check_runs"])
-          preview=get("actions/runs/47435170763")
-          assert preview["head_sha"]==approved and preview["event"]=="push" and preview["path"].split("@")[0]==".github/workflows/cloudflare-pr304-preview.yml" and preview["status"]=="completed" and preview["conclusion"]=="success"
-          jobs=get("actions/runs/47435170763/jobs?per_page=100")["jobs"]
+          preview=get("actions/runs/47445186648")
+          assert preview["head_sha"]==approved and preview["event"]=="push" and preview["path"].split("@")[0]==".github/workflows/cloudflare-pr305-preview.yml" and preview["status"]=="completed" and preview["conclusion"]=="success"
+          jobs=get("actions/runs/47445186648/jobs?per_page=100")["jobs"]
           assert len(jobs)==1 and jobs[0]["name"]=="stage" and jobs[0]["conclusion"]=="success"
           steps={s["name"]:s["conclusion"] for s in jobs[0]["steps"]}
           assert all(steps.get(s)=="success" for s in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated Featured Destinations and route audit","Confirm audited candidate is still the exact PR head","Reconfirm protected Worker after authenticated audit"))
@@ -581,7 +583,22 @@ jobs:
           print("PR264_LIVE_APP_AND_PHOTOS_VERIFIED", len(assets), flush=True)
           PY
       - name: TASK-04 live bounded sitemap and canonical monitor
-        run: node scripts/monitor-seo.mjs
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/monitor-seo.mjs' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path("scripts/monitor-seo.mjs")
+          source=path.read_text()
+          anchor="async function get(path) {"
+          assert source.count(anchor)==1
+          assert 'let tenderAuditLastStart' not in source
+          prefix='const TENDER_AUDIT_UUID = /^\\/tender\\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\n// The release check must not consume the live public catalogue budget in a burst.\n// Exactly the same sitemap URLs and assertions run; no retries or exclusions.\nlet tenderAuditLastStart = Number.NEGATIVE_INFINITY;\nlet pendingTenderAuditStart = Promise.resolve();\nasync function paceTenderAudit(path) {\n  if (!TENDER_AUDIT_UUID.test(path)) return;\n  const start = pendingTenderAuditStart.then(async () => {\n    for (;;) {\n      const remaining = 3000 - (performance.now() - tenderAuditLastStart);\n      if (remaining <= 0) break;\n      await new Promise(resolve => setTimeout(resolve, Math.ceil(remaining)));\n    }\n    tenderAuditLastStart = performance.now();\n  });\n  pendingTenderAuditStart = start;\n  return start;\n}\n'
+          path.write_text(source.replace(anchor, prefix+anchor+"\n  await paceTenderAudit(path);",1))
+          PY
+          node --check scripts/monitor-seo.mjs
+          echo 'TENDER_SEO_AUDIT_PACED: same sitemap subjects and assertions; starts spaced at least 3 seconds'
+          node scripts/monitor-seo.mjs
       - name: TASK-06 live private enquiry authorization and public route rendering (no writes)
         run: |
           python3 - <<'PY'
@@ -661,6 +678,36 @@ jobs:
           assert source.count(old) == 1, "Unexpected exact audited search harness"
           candidate = Path(os.environ["RUNNER_TEMP"])/"pr299-public-featured-qa.py"
           candidate.write_text(source.replace(old, revised, 1))
+          """Require real catalogue rows and retain a focused failure screenshot."""
+          from pathlib import Path
+          import sys
+
+          path=candidate
+          source=path.read_text()
+          old="""                assert page.locator('#discover article').count() == 18"""
+          new=old+"""
+                          assert page.locator('#discover').get_attribute("data-catalog-state") == "catalog"
+                          assert page.get_by_text("The worldwide directory is temporarily unavailable.", exact=False).count() == 0
+                          rows = page.locator('#discover article')
+                          labels = rows.locator('h4').all_text_contents()
+                          assert len(labels) == 18 and all(label.strip() for label in labels), labels
+                          identity_links = rows.locator('h4 a').evaluate_all("links => links.map(link => link.getAttribute('href'))")
+                          assert len(identity_links) == len(set(identity_links)) == 18
+                          assert all(href and href.startswith("/destinations/") for href in identity_links)
+          """
+          assert source.count(old)==1
+          source=source.replace(old,new,1)
+          old="""                print("PR299_AZ_FAILED", urllib.parse.urlsplit(page.url).path, urllib.parse.urlsplit(page.url).query, flush=True)
+                          raise"""
+          new="""                try:
+                              directory_state = page.locator('#discover').get_attribute("data-catalog-state", timeout=1000)
+                              print("PR299_AZ_FAILED_STATE", directory_state, "rows", page.locator('#discover article').count(), flush=True)
+                              page.screenshot(path=str(output / f"directory-failed-{width}.png"), timeout=4000)
+                          except Exception:
+                              print("PR299_AZ_FAILED_CAPTURE_UNAVAILABLE", width, flush=True)
+          """+old
+          assert source.count(old)==1
+          path.write_text(source.replace(old,new,1))
           verify = run_path(str(candidate))["verify_featured_destinations"]
           verify("https://www.gthproglobal.com", {}, os.environ["RUNNER_TEMP"]+"/pr299-public-browser")
           PY
