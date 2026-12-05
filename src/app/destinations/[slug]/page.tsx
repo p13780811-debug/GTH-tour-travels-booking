@@ -73,9 +73,8 @@ const frameworkDestination=unstable_cache(freshDestination, ["gth-destination-pu
 // Use the included regional Cache API for exact public identities instead.
 const readDestination=cache(async (slug:string,countryFilter:string):Promise<DestinationLookup>=>{
   if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
-    const store=detailSnapshotStore();
     const read=()=>readDestinationSnapshot(detailSnapshotStore(),slug,countryFilter,()=>freshDestination(slug,countryFilter));
-    if(store&&isPublicLaunch())return recoverOfflineDestination(read,()=>readOfflineDestination(slug,countryFilter));
+    if(isPublicLaunch())return recoverOfflineDestination(read,()=>readOfflineDestination(slug,countryFilter));
     return read();
   }
   return frameworkDestination(slug,countryFilter);

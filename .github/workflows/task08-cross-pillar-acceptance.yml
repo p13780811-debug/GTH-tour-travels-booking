@@ -10,6 +10,7 @@ on:
       - scripts/task08-destination-photo-targets.json
       - scripts/task08-missing-photo-targets.json
       - scripts/export-public-destination-catalogue.mjs
+      - scripts/verify-public-destination-catalogue.mjs
       - src/lib/destinations/offline-catalogue-manifest.json
       - tests/destination-offline-catalogue.test.mjs
       - 'public/__gth_catalogue/v1/**'
@@ -158,6 +159,7 @@ jobs:
           node-version: "24"
       - run: npm ci --legacy-peer-deps
       - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs tests/destination-directory-window.test.mjs tests/destination-directory-read-recovery.test.mjs tests/destination-directory-snapshot.test.mjs tests/destination-detail-availability.test.mjs tests/destination-ssr-metadata-cache.test.mjs tests/destination-detail-snapshot.test.mjs tests/destination-offline-catalogue.test.mjs
+      - run: node scripts/verify-public-destination-catalogue.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

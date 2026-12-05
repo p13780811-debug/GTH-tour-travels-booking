@@ -12,6 +12,7 @@ test("public destination metadata is server rendered and DB reads use shared per
  assert.match(page,/const place = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/const destination = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/if \(error\) throw/);
+ assert.match(page,/if\(isPublicLaunch\(\)\)return recoverOfflineDestination\(read,\(\)=>readOfflineDestination\(slug,countryFilter\)\)/);
  assert.doesNotMatch(page,/GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY|generateContent/);
 });
 test("crawl requests never promote unapproved AI drafts to indexable metadata",()=>{
