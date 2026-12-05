@@ -1,3 +1,4 @@
+import {reviewedDestinationGuide} from "@/lib/destinations/editorial-guide";
 import "server-only";
 import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
@@ -183,12 +184,12 @@ export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:
   if(country===null)return null;
   const lookup=await readMobileDestinationDetail(id,country);
   if(lookup.record||!lookup.fallback)return lookup.record;
-  const dest=destinations.find(d=>d.slug===id);
+  const dest=reviewedDestinationGuide(id,country);
   if(!dest)return null;
   const countryCode=destinationCountryCode(destinationGeography(dest.slug).country);
   return {title:dest.name,subtitle:"Destination guide",summary:dest.description,
    kind:"destination",image:localImage(dest.image_url),countryCode,facts:[["Destination",dest.name]],
-   source:null,website:null,fullSite:storedDestinationHref(id,null),related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
+   source:null,website:null,fullSite:storedDestinationHref(id,country),identityHref:"/app"+storedDestinationHref(id,country),related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
  }
  const db=publicDb();if(!db)return null;
  try{

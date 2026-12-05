@@ -8,6 +8,7 @@ import shells,{buildVersion} from "../.open-next/gth-shell-manifest.mjs";
 import {serveStaticShell,publicSecurityHeaders,canonicalReadRedirect} from "./cloudflare-shell-routing.mjs";
 import {previewAnonymousRead} from "./cloudflare-preview-public.mjs";
 import {nativeBookingRedirect} from "./cloudflare-native-redirects.mjs";
+import {publicLandingRequest} from "./cloudflare-landing-attribution.mjs";
 import {publicHtmlResponse} from "./cloudflare-public-html-cache.mjs";
 import {nativeRobots} from "./cloudflare-native-robots.mjs";
 import {publicSitemapResponse} from "./cloudflare-sitemap-cache.mjs";
@@ -17,7 +18,7 @@ import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
 import {nativeTenderInput} from "./cloudflare-native-tender.mjs";
 import {readPublicEdgeCache} from "../src/lib/security/public-edge-cache.ts";
 import {isVulnerabilityProbe,probeNotFound} from "../src/lib/security/probe-path.ts";
-export default {
+const worker = {
  async fetch(request,env,ctx){
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
   const canonical=canonicalReadRedirect(request);
@@ -65,7 +66,7 @@ export default {
   const frameworkRequest=new Request(request,{headers:forwardedHeaders});
   return handler.fetch(url.pathname==="/api/hotels/discovery"&&request.method==="GET"?hotelGeoRequest(request):frameworkRequest,env,ctx);
   };
-  const response=await publicSitemapResponse(request,env,ctx,()=>publicHtmlResponse(request,env,ctx,buildVersion,render));
+  const response=await publicSitemapResponse(request,env,ctx,()=>publicHtmlResponse(publicLandingRequest(request,env,buildVersion),env,ctx,buildVersion,render));
   if(previewHotelAudit){
    const headers=new Headers(response.headers);
    headers.set("X-GTH-Preview-Hotel-Shell",shellOutcome);
@@ -93,3 +94,4 @@ export default {
   return response;
  }
 };
+export default worker;

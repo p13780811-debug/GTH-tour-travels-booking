@@ -78,13 +78,16 @@ export function reviewedAssets(directory,locations){
   .map(p=>[p.path,p]));
 }
 
-function matchesPhoto(card,byPath,{slug,country,countryName,exactAlt=false}={}){
+function matchesPhoto(card,byPath,{slug,country,countryName,exactAlt=false,dedicatedPath}={}){
  const img=card.images[0],u=assetUrl(img?.src),p=u?.origin===origin?byPath.get(u.pathname):null;
  const href=urlOf(card.href),hrefSlug=href?.pathname.split("/").at(-1),recorded=href?.searchParams.get("country");
  const names=countryName?[countryName]:p?[countryNames.of(p.country),...(countryAliases[p.country]??[])]:[];
+ const exactRoute=href?.origin===origin&&(dedicatedPath
+  ? href.pathname===dedicatedPath&&!href.search&&!href.hash
+  : href.pathname.startsWith("/destinations/")&&hrefSlug===(slug??p?.slug)&&
+    recorded&&names.some(n=>textKey(n)===textKey(recorded)));
  return !!(card.images.length===1&&!card.missing&&img.loaded&&img.width>=640&&img.height>=350&&img.alt&&p&&
-  href?.origin===origin&&href.pathname.startsWith("/destinations/")&&hrefSlug===(slug??p.slug)&&
-  recorded&&names.some(n=>textKey(n)===textKey(recorded))&&
+  exactRoute&&
   textKey(p.city)===textKey(card.title)&&(!country||p.country===country)&&
   (!exactAlt||textKey(img.alt)===textKey(p.subject))&&
   urlOf(card.source)?.href===urlOf(p.sourcePage)?.href&&urlOf(card.license)?.href===urlOf(p.licenseUrl)?.href);
@@ -107,7 +110,8 @@ export function inspectFeatured(cards,byPath){
  if(cards.length!==featuredPlaces.size)failures.push("Expected "+featuredPlaces.size+" featured destination cards, got "+cards.length);
  for(const [title,[slug,country,countryName]] of featuredPlaces){
   const rows=cards.filter(c=>c.title===title);
-  if(rows.length!==1||!matchesPhoto(rows[0],byPath,{slug,country,countryName,exactAlt:true}))
+  const dedicatedPath=slug==="maldives"&&country==="MV"?"/maldives-elite-escape":undefined;
+  if(rows.length!==1||!matchesPhoto(rows[0],byPath,{slug,country,countryName,exactAlt:true,dedicatedPath}))
    failures.push("Featured photo not exactly reviewed: "+title);
  }
  return failures;
@@ -157,11 +161,12 @@ async function capture(page,selector){
   for(const img of all)img.loading="eager";
   await Promise.race([Promise.allSettled(all.map(i=>i.decode())),new Promise(r=>setTimeout(r,18000))]);
   const heading=c=>c?.querySelector("h4,h3,h2")?.textContent?.trim()||"";
-  const source=c=>c?.querySelector('a[href*="commons.wikimedia.org/wiki/File:"],a[href^="https://www.pexels.com/photo/"],a[href^="https://pixabay.com/photos/"]')?.href||"";
-  const license=c=>c.querySelector('a[href^="https://creativecommons.org/"],a[href="https://www.pexels.com/license/"],a[href^="https://pixabay.com/service/license-summary/"]')?.href||"";
+  const credited=c=>c?.dataset.photoSource ? [...document.querySelectorAll("details[data-photo-credits] [data-credit-source]")].find(entry=>entry.dataset.creditSource===c.dataset.photoSource) : c;
+  const source=c=>credited(c)?.querySelector('a[href*="commons.wikimedia.org/wiki/File:"],a[href^="https://www.pexels.com/photo/"],a[href^="https://pixabay.com/photos/"]')?.href||"";
+  const license=c=>credited(c)?.querySelector('a[href^="https://creativecommons.org/"],a[href="https://www.pexels.com/license/"],a[href^="https://pixabay.com/service/license-summary/"]')?.href||"";
   const imgData=(i,c)=>({src:i.currentSrc||i.src,alt:i.alt,loaded:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight,source:source(c),title:heading(c)||i.alt||"untitled"});
   return {cards:[...document.querySelectorAll(selector)].map(c=>{
-   const href=c.querySelector('a[href^="/guides/"],a[href^="/destinations/"]')?.getAttribute("href")||"";
+   const href=c.querySelector('a[href^="/guides/"],a[href^="/destinations/"],a[href="/maldives-elite-escape"]')?.getAttribute("href")||"";
    return {title:heading(c),href,missing:/photo unavailable|rights-approved photo pending|illustrative visual/i.test(c.innerText),
     visualFrame:[...c.querySelectorAll('a,figure,[role="img"]')].some(e=>e.tagName!=="A"||e.matches('[aria-label^="Explore "][aria-label$=" destination guide"]')||[...e.classList].some(x=>x.startsWith("aspect-"))),
     source:source(c),license:license(c),images:[...c.querySelectorAll("img")].map(i=>imgData(i,c))};

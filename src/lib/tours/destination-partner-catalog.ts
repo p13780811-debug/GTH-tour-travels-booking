@@ -39,7 +39,7 @@ export function destinationProductLink(value: string) {
 }
 
 // Only observed provider destination/category contracts can reach this adapter.
-const reviewedKlookDestinationIds = ["c178-goa", "c132-mumbai", "c106-london", "c78-dubai", "c271-kolkata", "co1039-india"] as const;
+const reviewedKlookDestinationIds = ["c178-goa", "c132-mumbai", "c106-london", "c78-dubai", "c93-new-york", "c271-kolkata", "co1039-india"] as const;
 type ReviewedKlookDestinationId = typeof reviewedKlookDestinationIds[number];
 
 export function reviewedKlookExperienceHref(id: ReviewedKlookDestinationId, group: Group) {
@@ -61,7 +61,8 @@ export function destinationExperienceLinks(city: string, country: string | null,
   const exact = country === "India" && city.toLowerCase() === "goa" ? "c178-goa"
     : country === "India" && city.toLowerCase() === "mumbai" ? "c132-mumbai"
     : country === "United Kingdom" && city.toLowerCase() === "london" ? "c106-london"
-    : country === "United Arab Emirates" && city.toLowerCase() === "dubai" ? "c78-dubai" : null;
+    : country === "United Arab Emirates" && city.toLowerCase() === "dubai" ? "c78-dubai"
+    : country === "United States" && /^(?:new york|new york city)$/i.test(city) ? "c93-new-york" : null;
   const klook = exact
     ? reviewedKlookExperienceHref(exact, group)
     : buildPartnerSearch({kind: group, destination: location});

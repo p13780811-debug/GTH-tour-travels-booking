@@ -1,9 +1,10 @@
 import "server-only";
 import Link from "next/link";
 import DiscoveryCardPhoto from "./DiscoveryCardPhoto";
-import {destinationPickFallback,distinctPickImage} from "@/lib/destinations/visual-media";
+import {distinctPickImage,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import {ArrowRight, Building2, Compass, Hotel, MapPin} from "lucide-react";
 import {getSupplierCatalog,getSupplierAttractions} from "@/lib/tours/supplier-catalog";
+import {destinationSupplierIdentity,matchesDestinationSupplierCity} from "@/lib/tours/destination-supplier-identity";
 import {firstAvailableSupplierCatalog} from "@/lib/tours/catalog-selection";
 import {parseTourFilters,type ExperiencePath} from "@/lib/tours/discovery";
 import {loadPersistedSupplierProducts} from "@/lib/tours/persisted-inventory";
@@ -22,7 +23,6 @@ type Section=Readonly<{id:string;title:string;hint:string;empty:string;href:stri
 
 const cityName=(value:unknown)=>typeof value==="string"?value.normalize("NFKC").trim().toLocaleLowerCase("en"):"";
 const rows=<T,>(value:readonly T[]|null|undefined):readonly T[]=>Array.isArray(value)?value:[];
-const countryName=cityName;
 const internal=(href:string)=>href.startsWith("/")&&!href.startsWith("//");
 const safeHotelId=(id:string)=>/^[A-Za-z0-9_-]{1,100}$/.test(id);
 
@@ -36,17 +36,21 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   const code=countryCode&&/^[A-Z]{2}$/.test(countryCode)?countryCode:countryCodeForDestinationName(country);
   const isGoa = code === "IN" && cityName(city) === "goa";
   const validIdentity=city.length>=2&&city.length<=80&&!!country&&country.length<=100;
-  const parsed = parseTourFilters({ city, currency: "USD" });
-  const readExperiences = (mode: ExperiencePath) => validIdentity && parsed.ok && country
-    ? firstAvailableSupplierCatalog(
-        getSupplierCatalog({ city: parsed.filters.city, currency: parsed.filters.currency }, mode, country),
-        loadPersistedSupplierProducts(parsed.filters, mode, country),
-      )
-    : Promise.resolve({ items: [] });
+  const supplierIdentity=destinationSupplierIdentity(city,country);
+  const parsed = parseTourFilters({ city:supplierIdentity.city, currency: "USD" });
+  const readExperiences = (mode: ExperiencePath) => {
+    const country=supplierIdentity.country;
+    return validIdentity && parsed.ok && country
+      ? firstAvailableSupplierCatalog(
+          getSupplierCatalog({ city: parsed.filters.city, currency: parsed.filters.currency }, mode, country),
+          loadPersistedSupplierProducts(parsed.filters, mode, country),
+        )
+      : Promise.resolve({ items: [] });
+  };
   const [tourResult,activityResult,attractionResult,hotelResult,partnerResult,mappedResult]=await Promise.allSettled([
     readExperiences("/tours"),
     readExperiences("/activities"),
-    validIdentity?getSupplierAttractions(city,country!):Promise.resolve([]),
+    validIdentity&&supplierIdentity.country?getSupplierAttractions(supplierIdentity.city,supplierIdentity.country):Promise.resolve([]),
     validIdentity&&code?getFreeHotelProfiles(code,city,1):Promise.resolve({items:[]}),
     destinationPartnerCatalog(city,country),
     code && validIdentity ? listPlaces({country:code,...(isGoa?{region:"goa"}:{city}),limit:8}) : Promise.resolve({items:[]}),
@@ -56,8 +60,8 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   const attractions=attractionResult.status==="fulfilled"?rows(attractionResult.value):[];
   const hotels=hotelResult.status==="fulfilled"?rows(hotelResult.value?.items):[];
   // Recheck identity even when an upstream response is already scoped.
-  const matching=(value:{city:{name:string;country:string}})=>
-    !!country&&!!value?.city&&cityName(value.city.name)===cityName(city)&&countryName(value.city.country)===countryName(country);
+  const matching=(value:{city:{id:number;slug:string;name:string;country:string}})=>
+    matchesDestinationSupplierCity(supplierIdentity,value?.city);
   const catalog = partnerResult.status === "fulfilled" && partnerResult.value ? partnerResult.value : {tours:[],activities:[]};
   const mapped = mappedResult.status === "fulfilled" ? rows(mappedResult.value?.items) : [];
   const toursCards:Pick[]=tours.filter(matching).slice(0,3).map(p=>({
@@ -96,17 +100,17 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   });
   const sections:Section[]=[
     {id:"destination-tours",title:"Tours in "+city,hint:"Guided tours and audio tours",
-      empty:"Check local tours on the booking network.",href:tourLinks.klook || tourLinks.guide,
+      empty:"No verified tour cards to show. Browse this city’s tour collection.",href:tourLinks.klook || tourLinks.guide,
       alternateHref:tourLinks.klook ? tourLinks.guide : null,
       cta:"Browse tours in "+city,
       items:[...toursCards,...rows(catalog.tours).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))].slice(0,3)},
     {id:"destination-activities",title:"Activities in "+city,hint:"Tickets and experiences",
-      empty:"Check local activities on the booking network.",href:activityLinks.klook || activityLinks.guide,
+      empty:"No verified activity cards to show. Browse this city’s activity collection.",href:activityLinks.klook || activityLinks.guide,
       alternateHref:activityLinks.klook ? activityLinks.guide : null,
       cta:"Browse activities in "+city,
       items:[...activitiesCards,...rows(catalog.activities).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))].slice(0,3)},
     {id:"destination-attractions",title:"Attractions in "+city,hint:"Sights and visitor guides",
-      empty:"Explore local attractions and visitor information.",href:"/attractions"+(attractionQuery.size?"?"+attractionQuery:""),
+      empty:"No verified attraction cards to show. Open the local guide.",href:"/attractions"+(attractionQuery.size?"?"+attractionQuery:""),
       cta:"Explore attractions",items:[...attractionCards,...mappedCards].slice(0,3)},
     {id:"destination-hotels",title:"Stays in "+city,hint:"Supplier hotel profiles only; no fabricated dates or live room rates",
       empty:"No exact city-matched supplier hotel profiles available.",
@@ -130,20 +134,22 @@ export default async function DestinationSupplierPicks({city,country,countryCode
             <h3 id={section.id+"-heading"} className="text-xl font-semibold">{section.title}</h3>
             <p className="mt-1 text-xs leading-5 text-[var(--text-soft)]">{section.hint}</p>
           </div>
-          {internal(section.href)?
+          {section.items.length>0&&(internal(section.href)?
             <Link href={section.href} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline">{section.cta}<ArrowRight size={15}/></Link>:
-            <a href={section.href} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline">{section.cta}<ArrowRight size={15}/></a>}
+            <a href={section.href} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline">{section.cta}<ArrowRight size={15}/></a>)}
           {section.alternateHref && <a href={section.alternateHref} target="_blank" rel="noopener noreferrer sponsored"
             className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline">More options <ArrowRight size={15}/></a>}
         </div>
         {section.items.length?
           <div role="region" tabIndex={0} aria-label={section.title+" horizontal cards"}
             className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
-            {section.items.map((item,index)=><article key={item.id}
-              className="flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <div className="relative flex aspect-[16/9] w-full shrink-0 items-center justify-center overflow-hidden bg-[var(--bg)]">
-                <DiscoveryCardPhoto source={distinctPickImage(item.image,seenPhotos)} fallback={destinationPickFallback(section.id,index)} title={item.title}/>
-              </div>
+            {section.items.map(item=>{
+              const photo=item.image&&!isIllustrativeVisual(item.image)?distinctPickImage(item.image,seenPhotos):null;
+              return <article key={item.id}
+                className={(photo?"h-72 w-60 shrink-0 snap-start":"min-h-32 w-60 shrink-0 snap-start self-start")+" flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]"}>
+              {photo&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg)] empty:hidden">
+                <DiscoveryCardPhoto source={photo} title={item.title}/>
+              </div>}
               <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
                 <h4 className="line-clamp-2 text-sm font-semibold">{item.title}</h4>
                 <p className="line-clamp-2 text-xs leading-5 text-[var(--text-soft)]">{item.detail}</p>
@@ -152,9 +158,12 @@ export default async function DestinationSupplierPicks({city,country,countryCode
                     className="mt-auto inline-flex min-h-9 items-center gap-2 text-xs font-semibold">{section.id === "destination-attractions" ? "View details" : "Check availability"} <ArrowRight size={14}/></a>:
                   <Link href={item.href} className="mt-auto inline-flex min-h-9 items-center gap-2 text-xs font-semibold">View guide <ArrowRight size={14}/></Link>}
               </div>
-            </article>)}
+            </article>;})}
           </div>:
-          <article className="flex max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:flex-row"><div className="relative aspect-[16/9] w-full shrink-0 sm:w-44"><DiscoveryCardPhoto source={null} fallback={destinationPickFallback(section.id,0)} title=""/></div><div className="p-4"><p className="text-sm text-[var(--text-soft)]">{section.empty}</p><a href={section.href} className="gth-btn-gold mt-3 inline-flex min-h-11 items-center gap-2 px-4 text-sm" {...(!internal(section.href)?{target:"_blank",rel:"noopener noreferrer sponsored"}:{})}>{section.cta}<ArrowRight size={15}/></a></div></article>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-2">
+            <p className="text-sm text-[var(--text-soft)]">{section.empty}</p>
+            <a href={section.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline" {...(!internal(section.href)?{target:"_blank",rel:"noopener noreferrer sponsored"}:{})}>{section.cta}<ArrowRight size={15}/></a>
+          </div>}
       </section>)}
       <p className="flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <MapPin size={16} className="mt-1 shrink-0"/>Confirm current prices, availability and booking terms on the booking page.

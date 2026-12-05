@@ -11,6 +11,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HotelTravelLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+export default function HotelTravelLayout({ children, spotlight }: { children: React.ReactNode; spotlight: React.ReactNode }) {
+  return <>{children}{spotlight}</>;
 }

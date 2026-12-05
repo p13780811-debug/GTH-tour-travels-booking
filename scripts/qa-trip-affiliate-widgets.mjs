@@ -99,11 +99,20 @@ try{
   await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
   for(const flightPath of ["/flights","/app/flights"]){
    await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),1,"one primary flight form");
-   assert.equal(await page.locator("#tpwl-search").count(),0,"alternative widget not mounted");
+   const compare=page.locator("#flight-comparison");
+   assert.equal(await compare.locator("form").count(),1,"one first-party flight comparison form");
+   const tabs=compare.getByRole("tablist",{name:"Flight booking suppliers",exact:true});
+   // The Next.js dev server may stream form markup first. Wait for the
+   // actual accessible controls before checking the immutable supplier set.
+   await tabs.getByRole("tab",{name:"Nuitée",exact:true}).waitFor({state:"visible",timeout:15000});
+   const names=await tabs.getByRole("tab").allTextContents();
+   assert.deepEqual(names,["Aviasales","12Go","Trip.com","Nuitée"],flightPath+" exposes the exact supplier choices");
+   assert.equal(await page.locator("#tpwl-search").count(),0,"legacy widget not mounted by default");
    await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),0,"primary hidden in alternative mode");
-   assert.equal(await page.locator("#tpwl-search").count(),1,"one alternative widget");
+   assert.equal(await page.locator("#tpwl-search").count(),0,"old alternative URL no longer creates a duplicate widget");
+   assert.equal(await compare.locator("form").count(),1,"old comparison URL still opens the shared search");
+   await page.goto(base+flightPath+"?engine=legacy",{waitUntil:"domcontentloaded",timeout:60000});
+   assert.equal(await page.locator("#tpwl-search").count(),1,"existing Aviasales widget remains explicitly reachable");
   }
   // Deterministic geo fixture verifies UI selection, not supplier inventory.
   await page.route("**/api/marketplace/geo",r=>r.fulfill({json:{country:"IN",city:"Mumbai"}}));
@@ -131,13 +140,13 @@ try{
   await command.getByRole("searchbox",{name:"What would you like to find?",exact:true}).fill("Mumbai to New York");
   await command.getByRole("button",{name:"Search GTH PRO",exact:true}).click();
   await page.waitForURL(url=>url.pathname==="/app/flights");
-  const market=page.locator('form[action="/go/marketplace"]');
-  await market.getByRole("combobox",{name:"From",exact:true}).fill("BOM");
+  const market=page.locator("#flight-comparison form");
+  await market.getByRole("combobox",{name:"Comparison departure airport",exact:true}).fill("BOM");
   await market.getByRole("option").filter({hasText:"BOM"}).first().click();
-  await market.getByRole("combobox",{name:"To",exact:true}).fill("JFK");
+  await market.getByRole("combobox",{name:"Comparison arrival airport",exact:true}).fill("JFK");
   await market.getByRole("option").filter({hasText:"JFK"}).first().click();
-  assert.equal(await market.locator('input[type="hidden"][name="from"]').inputValue(),"BOM");
-  assert.equal(await market.locator('input[type="hidden"][name="to"]').inputValue(),"JFK");
+  assert.equal(await market.locator('input[type="hidden"][name="origin"]').inputValue(),"BOM");
+  assert.equal(await market.locator('input[type="hidden"][name="destination"]').inputValue(),"JFK");
   await page.unroute("**/api/marketplace/geo");
   for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});

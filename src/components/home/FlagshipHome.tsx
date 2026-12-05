@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
@@ -6,6 +7,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
+
+const matchDayPlanPath = "/stadiums/wankhede-stadium#match-day-plan";
 
 const pillars = [
   {
@@ -143,7 +146,7 @@ export default function FlagshipHome() {
             <span className={styles.brandSilver}>GTH</span>
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1>
-          <p className={styles.ecosystemTitle}>Global Intelligence Ecosystem</p>
+          <p className={styles.ecosystemTitle}>Find the source. Know the next step.</p>
           <form action="/search" method="get" role="search" aria-label="GTH PRO Master Search" className={styles.masterSearch}>
             <div className={styles.masterSearchField}>
               <Search size={21} strokeWidth={1.8} aria-hidden="true" />
@@ -167,10 +170,20 @@ export default function FlagshipHome() {
               <span>Search</span><ArrowUpRight size={18} aria-hidden="true" />
             </button>
           </form>
+          <nav aria-label="Find a verified next step" className="relative z-[5] mt-1 flex max-w-full flex-wrap justify-center gap-2">
+            <Link href="/intelligence" prefetch={false} aria-label="Ask GTH AI in the source-backed Decision Desk"
+              className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:px-4 sm:text-sm">
+              <Sparkles size={15} aria-hidden="true" /> Ask GTH AI
+            </Link>
+            <Link href={matchDayPlanPath} prefetch={false} aria-label="Plan Wankhede match day"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--flag-edge)] bg-[var(--flag-navy)] px-2.5 py-2 text-xs font-bold text-[var(--flag-gold)] sm:px-4 sm:text-sm">
+              <Ticket size={15} aria-hidden="true" /> Plan match day
+            </Link>
+          </nav>
         </div>
         <div className={styles.motto} aria-hidden="true"><span>IDEAS TO IMPACT</span><small>POWERED BY TECHNOLOGY</small></div>
         <a className={styles.scrollCue} href="#pillars" aria-label="Explore our four connected platforms">Explore four platforms <span aria-hidden="true">↓</span></a>
-        <p className={styles.tagline}><span>From opportunities to real results</span></p>
+        <p className={styles.tagline}><span>Global Intelligence Ecosystem</span></p>
       </section>
 
       {/* Direct, static entry points remain reachable on mobile even when the
@@ -208,6 +221,7 @@ export default function FlagshipHome() {
         ))}
       </section>
 
+      <PartnerSpotlight placement="home" />
       <HomeCapabilityProof />
 
       <section className={styles.capabilities} aria-label="GTH PRO technology values">

@@ -11,7 +11,10 @@ const card=(p,country,slug=p.slug)=>({
  images:[{src:p.path,alt:p.subject,loaded:true,width:p.width,height:p.height,source:p.sourcePage,title:p.city}],
  missing:false,visualFrame:true,
 });
-const featured=()=>[...featuredPlaces].map(([city,[slug,iso,country]])=>card(pick(city,"/images/locations/",iso),country,slug));
+const featured=()=>[...featuredPlaces].map(([city,[slug,iso,country]])=>{
+ const row=card(pick(city,"/images/locations/",iso),country,slug);
+ return slug==="maldives"?{...row,href:"/maldives-elite-escape"}:row;
+});
 
 test("covered Featured contract matches every official city identity in the reviewed assets, never substitutes a photo",()=>{
  const rows=featured();
@@ -63,4 +66,20 @@ test("licensed city media accepts verified country display aliases but never a n
   assert.deepEqual(inspectDirectory([card(asset,country),...plain],byPath).failures,[]);
   assert.match(inspectDirectory([card(asset,wrongCountry),...plain],byPath).failures.join(),/exact, loaded, reviewed/);
  }
+});
+
+
+test("Featured Maldives requires the canonical first-party country landing and exact Maldives image",()=>{
+ const rows=featured();
+ assert.deepEqual(inspectFeatured(rows,byPath),[]);
+ const index=rows.findIndex(row=>row.title==="Maldives");
+ for(const href of ["/maldives-elite-escape?country=India","/destinations/maldives?country=Maldives",new URL("/maldives-elite-escape","https://example.invalid").href]){
+  const changed=rows.map((row,i)=>i===index?{...row,href}:row);
+  assert.match(inspectFeatured(changed,byPath).join(),/Featured photo not exactly reviewed: Maldives/);
+ }
+});
+
+test("browser capture includes the exact dedicated Maldives link without accepting other booking routes",()=>{
+ const source=readFileSync(new URL("../scripts/task08-live-media.mjs",import.meta.url),"utf8");
+ assert.ok(source.includes("c.querySelector('a[href^=\"/guides/\"],a[href^=\"/destinations/\"],a[href=\"/maldives-elite-escape\"]')"));
 });
