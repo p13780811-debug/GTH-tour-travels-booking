@@ -193,8 +193,12 @@ async function live(){
      assert.equal(new URL(page.url()).search,new URL(path,origin).search);
      await run(page,entry,fail);
      await page.screenshot({path:out+"/"+width+"-"+mode+".png",fullPage:true,timeout:20000}).catch(()=>fail("page screenshot unavailable"));
-    }catch(e){fail(String(e).slice(0,400));}
-    finally{await page.close();}
+    }catch(e){
+      fail(String(e).slice(0,400));
+      entry.observedPath=new URL(page.url()).pathname+new URL(page.url()).search;
+      entry.observedStatus=await page.locator("#discover span[role=status]").allTextContents().catch(()=>[]);
+      await page.screenshot({path:out+"/"+width+"-"+mode+"-failure.png",timeout:7000}).catch(()=>{});
+    }finally{await page.close();}
    }
    let navigatedRecords;
    await check("featured","/destinations",async(page,entry,fail)=>{
@@ -231,23 +235,45 @@ async function live(){
     if(navigatedRecords)assert.deepEqual(snap.cards.map(c=>c.href),navigatedRecords,"Linked and direct A–Z page-one identities must agree");
     const {coverage,failures}=inspectDirectory(snap.cards,byPath);entry.coverage=coverage;
     for(const message of [...failures,...duplicatePhotos(snap.cards.flatMap(c=>c.images),byPath)])fail(message);
-    const next=page.getByRole("navigation",{name:"Destination pages",exact:true}).getByRole("link",{name:"Next",exact:true});
-    const pageTwo=url=>url.origin===origin&&url.pathname==="/destinations"&&url.searchParams.get("sort")==="name"&&url.searchParams.get("page")==="2"&&url.hash==="#discover";
-    const href=await next.getAttribute("href");
-    assert.ok(href&&pageTwo(new URL(href,origin)),"The next link must retain A–Z and navigate to page 2");
-    await next.click();
-    await page.waitForURL(pageTwo,{timeout:25000});
-    await page.locator('#discover span[role="status"]').filter({hasText:/\bPage 2(?: of \d+)?$/i}).waitFor({timeout:25000});
-    const pageTwoRows=page.locator('#discover[data-catalog-state="catalog"] article');
-    await pageTwoRows.nth(17).waitFor({state:"attached",timeout:25000});
-    assert.equal(await pageTwoRows.count(),18);
-    const nextIds=await pageTwoRows.evaluateAll(cards=>cards.map(c=>c.querySelector('h4 a[href^="/destinations/"]')?.getAttribute("href")));
-    const firstIds=new Set(snap.cards.map(c=>c.href));
-    assert.ok(nextIds.every(link=>link&&!firstIds.has(link))&&new Set(nextIds).size===18,"Page two must contain 18 actual distinct city links");
+    const expectedUrl=(url,number,fragment=false)=>url.origin===origin&&url.pathname==="/destinations"&&
+      url.search===(number===1?"?sort=name":"?sort=name&page=2")&&(!fragment||url.hash==="#discover");
+    const nav=page.getByRole("navigation",{name:"Destination pages",exact:true});
+    async function openDirectoryPage(label,number){
+      const link=nav.getByRole("link",{name:label,exact:true});
+      const href=await link.getAttribute("href");
+      assert.ok(href&&expectedUrl(new URL(href,origin),number,true),label+" must retain A–Z and native page scope");
+      const [response]=await Promise.all([
+        page.waitForResponse(res=>res.request().method()==="GET"&&res.request().isNavigationRequest()&&
+          expectedUrl(new URL(res.url()),number),{timeout:35000}),
+        link.click(),
+      ]);
+      assert.equal(response.status(),200,label+" must fetch the actual HTML document");
+      await page.waitForURL(url=>expectedUrl(url,number,true),{waitUntil:"domcontentloaded",timeout:35000});
+    }
+    async function exactRecords(number){
+      const status=page.locator('#discover span[role="status"]').filter({hasText:number===1?/\bPage 1(?: of \d+)?$/i:/\bPage 2(?: of \d+)?$/i});
+      await status.waitFor({timeout:35000});
+      const rows=page.locator('#discover[data-catalog-state="catalog"] article');
+      await rows.nth(17).waitFor({state:"attached",timeout:35000});
+      assert.equal(await rows.count(),18);
+      const ids=await rows.evaluateAll(cards=>cards.map(c=>c.querySelector('h4 a[href^="/destinations/"]')?.getAttribute("href")));
+      assert.ok(ids.every(Boolean)&&new Set(ids).size===18, "Each page must show 18 unique real city links");
+      return ids;
+    }
+    const firstIds=snap.cards.map(c=>c.href);
+    await openDirectoryPage("Next",2);
+    const nextIds=await exactRecords(2);
+    assert.ok(nextIds.every(link=>!firstIds.includes(link)),"Page two must contain different city links");
     entry.pageTwoDistinctRecords=nextIds.length;
-    await page.goBack({waitUntil:"domcontentloaded"});
-    await page.waitForURL(url=>url.origin===origin&&url.pathname==="/destinations"&&url.search==="?sort=name"&&url.hash==="#discover",{timeout:25000});
-    await page.locator('#discover span[role="status"]').filter({hasText:/\bPage 1(?: of \d+)?$/i}).waitFor({timeout:25000});
+    await page.goBack({waitUntil:"domcontentloaded",timeout:35000});
+    await page.waitForURL(url=>expectedUrl(url,1,true),{waitUntil:"domcontentloaded",timeout:35000});
+    assert.deepEqual(await exactRecords(1),firstIds,"Browser Back must restore the first catalogue page");
+    entry.browserBackRestoredRecords=firstIds.length;
+    await openDirectoryPage("Next",2);
+    assert.deepEqual(await exactRecords(2),nextIds,"Next must reproduce the second catalogue page");
+    await openDirectoryPage("Previous",1);
+    assert.deepEqual(await exactRecords(1),firstIds,"Previous must restore the identical first catalogue page");
+    entry.previousRestoredRecords=firstIds.length;
    });
    await check("guides","/guides",async(page,entry,fail)=>{
     await page.locator("main article").first().waitFor({timeout:20000});
