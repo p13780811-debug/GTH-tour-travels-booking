@@ -1,5 +1,5 @@
 import "server-only";
-import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {unstable_cache} from "next/cache";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {destinationCountrySuffix,resolveDestinationRow,resolveDestinationRowBatched} from "@/lib/destinations/country";
@@ -15,7 +15,7 @@ const detailShield=createPublicReadShield({deadlineMs:5000});
 const slugOk=(slug:unknown):slug is string=>typeof slug==="string"&&slug.length<=140&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 const nameOk=(value:unknown):value is string=>typeof value==="string"&&value.trim().length>=2&&value.trim().length<=120;
 const esc=(value:string)=>value.replace(/[\\%_]/g,c=>"\\"+c);
-function db(){const client=createAnonymousPublicClient();if(!client)throw Error("Public catalogue unavailable");return client;}
+function db(){const client=createTravelPublicClient();if(!client)throw Error("Public catalogue unavailable");return client;}
 type Row={slug:string;name:string;country:string|null;country_code:string|null;description?:string|null};
 function identity(row:Row){
  const geography=destinationGeography(row.slug,row.country);
