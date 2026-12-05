@@ -14,7 +14,8 @@ const guidePlaces=new Map([
  ["Barcelona",["barcelona-es","ES","Spain"]],["Segovia",["segovia-es","ES","Spain"]],
 ]);
 const countryNames=new Intl.DisplayNames(["en"],{type:"region"});
-const countryAliases={PS:["Palestine","Palestinian Territory","Palestinian Territories"],US:["United States of America","USA"],GB:["UK","Great Britain"]};
+// Exact alternate display names for the same ISO identity, not cross-country fallbacks.
+const countryAliases={PS:["Palestine","Palestine, State of","Palestinian Territory","Palestinian Territories"],SY:["Syria","Syrian Arab Republic"],US:["United States of America","USA"],GB:["UK","Great Britain"]};
 const azHref="/destinations?sort=name#discover";
 const textKey=value=>(value??"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
 
