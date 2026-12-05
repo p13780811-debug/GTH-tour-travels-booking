@@ -216,16 +216,17 @@ export async function getTenderDiscoveryStats(filters: TenderFilters,signal?:Abo
 }
 
 export async function getPublicTender(id: string,signal?:AbortSignal):
- Promise<{ok:true;item:PublicTender|null}|{ok:false;status:number;error:string}> {
+ Promise<{ok:true;item:PublicTender|null}|{ok:false;status:number;error:string;retryableGateway?:true}> {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
     return { ok: false, status: 400, error: "Invalid tender ID" };
   const db = publicClient(signal);
   if (!db) return { ok: false, status: 503, error: "Tender catalog is not configured" };
   try {
-    const { data, error } = await db.from("tenders").select(PUBLIC_COLUMNS)
+    const { data, error, status } = await db.from("tenders").select(PUBLIC_COLUMNS)
       .eq("id", id).eq("status", "published").eq("source_verified", true).eq("is_public", true)
       .gt("deadline_at", new Date().toISOString()).maybeSingle();
-    if (error) return {ok:false,status:503,error:"Tender catalog unavailable"};
+    if (error) return {ok:false,status:503,error:"Tender catalog unavailable",
+      ...([502,503,504].includes(status)?{retryableGateway:true as const}:{})};
     return {ok:true,item:data as PublicTender | null};
   } catch {return {ok:false,status:503,error:"Tender catalog unavailable"};}
 }
