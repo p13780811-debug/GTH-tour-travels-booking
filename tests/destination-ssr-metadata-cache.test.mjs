@@ -6,7 +6,8 @@ const page=readFileSync(new URL("../src/app/destinations/[slug]/page.tsx",import
 const seo=readFileSync(new URL("../src/lib/seo/large-sitemaps.ts",import.meta.url),"utf8");
 test("public destination metadata is server rendered and DB reads use shared persistent caching",()=>{
  assert.match(page,/import \{ unstable_cache \} from "next\/cache"/);
- assert.match(page,/const readDestination = unstable_cache\(async \(slug: string, countryFilter: string\)/);
+ assert.match(page,/const frameworkDestination=unstable_cache\(freshDestination,/);
+ assert.match(page,/readDestinationSnapshot\(detailSnapshotStore\(\),slug,countryFilter,\(\)=>freshDestination\(slug,countryFilter\)\)/);
  assert.match(page,/\["gth-destination-public-metadata-identity-v4"\], \{ revalidate: 3600 \}/);
  assert.match(page,/const place = await getDestination\(slug,countryFilter\)/);
  assert.match(page,/const destination = await getDestination\(slug,countryFilter\)/);
