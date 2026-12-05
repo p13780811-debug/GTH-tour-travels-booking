@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "519df119caa30fe42b815855b837688fdd181576"
+          test "$(git rev-parse HEAD^)" = "b2f285a24b02a6420bde1ca2c89d1d6d74831577"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "7941032f8a653cea1836acae06bf3000257967b5"
           git merge-base --is-ancestor "7941032f8a653cea1836acae06bf3000257967b5" HEAD
           test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr309-preview.yml scripts/check-hotel-landing-boundaries.mjs)"
