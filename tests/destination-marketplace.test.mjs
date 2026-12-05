@@ -55,7 +55,9 @@ test("destination marketplace has real GET search, bounded pagination and bundle
   assert.match(read("src/app/destinations/directory-window.ts"), /destinationDirectoryPageSize = 18/);
   assert.match(list, /\.range\(first, first \+ perPage\)/);
   assert.match(list, /pageLink\(search,\s*page\s*\+\s*1,\s*country,\s*region,\s*sort,\s*view\)/);
-  assert.match(list, /destinationImageForSlug\(item\.slug\)/);
+  assert.match(list, /claimDestinationPhoto\(mediaSession/);
+  assert.match(list, /image: guide\?\.image \|\| ""/);
+  assert.doesNotMatch(list, /destinationImageForSlug\(item\.slug\)/);
   assert.match(data, /availableCityImages/);
   assert.match(data, /\/images\/default-city\.jpg/);
 });

@@ -1,6 +1,6 @@
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
-import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
@@ -13,7 +13,7 @@ import DestinationCard from "@/components/destination/DestinationCard";
 import DestinationExplorerResults from "@/components/destination/DestinationExplorerResults";
 import DestinationDiscoveryScroll from "@/components/destination/DestinationDiscoveryScroll";
 import { supabase } from "@/lib/supabase";
-import { destinations as curatedDestinations, destinationImageForSlug } from "@/data/destinations";
+import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationCountriesForRegion, destinationGeography, destinationRegions } from "@/lib/destinations/geography";
 import {validatedCountry} from "@/lib/destinations/country";
 import {cachedHomepageCities,withDiscoveryDeadline} from "@/lib/travel/cachedDiscovery";
@@ -133,7 +133,7 @@ async function loadDirectoryPage(
       return [{
         slug: item.slug,
         title: item.name.trim().slice(0, 120),
-        image: guide?.image || destinationImageForSlug(item.slug),
+        image: guide?.image || "",
         countryCode:typeof item.country_code==="string"&&/^[A-Z]{2}$/.test(item.country_code)?item.country_code:null,
         location: guide ? "Editorial destination guide" : "Destination directory",
         ...geography,
@@ -219,8 +219,15 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const rails = railNames.map(name=>({name,items:visible.filter(item=>(item.region||"Other regions")===name)}));
   const countryParam = country || "";
   const regionParam = region || "";
-  const mediaSession=createMediaResolverSession([MODULE_HEROES.destinations.image]);
-  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{const image=destinationVisual(item.slug,destinationCountryCode(item.country,item.countryCode),item.image);return {...item,resolvedVisual:mediaSession.claimExisting("destination:"+section+":"+index,[isIllustrativeVisual(image)?null:image])};});
+  const mediaSession=withDestinationPhotoOriginals(createMediaResolverSession([MODULE_HEROES.destinations.image]));
+  const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{
+    const slot="destination:"+section+":"+index;
+    const labelCode=destinationCountryCode(item.storedCountry===undefined?item.country:item.storedCountry);
+    const recordedCode=destinationCountryCode(null,item.countryCode);
+    const countryCode=labelCode&&recordedCode&&labelCode!==recordedCode?null:recordedCode||labelCode;
+    const photo=claimDestinationPhoto(mediaSession,slot+":pool",{countryCode,slug:item.slug,city:item.title});
+    return {...item,resolvedPhoto:photo,resolvedVisual:photo?destinationPhotoPath(photo):null};
+  });
   const mediaVisible=selectImages(visible,"results");
   const mediaFeatured=selectImages(featuredDestinations,"featured");
   const mediaRails=rails.map(rail=>({...rail,items:selectImages(rail.items,"region:"+rail.name)}));
@@ -262,7 +269,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
        <span className="inline-flex items-center gap-1"><Globe2 size={14}/>{country || region || "Worldwide directory"}</span>
        <span className="inline-flex items-center gap-1"><ShieldCheck size={14}/> Source-aware travel research</span>
       </div>
-      <p className="mt-2 text-[11px] text-[var(--text-soft)]">GTH PRO destination artwork is illustrative. Listings are not a guarantee of live hotel inventory or independently verified ticket availability.</p>
+      <p className="mt-2 text-[11px] text-[var(--text-soft)]">City photographs link to their source and license. Other records are text-only. Listings are not a guarantee of live hotel inventory or independently verified ticket availability.</p>
      </div>
     </section>
       <TravelSectionNav />
@@ -334,7 +341,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </div>
      </section>)}
     </section>}
-    <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors"/>
+    <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors" mediaSession={mediaSession}/>
 
     <section className="border-t border-[var(--border)] bg-[var(--card)]">
      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-8 sm:px-6">
