@@ -1,5 +1,9 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 07:23 UTC · rail-only search
+
+Owner screenshot: 12Go white-label returned “No Trains were found” for Mumbai to Goa, 23 Dec 2026, one passenger, then bus/flight/taxi alternatives. This is not evidence Indian Railway service stopped. [Official Konkan Railway](https://konkanrailway.com/sites/default/files/2026-06/Trains%20running%20on%20KR.pdf#page=2) lists the CSMT–Madgaon route; availability for the date remains unconfirmed. Existing [PR309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309) head `542716f1242062cf41de555494c0822df09093a8` now keeps national rail options on GTH before any outbound handoff, with IRCTC, station codes, explicit manual re-entry, and an optional 12Go train search. No automatic bus/flight redirect. Three focused tests passed. Validate actual form on mobile and desktop, keep transport forms for other modes unchanged, then verify on the exact released public version. Still not live.
+
 ### 05 Dec 2026, 07:18 UTC
 
 - **Flights, [one review PR #309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309):** exact `406fca01b3772e7d4f2b7ec1dba1cca1543ad1a9`. Live web/app showed duplicate entry points; live alternative linked to Aviasales plus generic Trip.com, and the web Nuitée action linked to the hotel site. First-party redirects separately verified Aviasales vs supported 12Go using the same sample itinerary. New one-form supplier tabs preserve fields on switch; separate tabs open valid provider searches only after submission. Trip.com uses the verified one-way contract, not a fabricated round-trip. Nuitée is not linked to hotels as flight availability. Existing Aviasales results links preserved. Five focused checks passed; real browser/production verification still pending.
