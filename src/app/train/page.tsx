@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function TrainPage() {
-  return <FlagshipTransportPage mode="train"/>;
+  return <FlagshipTransportPage mode="train" railOnly/>;
 }

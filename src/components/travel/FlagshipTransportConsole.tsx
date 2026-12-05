@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import TransportComparison from "./TransportComparison";
+import RailBookingOptions from "./RailBookingOptions";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
 
@@ -51,7 +52,7 @@ function pill(selected: boolean) {
   return selected ? "gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" : outline;
 }
 
-export default function FlagshipTransportConsole({initialMode,headingClass,enableComparison=false}:{initialMode:TransportConsoleMode;headingClass:string;enableComparison?:boolean}) {
+export default function FlagshipTransportConsole({initialMode,headingClass,enableComparison=false,railOnly=false}:{initialMode:TransportConsoleMode;headingClass:string;enableComparison?:boolean;railOnly?:boolean}) {
   // Prevent pre-hydration clicks being lost when the interactive console mounts.
   const ready = useSyncExternalStore(subscribeToLocation,()=>true,()=>false);
   const [mode,setMode] = useState(initialMode);
@@ -65,25 +66,27 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   const [requestedLocale,setRequestedLocale]=useState<string|null>(null);
   const [railFallback,setRailFallback]=useState(false);
   const [compare,setCompare]=useState(false);
+  const [railResults,setRailResults]=useState(false);
   useEffect(()=>{
     const p=new URLSearchParams(window.location.search);
     const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
-    const kind=one("mode");if(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer"){setMode(kind);setRegion(regionFor(kind));}
+    const kind=one("mode");if(!railOnly&&(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer")){setMode(kind);setRegion(regionFor(kind));}
+    setRailResults(kind==="train"&&one("railSearch")==="1");
     const origin=cleanLinkPlace(one("from"),80),destination=cleanLinkPlace(one("to"),80);
     if(origin)setFrom(origin);if(destination)setTo(destination);
     const departure=one("date");if(departure&&Number.isFinite(linkDate(departure))&&departure>=localDate())setDate(departure);
     const passengers=one("people");if(passengers&&/^[1-8]$/.test(passengers))setPeople(Number(passengers));
     setRequestedCurrency(cleanLinkCurrency(one("currency")));setRequestedLocale(cleanLinkLocale(one("locale")));
     setRailFallback(kind==="train"&&one("railFallback")==="1");
-  },[]);
+  },[railOnly]);
   const invalid = useSyncExternalStore(subscribeToLocation,
     () => new URLSearchParams(window.location.search).get("search")==="invalid", () => false);
-  const routes = transportRoutes.filter(route=>route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
+  const routes = transportRoutes.filter(route=>(!railOnly||route.mode==="train")&&route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
     (preference!=="Direct"||route.direct));
   if (preference==="Fastest") routes.sort((a,b)=>a.minutes-b.minutes);
   if (preference==="Cheapest" && new Set(routes.map(route=>route.currency)).size===1) routes.sort((a,b)=>a.fare-b.fare);
   function selectMode(next: TransportConsoleMode) {
-    setMode(next);setRailFallback(false);setCompare(false);
+    setMode(next);setRailFallback(false);setCompare(false);setRailResults(false);
     if (next!=="pass") setRegion(regionFor(next));
   }
 
@@ -93,17 +96,18 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
         <h2 id="transport-console-title" className={headingClass+" text-xl font-semibold sm:text-2xl"}>Find your journey</h2>
         <a href="#route-explorer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--text)] underline-offset-4 hover:underline">Explore routes <ArrowRight size={16}/></a>
       </div>
-      <div role="group" aria-label="Transport mode" className="flex flex-wrap gap-2">
+      {!railOnly&&<div role="group" aria-label="Transport mode" className="flex flex-wrap gap-2">
         {transportModes.map(([value,label])=>{
           const Icon=icons[value];
           return <button type="button" key={value} disabled={!ready} aria-pressed={mode===value} className={pill(mode===value)} onClick={()=>selectMode(value)}><Icon size={16} aria-hidden="true"/>{label}</button>;
         })}
-      </div>
+      </div>}
       {invalid&&<p role="alert" className="mt-4 text-sm text-[var(--text)]">Check the cities, travel date and passenger count, then try again.</p>}
       {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
-        <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);}}>
-          {railFallback&&mode==="train"&&<p role="status" className="mb-3 text-sm leading-6 text-[var(--text-soft)]">Your journey is still selected. A date-prefilled regional rail handoff is not verified. Choose a route-specific alternative and confirm dates and passengers with the provider.</p>}
+        <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);if(railResults)setRailResults(false);}}>
+          {railFallback&&mode==="train"&&<p role="status" className="mb-3 text-sm leading-6 text-[var(--text-soft)]">Your journey is still selected. Check the rail booking options below.</p>}
           <input type="hidden" name="mode" value={mode}/>
+          {mode==="train"&&<input type="hidden" name="railSearch" value="1"/>}
           <input type="hidden" name="people" value={people}/>
           {(requestedCurrency||requestedLocale)&&<p className="mb-3 text-xs text-[var(--text-soft)]" role="status">Requested preferences: {[requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm supported currency and language with the transport provider before booking.</p>}
           <datalist id="transport-cities">
@@ -113,7 +117,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
             <label className="grid min-w-0 gap-2 text-sm font-semibold">From
               <input name="from" value={from} onChange={e=>setFrom(e.target.value)} list="transport-cities" placeholder="Origin city" minLength={2} maxLength={80} required className={field}/>
             </label>
-            <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
+            <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);setRailResults(false);setRailFallback(false);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
             <label className="grid min-w-0 gap-2 text-sm font-semibold">To
               <input name="to" value={to} onChange={e=>setTo(e.target.value)} list="transport-cities" placeholder="Destination city" minLength={2} maxLength={80} required className={field}/>
             </label>
@@ -137,10 +141,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
-              <button type="submit" name={railFallback&&mode==="train"?"option":undefined} value={railFallback&&mode==="train"?"alternative":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{railFallback&&mode==="train"?"Find route alternatives":mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
-              {enableComparison&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
+              <button type="submit" disabled={!ready} formAction={mode==="train"?"/train#journey-search":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
+              {enableComparison&&mode!=="train"&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
+          {mode==="train"&&(railResults||railFallback)&&<RailBookingOptions from={from} to={to} date={date} people={people}/>}
           {enableComparison&&compare&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
           <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>
         </form>}
@@ -175,7 +180,8 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               </div>
               <button type="button" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>{
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
-                window.location.assign("/go/transport/reserve?"+params.toString());
+                if(route.mode==="train"){params.set("railSearch","1");window.location.assign("/train?"+params.toString()+"#journey-search");}
+                else window.location.assign("/go/transport/reserve?"+params.toString());
               }}>Check Live Seats <ArrowRight size={16}/></button>
             </div>
           </article>;
