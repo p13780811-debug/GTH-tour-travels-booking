@@ -41,9 +41,11 @@ test("Home uses geo-scoped genuine Nuitee content while the existing booking SDK
 });
 test("Home never substitutes a fixed-city widget or unrelated supplier inventory for a user's area",()=>{
  const home=read("src/components/mobile/MobileSupplierShowcase.tsx"),geo=read("src/lib/mobile/home-audience.ts");
- assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/tours",country\)/);
- assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/activities",country\)/);
- assert.match(home,/if\(!area.country\|\|!area.city\)return <AppAreaPrompt/);
+ assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city\},"\/tours",country\)/);
+ assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city\},"\/activities",country\)/);
+ assert.match(home,/if\(!area.country\)return <AppAreaPrompt/);
+ assert.match(home,/scope.city\?await findAppExperienceProducts\(scope,country/);
+ assert.match(home,/Nearby city:/);
  assert.match(geo,/resolveHotelAudience/);
  assert.match(geo,/readMobileDestinations/);
  assert.doesNotMatch(home,/placeId=|rows=\{1\} currency="INR"|gth-home-nuitee-mumbai/);
@@ -53,9 +55,9 @@ test("Homepage tour/activities reuse genuine WeGoTrip source product, original p
  const home=read("src/components/mobile/MobileSupplierShowcase.tsx");
  const source=read("src/lib/tours/supplier-catalog.ts");
  const card=read("src/components/tours/SupplierTourCard.tsx");
- assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/tours",country\)/);
- assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city:area.city,currency\},"\/activities",country\)/);
- assert.match(home,/uniqueSupplierProducts/);
+ assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city\},"\/tours",country\)/);
+ assert.match(home,/getSupplierCatalog\(\{\.\.\.selected.filters,page:String\(selected.filters.page\),city\},"\/activities",country\)/);
+ assert.match(read("src/lib/mobile/app-experience-scope.ts"),/uniqueSupplierProducts/);
  assert.match(home,/<AppSupplierExperienceCard product=\{item\} displayImage=/);
  assert.match(read("src/components/mobile/AppSupplierExperienceCard.tsx"),/<SupplierTourCard product=\{product\} displayImage=\{displayImage\}\/>/);
  assert.match(source,/normalizeSupplierProduct/);
