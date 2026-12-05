@@ -1,0 +1,534 @@
+name: GTH PR303 transport comparison and full protected Cloudflare preview
+on:
+  push:
+    branches: [feat/transport-itinerary-compare-20261204]
+    paths: ['.github/workflows/cloudflare-pr303-preview.yml']
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-protected-preview-operations
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/feat/transport-itinerary-compare-20261204'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Confirm private runtime bundle is configured
+        id: gate
+        env:
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Required protected staging credentials missing. No deployment attempted."
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Verify exact owner-repository transport comparison before using preview credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "b3b225a3b21033114b728709aded3aa0e8accf1c"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "f8bbd40863730ea98ec4b6c6aca071874a70f9c4"
+          git merge-base --is-ancestor "f8bbd40863730ea98ec4b6c6aca071874a70f9c4" HEAD
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr303-preview.yml"
+          test "$(git diff --name-only f8bbd40863730ea98ec4b6c6aca071874a70f9c4 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr303-preview.yml src/app/transport/page.tsx src/components/travel/FlagshipTransportConsole.tsx src/components/travel/FlagshipTransportPage.tsx src/components/travel/TransportComparison.tsx src/components/travel/transport-comparison.ts tests/transport-comparison.test.mjs | LC_ALL=C sort)"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.state')" = open
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.base.ref')" = main
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.head.ref')" = feat/transport-itinerary-compare-20261204
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.base.sha')" = f8bbd40863730ea98ec4b6c6aca071874a70f9c4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: "24"
+      - name: Install locked app dependencies
+        if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Run exact Tender gateway, cache and shared quota regression fixtures
+        if: steps.gate.outputs.ready == 'true'
+        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs tests/nearby-coverage.test.mjs tests/mobile-nearby-travel-area.test.mjs tests/app-experience-locality.test.mjs tests/destination-photo-pool.test.mjs tests/guide-rail-photo-originals.test.mjs tests/task08-live-media-contract.test.mjs tests/flight-partner-comparison.test.mjs tests/destination-native-pagination.test.mjs tests/destination-directory-read-recovery.test.mjs tests/travel-tab-navigation-performance.test.mjs tests/hotel-comparison-options.test.mjs tests/transport-comparison.test.mjs
+      - name: Install pinned adapter outside locked app dependency tree
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Generate isolated Worker configuration (no domain or paid resource)
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-preview-20261126",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": true,
+            "preview_urls": false,
+            "routes": [],
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-preview-20261126"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Redeploy verified owner-protected preview Worker (never production)
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/cloudflare-stage.mjs' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          target=Path("scripts/cloudflare-stage.mjs")
+          source=target.read_text()
+          site='  if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||'
+          base='(!featuredPreview && process.env.GITHUB_REF'
+          assert source.count(site)==source.count(base)==1
+          feature = '''  const exactMediaPreview = !productionCandidate &&
+              process.env.GITHUB_EVENT_NAME === "push" &&
+              process.env.GITHUB_REF === "refs/heads/feat/transport-itinerary-compare-20261204" &&
+              process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr303-preview.yml@refs/heads/feat/transport-itinerary-compare-20261204" &&
+              process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
+              /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+          '''
+          target.write_text(source.replace(site,feature+site).replace(base,'(!featuredPreview && !exactMediaPreview && process.env.GITHUB_REF'))
+          PY
+          node --check scripts/cloudflare-stage.mjs
+          node scripts/cloudflare-stage.mjs
+      - name: Record active protected Worker version
+        id: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          [[ "$version" =~ ^[a-f0-9-]{36}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Chromium for protected preview
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          python3 -m pip install --user playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - name: Authenticated transport, hotel and flight comparison, native pagination, licensed Guides, locality, mobile Flights, Tender identities, Featured Destinations, full media and route audit
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GTH_PR273_CANDIDATE: '1'
+          GTH_PR299_DESTINATIONS_QA_OUTPUT: ${{ runner.temp }}/gth-pr306-preview
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/cloudflare-featured-destinations-qa.py scripts/cloudflare-live-audit.py; rm -f scripts/.task08-protected-guides-ephemeral.mjs' EXIT
+          npm install --prefix "$RUNNER_TEMP/gth-live-browser" --no-audit --no-fund --save-exact playwright@1.56.0
+          "$RUNNER_TEMP/gth-live-browser/node_modules/.bin/playwright" install chromium
+          python3 - <<'PY'
+          """Run the authoritative Guides browser contract under same-origin Access, without altering its verdicts."""
+          from pathlib import Path
+          import os
+
+          root=Path("scripts/task08-live-media.mjs")
+          src=root.read_text()
+          def swap(a,b):
+            global src
+            assert src.count(a)==1,(a,src.count(a))
+            src=src.replace(a,b,1)
+
+          swap('const origin="https://www.gthproglobal.com",out="/tmp/gth-task08-live";','''const origin="https://gth-pro-preview-20261126.p13780811.workers.dev",out="/tmp/gth-task08-live";
+          const protectedHeaders={
+            "CF-Access-Client-Id":process.env.CF_ACCESS_CLIENT_ID,
+            "CF-Access-Client-Secret":process.env.CF_ACCESS_CLIENT_SECRET,
+          };
+          assert.ok(Object.values(protectedHeaders).every(Boolean),"Protected credentials are missing");''')
+          swap('const ctx=await browser.newContext({viewport:{width,height:900},locale:"en-IN",colorScheme:"light"});','const ctx=await browser.newContext({viewport:{width,height:900},locale:"en-IN",colorScheme:"light",serviceWorkers:"block"});')
+          swap('''   await ctx.route("**/*",route=>{
+              const req=route.request(),u=new URL(req.url());
+              return req.method()==="GET"&&(u.origin===origin||req.resourceType()==="image")?route.continue():route.abort();
+             });''','''   let phase=0, closing=false;
+             const inflight=new Set();
+             await ctx.route("**/*",async route=>{
+              const req=route.request(),u=new URL(req.url()),started=phase,token=Symbol();
+              const main=req.isNavigationRequest();
+              inflight.add(token);
+              try{
+                if(closing||req.method()!=="GET"||u.protocol!=="https:")return await route.abort();
+                if(u.origin!==origin){
+                  if(req.resourceType()!=="image"||u.port||u.username||u.password||
+                    !["upload.wikimedia.org","thumb.wikimedia.org","images.pexels.com","cdn.pixabay.com"].includes(u.hostname))
+                    return await route.abort();
+                  return await route.continue(); // No Access headers are added to third-party requests.
+                }
+                const response=await route.fetch({headers:{...req.headers(),...protectedHeaders},maxRedirects:0,timeout:25000});
+                return await route.fulfill({response});
+              }catch(e){
+                if(!main&&(closing||started<phase)&&/Route is already handled|net::ERR_ABORTED/.test(String(e)))return;
+                // Never print network exception text that may contain request metadata.
+                throw Error(main?"Protected main document failed":"Protected image or document resource failed");
+              }finally{inflight.delete(token);}
+             });
+             const page=await ctx.newPage();''')
+          swap('''    const page=await ctx.newPage(),entry={path,mode,width,cards:[]};report.pages.push(entry);''',
+               '''    phase++;
+              const entry={path,mode,width,cards:[]};report.pages.push(entry);''')
+          swap('    }finally{await page.close();}', '    }')
+          swap('const response=await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:60000});', 'const target=origin+path; const response=page.url()===target?await page.reload({waitUntil:"domcontentloaded",timeout:60000}):await page.goto(target,{waitUntil:"domcontentloaded",timeout:60000});')
+          swap('''   await ctx.close();''','''   closing=true;
+             const until=Date.now()+27000;
+             while(inflight.size&&Date.now()<until)await new Promise(r=>setTimeout(r,50));
+             assert.equal(inflight.size,0,"Protected media requests did not drain");
+             await ctx.close();''')
+          swap('''     assert.equal(new URL(page.url()).pathname,new URL(path,origin).pathname);''',
+               '''     assert.equal(new URL(page.url()).origin,origin);
+               assert.equal(new URL(page.url()).pathname,new URL(path,origin).pathname);''')
+          Path("scripts/.task08-protected-guides-ephemeral.mjs").write_text(src)
+          pinned=(Path(os.environ["RUNNER_TEMP"])/"gth-live-browser/node_modules/playwright/index.mjs").as_uri()
+          swap('await import("playwright")','await import('+repr(pinned)+')')
+          Path("scripts/.task08-protected-guides-ephemeral.mjs").write_text(src)
+          PY
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from runpy import run_path
+          source = Path("scripts/cloudflare-featured-destinations-qa.py").read_text()
+          old = "            search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n            page.wait_for_url(re.compile(r\"/destinations/(?:search\\?|goa)\"))"
+          revised = "            assert search.get_attribute(\"method\").lower() == \"get\"\n            assert search.get_attribute(\"action\") == \"/destinations/search\"\n            def goa_result_url(url):\n                target = urllib.parse.urlsplit(url)\n                return target.netloc == parsed.hostname and (\n                    target.path == \"/destinations/search\" and\n                    urllib.parse.parse_qs(target.query).get(\"search\") == [\"Goa\"] or\n                    bool(re.fullmatch(r\"/destinations/goa(?:-[a-z]{2})?\", target.path))\n                )\n            try:\n                # Observe the real form GET. Verify the destination document\n                # and actual results, not an unrelated full window-load event.\n                def requested_search(request):\n                    target = urllib.parse.urlsplit(request.url)\n                    return (request.method == \"GET\" and request.is_navigation_request()\n                            and target.path == \"/destinations/search\" and goa_result_url(request.url))\n                with page.expect_request(requested_search, timeout=20000):\n                    search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n                page.wait_for_url(goa_result_url, wait_until=\"domcontentloaded\", timeout=45000)\n                target = urllib.parse.urlsplit(page.url)\n                if target.path == \"/destinations/search\":\n                    page.get_by_role(\"heading\", name=\"Destination search results\", level=1, exact=True).wait_for()\n                    page.get_by_role(\"region\", name=\"Matching destinations\").locator('a[href^=\"/destinations/goa\"]').first.wait_for()\n                else:\n                    page.get_by_role(\"heading\", name=re.compile(r\"\\bGoa\\b\", re.I), level=1).wait_for()\n            except Exception:\n                target = urllib.parse.urlsplit(page.url)\n                print(\"PR299_SEARCH_FAILED\", target.path, target.query, flush=True)\n                raise"
+          assert source.count(old) == 1, "Unexpected exact audited search harness"
+          candidate = Path("scripts/cloudflare-featured-destinations-qa.py")
+          candidate.write_text(source.replace(old, revised, 1))
+          """Require real catalogue rows and retain a focused failure screenshot."""
+          from pathlib import Path
+          import sys
+
+          path=Path("scripts/cloudflare-featured-destinations-qa.py")
+          source=path.read_text()
+          old="""                assert page.locator('#discover article').count() == 18"""
+          new=old+"""
+                          assert page.locator('#discover').get_attribute("data-catalog-state") == "catalog"
+                          assert page.get_by_text("The worldwide directory is temporarily unavailable.", exact=False).count() == 0
+                          rows = page.locator('#discover article')
+                          labels = rows.locator('h4').all_text_contents()
+                          assert len(labels) == 18 and all(label.strip() for label in labels), labels
+                          identity_links = rows.locator('h4 a').evaluate_all("links => links.map(link => link.getAttribute('href'))")
+                          assert len(identity_links) == len(set(identity_links)) == 18
+                          assert all(href and href.startswith("/destinations/") for href in identity_links)
+                          def assert_real_directory_visuals(view):
+                              directory_rows = page.locator('#discover[data-catalog-state="catalog"] article')
+                              assert directory_rows.count() == 18
+                              assert page.locator("#discover").get_by_text("Photo unavailable", exact=False).count() == 0
+                              results = directory_rows.evaluate_all('''async rows => {
+                                return await Promise.all(rows.map(async row => {
+                                  const images = [...row.querySelectorAll('img')];
+                                  const box = row.querySelector('[class*="aspect-[16/9]"]') !== null;
+                                  const sources = [];
+                                  for (const img of images) {
+                                    img.loading = 'eager';
+                                    let deadline;
+                                    try {
+                                      await Promise.race([img.decode(), new Promise((_, reject) => {
+                                        deadline = setTimeout(() => reject(Error('directory image timeout')), 12000);
+                                      })]);
+                                      if (img.naturalWidth > 0 && img.naturalHeight > 0 && img.alt.trim()) {
+                                        sources.push(new URL(img.currentSrc, location.origin).pathname);
+                                      }
+                                    } catch {}
+                                    finally { clearTimeout(deadline); }
+                                  }
+                                  return {box, count: images.length, sources,
+                                    href: row.querySelector('h4 a')?.getAttribute('href')};
+                                }));
+                              }''')
+                              hrefs=[r["href"] for r in results]
+                              assert len(set(hrefs)) == len(hrefs) == 18
+                              assert all(isinstance(href,str) and href.startswith("/destinations/") for href in hrefs)
+                              assert all(isinstance(r["count"],int) and (
+                                  not r["box"] if r["count"]==0 else r["count"]==len(r["sources"])==1
+                              ) for r in results), [(r["box"],r["count"],len(r["sources"])) for r in results]
+                              print("PR306_DIRECTORY_VISUAL_ROWS_OK", width, view, len(results),
+                                    sum(r["count"] for r in results), flush=True)
+                          assert_real_directory_visuals("grid")
+                          list_view=page.get_by_role("button",name="List view",exact=True)
+                          list_view.click()
+                          page.wait_for_function('''() => document.querySelector(
+                              '#discover button[aria-label="List view"]')?.getAttribute("aria-pressed")==="true" ''')
+                          assert_real_directory_visuals("list")
+          """
+          assert source.count(old)==1
+          source=source.replace(old,new,1)
+          old="""                print("PR299_AZ_FAILED", urllib.parse.urlsplit(page.url).path, urllib.parse.urlsplit(page.url).query, flush=True)
+                          raise"""
+          new="""                try:
+                              directory_state = page.locator('#discover').get_attribute("data-catalog-state", timeout=1000)
+                              print("PR299_AZ_FAILED_STATE", directory_state, "rows", page.locator('#discover article').count(), flush=True)
+                              page.screenshot(path=str(output / f"directory-failed-{width}.png"), timeout=4000)
+                          except Exception:
+                              print("PR299_AZ_FAILED_CAPTURE_UNAVAILABLE", width, flush=True)
+          """+old
+          assert source.count(old)==1
+          path.write_text(source.replace(old,new,1))
+          """Patch the proven Goa click into a fresh authenticated document."""
+          from pathlib import Path
+
+          source=candidate.read_text()
+          old='''            page.goto(origin + "/destinations", wait_until="domcontentloaded")
+                      search = page.get_by_role("search", name="Search the worldwide destination catalog")
+                      search.get_by_role("searchbox").fill("Goa")'''
+          new='''            # Leave A–Z grid/list app-router state behind. Click the public
+                      # homepage's native GET form in a fresh tab with the same strict routing.
+                      page = context.new_page()
+                      home_response = page.goto(origin + "/destinations", wait_until="domcontentloaded", timeout=45000)
+                      assert home_response is not None and home_response.status == 200 and page.url == origin + "/destinations"
+                      page.get_by_role("heading", name="Featured Destinations", level=1, exact=True).wait_for(state="visible", timeout=20000)
+                      search = page.get_by_role("search", name="Search the worldwide destination catalog")
+                      goa_input = search.get_by_role("searchbox")
+                      goa_input.wait_for(state="visible", timeout=15000)
+                      goa_input.fill("Goa")
+                      assert goa_input.input_value() == "Goa"
+                      assert search.evaluate("form => form.checkValidity() && new FormData(form).get('search') === 'Goa'")
+                      print("PR297_GOA_NATIVE_FORM_READY", width, flush=True)'''
+          assert source.count(old)==1
+          source=source.replace(old,new,1)
+          old='''                print("PR299_SEARCH_FAILED", target.path, target.query, flush=True)
+                          raise'''
+          new='''                print("PR299_SEARCH_FAILED", target.path, target.query, flush=True)
+                          try:
+                              page.screenshot(path=str(output / f"goa-submit-failed-{width}.png"), timeout=4000)
+                          except Exception:
+                              print("PR297_GOA_CAPTURE_UNAVAILABLE", width, flush=True)
+                          raise'''
+          assert source.count(old)==1
+          candidate.write_text(source.replace(old,new,1))
+          from pathlib import Path
+          import os
+          source=Path("scripts/media-sentinel-browser.mjs").read_text()
+          def patch(old,new):
+              global source
+              assert source.count(old)==1,old
+              source=source.replace(old,new)
+          package=Path(os.environ["RUNNER_TEMP"])/"gth-live-browser/node_modules/playwright/index.mjs"
+          patch('from "playwright"', 'from '+repr(package.as_uri()))
+          assert 'const origin=process.env.GTH_QA_BASE||' in source
+          patch('return u.origin===origin||r.request().resourceType()==="image"?r.continue():r.abort();','if (!["GET","HEAD"].includes(r.request().method())) return r.abort(); if(u.origin===origin) return r.fetch({maxRedirects:0,timeout:25000,headers:{...r.request().headers(),"CF-Access-Client-Id":process.env.GTH_PREVIEW_MEDIA_ID,"CF-Access-Client-Secret":process.env.GTH_PREVIEW_MEDIA_SECRET}}).then(response=>r.fulfill({response})).catch(()=>r.abort()); return r.request().resourceType()==="image"?r.continue():r.abort();')
+          patch('assert.ok(res&&res.ok(),"HTTP response");','assert.ok(res&&res.status()===200&&page.url()===origin+path,"Exact live HTTP 200 response");')
+          patch('return entries;','await Promise.all(entries.filter(e=>e.background).map(async e=>{const image=new Image();image.src=e.src;try{await Promise.race([image.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error("CSS image timeout")),15000))]);e.broken=image.naturalWidth===0;}catch{e.broken=true;}}));return entries;')
+          patch('scenarios.push(row);await page.close();','console.log("LIVE_MEDIA",JSON.stringify({path,width,theme,images:row.images,broken:row.broken.length,duplicates:row.duplicates.length,clipped:row.clipped.length,error:row.error||null}));scenarios.push(row);await page.close();')
+          Path(os.environ["RUNNER_TEMP"],"gth-pr299-protected-media.mjs").write_text(source)
+          from pathlib import Path
+          Path(os.environ["RUNNER_TEMP"], "gth-pr297-staged-qa.py").write_text('"""Read-only acceptance for the actual mobile bottom Flights control."""\nimport re\nimport time\nfrom urllib.parse import parse_qs, urlsplit\nfrom playwright.sync_api import Error, expect, sync_playwright\n\nORIGINS = frozenset((\n    "https://www.gthproglobal.com",\n    "https://gth-pro-preview-20261126.p13780811.workers.dev",\n))\n\ndef verify_mobile_flights(origin, access_headers=None):\n    assert origin in ORIGINS\n    if access_headers:\n        assert origin != "https://www.gthproglobal.com"\n        assert set(access_headers) == {"CF-Access-Client-Id", "CF-Access-Client-Secret"}\n    host = urlsplit(origin).netloc\n    inflight=set()\n    phase=0\n    closing=False\n    retired=0\n\n    def route_readonly(route):\n        nonlocal retired\n        req=route.request\n        parts=urlsplit(req.url)\n        document=req.is_navigation_request()\n        started=phase\n        token=object()\n        inflight.add(token)\n        try:\n            if closing or req.method not in ("HEAD","GET") or parts.scheme!="https" or parts.netloc!=host:\n                return route.abort()\n            if not access_headers:\n                return route.continue_()\n            response=route.fetch(headers={**req.headers, **access_headers},max_redirects=0,timeout=25000)\n            return route.fulfill(response=response)\n        except Error as exc:\n            # Navigating from an already checked document may retire its\n            # outstanding subordinate media. Do not tolerate any failed main\n            # document, current-page request, or unfamiliar interception error.\n            cancelled=any(marker in str(exc) for marker in (\n                "Route is already handled", "net::ERR_ABORTED",\n            ))\n            if not document and cancelled and (closing or started<phase):\n                retired+=1\n                return\n            raise\n        finally:\n            inflight.remove(token)\n\n    with sync_playwright() as playwright:\n        browser=playwright.chromium.launch(headless=True)\n        # Keep one routed context and page across all sizes. Never unregister\n        # routes while authenticated callbacks are live.\n        context=browser.new_context(viewport={"width":320,"height":844},\n            is_mobile=True,has_touch=True,device_scale_factor=1,service_workers="block")\n        try:\n            context.route("**/*",route_readonly)\n            page=context.new_page()\n            for width in (320,360,390,428):\n                page.set_viewport_size({"width":width,"height":844})\n                phase+=1\n                home=origin+"/app"+("?country=GB&city=London" if width==428 else "")\n                response=page.goto(home,wait_until="domcontentloaded",timeout=60000)\n                assert response.status==200 and page.url==home,width\n                assert page.evaluate("window.innerWidth")==width,width\n                nav=page.get_by_role("navigation",name="GTH PRO app navigation",exact=True)\n                flights=nav.get_by_role("link",name="Flights",exact=True)\n                hotels=page.locator(\'[data-marketplace-services]\').get_by_role("link",name=re.compile(r"^Hotels\\b"))\n                expect(flights).to_be_visible()\n                expect(flights).to_have_attribute("href","/app/flights")\n                expect(hotels).to_be_visible()\n                expect(hotels).to_have_attribute("href",re.compile(r"^/app/hotels(?:\\?[^#]+)?$"))\n                hotel_link=urlsplit(hotels.get_attribute("href"))\n                assert not hotel_link.netloc and hotel_link.path=="/app/hotels" and not hotel_link.fragment\n                hotel_context=parse_qs(hotel_link.query)\n                assert set(hotel_context)<={"country","city"},hotel_context\n                if width==428:\n                    assert hotel_context=={"country":["GB"],"city":["London"]},hotel_context\n                if width==390:\n                    phase+=1\n                    flights.tap()\n                    page.wait_for_url(re.compile(re.escape(origin)+r"/app/flights(?:[?#].*)?$"),\n                                      wait_until="domcontentloaded",timeout=45000)\n                    expect(page).to_have_title(re.compile(r"\\bFlights\\b"))\n                    panel=page.get_by_role("region",name="Flights discovery",exact=True)\n                    expect(panel).to_be_visible(timeout=12000)\n                    expect(panel.get_by_role("heading",name="Flights",level=1,exact=True)).to_have_count(1)\n                    expect(panel.get_by_role("link",name="Compare another flight option",exact=True)).to_be_visible(timeout=12000)\n                print("PR297_MOBILE_FLIGHTS_OK",width,"tap" if width==390 else "links",flush=True)\n            phase+=1\n            check_locality(page,origin)\n            phase+=1\n            check_flight_comparison(page,origin)\n            phase+=1\n            check_hotel_comparison(page,origin)\n            phase+=1\n            check_transport_comparison(page,origin)\n            closing=True\n            stop=time.monotonic()+27\n            page.wait_for_timeout(50)  # service any already-dispatched callbacks\n            while inflight and time.monotonic()<stop:\n                page.wait_for_timeout(50)\n            assert not inflight, "Authenticated browser reads did not drain before closure"\n            print("PR297_MOBILE_REQUESTS_DRAINED",retired,flush=True)\n        finally:\n            closing=True\n            context.close()\n            browser.close()\n\n"""Evidence for PR298 layered locality. Attach only to an already read-only protected browser context."""\nfrom urllib.parse import parse_qs,urlsplit\nfrom playwright.sync_api import expect\n\ndef check_locality(page,origin):\n    assert origin in ("https://www.gthproglobal.com","https://gth-pro-preview-20261126.p13780811.workers.dev")\n    host=urlsplit(origin).netloc\n\n    def locality_request(url,country,city):\n        p=urlsplit(url)\n        return p.scheme=="https" and p.netloc==host and p.path=="/api/hotels/discovery" and parse_qs(p.query)=={"country":[country],"city":[city]}\n\n    def identity(page,country,city):\n        url=origin+"/app?country="+country+"&city="+city\n        response=page.goto(url,wait_until="domcontentloaded",timeout=60000)\n        assert response and response.status==200 and page.url==url\n        geography=page.get_by_role("region",name="Hotels around your area",exact=True)\n        expect(geography.get_by_text(f"Selected location: {city} ({country}).",exact=True)).to_be_visible()\n        return geography\n\n    def ensure_hotel_request(country,city):\n        with page.expect_response(lambda res: locality_request(res.url,country,city),timeout=45000) as result:\n            hotel_section=identity(page,country,city)\n            hotel_section.scroll_into_view_if_needed(timeout=15000)\n        response=result.value\n        assert response.status in (200,503),response.status\n        payload=response.json()\n        assert payload["scope"]["country"]==country and payload["scope"]["city"].casefold()==city.casefold()\n        for result_type in ("nearby","items"):\n            assert all(row.get("country")==country for row in payload.get(result_type,[])),result_type\n        return hotel_section,payload\n\n    # Explicit selection is not the phone\'s location, and an approximate\n    # request-network location is not proof of the user\'s device GPS.\n    section,town=ensure_hotel_request("IN","Bhatpara")\n    if town.get("nearby"):\n        assert all(row.get("city","").casefold()=="bhatpara" for row in town["nearby"])\n    assert not section.get_by_role("heading",name="Stays in nearby Mumbai",exact=True).count()\n    print("PR298_EXPLICIT_TOWN_IDENTITY_OK")\n    section,other=ensure_hotel_request("GB","London")\n    assert not section.get_by_role("heading",name="Stays in nearby Kolkata",exact=True).count()\n    print("PR298_SELECTED_COUNTRY_BOUNDARY_OK")\n\n"""Actual GTH-only journey across the web and mobile compare surfaces."""\nfrom datetime import date,timedelta,datetime,timezone\nfrom urllib.parse import parse_qs,urlsplit,urljoin,urlencode\nfrom playwright.sync_api import expect\n\ndef check_flight_comparison(page,origin):\n    assert origin in ("https://www.gthproglobal.com","https://gth-pro-preview-20261126.p13780811.workers.dev")\n    day=datetime.now(timezone.utc).date()\n    depart=(day+timedelta(days=10)).isoformat()\n    ret=(day+timedelta(days=15)).isoformat()\n    fields={"compare":"1","origin":"BOM","destination":"GOI","departDate":depart,"returnDate":ret,"people":"3","currency":"INR"}\n    def params(url):\n        p=urlsplit(str(url))\n        assert p.scheme=="https" and p.netloc==urlsplit(origin).netloc\n        q=parse_qs(p.query,keep_blank_values=True)\n        assert all(len(v)==1 for v in q.values())\n        return p.path,{k:v[0] for k,v in q.items()}\n    def matching(url,path,expected):\n        try:\n            actual,qs=params(str(url))\n            return actual==path and qs==expected and urlsplit(str(url)).fragment=="flight-comparison"\n        except AssertionError:return False\n    def verify_links(path,active):\n        panel=page.get_by_role("region",name="Compare flight booking options",exact=True)\n        expect(panel).to_be_visible()\n        expect(panel.get_by_text("GTH PRO does not quote live fares",exact=False)).to_be_visible()\n        primary=panel.get_by_role("link",name="Open global flight search on Aviasales, in a new tab",exact=True)\n        expect(primary).to_be_visible()\n        assert params(urljoin(origin,primary.get_attribute("href")))==("/go/marketplace",{\n            "mode":"flights","surface":"app" if path=="/app/flights" else "web","from":active["origin"],"to":active["destination"],"start":depart,"end":ret,"people":active["people"],"currency":"INR"})\n        regional=panel.get_by_role("link",name="Open regional flight search on 12Go, in a new tab",exact=True)\n        if active["origin"]=="BOM":\n            expect(regional).to_be_visible()\n            assert params(urljoin(origin,regional.get_attribute("href")))==("/go/transport/search",{\n                "mode":"flight","from":"Mumbai","to":"Goa","date":depart,"people":active["people"]})\n            expect(panel.get_by_text("Powered by 12Go.",exact=True)).to_be_visible()\n        else:\n            expect(regional).to_have_count(0)\n            expect(panel.get_by_text("No verified regional flight link",exact=False)).to_be_visible()\n        assert panel.locator(\'a[href*="hotel.gthproglobal.com"], a[href*="nuitee.link"]\').count()==0\n        return panel\n\n    mobile="/app/flights"\n    response=page.goto(origin+mobile+"?"+urlencode(fields)+"#flight-comparison",wait_until="domcontentloaded",timeout=55000)\n    assert response and response.status==200 and matching(page.url,mobile,fields)\n    panel=verify_links(mobile,fields)\n    form=panel.locator("form")\n    assert form.get_attribute("method").lower()=="get"\n    expect(form.locator(\'input[name="origin"]\')).to_have_value("BOM")\n    expect(form.locator(\'input[name="destination"]\')).to_have_value("GOI")\n    expect(form.locator(\'input[name="departDate"]\')).to_have_value(depart)\n    form.locator(\'select[name="people"]\').select_option("4")\n    updated={**fields,"people":"4"}\n    with page.expect_request(lambda req:req.method=="GET" and urlsplit(req.url).path==mobile and params(req.url)==(mobile,updated),timeout=25000):\n        form.get_by_role("button",name="Show booking searches",exact=True).click()\n    page.wait_for_url(lambda url:matching(url,mobile,updated),timeout=25000)\n    mobile_panel=verify_links(mobile,updated)\n    mobile_panel.get_by_role("link",name="Open this comparison on the website",exact=True).click()\n    page.wait_for_url(lambda url:matching(url,"/flights",updated),timeout=25000)\n    verify_links("/flights",updated)\n    unsupported={**updated,"origin":"LHR","destination":"JFK"}\n    response=page.goto(origin+"/flights?"+urlencode(unsupported)+"#flight-comparison",wait_until="domcontentloaded",timeout=55000)\n    assert response and response.status==200 and matching(page.url,"/flights",unsupported)\n    verify_links("/flights",unsupported)\n    print("PR300_REAL_NATIVE_COMPARE_AND_CROSS_SURFACE_OK",flush=True)\n\n"""Verify GTH hotel selector and its first-party option contract without using partner endpoints."""\nfrom datetime import datetime,timezone,timedelta\nfrom base64 import b64decode\nfrom json import loads\nfrom urllib.parse import parse_qs,urlencode,urljoin,urlsplit\nfrom playwright.sync_api import expect\n\ndef check_hotel_comparison(page,origin):\n    assert origin in ("https://www.gthproglobal.com","https://gth-pro-preview-20261126.p13780811.workers.dev")\n    origin_host=urlsplit(origin).netloc\n    day=datetime.now(timezone.utc).date()\n    checkin=(day+timedelta(days=10)).isoformat()\n    checkout=(day+timedelta(days=13)).isoformat()\n    itinerary={"city":"Tokyo","country":"JP","checkin":checkin,"checkout":checkout,"adults":"3","rooms":"2","currency":"GBP"}\n    def matches(url):\n        value=urlsplit(url)\n        return value.scheme=="https" and value.netloc==origin_host and value.path=="/api/hotels/options" and parse_qs(value.query)=={k:[v] for k,v in itinerary.items()}\n    for route in ("/app/hotels","/hotels"):\n        url=origin+route+"?view=booking#compare-hotel-options"\n        response=page.goto(url,wait_until="domcontentloaded",timeout=60000)\n        assert response and response.status==200 and page.url==url\n        panel=page.get_by_role("region",name="Compare ways to book a stay",exact=True)\n        expect(panel).to_be_visible()\n        expect(panel.get_by_text("These are booking links, not live prices or room availability.",exact=False)).to_be_visible()\n        form=panel.locator("form")\n        form.locator(\'input[name="city"]\').fill("Tokyo")\n        expect(form.locator(\'input[name="city"]\')).to_have_value("Tokyo")\n        form.locator(\'input[name="country"]\').fill("JP")\n        expect(form.locator(\'input[name="country"]\')).to_have_value("JP")\n        form.locator(\'select[name="currency"]\').select_option("GBP")\n        expect(form.locator(\'select[name="currency"]\')).to_have_value("GBP")\n        form.get_by_text("Add dates and guests (optional)",exact=True).click()\n        form.locator(\'input[name="checkin"]\').fill(checkin)\n        expect(form.locator(\'input[name="checkin"]\')).to_have_value(checkin)\n        form.locator(\'input[name="checkout"]\').fill(checkout)\n        expect(form.locator(\'input[name="checkout"]\')).to_have_value(checkout)\n        form.locator(\'input[name="adults"]\').fill("3")\n        expect(form.locator(\'input[name="adults"]\')).to_have_value("3")\n        form.locator(\'input[name="rooms"]\').fill("2")\n        expect(form.locator(\'input[name="rooms"]\')).to_have_value("2")\n        with page.expect_response(lambda r:matches(r.url) and r.request.method=="GET",timeout=30000) as match:\n            form.get_by_role("button",name="Show booking options",exact=True).click()\n        res=match.value\n        assert page.url==url, "Options must not trigger the existing checkout journey"\n        assert res.status==200 and "no-store" in res.headers.get("cache-control","")\n        data=res.json()["options"]\n        assert [c["id"] for c in data] in (["primary","city-network"],["primary","city-network","market-network"])\n        primary,secondary=data[:2]\n        assert primary["capability"]=="city-search" and primary["carriesStay"] is True\n        u=urlsplit(primary["href"]); q=parse_qs(u.query)\n        assert u.scheme=="https" and u.netloc=="hotel.gthproglobal.com" and u.path=="/hotels"\n        assert q["checkin"]==[checkin] and q["checkout"]==[checkout] and q["currency"]==["GBP"]\n        assert [r["adults"] for r in loads(b64decode(q["occupancies"][0]))]==[2,1]\n        assert secondary["capability"]=="city-browse" and secondary["carriesStay"] is False\n        city_url=urlsplit(parse_qs(urlsplit(secondary["href"]).query)["u"][0])\n        assert city_url.scheme=="https" and city_url.netloc=="www.klook.com" and city_url.path=="/destination/c28-tokyo/3-hotel/" and not city_url.query\n        links=(("GTH Worldwide Booking",primary),("GTH City Hotel Network",secondary))\n        if len(data)==3:\n            market=data[2]; assert market["capability"]=="hosted-market-search" and market["carriesStay"] is False\n            links+=(("GTH Regional Hotel Network",market),)\n        for label,option in links:\n            expect(panel.get_by_role("link",name=label,exact=True)).to_have_attribute("href",option["href"])\n        expect(panel.get_by_role("heading",name="Booking options for Tokyo, JP",exact=True)).to_be_visible()\n        print("PR302_GENUINE_HOTEL_OPTIONS_OK",route,flush=True)\n\n"""Real same-page transport interaction, inspect only reviewed handoff links."""\nfrom datetime import datetime,timezone,timedelta\nfrom urllib.parse import parse_qs,urlsplit\nfrom playwright.sync_api import expect\n\ndef check_transport_comparison(page,origin):\n    assert origin in ("https://www.gthproglobal.com","https://gth-pro-preview-20261126.p13780811.workers.dev")\n    day=datetime.now(timezone.utc).date()\n    departure=(day+timedelta(days=20)).isoformat()\n    expected={"mode":"ferry","from":"Koh Phi Phi, TH","to":"Phuket, TH","date":departure,"people":"3"}\n    def proof(link,fields):\n        u=urlsplit(link)\n        assert not u.scheme and not u.netloc and u.path=="/go/transport/reserve" and not u.fragment\n        assert parse_qs(u.query)=={k:[v] for k,v in fields.items()}\n    for width in (390,1440):\n        if width==1440:\n            page=page.context.new_page()  # Fresh document, same read-only routing.\n        page.set_viewport_size({"width":width,"height":900})\n        url=origin+"/transport#journey-search"\n        response=page.goto(url,wait_until="domcontentloaded",timeout=60000)\n        assert response and response.status==200 and page.url==url\n        journey=page.get_by_role("region",name="Find your journey",exact=True)\n        form=journey.locator(\'form[action="/go/transport/reserve"][method="GET"]\')\n        expect(form).to_be_visible()\n        modes=journey.get_by_role("group",name="Transport mode",exact=True)\n        ferry=modes.get_by_role("button",name="Ferries",exact=True)\n        ferry.click()\n        expect(ferry).to_have_attribute("aria-pressed","true")\n        form.locator(\'input[name="from"]\').fill(expected["from"])\n        form.locator(\'input[name="to"]\').fill(expected["to"])\n        form.locator(\'input[name="date"]\').fill(departure)\n        form.get_by_role("button",name="Add passenger",exact=True).click()\n        form.get_by_role("button",name="Add passenger",exact=True).click()\n        expect(form.locator(\'input[name="people"]\')).to_have_value("3")\n        form.get_by_role("button",name="Compare journey options",exact=True).click()\n        region=journey.get_by_role("region",name="Compare options for your journey",exact=True)\n        expect(region.get_by_text("Koh Phi Phi, TH → Phuket, TH",exact=False)).to_be_visible()\n        expect(region.get_by_text("not live seats or prices",exact=False)).to_be_visible()\n        expect(region.get_by_text("Powered by 12Go for supported routes.",exact=True)).to_be_visible()\n        direct=region.get_by_role("link",name="Check departures",exact=True)\n        fallback=region.get_by_role("link",name="Explore this route",exact=True)\n        proof(direct.get_attribute("href"),expected)\n        proof(fallback.get_attribute("href"),{**expected,"option":"alternative"})\n        expect(region.get_by_text("no booking link is shown",exact=False)).to_be_visible()\n        form.locator(\'input[name="from"]\').fill("Koh Phi Phi, JP")\n        expect(direct).to_have_count(0)\n        expect(fallback).to_have_count(0)\n        expect(region.get_by_text("No verified express booking link",exact=False)).to_be_visible()\n        assert page.url==url\n        print("PR303_TRANSPORT_ROUTE_MODE_AND_CONTEXT_OK",width,flush=True)\n')
+          p=Path("scripts/cloudflare-live-audit.py")
+          source=p.read_text()
+          anchor='    routes=[\n'
+          assert source.count(anchor)==1
+          extra='''    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
+                  env = {**os.environ, "GTH_QA_BASE": "https://"+host,
+                         "GTH_PREVIEW_MEDIA_ID": headers["CF-Access-Client-Id"],
+                         "GTH_PREVIEW_MEDIA_SECRET": headers["CF-Access-Client-Secret"]}
+                  subprocess.run(["node", os.path.join(os.environ["RUNNER_TEMP"], "gth-pr299-protected-media.mjs")],
+                                 env=env, check=True, timeout=510)
+                  print("PR299_PROTECTED_FULL_MEDIA_GATE_PASSED", flush=True)
+                  guides_env={**os.environ,
+                      "CF_ACCESS_CLIENT_ID":headers["CF-Access-Client-Id"],
+                      "CF_ACCESS_CLIENT_SECRET":headers["CF-Access-Client-Secret"]}
+                  subprocess.run(["node","scripts/.task08-protected-guides-ephemeral.mjs"],
+                                 env=guides_env,check=True,timeout=570)
+                  print("PR307_PROTECTED_EXACT_GUIDE_MEDIA_GATE_PASSED",flush=True)
+          '''
+          readiness_anchor = '    if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):\n'
+          assert source.count(readiness_anchor)==1
+          tender_read_only = '''    from html.parser import HTMLParser
+              from pathlib import Path
+
+              class TenderProofParser(HTMLParser):
+                  def __init__(self):
+                      super().__init__()
+                      self.canonical = []
+                      self.robots = []
+                      self.article_depth = 0
+                      self.heading_parts = None
+                      self.headings = []
+
+                  def handle_starttag(self, tag, attrs):
+                      values = dict(attrs)
+                      if tag == "link" and "canonical" in (values.get("rel") or "").lower().split():
+                          self.canonical.append(values.get("href"))
+                      if tag == "meta" and (values.get("name") or "").lower() in ("robots", "googlebot"):
+                          self.robots.append(values.get("content") or "")
+                      if tag == "article":
+                          self.article_depth += 1
+                      if tag == "h1" and self.article_depth:
+                          self.heading_parts = []
+
+                  def handle_endtag(self, tag):
+                      if tag == "article" and self.article_depth:
+                          self.article_depth -= 1
+                      if tag == "h1" and self.heading_parts is not None:
+                          self.headings.append(" ".join("".join(self.heading_parts).split()))
+                          self.heading_parts = None
+
+                  def handle_data(self, data):
+                      if self.heading_parts is not None:
+                          self.heading_parts.append(data)
+
+              preview_host = "gth-pro-preview-20261126.p13780811.workers.dev"
+              if host != preview_host or not any(isinstance(handler, NoRedirect) for handler in opener.handlers):
+                  raise RuntimeError("Tender proof cannot leave the exact protected preview host")
+              tender_ids = (
+                  "5b369ba2-86c8-4358-9a17-df3d21fbc92d",
+                  "812f7ce2-2449-4ac0-b8e3-ed85c5469f89",
+                  "68685693-0e34-41db-8963-e457db6aa266",
+              )
+              results = []
+              next_start = 0.0
+              for sequence, tender_id in enumerate(tender_ids, 1):
+                  time.sleep(max(0.0, next_start - time.monotonic()))
+                  started = time.monotonic()
+                  next_start = started + 3.0
+                  path = "/tender/" + tender_id
+                  url = "https://" + preview_host + path
+                  data = {"case": sequence, "http": 0, "same_url": False,
+                          "exact_canonical": False, "preview_noindex": False,
+                          "real_detail": False, "result": "transport_error"}
+                  try:
+                      req = urllib.request.Request(url, headers={
+                          "CF-Access-Client-Id": headers["CF-Access-Client-Id"],
+                          "CF-Access-Client-Secret": headers["CF-Access-Client-Secret"],
+                          "User-Agent": "GTH authorized read-only preview QA",
+                          "Accept": "text/html",
+                      }, method="GET")
+                      # Reuse the existing authenticated opener with redirects disabled.
+                      with opener.open(req, timeout=12) as response:
+                          data["http"] = response.status
+                          data["same_url"] = response.geturl() == url
+                          if data["http"] == 200 and data["same_url"] and response.headers.get_content_type() == "text/html":
+                              body = response.read(4_000_001)
+                              if len(body) <= 4_000_000:
+                                  parsed = TenderProofParser()
+                                  parsed.feed(body.decode("utf-8", "strict"))
+                                  parsed.close()
+                                  data["exact_canonical"] = parsed.canonical == ["https://gth-pro.vercel.app" + path]
+                                  data["preview_noindex"] = any("noindex" in value.lower().replace(",", " ").split()
+                                                                 for value in parsed.robots)
+                                  data["real_detail"] = len(parsed.headings) == 1 and len(parsed.headings[0]) >= 12 and all(
+                                      word not in parsed.headings[0].lower() for word in (
+                                          "tender record unavailable", "find verified public tenders", "tender unavailable",
+                                      )
+                                  )
+                                  data["result"] = "pass" if all(data[key] for key in (
+                                      "exact_canonical", "preview_noindex", "real_detail",
+                                  )) else "detail_metadata_or_content"
+                              else:
+                                  data["result"] = "bounded_body_exceeded"
+                          else:
+                              data["result"] = "wrong_response_shape"
+                  except urllib.error.HTTPError as exc:
+                      data["http"] = exc.code
+                      data["result"] = "http_failure"
+                  except (UnicodeError, ValueError):
+                      data["result"] = "invalid_html"
+                  except (OSError, TimeoutError):
+                      data["result"] = "transport_error"
+                  data["elapsed_ms"] = round((time.monotonic()-started)*1000)
+                  results.append(data)
+                  print("PR306_PROTECTED_TENDER_DETAIL", json.dumps(data, sort_keys=True), flush=True)
+              report_root = Path(os.environ["GTH_PR299_DESTINATIONS_QA_OUTPUT"])
+              report_root.mkdir(parents=True, exist_ok=True)
+              (report_root/"tender-read-only-evidence.json").write_text(json.dumps(results, indent=2))
+              if len(results) != 3 or any(result["result"] != "pass" for result in results):
+                  raise RuntimeError("Protected Tender identity and canonical gate failed")
+              print("PR306_PROTECTED_TENDER_IDENTITY_GATE_PASSED 3/3", flush=True)
+              from runpy import run_path
+              mobile_verify=run_path(os.path.join(os.environ["RUNNER_TEMP"],"gth-pr297-staged-qa.py"))["verify_mobile_flights"]
+              mobile_verify("https://"+host,headers)
+          '''
+          p.write_text(source.replace(readiness_anchor,tender_read_only+readiness_anchor,1).replace(anchor,extra+anchor,1))
+          PY
+          python3 scripts/cloudflare-live-audit.py
+      - name: Confirm audited candidate is still the exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/303 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = f8bbd40863730ea98ec4b6c6aca071874a70f9c4
+      - name: Reconfirm protected Worker after authenticated audit
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_VERSION: ${{ steps.worker.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]
+          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          test "$version" = "$EXPECTED_VERSION"
+          echo "Verified protected preview: commit $GITHUB_SHA, Worker version $version." >> "$GITHUB_STEP_SUMMARY"
+          echo "Owner review: https://gth-pro-preview-20261126.p13780811.workers.dev/" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read aggregate preview CPU and resource outcomes (no request content)
+        if: always() && steps.gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/cloudflare-preview-metrics.py
+      - name: Capture protected browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr303-protected-browser-qa
+          path: ${{ runner.temp }}/gth-pr306-preview
+          if-no-files-found: warn
+
+
+      - name: Capture protected full media browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr303-protected-full-media
+          path: /tmp/gth-media-audit/
+          if-no-files-found: warn
+      - name: Capture protected exact Guides browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr303-protected-guides-acceptance
+          path: /tmp/gth-task08-live/
+          if-no-files-found: warn
