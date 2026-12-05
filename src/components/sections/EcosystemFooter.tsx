@@ -49,7 +49,7 @@ export default function EcosystemFooter() {
               <ShieldCheck size={15} aria-hidden="true" /> Confirm bookings and policy terms with each provider
             </div>
           </div>
-          <nav aria-label="Ecosystem footer links" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5">
+          <nav aria-label="Ecosystem footer links" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5 bg-transparent! shadow-none! border-0! backdrop-filter-none! [-webkit-backdrop-filter:none]!">
             {columns.map(({heading,links})=>(
               <div key={heading}>
                 <h2 className="text-sm font-semibold text-[var(--text)]">{heading}</h2>
