@@ -1,3 +1,4 @@
+import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {flightServiceCategories} from "@/lib/flights/service-categories";
 import {ModuleHomeHero,ModuleSearchLink} from "@/components/mobile/LuxuryMarketplace";
@@ -17,7 +18,7 @@ import ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";
 import LocalWatchButton from "@/components/engagement/LocalWatchButton";
 import { flightDestinations } from "@/data/flight/destinations";
 
-type Props = { searchParams: Promise<{ origin?: string; destination?: string; destinationCity?: string; flightSearch?: string; engine?: string }> };
+type Props = { searchParams: Promise<{ origin?: string; destination?: string; destinationCity?: string; flightSearch?: string; engine?: string; compare?: string; departDate?: string; returnDate?: string; people?: string; currency?: string }> };
 
 export default async function FlightsPage({ searchParams }: Props) {
   const query = await searchParams;
@@ -93,6 +94,7 @@ export default async function FlightsPage({ searchParams }: Props) {
           <div className="px-4 sm:px-6"><Link href="/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div>
           <AviasalesWhiteLabel isResultsView={isResultsView} /><div className="mx-auto max-w-7xl px-4 py-3 sm:px-6"><a href={tripDirectHref("flights")??"/flights"} rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Search another flight network</a><p className="mt-2 text-xs text-[var(--text-soft)]">Enter your itinerary on the booking site to check current options.</p></div>
         </section>}
+        <div className="px-4 sm:px-6"><FlightPartnerComparison query={query} surface="web" /></div>
         <div className="px-4 sm:px-6">
           <NuiteeFlightHandoff />
           <FlightJourneyServices mediaUrls={serviceMedia} />
