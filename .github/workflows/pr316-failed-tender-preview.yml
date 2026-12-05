@@ -1,0 +1,125 @@
+name: GTH PR316 isolated 18-Tender diagnostic (no deployment)
+on:
+  push:
+    branches: [fix/seo-checkpoint-verification-20261206]
+    paths: ['.github/workflows/pr316-failed-tender-preview.yml']
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-protected-preview-operations
+  cancel-in-progress: false
+jobs:
+  targeted:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/fix/seo-checkpoint-verification-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify owner branch and exact previously accepted preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/316 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/316 --jq '.base.sha')" = "4b38b843f8c1211c387e6ebe6e3dd1c270d75e8a"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/316 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "4b38b843f8c1211c387e6ebe6e3dd1c270d75e8a"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA --jq '.parents[0].sha')" = "1aa3ca2774943f34070f32b60759b93ad0673b89"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA --jq '.files[].filename')" = ".github/workflows/pr316-failed-tender-preview.yml"
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/47568983287 | jq -e '.head_sha=="168b85a7940e8453e82892cb50f0b817c530a677" and .status=="completed" and .conclusion=="success"' >/dev/null
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify only the 18 failed Tender pages on unchanged protected preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GTH_PR273_CANDIDATE: "1"
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          source=Path("scripts/cloudflare-live-audit.py").read_text()
+          anchor='print("PREVIEW_ANONYMOUS",'
+          start=source.index(anchor)
+          end=source.index('metadata=inventory("Worker identity"',start)
+          # Separate diagnostic harness; do not modify the authoritative full audit.
+          source=source[:start]+source[end:]
+          anchor='    if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):'
+          start=source.index(anchor)
+          end=source.index("finally:\n    cleanup_failed=False",start)
+          target='''    from html.parser import HTMLParser
+              from pathlib import Path
+              manifest=json.loads(Path("docs/qa/pr315-tender-failed-manifest.json").read_text())
+              paths=manifest["failedTenderPaths"]
+              assert manifest["sourceRun"]==47570989071 and manifest["previousPassedCount"]==318
+              assert len(paths)==len(set(paths))==18 and all(re.fullmatch(r"/tender/[0-9a-f-]{36}",p) for p in paths)
+              class Proof(HTMLParser):
+                  def __init__(self):
+                      super().__init__()
+                      self.canonical=[]; self.robots=[]; self.article=0; self.heading=None; self.headings=[]
+                  def handle_starttag(self,tag,attrs):
+                      a=dict(attrs)
+                      if tag=="link" and "canonical" in (a.get("rel") or "").lower().split(): self.canonical.append(a.get("href"))
+                      if tag=="meta" and (a.get("name") or "").lower() in ("robots","googlebot"): self.robots.append(a.get("content") or "")
+                      if tag=="article": self.article+=1
+                      if tag=="h1" and self.article: self.heading=[]
+                  def handle_endtag(self,tag):
+                      if tag=="article" and self.article: self.article-=1
+                      if tag=="h1" and self.heading is not None:
+                          self.headings.append(" ".join("".join(self.heading).split())); self.heading=None
+                  def handle_data(self,data):
+                      if self.heading is not None: self.heading.append(data)
+              expected="5b2eb33c-c180-4e7f-b425-be0d89c08c61"
+              def verify_version():
+                  deployments=api("GET",base+"/workers/scripts/"+worker+"/deployments")["deployments"]
+                  v=deployments[0]["versions"]
+                  assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==expected,"Preview changed; no acceptance"
+              verify_version()
+              result=[]
+              output=Path(os.environ["RUNNER_TEMP"])/"pr316-tender-targeted.json"
+              for path in paths:
+                  started=time.monotonic()
+                  url="https://"+host+path
+                  state="transport"; status=0; qualified=False
+                  try:
+                      req=urllib.request.Request(url,headers={"User-Agent":"GTH authorized read-only preview QA","Accept":"text/html",**headers})
+                      with opener.open(req,timeout=15) as r:
+                          status=r.status; same=r.geturl()==url; content=r.headers.get_content_type()
+                          raw=r.read(4000001)
+                      if status==200 and same and content=="text/html" and len(raw)<=4000000:
+                          html=raw.decode("utf-8","strict")
+                          proof=Proof(); proof.feed(html); proof.close()
+                          canonical=proof.canonical==["https://gth-pro.vercel.app"+path]
+                          noindex=any("noindex" in v.lower() for v in proof.robots)
+                          real=len(proof.headings)==1 and len(proof.headings[0])>=12 and not any(v in proof.headings[0].lower() for v in ("tender record unavailable","tender unavailable","find verified public tenders"))
+                          qualified=canonical and noindex and real
+                          state="pass" if qualified else "quota_busy" if "Catalogue refresh is busy" in html else "transient_read" if "Tender catalog temporarily unavailable" in html else "metadata_or_content"
+                      else: state="http_or_payload"
+                  except urllib.error.HTTPError as exc: status=exc.code; state="http_failure"
+                  except (OSError,ValueError): state="transport"
+                  record={"path":path,"status":status,"state":state,"passed":qualified,"elapsed_ms":round((time.monotonic()-started)*1000)}
+                  result.append(record)
+                  output.write_text(json.dumps({"previewVersion":expected,"historicalPassesNotReused":318,"results":result},indent=2))
+                  print("PR316_TARGETED_TENDER",json.dumps(record),flush=True)
+                  time.sleep(max(0,3-(time.monotonic()-started)))
+              verify_version()
+              failed=not all(r["passed"] for r in result)
+              print("PR316_TARGETED_ONLY",sum(r["passed"] for r in result),"/",len(result),flush=True)
+          '''
+          source=source[:start]+target+source[end:]
+          dest=Path(os.environ["RUNNER_TEMP"])/"pr316-isolated.py"
+          dest.write_text(source)
+          PY
+          python3 "$RUNNER_TEMP/pr316-isolated.py"
+      - name: Upload exact targeted observations
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pr316-targeted-tender-evidence
+          path: ${{ runner.temp }}/pr316-tender-targeted.json
+          if-no-files-found: ignore
+          retention-days: 1
