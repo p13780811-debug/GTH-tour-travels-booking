@@ -5,11 +5,11 @@ import ts from "typescript";
 import vm from "node:vm";
 const read = f=>readFileSync(new URL("../"+f,import.meta.url),"utf8");
 function load(file,imports={}){
- const module={exports:{}};
+ const fixtureModule={exports:{}};
  const code=ts.transpileModule(read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
  assert.equal(code.diagnostics.length,0);
- vm.runInNewContext(code.outputText,{module,exports:module.exports,URLSearchParams,require:n=>{if(n in imports)return imports[n];throw Error(n);}});
- return module.exports;
+ vm.runInNewContext(code.outputText,{module:fixtureModule,exports:fixtureModule.exports,URLSearchParams,require:n=>{if(n in imports)return imports[n];throw Error(n);}});
+ return fixtureModule.exports;
 }
 const stations=load("src/lib/travel/rail-stations.ts");
 const {railBookingChoices}=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":stations});

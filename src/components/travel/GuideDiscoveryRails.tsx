@@ -41,6 +41,9 @@ export default function GuideDiscoveryRails({media,countries=[],mediaSession=wit
      if(picture) credits.push({subject:picture.alt_text,sourcePage:picture.source_page,author:picture.attribution_text,
        licenseUrl:picture.license_url,license:picture.license_type,modifications:picture.modifications});
      const count=counts.get(item.countryCode)||0;
+     if(!picture)return <Link key={slug} href={"/guides/"+item.slug} className="self-start shrink-0 snap-start border-b border-[var(--border)] px-1 py-3 text-sm font-semibold underline">
+      {item.name} · Explore guide
+     </Link>;
      return <article data-photo-source={picture?.source_page} key={slug} className="flex w-[230px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-[275px]">
       {picture&&<div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
        <Image src={picture.image_url} width={picture.width} height={picture.height} alt={picture.alt_text} sizes="(max-width: 640px) 230px, 275px" className="h-full w-full object-cover" loading="lazy"/>

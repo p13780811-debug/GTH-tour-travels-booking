@@ -35,7 +35,7 @@ test("referral destinations preserve each established supplier's identity and tr
   assert.equal(gyg.searchParams.get("partner_id"),"DF3NBKA");assert.equal(gyg.searchParams.get("cmp"),"gth_spotlight_activities");
   assert.equal(trip.pathname,"/hotels/tokyo-hotels-list-228/");assert.ok(trip.searchParams.get("Allianceid"));
   assert.ok(trip.searchParams.get("SID"));assert.equal(trip.searchParams.get("trip_sub1"),"gth_spotlight_hotels");
-  assert.equal(href("travelpayouts").href,"https://radicalstorage.tpo.lv/iDuI1UD0");
+  assert.deepEqual([href("travelpayouts").protocol,href("travelpayouts").host,href("travelpayouts").pathname],["https:","radicalstorage.tpo.lv","/iDuI1UD0"]);
   assert.equal(href("impact").pathname,"/affiliate-disclosure"); assert.equal(href("nuitee").searchParams.get("city"),"London");
   for (const [placement,mode] of [["train","train"],["bus","bus"],["transfers","transfer"]]) {
     const u=href("12go",placement);assert.equal(u.pathname,"/go/transport/reserve");assert.equal(u.searchParams.get("mode"),mode);

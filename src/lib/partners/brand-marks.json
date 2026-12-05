@@ -1,44 +1,84 @@
 [
   {
     "id": "nuitee",
-    "sourcePage": "https://docs.nuitee.com/reference/overview",
-    "asset": "https://files.readme.io/4e7d25de1046cfce7c8ac1811265dd14cc79ec1e2bb07b73416622826f705d84-nuitee-connect-lockup-on-light.svg",
-    "sha256": "9622212f0640f3e769cef2b5305bbf22d5b281a5498bb137175cf8353a50fba3"
+    "sha256": "9622212f0640f3e769cef2b5305bbf22d5b281a5498bb137175cf8353a50fba3",
+    "sourcePage": {
+      "origin": "docs.nuitee.com",
+      "path": "/reference/overview"
+    },
+    "asset": {
+      "origin": "files.readme.io",
+      "path": "/4e7d25de1046cfce7c8ac1811265dd14cc79ec1e2bb07b73416622826f705d84-nuitee-connect-lockup-on-light.svg"
+    }
   },
   {
     "id": "12go",
-    "sourcePage": "https://12go.asia/en",
-    "asset": "https://cdn1.onetwogo.com/images/apple-touch-icon-152x152.png",
-    "sha256": "81f81c7033b06a59add74d64354f9741be29819afa2c35a86e674fe27876242a"
+    "sha256": "81f81c7033b06a59add74d64354f9741be29819afa2c35a86e674fe27876242a",
+    "sourcePage": {
+      "origin": "12go.asia",
+      "path": "/en"
+    },
+    "asset": {
+      "origin": "cdn1.onetwogo.com",
+      "path": "/images/apple-touch-icon-152x152.png"
+    }
   },
   {
     "id": "klook",
-    "sourcePage": "https://www.klook.com/en-US/newsroom/",
-    "asset": "header",
-    "sha256": "545c29f3f1ce0b8712a44cb56f1eee0694110a64c011419388a4d73f6263820b"
+    "sha256": "545c29f3f1ce0b8712a44cb56f1eee0694110a64c011419388a4d73f6263820b",
+    "sourcePage": {
+      "origin": "www.klook.com",
+      "path": "/en-US/newsroom/"
+    },
+    "asset": {
+      "selector": "header"
+    }
   },
   {
     "id": "getyourguide",
-    "sourcePage": "https://www.getyourguide.press/download-center",
-    "asset": "https://cdn.prod.website-files.com/637b6b9b9e498752e18dca14/69a00fcb30a441686b82b4e4_logo-gyg-p-500.png",
-    "sha256": "fd5a7167b73c0eeaac79c1377b03decb1741df36a14c2ff68a318febb9573349"
+    "sha256": "fd5a7167b73c0eeaac79c1377b03decb1741df36a14c2ff68a318febb9573349",
+    "sourcePage": {
+      "origin": "www.getyourguide.press",
+      "path": "/download-center"
+    },
+    "asset": {
+      "origin": "cdn.prod.website-files.com",
+      "path": "/637b6b9b9e498752e18dca14/69a00fcb30a441686b82b4e4_logo-gyg-p-500.png"
+    }
   },
   {
     "id": "trip",
-    "sourcePage": "https://uk.trip.com/",
-    "asset": "https://uk.trip.com/favicon64.png",
-    "sha256": "f9f434d485ba2b99dfd9e753b39952d5e66b077339c48884c79ac8643081c405"
+    "sha256": "f9f434d485ba2b99dfd9e753b39952d5e66b077339c48884c79ac8643081c405",
+    "sourcePage": {
+      "origin": "uk.trip.com",
+      "path": "/"
+    },
+    "asset": {
+      "origin": "uk.trip.com",
+      "path": "/favicon64.png"
+    }
   },
   {
     "id": "impact",
-    "sourcePage": "https://impact.com/",
-    "asset": "header",
-    "sha256": "2a3d08d7d765f45d599741d383cf85b30ca10350c03d6e51bb25c340b266c10a"
+    "sha256": "2a3d08d7d765f45d599741d383cf85b30ca10350c03d6e51bb25c340b266c10a",
+    "sourcePage": {
+      "origin": "impact.com",
+      "path": "/"
+    },
+    "asset": {
+      "selector": "header"
+    }
   },
   {
     "id": "travelpayouts",
-    "sourcePage": "https://www.travelpayouts.com/",
-    "asset": "https://www.travelpayouts.com/tp-home-assets/svg/tp-logo.svg",
-    "sha256": "b5c11d671cbb5e0b7be98a9760bfdaf4cd573e3d3b70fc4e03540d9e71f04a77"
+    "sha256": "b5c11d671cbb5e0b7be98a9760bfdaf4cd573e3d3b70fc4e03540d9e71f04a77",
+    "sourcePage": {
+      "origin": "www.travelpayouts.com",
+      "path": "/"
+    },
+    "asset": {
+      "origin": "www.travelpayouts.com",
+      "path": "/tp-home-assets/svg/tp-logo.svg"
+    }
   }
 ]

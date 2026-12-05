@@ -73,7 +73,7 @@ test("destination hero and directory link to scoped pages without inventing book
  assert.match(cards,/destinationFlightHref\(item\.title,destinationCountryCode\(item\.country,item\.countryCode\)\)/);
  assert.match(cards,/encodeURIComponent\(item\.title\)/);
  assert.match(flight,/destinationCity/);
- assert.match(flight,/supplier search form/);
+ assert.match(flight,/<FlightPartnerComparison query=\{query\} surface="web"/);
  assert.doesNotMatch(cards,/href="\/flights"/);
 });
 
