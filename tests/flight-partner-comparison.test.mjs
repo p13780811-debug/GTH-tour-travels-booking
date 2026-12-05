@@ -37,19 +37,25 @@ test("invalid dates, repeated fields and unsafe inputs do not enable itinerary h
  }
  assert.equal(readFlightComparison({...base,returnDate:"",currency:""},now).valid,true);
 });
-test("both pages preserve the original flight search and mount one comparison with verified flight links only",()=>{
+test("one default search on both surfaces, existing Aviasales results remain reachable",()=>{
  for(const path of ["../src/app/app/flights/page.tsx","../src/app/flights/page.tsx"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
   assert.equal(source.match(/<FlightPartnerComparison /g)?.length,1);
   assert.match(source,/<AviasalesWhiteLabel /);
-  assert.match(source,/<GTHTransportSearchWidget mode="flight" flightOnly/);
+  assert.match(source,/useAlternative\s*=\s*isResultsView\s*\|\|\s*query.engine\s*===\s*"legacy"/);
+  assert.doesNotMatch(source,/GTHTransportSearchWidget|NuiteeFlightHandoff|Search another flight network/);
  }
  const component=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
- assert.match(component,/aria-label="Open global flight search on Aviasales, in a new tab"/);
- assert.match(component,/aria-label="Open regional flight search on 12Go, in a new tab"/);
- assert.match(component,/Powered by 12Go/);
- assert.doesNotMatch(component,/HOTEL_BOOKING_ORIGIN|nuitee\.link\/|Check price on Nuitée/);
+ const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
+ assert.match(component,/<FlightSupplierTabs[\s\S]+<form method="GET"/);
+ assert.match(component,/tripCom:context.returnDate\?null:tripFlightSearchHref/);
  assert.match(component,/does not quote live fares/);
- assert.match(component,/No verified regional flight link/);
- assert.doesNotMatch(component,/Klook|price from|Book now/i);
+ assert.match(tabs,/role="tablist"/);
+ assert.match(tabs,/role="tab"/);
+ assert.match(tabs,/role="tabpanel"/);
+ assert.match(tabs,/target="_blank" rel="noopener noreferrer sponsored"/);
+ assert.match(tabs,/Powered by 12Go/);
+ assert.match(tabs,/No verified regional flight link/);
+ assert.match(tabs,/id!=="nuitee"\?ready\[id\]:null/);
+ assert.doesNotMatch(tabs,/HOTEL_BOOKING_ORIGIN|nuitee\.link\/|Klook|price from|Book now/i);
 });
