@@ -1,5 +1,11 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 06:47 UTC
+
+- **Transport:** prior corrected run `47487787518` passed the real 390px ferry journey, then failed because the desktop test reused the same document and got no new navigation response. New test-only head `cd5e8b2f5f68aea6ad65f35aa2f1d5d29a822983`, [protected run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47490603396), uses a fresh desktop page under the same read-only network. Require both mobile and desktop results from that run before merge. Production is unchanged.
+- **Public Featured links:** followed all 11 card destinations and found 8 correct; New York, Bali and Goa return a visible not-found page with HTTP 200 on their country-qualified URLs. Unqualified New York works. Verify actual titles and city headings for all 11 links, not just HTTP status, after the repair. The owner also reported dense inline image credits; keep complete license/credit/source and edit details available in one accessible place rather than dropping them.
+- Separate [PR309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309) owns featured links and credits plus public promotions; its first exact head `4216727` has failures in the Hotel integration scope guard and Deep-link Sentinel. Do not bypass either or launch overlapping production releases. Check existing work rather than duplicating it.
+
 **6:15 UTC Transport checkpoint (supersedes prior run):** The first protected test searched for “Ferry”; the actual button is “Ferries.” All ten code checks passed. No product or public deployment changed. Corrected test-only head `b3b225a3b21033114b728709aded3aa0e8accf1c` is running in [protected preview](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47487787518). Require actual mobile and desktop interaction before any release.
 
 ### Latest verified checkpoint · 5 Dec 2026, 05:48 UTC
