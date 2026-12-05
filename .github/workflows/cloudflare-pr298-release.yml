@@ -67,7 +67,15 @@ jobs:
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
-          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[release]
+          first_control="afbc07d3f981234f451a0e1f0e90b77bd6c34c6e"
+          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[first_control]
+          assert [x["sha"] for x in get("git/commits/"+first_control)["parents"]]==[release]
+          first_release=get("actions/runs/47466440014/attempts/1")
+          assert first_release["head_sha"]==first_control and first_release["head_branch"]=="main" and first_release["status"]=="completed" and first_release["conclusion"]=="failure"
+          first_jobs=get("actions/runs/47466440014/attempts/1/jobs?per_page=100")["jobs"]
+          assert {(j["id"],j["name"],j["conclusion"]) for j in first_jobs}=={(145504303818,"deploy","success"),(145505505183,"post-deployment-verification","failure")}
+          assert any(t["name"]=="Roll back failed release to recorded prior version" and t["conclusion"]=="success" for t in next(j for j in first_jobs if j["id"]==145505505183)["steps"])
+          assert [(x["filename"],x["status"]) for x in get("compare/"+first_control+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr298-release.yml","modified")]
           previous_media=get("pulls/304")
           assert previous_media["merged"] and previous_media["head"]["sha"]=="1addd3e4981cccc7d802eca51881f09d6a855081"
           assert previous_media["merge_commit_sha"]=="efb1058597649e88bc4ab2ee66e4894a3c688659"
@@ -289,7 +297,7 @@ jobs:
       - name: Transfer deployment receipt to post-deployment job
         uses: actions/upload-artifact@v4
         with:
-          name: pr284-production-version
+          name: pr284-production-version-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gth-pr284-version
           if-no-files-found: error
           retention-days: 1
@@ -338,7 +346,7 @@ jobs:
           ref: ${{ env.RELEASE_SOURCE }}
       - uses: actions/download-artifact@v4
         with:
-          name: pr284-production-version
+          name: pr284-production-version-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gth-pr284-version
       - name: Verify deployed version matches this run
         env:
@@ -699,7 +707,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr284-live-media-evidence
+          name: pr284-live-media-evidence-${{ github.run_attempt }}
           path: /tmp/gth-media-audit/
           if-no-files-found: ignore
       - name: Verify public Featured Destinations in Chromium on mobile and desktop
@@ -825,7 +833,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pr299-public-featured-destinations
+          name: pr299-public-featured-destinations-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pr299-public-browser
           if-no-files-found: warn
       - name: Verify public bottom Flights by real mobile tap
