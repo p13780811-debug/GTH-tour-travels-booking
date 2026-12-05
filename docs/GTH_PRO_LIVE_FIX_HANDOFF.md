@@ -1,5 +1,11 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 07:10 UTC · one existing review
+
+The owner requests all current site work in **one existing PR**, not a new PR for each fix. [PR309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309), exact draft `0837111c6ecce1430172f8741c5abe77b07c92c9`, is the sole current product review. The #310, #311, #301 and #296 drafts are closed and their branches retained; Match Day, NRI, Tender, Transfers, promotions, cruise photo and destination suppliers remain in the combined candidate. Existing transport comparison/strict safeguards are kept; no stale special staging workflow was carried. Fresh combined CI/preview/public release required, not live. The old, already-started Transport release `47491489600` is independent and still in final public checks.
+
+Seven actual public city details audited top to bottom (New York, Goa, Bali, London, Mumbai, Dubai, Tokyo). The large repeated illustrations came from the secondary City Spine, not the primary listings; the editorial guide cards were oversized links. Shared candidate renders secondary navigation compact, keeps real supplier options, uses only verified location-matched hero and related images when available, and keeps one accessible credits section. Two structural tests passed; verify the full browser journey and image loads before publishing.
+
 ### 05 Dec 2026, 07:04 UTC
 
 - Live [Cruises](https://www.gthproglobal.com/cruises?utm_source=chatgpt.com) exactly reproduced the owner screenshot. Same source was assigned to 3- and 4-night Disney Adventure. Page dedupe suppressed the second, with no second photo supplied. [PR311](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/311) now adds a distinct verified 960×640 CC BY 4.0 photo of that exact ship, captioned Tokyo port and not represented as the advertised Singapore sailing. Four focused searches, redirect and distinct-source tests passed locally, plus exact checksum. Not deployed; compare both real images and original identity at phone/desktop on clean URL and reported UTM. Preserve page-level Cruise photo credits and existing Klook handoff. No other vertical is changed.
