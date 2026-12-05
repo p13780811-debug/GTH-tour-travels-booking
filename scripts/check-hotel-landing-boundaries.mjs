@@ -611,7 +611,9 @@ if(hotelComparisonScope){
  // Its reviewed product tree is immutable. For the exact owner repository and
  // actual GitHub PR merge only, permit its reviewed per-blob delta. New changes,
  // any other branch, or future reviews still use the original allowlists.
-const consolidatedSnapshot="00a8bca9899017bea1a505e28a193c7528e026c3";
+const consolidatedSnapshot="c5810eacc4c3f834e0146cc4cf05b3d46b6dbe91";
+const consolidatedPreview=".github/workflows/cloudflare-pr309-preview.yml";
+const consolidatedPreviewBlob="9811f43812101605113ff5648698e867cfa944af";
 const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
 const consolidatedScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
@@ -624,7 +626,9 @@ if(consolidatedScope){
   throw Error("Consolidated review must be the exact owner-repository PR merge onto current main");
  git("merge-base","--is-ancestor",consolidatedSnapshot,"HEAD^2");
  const drift=[git("diff","--name-only",consolidatedSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")]
-  .flatMap(text=>text.trim().split("\n").filter(Boolean)).filter(path=>path!==consolidatedGuard);
+  .flatMap(text=>text.trim().split("\n").filter(Boolean)).filter(path=>path!==consolidatedGuard&&path!==consolidatedPreview);
+ if(git("rev-parse","HEAD:"+consolidatedPreview).trim()!==consolidatedPreviewBlob||
+  git("hash-object","--",consolidatedPreview).trim()!==consolidatedPreviewBlob)throw Error("Unreviewed consolidated preview workflow");
  if(drift.length)throw Error("Consolidated review differs from the pinned product snapshot: "+drift.join(", "));
  const protectedPaths=[
   "src/app/globals.css","src/app/layout.tsx","src/middleware.ts","middleware.ts","src/lib/router/deepLinkFactory.ts",
@@ -643,6 +647,7 @@ if(consolidatedScope){
   throw Error("Consolidated review can only append the spotlight outlet to the unchanged Hotel layout");
 }
 function matchesConsolidatedSnapshot(path){
+ if(consolidatedScope&&path===consolidatedPreview)return git("hash-object","--",path).trim()===consolidatedPreviewBlob;
  return consolidatedScope&&path!==consolidatedGuard&&git("rev-parse",consolidatedSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
 }
 const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path));
@@ -681,15 +686,15 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
-}else if(hotelComparisonScope||consolidatedScope){
+}else if(hotelComparisonScope){
  const limiter="src/lib/security/rate-limit.ts";
  const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
  const current=readFileSync(limiter,"utf8");
  if(current!==git("show","origin/main:"+limiter)||current!==git("show",reviewedLimiterParent+":"+limiter))
-  throw Error("Reviewed release cannot change the audited or current main limiter");
+  throw Error("Hotel comparison cannot change the reviewed or current main limiter");
  const policies=text=>text.slice(text.indexOf("const POLICIES:"),text.indexOf("export const LIMIT_SCRIPT"));
  const historical=policies(git("show",baseline+":"+limiter));
- if(!historical||policies(rate)!==historical)throw Error("Reviewed release cannot change historical limiter policies");
+ if(!historical||policies(rate)!==historical)throw Error("Hotel comparison cannot change historical limiter policies");
 }else if(rate!==git("show",baseline+":src/lib/security/rate-limit.ts"))throw Error("Only the new hotel metadata refresh budget may extend existing limiter policies");
 for(const path of ["tests/revenue-growth-staging-20261104.test.mjs","tests/12go-official-search.test.mjs"]){
  // Current PRs must preserve the supplier-related tests byte-for-byte as in
