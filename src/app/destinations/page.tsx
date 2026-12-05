@@ -12,7 +12,7 @@ import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Compass, Globe2, Hotel
 import DestinationCard from "@/components/destination/DestinationCard";
 import DestinationExplorerResults from "@/components/destination/DestinationExplorerResults";
 import DestinationDiscoveryScroll from "@/components/destination/DestinationDiscoveryScroll";
-import { supabase } from "@/lib/supabase";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationCountriesForRegion, destinationGeography, destinationRegions } from "@/lib/destinations/geography";
 import {validatedCountry} from "@/lib/destinations/country";
@@ -22,7 +22,8 @@ import GeoCityIntro from "@/components/destination/GeoCityIntro";
 import FeaturedDestinations from "./FeaturedDestinations";
 import {destinationLandingMode} from "./landing-mode";
 import { destinationDirectoryPageSize as perPage, loadDirectoryWindow } from "./directory-window";
-import { readDirectoryWithRecovery } from "./directory-read-recovery";
+import { readDirectoryWithRecovery, DirectorySourceUnavailable, isTemporaryDirectoryFailure } from "./directory-read-recovery";
+import {directorySnapshotKey,regionalDirectoryCache,readRegionalDirectory} from "./directory-snapshot";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -70,7 +71,9 @@ function directoryQuery(country: string, region: string, countOnly = false) {
   // Some original editorial rows predate the database country field.
   const legacySlugs = curatedDirectory.filter(item => item.country && scopeCountries.includes(item.country))
     .map(item => item.slug);
-  const query = supabase.from("destinations")
+  const client=createAnonymousPublicClient();
+  if(!client)throw new Error("Public catalogue client unavailable");
+  const query = client.from("destinations")
     .select("name,slug,description,country,country_code", countOnly ? { count: "exact", head: true } : undefined)
     .is("is_active", true);
   if (legacySlugs.length) {
@@ -93,7 +96,7 @@ const countDirectory = unstable_cache(async (country: string, region: string) =>
   return count;
 }, ["destination-directory-count-v1"], directoryCache);
 
-const readDirectoryPage = unstable_cache(async (
+const freshDirectoryPage = async (
   page: number, country: string, region: string, sort: "name" | "country",
 ) => {
   const first = (page - 1) * perPage;
@@ -104,9 +107,13 @@ const readDirectoryPage = unstable_cache(async (
       .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
       .abortSignal(signal);
   });
-  if (result.error || !result.data) throw new Error("Destination page unavailable");
+  if (result.error || !result.data) {
+    if(isTemporaryDirectoryFailure(result))throw new DirectorySourceUnavailable();
+    throw new Error("Destination page unavailable");
+  }
   return result.data;
-}, ["destination-directory-page-v3-lookahead"], directoryCache);
+};
+const readDirectoryPage = unstable_cache(freshDirectoryPage, ["destination-directory-page-v3-lookahead"], directoryCache);
 
 async function loadDirectoryPage(
   requestedPage: number,
@@ -116,15 +123,23 @@ async function loadDirectoryPage(
 ) {
   const regionCountries = destinationCountriesForRegion(region);
   if (country && regionCountries.length && !regionCountries.includes(country)) {
-    return { items: [], total: 0, page: 1, hasNext: false, fallback: false };
+    return { items: [], total: 0, page: 1, hasNext: false, fallback: false,snapshotAt:null };
   }
   // A matching country already narrows the query to the requested region.
   const regionScope = country ? "" : region;
+  let snapshotAt:number|null=null;
   try {
     const { total, page, rows, hasNext } = await withDiscoveryDeadline((async () =>
       loadDirectoryWindow(
         requestedPage,
-        page => readDirectoryPage(page, country, regionScope, sort),
+        async page => {
+          const key=directorySnapshotKey(page,country,regionScope,sort);
+          const store=regionalDirectoryCache();
+          if(!key||!store)return readDirectoryPage(page,country,regionScope,sort);
+          const result=await readRegionalDirectory(store,key,()=>freshDirectoryPage(page,country,regionScope,sort));
+          snapshotAt=result.snapshotAt;
+          return result.rows;
+        },
         () => countDirectory(country, regionScope),
       ))());
     const items: Destination[] = rows.flatMap(item => {
@@ -145,7 +160,7 @@ async function loadDirectoryPage(
           : guide?.description || "Explore local highlights and current travel options.",
       }];
     });
-    return { items, total, page, hasNext, fallback: false };
+    return { items, total, page, hasNext, fallback: false,snapshotAt };
   } catch {
     const filtered = curatedDirectory.filter(item =>
       (!country || item.country === country) && (!region || item.region === region));
@@ -153,7 +168,7 @@ async function loadDirectoryPage(
       filtered.sort((a, b) => (a.country ?? "").localeCompare(b.country ?? "") || a.title.localeCompare(b.title));
     }
     const page = Math.min(requestedPage, Math.max(1, Math.ceil(filtered.length / perPage)));
-    return { items: filtered.slice((page - 1) * perPage, page * perPage), total: filtered.length, page, hasNext: page * perPage < filtered.length, fallback: true };
+    return { items: filtered.slice((page - 1) * perPage, page * perPage), total: filtered.length, page, hasNext: page * perPage < filtered.length, fallback: true,snapshotAt:null };
   }
 }
 
@@ -211,7 +226,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const view = params.view === "list" ? "list" : "grid";
   const mappedPromise=withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null);
   const [mapped, directory] = await Promise.all([mappedPromise, loadDirectoryPage(requestedPage, country, region, sort)]);
-  const { items: visible, total, page, hasNext, fallback } = directory;
+  const { items: visible, total, page, hasNext, fallback,snapshotAt } = directory;
   const pages = total === null ? null : Math.max(1, Math.ceil(total / perPage));
   const countries = [...new Set([...curatedDirectory, ...visible].flatMap(item => item.country ? [item.country] : [])
     .concat(country ? [country] : []))].sort((a, b) => a.localeCompare(b));
@@ -276,7 +291,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
     </section>
       <TravelSectionNav />
 
-    <section id="discover" data-catalog-state={fallback ? "editorial" : "catalog"} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 sm:px-6 lg:py-10">
+    <section id="discover" data-catalog-state={fallback ? "editorial" : snapshotAt ? "snapshot" : "catalog"} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 sm:px-6 lg:py-10">
      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]">Your research, in focus</p>
@@ -285,6 +300,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       <span role="status" className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--text-soft)]">{total === null ? `${visible.length} on this page · Page ${page}` : `${total.toLocaleString("en-IN")} matches · Page ${page} of ${pages}`}</span>
      </div>
      {fallback && <p role="status" className="mb-3 text-sm text-[var(--text-soft)]">The worldwide directory is temporarily unavailable. Showing editorial guides.</p>}
+     {snapshotAt&&<p role="status" className="mb-3 text-sm text-[var(--text-soft)]">Live catalogue refresh temporarily unavailable. Showing previously retrieved public destinations from {new Date(snapshotAt).toISOString().slice(0,16).replace("T"," ")} UTC. Confirm current details with providers.</p>}
      <nav aria-label="Explore destination regions" className="mb-5 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-2">
       {[{label:"All regions",value:""},...regions.map(value=>({label:value,value}))].map(item=>
        <Link key={item.label} href={pageLink(search,1,country,item.value,sort,view)} aria-current={region===item.value?"page":undefined}

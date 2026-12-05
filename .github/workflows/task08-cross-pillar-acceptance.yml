@@ -153,7 +153,7 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci --legacy-peer-deps
-      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs
+      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs tests/destination-directory-window.test.mjs tests/destination-directory-read-recovery.test.mjs tests/destination-directory-snapshot.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
