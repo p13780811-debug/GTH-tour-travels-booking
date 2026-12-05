@@ -1,8 +1,9 @@
 "use client";
-import {useRef,useState,type KeyboardEvent,type ReactNode} from "react";
+import {useRef,useState,useSyncExternalStore,type KeyboardEvent,type ReactNode} from "react";
 import Link from "next/link";
 import type {ComparisonSurface,FlightComparison,flightComparisonLinks} from "@/lib/flights/partner-comparison";
 
+const subscribeToHydration=()=>()=>{};
 const ids=["aviasales","twelveGo","tripCom","nuitee"] as const;
 type Supplier=typeof ids[number];
 const names:Record<Supplier,string>={aviasales:"Aviasales",twelveGo:"12Go",tripCom:"Trip.com",nuitee:"Nuitée"};
@@ -11,6 +12,8 @@ type Links=ReturnType<typeof flightComparisonLinks>&{tripCom:string|null};
 export default function FlightSupplierTabs({context,links,surface,children}:{
  context:FlightComparison; links:Links|null; surface:ComparisonSurface; children:ReactNode;
 }){
+ // The server paints the comparison immediately, but input must wait for React.
+ const interactive=useSyncExternalStore(subscribeToHydration,()=>true,()=>false);
  const [selected,select]=useState<Supplier>("aviasales");
  const [edited,setEdited]=useState(false);
  const buttons=useRef<Partial<Record<Supplier,HTMLButtonElement|null>>>({});
@@ -28,12 +31,12 @@ export default function FlightSupplierTabs({context,links,surface,children}:{
   nuitee:"Nuitée flight search has no verified direct itinerary link here. The hotel booking site is not a flight result.",
  };
  return <div className="mt-4">
-  <div onChange={()=>setEdited(true)} onInput={()=>setEdited(true)}>{children}</div>
+  <fieldset disabled={!interactive} className="m-0 min-w-0 border-0 p-0" aria-busy={!interactive} onChange={()=>setEdited(true)} onInput={()=>setEdited(true)}>{children}</fieldset>
   <div className="mt-5">
    {ready&&<p className="mb-3 break-words text-sm font-semibold">Itinerary: {context.origin} to {context.destination} · {context.departDate}{context.returnDate?" to "+context.returnDate:" · One way"} · {context.people} traveler{context.people==="1"?"":"s"}{context.currency?" · "+context.currency+" preferred":""}</p>}
    {edited&&links&&<p role="status" className="mb-3 text-sm">Itinerary edited. Select Compare flights to refresh all links.</p>}
    <div role="tablist" aria-label="Flight booking suppliers" className="flex flex-wrap gap-2">
-    {ids.map(id=><button key={id} type="button" role="tab" id={"flight-tab-"+id}
+    {ids.map(id=><button key={id} type="button" role="tab" disabled={!interactive} id={"flight-tab-"+id}
      aria-selected={selected===id} aria-controls={"flight-panel-"+id} tabIndex={selected===id?0:-1}
      ref={button=>{buttons.current[id]=button;}} onClick={()=>select(id)} onKeyDown={event=>move(event,id)}
      className={(selected===id?"gth-btn-gold":"gth-btn")+" min-h-11 rounded-xl px-3 text-sm font-semibold"}>{names[id]}</button>)}

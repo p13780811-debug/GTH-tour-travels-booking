@@ -59,3 +59,10 @@ test("one default search on both surfaces, existing Aviasales results remain rea
  assert.match(tabs,/id!=="nuitee"\?ready\[id\]:null/);
  assert.doesNotMatch(tabs,/HOTEL_BOOKING_ORIGIN|nuitee\.link\/|Klook|price from|Book now/i);
 });
+
+test("flight comparison prevents pre-hydration changes to the itinerary",()=>{
+ const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
+ assert.match(tabs,/useSyncExternalStore\(subscribeToHydration,\(\)=>true,\(\)=>false\)/);
+ assert.match(tabs,/<fieldset disabled=\{!interactive\}[^>]+aria-busy=\{!interactive\}[\s\S]*\{children\}<\/fieldset>/);
+ assert.match(tabs,/role="tab" disabled=\{!interactive\}/);
+});
