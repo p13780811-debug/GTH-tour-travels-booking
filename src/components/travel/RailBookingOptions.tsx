@@ -1,8 +1,9 @@
 import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
+import type {RailStation} from "@/lib/travel/rail-stations";
 const button="gth-btn inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold";
 
-export default function RailBookingOptions(props:{from:string;to:string;date:string;people:number}){
- const r=railBookingChoices(props);
+export default function RailBookingOptions(props:{from:string;to:string;date:string;people:number;stations:readonly RailStation[]}){
+ const r=railBookingChoices(props,undefined,props.stations);
  if(!r)return <p role="alert" className="mt-4 text-sm">Check the stations, country codes and departure date before searching for trains.</p>;
  return <section className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-labelledby="rail-results-title">
   <h3 id="rail-results-title" className="text-lg font-bold">Train booking options</h3>
@@ -19,6 +20,6 @@ export default function RailBookingOptions(props:{from:string;to:string;date:str
    <a href={r.partner} target="_blank" rel="noopener noreferrer sponsored" className={button}>Check 12Go train search ↗</a>
    <p className="mt-2 text-sm text-[var(--text-soft)]">Date and passenger count are passed to the train search. When the partner shows no trains, it may list other transport separately. Powered by 12Go.</p>
   </div>}
-  {!r.official&&!r.partner&&<p className="mt-3 text-sm">No verified rail booking link for this station pair yet. Check the route and stations or try a nearby station. We won’t send you to a bus or flight search.</p>}
+  {!r.partner&&<p className="mt-3 text-sm">No verified partner link for this station pair. Use IRCTC to search the selected stations. We won’t send you to a bus or flight search.</p>}
  </section>;
 }

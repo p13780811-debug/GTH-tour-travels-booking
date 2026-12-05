@@ -5,6 +5,8 @@ import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/
 import Link from "next/link";
 import TransportComparison from "./TransportComparison";
 import RailBookingOptions from "./RailBookingOptions";
+import RailStationInput from "./RailStationInput";
+import {railStationSeeds,railStationIndexPath,readRailStationIndex,type RailStation} from "@/lib/travel/rail-stations";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
 
@@ -67,6 +69,14 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   const [railFallback,setRailFallback]=useState(false);
   const [compare,setCompare]=useState(false);
   const [railResults,setRailResults]=useState(false);
+  const [stations,setStations]=useState<readonly RailStation[]>(railStationSeeds);
+  useEffect(()=>{
+    if(mode!=="train")return;
+    const abort=new AbortController();
+    fetch(railStationIndexPath,{signal:abort.signal}).then(r=>r.ok?r.json():null)
+      .then(r=>{if(!abort.signal.aborted)setStations(readRailStationIndex(r));}).catch(()=>{});
+    return ()=>abort.abort();
+  },[mode]);
   useEffect(()=>{
     const p=new URLSearchParams(window.location.search);
     const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
@@ -115,11 +125,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           </datalist>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)] items-end gap-2 lg:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)_minmax(0,.8fr)_auto] lg:gap-3">
             <label className="grid min-w-0 gap-2 text-sm font-semibold">From
-              <input name="from" value={from} onChange={e=>setFrom(e.target.value)} list="transport-cities" placeholder="Origin city" minLength={2} maxLength={80} required className={field}/>
+              {mode==="train"?<RailStationInput name="from" label="Departure railway station" value={from} onValue={setFrom} stations={stations} className={field}/>:<input name="from" value={from} onChange={e=>setFrom(e.target.value)} list="transport-cities" placeholder="Origin city" minLength={2} maxLength={80} required className={field}/>}
             </label>
             <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);setRailResults(false);setRailFallback(false);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
             <label className="grid min-w-0 gap-2 text-sm font-semibold">To
-              <input name="to" value={to} onChange={e=>setTo(e.target.value)} list="transport-cities" placeholder="Destination city" minLength={2} maxLength={80} required className={field}/>
+              {mode==="train"?<RailStationInput name="to" label="Arrival railway station" value={to} onValue={setTo} stations={stations} className={field}/>:<input name="to" value={to} onChange={e=>setTo(e.target.value)} list="transport-cities" placeholder="Destination city" minLength={2} maxLength={80} required className={field}/>}
             </label>
             <label className="col-span-3 grid min-w-0 gap-2 text-sm font-semibold sm:col-span-2 lg:col-span-1">Departure
               <input type="date" name="date" value={date} onChange={e=>setDate(e.target.value)} min={date?localDate():undefined} required className={field}/>
@@ -145,9 +155,9 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               {enableComparison&&mode!=="train"&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
-          {mode==="train"&&(railResults||railFallback)&&<RailBookingOptions from={from} to={to} date={date} people={people}/>}
+          {mode==="train"&&(railResults||railFallback)&&<RailBookingOptions from={from} to={to} date={date} people={people} stations={stations}/>}
           {enableComparison&&compare&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
-          <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>
+          {mode==="train"?<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Type a city, station name or code, then choose an exact station. The current station picker covers the Indian Railways directory. <a href="https://www.irctc.co.in/nget" target="_blank" rel="noopener noreferrer" className="underline">Search other Indian stations on IRCTC</a>. For other countries, see the <a href="#route-explorer" className="underline">international rail guides</a>.</p>:<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>}
         </form>}
     </section>
 
@@ -180,7 +190,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               </div>
               <button type="button" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>{
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
-                if(route.mode==="train"){params.set("railSearch","1");window.location.assign("/train?"+params.toString()+"#journey-search");}
+                if(route.mode==="train"&&route.region==="India"){params.set("railSearch","1");window.location.assign("/train?"+params.toString()+"#journey-search");}
                 else window.location.assign("/go/transport/reserve?"+params.toString());
               }}>Check Live Seats <ArrowRight size={16}/></button>
             </div>

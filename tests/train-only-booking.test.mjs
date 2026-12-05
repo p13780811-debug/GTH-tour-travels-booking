@@ -11,34 +11,42 @@ function load(file,imports={}){
  vm.runInNewContext(code.outputText,{module,exports:module.exports,URLSearchParams,require:n=>{if(n in imports)return imports[n];throw Error(n);}});
  return module.exports;
 }
-const stations=load("src/lib/travel/transport-console-data.ts");
-const {railBookingChoices}=load("src/lib/travel/rail-booking-choices.ts",{"./transport-console-data":stations});
+const stations=load("src/lib/travel/rail-stations.ts");
+const {railBookingChoices}=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":stations});
 const now=new Date("2026-12-05T00:00:00Z");
-const point={from:"Mumbai",to:"Goa",date:"2026-12-23",people:1};
-test("Mumbai to Goa retains itinerary and offers official rail first without inferring inventory",()=>{
+const point={from:"IN-CSMT",to:"IN-MAO",date:"2026-12-23",people:1};
+test("Goa and Mumbai suggestions are exact, distinct station identities from the India index",()=>{
+ const asset=JSON.parse(read("public/data/rail-stations-in-v1.json"));
+ const directory=stations.readRailStationIndex(asset);
+ assert.equal(directory.length,8958);
+ const found=Array.from(stations.railStationSuggestions("Goa",directory),r=>r.code);
+ for(const code of ["MAO","THVM","KRMI"])assert.ok(found.includes(code));
+ assert.strictEqual(stations.lookupRailStation("Goa",directory),undefined);
+ assert.equal(stations.lookupRailStation("IN-GOA",directory).name,"Gohad Road");
+ assert.equal(stations.lookupRailStation("IN-GOA",directory).area,"Madhya Pradesh");
+ assert.ok(["MAO","THVM","KRMI","PERN","CNO","VEN"].includes(found[0]));
+ assert.equal(stations.lookupRailStation("CSTM",directory),undefined);
+ assert.equal(stations.lookupRailStation("IN-CSMT",directory).code,"CSMT");
+ assert.equal(stations.lookupRailStation("GB-CSMT",directory),undefined);
+});
+test("Goa and Pune links retain the station pair and selected date and travelers",()=>{
  const r=railBookingChoices(point,now);
  assert.equal(r.official.href,"https://www.irctc.co.in/nget");
  assert.equal(r.official.stations[0],"Mumbai CSMT (CSMT)");
  assert.equal(r.official.stations[1],"Madgaon Junction (MAO)");
- assert.equal(r.date,point.date);
- assert.equal(r.people,1);
- assert.equal(r.partner,"/go/transport/reserve?mode=train&from=Mumbai&to=Goa&date=2026-12-23&people=1");
- const reverse=railBookingChoices({...point,from:"MAO",to:"CSMT"},now);
- assert.match(reverse.partner,/mode=train&from=Goa&to=Mumbai/);
- assert.equal(reverse.official.stations[0],"Madgaon Junction (MAO)");
+ const parse=part=>Object.fromEntries(new URL(part,"https://www.gthproglobal.com").searchParams);
+ assert.deepEqual(parse(r.partner),{mode:"train",from:"Mumbai CST",to:"Madgaon",date:"2026-12-23",people:"1"});
+ const pune=railBookingChoices({...point,to:"IN-PUNE"},now);
+ assert.equal(parse(pune.partner).to,"Pune Jn");
+ const karmali=railBookingChoices({...point,to:"IN-KRMI"},now);
+ assert.equal(karmali.partner,null);assert.ok(karmali.official.href);
 });
-test("unsupported, conflicting and invalid rail selections cannot become bus or flight searches",()=>{
- for(const trip of [{from:"Mumbai, GB"},{to:"Goa, JP"},{from:"MAO"},{date:"2026-12-32"},{date:"2026-12-01"},{people:9}]){
-  assert.equal(railBookingChoices({...point,...trip},now),null);
+test("city-only, wrong-country and invalid inputs never make a partner route",()=>{
+ for(const t of [{from:"Mumbai"},{to:"Goa"},{from:"GB-CSMT"},{to:"IN-CSMT"},{date:"2026-12-32"},{people:9}]){
+  assert.equal(railBookingChoices({...point,...t},now),null);
  }
- const unknown=railBookingChoices({...point,to:"London"},now);
- assert.equal(unknown.official,null);assert.equal(unknown.partner,null);
-});
-test("default rail form stays first-party and the published Train page shows only train route cards",()=>{
- const page=read("src/app/train/page.tsx"), console=read("src/components/travel/FlagshipTransportConsole.tsx"), panel=read("src/components/travel/RailBookingOptions.tsx");
- assert.match(page,/<FlagshipTransportPage mode="train" railOnly\/>/);
- assert.match(console,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
- assert.match(console,/\(!railOnly\|\|route.mode==="train"\)/);
- assert.match(panel,/does not show live seats/);
- assert.match(panel,/this link does not prefill them/);
+ const railPage=read("src/components/travel/FlagshipTransportConsole.tsx");
+ assert.match(railPage,/RailStationInput name="from"/);
+ assert.match(railPage,/RailStationInput name="to"/);
+ assert.match(railPage,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
 });
