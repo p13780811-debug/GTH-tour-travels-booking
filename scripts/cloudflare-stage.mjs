@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./travel-db-deployment-env.mjs";
 
 const stop = message => { console.error(message); process.exitCode = 1; throw new Error("Staging gate failed."); };
 const required = [
@@ -28,6 +29,7 @@ const optional = [
   "GTH_GOOGLE_PLACES_DAILY_BUDGET", "GTH_RATE_LIMIT_NAMESPACE",
   "GTH_INGESTION_ENABLED", "SUPABASE_INGESTION_KEY", "GTH_INTERNAL_KEY",
   "GTH_LEGACY_PEXELS_KEY_DISABLED",
+  ...TRAVEL_DB_ENV_NAMES,
 ];
 const allowed = new Set([...required, ...optional]);
 const recoveredNames = ["CRON_SECRET","NUITEE_PRODUCTION_API_KEY","ODDS_API_KEY","SEATGEEK_CLIENT_ID","SUPABASE_SERVICE_ROLE_KEY","UPSTASH_REDIS_REST_TOKEN","UPSTASH_REDIS_REST_URL"];
@@ -126,6 +128,7 @@ async function main() {
   }
   if (endpointIssues.length) stop("Endpoint validation failed: " + endpointIssues.join(" | "));
   console.log("Supabase and Redis endpoint format checks passed.");
+  try { await validateTravelDeployment(values); } catch { stop("Travel DB configuration or bounded anonymous preflight failed."); }
 
   // Staging-specific overrides only. Original source configuration is unchanged.
   delete values.GTH_LEGACY_PEXELS_KEY_DISABLED;
