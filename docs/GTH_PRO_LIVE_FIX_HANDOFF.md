@@ -1,5 +1,10 @@
 # GTH PRO: live release handoff
 
+### Latest verified checkpoint · 5 Dec 2026, 05:48 UTC
+
+- **Hotels comparison is live** on [app](https://www.gthproglobal.com/app/hotels?view=booking#compare-hotel-options) and [website](https://www.gthproglobal.com/hotels?view=booking#compare-hotel-options). [Production run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47484057201) passed both jobs and the final exact active-version check. Tokyo dates, GBP and three guests across two rooms passed actual browser checks; fallback links disclose which details they do not carry. No bookings, live price claims or supplier charges. Current app commit `bd68ca6b3fa392fadfa0931bf7cad1caed7dc763`; current Worker `6c04d8f0-0f95-4114-afad-c18bfd1ffb1a`; release main `f8bbd40863730ea98ec4b6c6aca071874a70f9c4`.
+- **Transport next:** existing [PR303](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/303) passed ten code checks on the candidate. [Protected run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47485588829) is running for preview head `def30859ec9f8d4bbf8742795edc6fc7b2270c76`. Verify real ferry search on phone and desktop, correct route/mode/date/group, supported fallback and honest unsupported routes. Share qualified preview before merge; keep Hotels and prior guarantees intact. Transport not live yet. Central promotions/mobile and homepage follow; Tasks 09–14 remain on hold.
+
 **Goal:** Make public Destinations photo-first and globally useful, make the mobile app easy to tap and read, and show supplier results for the right town. Build and test on the existing repository and Cloudflare deployment. Do not present draft, CI, or preview as live.
 
 ## Latest checkpoint
