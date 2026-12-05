@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { createClient } from "@supabase/supabase-js"
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import { Star, MapPin, ArrowUpRight } from 'lucide-react'
 
 
@@ -10,10 +10,6 @@ import { hotels } from "@/data/hotels"
 import TripPlanner from "@/components/TripPlanner"
 import FlightSearch from "@/components/FlightSearch"
 
-const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-)
 const myFreePhotos = [
     "photo-1625244724120-1fd1d34d00f6", // ID 1
     "photo-1651147572891-a37a866c557c", // ID 2
@@ -27,10 +23,11 @@ const activities = [
 
 export default async function HomePage() {
 
-    const { data: destinations } = await supabase
+    const { data: destinations } = await createTravelPublicClient()
         .from("destinations")
         .select("*")
         .eq("is_active", true)
+        .limit(100).abortSignal(AbortSignal.timeout(4000))
 
     return (
         <div>

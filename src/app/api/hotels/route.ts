@@ -1,3 +1,4 @@
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import { NextResponse } from "next/server";
 import { cleanString } from "@/lib/security/validators";
@@ -77,7 +78,7 @@ export async function GET(req: Request) {
     // strings cannot create public hotel data or change geography.
     let matchingCity = city;
     if (destination) {
-      const placeResult=await bounded(signal=>supabase.from("destinations").select("name").eq("slug",destination).eq("is_active",true).abortSignal(signal).maybeSingle());
+      const placeResult=await bounded(signal=>createTravelPublicClient().from("destinations").select("name").eq("slug",destination).eq("is_active",true).abortSignal(signal).maybeSingle());
       if(!placeResult)return NextResponse.json({error:"Destination lookup unavailable"},{status:503,headers:safeHeaders});
       const knownName=placeResult.data?.name;
       if(typeof knownName!=="string"||!cleanString(knownName,{min:2,max:80,pattern:/^[\p{L}\p{M}\s.'-]+$/u}))
