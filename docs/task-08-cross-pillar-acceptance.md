@@ -52,3 +52,6 @@ The prior regional data cache cannot protect a never-visited city, a new region 
 
 ## Dedicated destination project checkpoint
 Owner created second Free Supabase project in Mumbai. Target SQL succeeds and target has no public tables; old source schema query still connection-times out. Migration gates and read-only schema inventory are in docs/destination-database-migration.md and scripts/destination-migration-preflight.sql. No schema creation, copy, secret change or cutover performed. Preserve existing TASK08 and outage acceptance gates.
+
+## Owner-confirmed replacement target
+On 5 December owner confirmed `GTH-tour-travels-booking` (`tywrjpivrwvrkugwfera`, Singapore) is the dedicated destination database, superseding the previously visible Mumbai project. The new target is healthy and empty; no schema, data or connection switch performed. Latest read-only source column inventory failed with connection timeout. Git tree inspection did not locate a complete checked-in destination export; the offline manifest remains disabled. Seek a verified existing source backup or recover a bounded source export before creating target schema or switching live traffic. Keep source, unrelated modules and strict acceptance gates unchanged.
