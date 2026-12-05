@@ -539,6 +539,8 @@ if(tenderRuntimeScope){
 // not a directory or branch-name allowlist and cannot amend another scope.
 const hotelComparisonSnapshot="0b0b00e385b3c32658c916bf6bbc6fe583881067";
 const hotelComparisonGuard="scripts/check-hotel-landing-boundaries.mjs";
+const hotelComparisonPreview=".github/workflows/cloudflare-pr302-preview.yml";
+const hotelComparisonPreviewBlob="b6003e7726e9cc041dac497af57164933b131621";
 const hotelComparisonFiles=new Set([
  "src/app/api/hotels/options/route.ts",
  "src/components/hotel/HotelOptionSelector.tsx",
@@ -570,12 +572,16 @@ if(paths.some(path=>hotelComparisonFiles.has(path))){
  if(!hotelComparisonScope)console.warn("Hotel comparison checkout proof missing: "+Object.keys(proof).filter(name=>!proof[name]).join(", "));
 }
 function matchesHotelComparisonSnapshot(path){
+ if(hotelComparisonScope&&path===hotelComparisonPreview)
+  return git("hash-object","--",path).trim()===hotelComparisonPreviewBlob;
  return hotelComparisonScope&&hotelComparisonFiles.has(path)&&
   git("rev-parse",hotelComparisonSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
 }
 if(hotelComparisonScope){
  git("merge-base","--is-ancestor",hotelComparisonSnapshot,"HEAD");
- const exact=new Set([...hotelComparisonFiles,hotelComparisonWeb,hotelComparisonApp,hotelComparisonGuard]);
+ const exact=new Set([...hotelComparisonFiles,hotelComparisonWeb,hotelComparisonApp,hotelComparisonGuard,hotelComparisonPreview]);
+ if(paths.includes(hotelComparisonPreview)&&!matchesHotelComparisonSnapshot(hotelComparisonPreview))
+  throw Error("Hotel comparison preview control must match its reviewed exact blob");
  const drift=[...new Set(paths)].filter(path=>!exact.has(path));
  if(drift.length)throw Error("Hotel comparison contains unrelated paths: "+drift.join(", "));
  for(const path of hotelComparisonFiles)if(!matchesHotelComparisonSnapshot(path))throw Error("Hotel comparison candidate blob drift: "+path);
