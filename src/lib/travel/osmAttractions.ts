@@ -1,3 +1,4 @@
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import { createClient } from "@supabase/supabase-js";
 
 export const ATTRACTION_TYPES = [
@@ -23,7 +24,7 @@ export function validFilters(f:DirectoryFilters){
     !(f.page!==undefined&&f.after!==undefined);
 }
 function client(){
-  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const {url,key}=configuredTravelPublicDb();
   return url&&key ? createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 }
 export async function listPlaces(filters:DirectoryFilters){

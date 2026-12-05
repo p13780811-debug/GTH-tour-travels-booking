@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { supabase } from "@/lib/supabase"
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import NetflixCarousel from "@/components/NetflixCarousel"
 
 interface RelatedSectionProps {
@@ -18,17 +18,18 @@ export default function RelatedSection({
 
         async function load() {
 
-            const { data } = await supabase
+            const { data } = await createTravelPublicClient()
                 .from("destinations")
                 .select("*")
                 .neq("slug", currentSlug || "")
                 .limit(6)
+                .abortSignal(AbortSignal.timeout(4000))
 
             setItems(data || [])
 
         }
 
-        load()
+        void load().catch(() => setItems([]))
 
     }, [currentSlug])
 

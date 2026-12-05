@@ -1,3 +1,4 @@
+import {travelPublicConfig} from "../src/lib/supabase/travel-public-config.ts";
 // Native Worker anonymous public GETs; no Next or Supabase SDK initialization.
 // The original Next API remains the fallback for errors, authentication, and
 // all methods outside these exact read contracts. All database reads use RLS.
@@ -11,8 +12,9 @@ import {validPropertySlug} from "../src/lib/real-estate/property-seo.ts";
 import {findStadium} from "../src/lib/travel/stadiums.ts";
 import {haversineKm,venueLocations,safeHotelHandoff} from "../src/lib/travel/stadium-concierge.ts";
 
-function publicDb(env){
- const url=new URL(env.NEXT_PUBLIC_SUPABASE_URL||""),key=env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+function publicDb(env,travel=false){
+ const cfg=travel?travelPublicConfig(env):{url:env.NEXT_PUBLIC_SUPABASE_URL,key:env.NEXT_PUBLIC_SUPABASE_ANON_KEY};
+ const url=new URL(cfg.url||""),key=cfg.key;
  if(url.protocol!=="https:"||!url.hostname.endsWith(".supabase.co")||url.username||url.password||url.port||url.search||url.hash||url.pathname!=="/"||typeof key!=="string")throw Error("Public DB configuration unavailable");
  const headers={apikey:key,Accept:"application/json"};
  if(!key.startsWith("sb_publishable_")){
@@ -62,7 +64,7 @@ export async function nativePublicRead(request,env){
   if(url.pathname==="/api/mobility/cities"){
    const prefix=mobilityText(url.searchParams.get("q"),70).toLocaleLowerCase("en");
    if(prefix.length<2)return null;
-   const rows=await db("destinations",{select:"name,slug,country,country_code",is_active:"is.true",name:"ilike."+prefix.replace(/[\\%_]/g,"\\$&")+"%",order:"name.asc,slug.asc",limit:"15"});
+   const rows=await publicDb(env,true)("destinations",{select:"name,slug,country,country_code",is_active:"is.true",name:"ilike."+prefix.replace(/[\\%_]/g,"\\$&")+"%",order:"name.asc,slug.asc",limit:"15"});
    if(!Array.isArray(rows))return null;
    const matches=new Map();
    for(const city of MOBILITY_CITIES)if(city.name.toLocaleLowerCase("en").startsWith(prefix))matches.set(mobilityCityKey(city),city);

@@ -1,3 +1,4 @@
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
@@ -63,10 +64,10 @@ const cachedRead = unstable_cache(async (slug: string): Promise<MarketDecision |
       .select("name,city,category,source_url,source_license")
       .eq("country_code",market.countryCode).ilike("city",escapedCity)
       .order("name",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200)),
-    db.from("gth_osm_attractions")
+    Promise.resolve().then(()=>createTravelPublicClient().from("gth_osm_attractions")
       .select("source_id,name,city,category,source_url,source_license")
       .eq("is_public",true).eq("country_code",market.countryCode).ilike("city",escapedCity)
-      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200)),
+      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200))),
   ]);
   const data=(index:number,source:string):Record<string,unknown>[]=>{
     const settled=queries[index];

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
+const {travelPublicConfig}=loadTenderTs("src/lib/supabase/travel-public-config.ts",{}, {atob:globalThis.atob});
+const core={NEXT_PUBLIC_SUPABASE_URL:"https://coreexample.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"core-test"};
+const travel={...core,NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED:"true",NEXT_PUBLIC_TRAVEL_SUPABASE_URL:"https://travelexample.supabase.co",NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:"sb_publishable_test"};
+test("disabled mode keeps core configuration",()=>assert.equal(travelPublicConfig(core).url,core.NEXT_PUBLIC_SUPABASE_URL));
+test("enabled mode isolates the public catalogue",()=>assert.equal(travelPublicConfig(travel).url,travel.NEXT_PUBLIC_TRAVEL_SUPABASE_URL));
+test("missing configuration never falls back to core",()=>assert.throws(()=>travelPublicConfig({...travel,NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:""})));
+test("reject private credentials and same project",()=>{assert.throws(()=>travelPublicConfig({...travel,NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:"sb_secret_test"}));assert.throws(()=>travelPublicConfig({...travel,NEXT_PUBLIC_TRAVEL_SUPABASE_URL:core.NEXT_PUBLIC_SUPABASE_URL}));});
+test("reject untrusted endpoints",()=>assert.throws(()=>travelPublicConfig({...travel,NEXT_PUBLIC_TRAVEL_SUPABASE_URL:"https://example.com"})));
