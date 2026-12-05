@@ -540,7 +540,7 @@ if(tenderRuntimeScope){
 const hotelComparisonSnapshot="0b0b00e385b3c32658c916bf6bbc6fe583881067";
 const hotelComparisonGuard="scripts/check-hotel-landing-boundaries.mjs";
 const hotelComparisonPreview=".github/workflows/cloudflare-pr302-preview.yml";
-const hotelComparisonPreviewBlob="b6003e7726e9cc041dac497af57164933b131621";
+const hotelComparisonPreviewBlob="6aafb77d94a5287657799a183ccbd77aa85b58a7";
 const hotelComparisonFiles=new Set([
  "src/app/api/hotels/options/route.ts",
  "src/components/hotel/HotelOptionSelector.tsx",
