@@ -23,6 +23,8 @@ import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
 import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
+import {readDestinationOutcome} from "./destination-availability";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -43,10 +45,8 @@ type DestinationDetail = DestinationOverview & { description: string; country: s
 
 // Cache successful anonymous reads by both route slug and validated country.
 const readDestination = unstable_cache(async (slug: string, countryFilter: string) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error("Public destination catalog is unavailable");
-    const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const client=createAnonymousPublicClient();
+    if (!client) throw new Error("Public destination catalog is unavailable");
     const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
     // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
     type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
@@ -70,8 +70,10 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
   const editorialBase = destinations.find((item) => item.slug === slug) ?? null;
   const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
 
-  try {
-    const match = await readDestination(slug, countryFilter);
+  const outcome=await readDestinationOutcome(()=>readDestination(slug, countryFilter),countryFilter,editorial);
+  if(outcome.kind==="editorial")return outcome.value;
+  {
+    const match=outcome.value;
     if(match.status==="ambiguous")return null;
     if(match.status!=="found")return countryFilter?null:editorial;
     const data=match.row;
@@ -106,8 +108,6 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
         ? data.description.slice(0, 5000)
         : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
     };
-  } catch {
-    return countryFilter?null:editorial;
   }
 });
 
