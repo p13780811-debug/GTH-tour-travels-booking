@@ -90,3 +90,68 @@ with sync_playwright() as p:
                 ctx.close()
     finally:
         browser.close()
+
+
+# Footer surface regression: all public routes, breakpoints and themes.
+from pathlib import Path
+FOOTER_ROUTES = ("/destinations/tokyo?country=Japan", "/hotels", "/travel", "/about", "/flights", "/tender")
+STYLE = """el => {
+    const s = getComputedStyle(el);
+    return {background: s.backgroundColor, image: s.backgroundImage,
+        shadow: s.boxShadow, backdrop: s.backdropFilter,
+        webkitBackdrop: s.webkitBackdropFilter || s.backdropFilter,
+        borders: [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};
+}"""
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    try:
+        for width in (390, 768, 1440):
+            for mode in ("day", "night"):
+                ctx = browser.new_context(viewport={"width": width, "height": 844},
+                    color_scheme="light" if mode == "day" else "dark")
+                ctx.add_init_script("localStorage.setItem('theme-mode', " + json.dumps(mode) + ")")
+                ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
+                page = ctx.new_page()
+                for path in FOOTER_ROUTES:
+                    res = page.goto(BASE + path, wait_until="domcontentloaded", timeout=90000)
+                    assert res and res.ok, (path, res.status if res else None)
+                    page.wait_for_function("(mode) => document.documentElement.classList.contains('dark') === (mode === 'night')", arg=mode)
+                    nav = page.locator('footer nav[aria-label="Ecosystem footer links"]')
+                    assert nav.count() == 1
+                    nav.scroll_into_view_if_needed()
+                    style = nav.evaluate(STYLE)
+                    assert style == {"background":"rgba(0, 0, 0, 0)", "image":"none",
+                        "shadow":"none", "backdrop":"none", "webkitBackdrop":"none",
+                        "borders":["0px"] * 4}, (path, width, mode, style)
+                    assert nav.locator("h2").count() == 5
+                    assert nav.locator("a").count() == 35
+                    for link in nav.locator("a").all():
+                        assert link.is_visible() and link.get_attribute("href")
+                        box = link.bounding_box()
+                        assert box and box["x"] >= -1 and box["x"] + box["width"] <= width + 1
+                        link.focus()
+                        assert link.evaluate("el => document.activeElement === el")
+                    # Compare the actual navbar with a same-document control:
+                    # removing the footer override must not change navbar computed styles.
+                    top = page.locator('nav[data-gth-shared-nav="true"]')
+                    assert top.count() == 1
+                    before = top.evaluate(STYLE)
+                    original = nav.get_attribute("class")
+                    try:
+                        nav.evaluate("""el => el.classList.remove('bg-transparent!', 'shadow-none!', 'border-0!', 'backdrop-filter-none!', '[-webkit-backdrop-filter:none]!')""")
+                        baseline = nav.evaluate(STYLE)
+                        assert baseline["shadow"] != "none" and baseline["backdrop"] != "none", baseline
+                        assert top.evaluate(STYLE) == before
+                        folder = Path("footer-qa")
+                        folder.mkdir(exist_ok=True)
+                        key = path.split("?")[0].strip("/").replace("/", "-") + f"-{width}-{mode}"
+                        nav.screenshot(path=str(folder / (key + "-before.png")), animations="disabled")
+                    finally:
+                        nav.evaluate("(el, value) => el.setAttribute('class', value)", original)
+                    assert nav.evaluate(STYLE) == style
+                    assert top.evaluate(STYLE) == before
+                    nav.screenshot(path=str(folder / (key + "-after.png")), animations="disabled")
+                    print("PASS footer", path, width, mode, json.dumps({"before":baseline,"after":style,"navbar":before}))
+                ctx.close()
+    finally:
+        browser.close()
