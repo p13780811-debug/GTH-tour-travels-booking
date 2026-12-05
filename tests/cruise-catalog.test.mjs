@@ -66,3 +66,17 @@ test('cruise photos have local files and retained commercial-use attribution',()
   assert.ok(photo.author&&photo.alt&&photo.modifications);
  }
 });
+
+test('Disney Adventure packages allocate different reviewed originals without losing either photo',()=>{
+ const roll=catalog.filterCruises('Singapore','holiday');
+ const short=roll.find(c=>c.slug==='disney-adventure-3-nights');
+ const long=roll.find(c=>c.slug==='disney-adventure-4-nights');
+ assert.ok(short&&long);
+ const paths=JSON.parse(readFileSync('src/lib/media/local-asset-index.json','utf8'));
+ assert.notEqual(short.photo.sourceUrl,long.photo.sourceUrl);
+ assert.notEqual(short.image,long.image);
+ assert.match(paths[short.image],/^[a-f0-9]{40}$/);
+ assert.match(paths[long.image],/^[a-f0-9]{40}$/);
+ assert.notEqual(paths[short.image],paths[long.image]);
+ assert.match(long.photo.caption,/Tokyo/);
+});
