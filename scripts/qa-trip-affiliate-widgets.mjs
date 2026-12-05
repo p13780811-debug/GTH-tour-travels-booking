@@ -101,7 +101,12 @@ try{
    await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
    const compare=page.locator("#flight-comparison");
    assert.equal(await compare.locator("form").count(),1,"one first-party flight comparison form");
-   assert.equal(await compare.getByRole("tab").count(),4,"four distinctly named supplier choices");
+   const tabs=compare.getByRole("tablist",{name:"Flight booking suppliers",exact:true});
+   // The Next.js dev server may stream form markup first. Wait for the
+   // actual accessible controls before checking the immutable supplier set.
+   await tabs.getByRole("tab",{name:"Nuitée",exact:true}).waitFor({state:"visible",timeout:15000});
+   const names=await tabs.getByRole("tab").allTextContents();
+   assert.deepEqual(names,["Aviasales","12Go","Trip.com","Nuitée"],flightPath+" exposes the exact supplier choices");
    assert.equal(await page.locator("#tpwl-search").count(),0,"legacy widget not mounted by default");
    await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
    assert.equal(await page.locator("#tpwl-search").count(),0,"old alternative URL no longer creates a duplicate widget");
