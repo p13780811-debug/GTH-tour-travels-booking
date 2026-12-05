@@ -32,7 +32,7 @@ jobs:
             echo "Required protected staging credentials missing. No deployment attempted."
             exit 1
           fi
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "a81d051c44c32f5fe5680b4a272729faaa720cc5"
+          test "$(git rev-parse HEAD^)" = "0aaebb12a5ad2633560ac17e9690b1c480838b6f"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "7941032f8a653cea1836acae06bf3000257967b5"
           git merge-base --is-ancestor "7941032f8a653cea1836acae06bf3000257967b5" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr314-preview.yml"
@@ -55,8 +55,8 @@ jobs:
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/314 --jq '.base.ref')" = main
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/314 --jq '.head.ref')" = infra/travel-db-isolation-20261206
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/314 --jq '.base.sha')" = 7941032f8a653cea1836acae06bf3000257967b5
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=a81d051c44c32f5fe5680b4a272729faaa720cc5&event=pull_request&per_page=100" | jq -e --arg sha "a81d051c44c32f5fe5680b4a272729faaa720cc5" '.total_count == 15 and (.workflow_runs | length == 15 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' >/dev/null
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=0aaebb12a5ad2633560ac17e9690b1c480838b6f&event=pull_request&per_page=100" | jq -e --arg sha "0aaebb12a5ad2633560ac17e9690b1c480838b6f" '.total_count == 15 and (.workflow_runs | length == 15 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' >/dev/null
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         if: steps.gate.outputs.ready == 'true'
         with:
           node-version: "24"
@@ -173,6 +173,7 @@ jobs:
           python3 -m pip install --user playwright==1.56.0
           python3 -m playwright install --with-deps chromium
       - name: Authenticated native pagination, flight comparison, licensed Guides, locality, mobile Flights, Tender identities, Featured Destinations, full media and route audit
+        id: protected_audit
         if: steps.gate.outputs.ready == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -380,19 +381,24 @@ jobs:
           source=p.read_text()
           anchor='    routes=[\n'
           assert source.count(anchor)==1
-          extra='''    # Strict public catalogue smoke check through protected preview, never print data.
-              import urllib.request, json
+          extra='''    # Same-origin authenticated requests using the established no-redirect audit opener and identity.
               for endpoint in ("/api/destination","/api/mobility/cities?q=Mumbai"):
-                  request_obj=urllib.request.Request("https://"+host+endpoint,headers=headers)
-                  with urllib.request.urlopen(request_obj,timeout=20) as res:
-                      assert res.status==200
-                      body=res.read(1000001)
-                      assert len(body)<=1000000
-                      value=json.loads(body)
-                      if endpoint=="/api/destination":
-                          assert isinstance(value,list) and 0<len(value)<=100 and all(isinstance(row.get("slug"),str) and isinstance(row.get("name"),str) for row in value)
-                      else:
-                          assert value.get("degraded") is False and any(row.get("slug")=="mumbai" for row in value.get("cities",[]))
+                  request_obj=urllib.request.Request("https://"+host+endpoint,headers={"User-Agent":"GTH-Release-Audit/1.0","Accept":"application/json",**headers})
+                  try:
+                      with opener.open(request_obj,timeout=25) as res:
+                          status=res.status
+                          content_type=res.headers.get("Content-Type","").split(";")[0]
+                          body=res.read(1000001)
+                  except urllib.error.HTTPError as exc:
+                      print("PR314_TRAVEL_READ_HTTP_FAILURE",endpoint,exc.code,flush=True)
+                      raise RuntimeError("Protected Travel API returned HTTP "+str(exc.code)) from None
+                  print("PR314_TRAVEL_READ_HTTP",endpoint,status,flush=True)
+                  assert status==200 and content_type=="application/json" and len(body)<=1000000,endpoint
+                  value=json.loads(body)
+                  if endpoint=="/api/destination":
+                      assert isinstance(value,list) and 0<len(value)<=100 and all(isinstance(row.get("slug"),str) and isinstance(row.get("name"),str) for row in value),endpoint
+                  else:
+                      assert value.get("degraded") is False and any(row.get("slug")=="mumbai" for row in value.get("cities",[])),endpoint
               print("PR314_PROTECTED_TRAVEL_READS_PASSED",flush=True)
               if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
                   env = {**os.environ, "GTH_QA_BASE": "https://"+host,
@@ -543,26 +549,51 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/cloudflare-preview-metrics.py
-      - name: Capture protected browser screenshots
+      - name: Verify actual protected browser evidence availability
+        id: evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        env:
+          AUDIT_OUTCOME: ${{ steps.protected_audit.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for item in browser full guides; do
+            case "$item" in
+              browser) path="$RUNNER_TEMP/gth-pr306-preview" ;;
+              full) path="/tmp/gth-media-audit" ;;
+              guides) path="/tmp/gth-task08-live" ;;
+            esac
+            if [ -d "$path" ] && [ -n "$(find "$path" -type f -print -quit)" ]; then
+              echo "$item=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$item=false" >> "$GITHUB_OUTPUT"
+              echo "Evidence unavailable: $item (audit outcome: $AUDIT_OUTCOME)"
+              missing=1
+            fi
+          done
+          if [ "$AUDIT_OUTCOME" = success ] && [ "$missing" -ne 0 ]; then
+            echo "Successful audit must produce all three evidence sets."
+            exit 1
+          fi
+      - name: Capture protected browser screenshots
+        if: always() && steps.evidence.outputs.browser == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: pr314-protected-browser-qa
           path: ${{ runner.temp }}/gth-pr306-preview
-          if-no-files-found: warn
-
-
+          if-no-files-found: error
       - name: Capture protected full media browser evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: always() && steps.evidence.outputs.full == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: pr314-protected-full-media
           path: /tmp/gth-media-audit/
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Capture protected exact Guides browser evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.guides == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: pr314-protected-guides-acceptance
           path: /tmp/gth-task08-live/
-          if-no-files-found: warn
+          if-no-files-found: error
