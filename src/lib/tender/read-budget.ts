@@ -32,6 +32,17 @@ export async function reserveTenderRefresh():Promise<void>{
  if(minuteCount>=30||dayCount>=1000)throw new RequestError("Catalogue refresh is busy. Please try again shortly.",429,{"Retry-After":"60"});
  minuteCount++;dayCount++;
 }
+/** Retry-only reservation: shared Redis or fail closed. Existing primary
+ * reads still have their configured DB fallback; a retry cannot invoke it
+ * or change its cooldown state (which might cause a later DB reservation).
+ */
+export async function reserveTenderDetailRetry(signal:AbortSignal):Promise<void>{
+ const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+ if(signal.aborted||!url||!token||Date.now()<redisRetryAt)
+  throw new RequestError("Retry protection unavailable",503);
+ await enforceRateLimit(new Request("https://www.gthproglobal.com/api/tender"),"tender_reads","shared-public-catalogue",process.env,
+  AbortSignal.any([signal,AbortSignal.timeout(3000)]));
+}
 export function tenderReadProtection(){return process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN?"shared":"per-worker";}
 
 async function reserveDatabaseBudget(){

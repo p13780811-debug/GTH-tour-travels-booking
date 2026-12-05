@@ -21,17 +21,17 @@ export default function TransportComparison({mode,from,to,date,people}:{
   <div className="mt-4 grid gap-3 lg:grid-cols-3">
    <article className={card}>
     <h4 className="font-semibold">GTH · Check departures</h4>
-    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.expressHref?"This reviewed route keeps your departure date and passenger count in the booking handoff. Confirm both before paying.":"No verified 12Go route match for this itinerary."}</p>
+    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.expressHref?"This reviewed route keeps your departure date and passenger count in the booking handoff. Confirm both before paying.":"No verified express booking link for this itinerary."}</p>
     {options.expressHref&&<a className={link} href={options.expressHref} target="_blank" rel="noopener noreferrer sponsored">Check departures <ArrowUpRight size={15} aria-hidden="true"/></a>}
     <p className="mt-2 text-xs text-[var(--text-soft)]">Powered by 12Go for supported routes.</p>
    </article>
    <article className={card}>
     <h4 className="font-semibold">GTH · Compare route details</h4>
-    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.bookawayMatched?"Bookaway lists this exact route. An itinerary-prefilled checkout is not verified, so your date and party stay here and no booking link is shown.":"No reviewed Bookaway route guide matches this itinerary."}</p>
+    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.bookawayMatched?"A reviewed network lists this exact route. A checkout that carries your itinerary is not verified, so your date and passenger count stay here and no booking link is shown.":"No additional reviewed route guide matches this itinerary."}</p>
    </article>
    <article className={card}>
     <h4 className="font-semibold">GTH · Discover route alternatives</h4>
-    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.discoveryHref?"Klook search opens with your route and transport type. Confirm the exact route, date and passengers before you book.":"No reviewed Klook option matches this itinerary and transport type."}</p>
+    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-soft)]">{options.discoveryHref?"Opens a search for your route and transport type. Confirm the exact route, date and passengers before you book.":"No additional route search matches this itinerary and transport type."}</p>
     {options.discoveryHref&&<a className={link} href={options.discoveryHref} target="_blank" rel="noopener noreferrer sponsored">Explore this route <ArrowUpRight size={15} aria-hidden="true"/></a>}
    </article>
   </div>

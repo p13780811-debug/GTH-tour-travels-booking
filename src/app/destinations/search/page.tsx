@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
+import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { destinations as curatedDestinations, destinationImageForSlug } from "@/data/destinations";
+import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationGeography } from "@/lib/destinations/geography";
 import { destinationDetailHref } from "@/lib/destinations/detail-link";
 import { validatedCountry } from "@/lib/destinations/country";
@@ -68,7 +71,7 @@ async function findMatches(search: string, country: string): Promise<{ places: D
     if (country && geography.country !== country) continue;
     const item: DestinationCardInfo = {
       slug: place.slug, title: place.name.trim().slice(0, 120),
-      image: destinationImageForSlug(place.slug),
+      image: "",
       description: typeof place.description === "string" && place.description.trim()
         ? place.description.trim().slice(0, 280)
         : "Explore this destination and confirm current details with travel providers.",
@@ -109,6 +112,14 @@ export default async function DestinationSearchPage({ searchParams }: Props) {
   // Never silently choose one of two different countries with the same city name.
   if (exactLookupSucceeded && exact.length === 1) redirect(destinationDetailHref(exact[0]));
 
+  const session=withDestinationPhotoOriginals(createMediaResolverSession());
+  const mediaPlaces=places.map((place,index)=>{
+    const labelCode=destinationCountryCode(place.storedCountry===undefined?place.country:place.storedCountry);
+    const recordedCode=destinationCountryCode(null,place.countryCode);
+    const code=labelCode&&recordedCode&&labelCode!==recordedCode?null:recordedCode||labelCode;
+    const photo=claimDestinationPhoto(session,"search:"+index+":pool",{countryCode:code,slug:place.slug,city:place.title});
+    return {...place,resolvedPhoto:photo,resolvedVisual:photo?destinationPhotoPath(photo):null};
+  });
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <section className="border-b border-[var(--border)] bg-[var(--bg-soft)]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -140,7 +151,7 @@ export default async function DestinationSearchPage({ searchParams }: Props) {
           Select the correct city and country to open its dedicated destination page.
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
-          {places.map(place => <DestinationCard key={identity(place)} destination={place}/>)}
+          {mediaPlaces.map(place => <DestinationCard key={identity(place)} destination={place}/>)}
         </div>
         {places.length === MAX_RESULTS && <p className="mt-5 text-sm text-[var(--text-soft)]">
           Showing the first {MAX_RESULTS} matches. Refine your search to narrow the results.

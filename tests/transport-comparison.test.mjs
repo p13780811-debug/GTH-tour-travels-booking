@@ -48,4 +48,6 @@ test("mobile transport console compares the same selected itinerary without repl
  assert.match(panel,/Powered by 12Go/);
  assert.match(panel,/no booking link is shown/);
  assert.match(panel,/not live seats or prices/);
+ assert.doesNotMatch(panel,/Bookaway|Klook/);
+ assert.match(panel,/Powered by 12Go/);
 });

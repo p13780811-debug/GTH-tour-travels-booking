@@ -535,7 +535,79 @@ if(tenderRuntimeScope){
  if(readFileSync(limiter,"utf8")!==git("show","origin/main:"+limiter)||readFileSync(limiter,"utf8")!==git("show",tenderRuntimeSnapshot+":"+limiter))throw Error("Tender runtime correction cannot modify rate policies");
 }
 
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path));
+// PR #302 comparison: immutable, reviewed read-only option adapter. This is
+// not a directory or branch-name allowlist and cannot amend another scope.
+const hotelComparisonSnapshot="0b0b00e385b3c32658c916bf6bbc6fe583881067";
+const hotelComparisonGuard="scripts/check-hotel-landing-boundaries.mjs";
+const hotelComparisonPreview=".github/workflows/cloudflare-pr302-preview.yml";
+const hotelComparisonPreviewBlob="6aafb77d94a5287657799a183ccbd77aa85b58a7";
+const hotelComparisonFiles=new Set([
+ "src/app/api/hotels/options/route.ts",
+ "src/components/hotel/HotelOptionSelector.tsx",
+ "src/lib/travel/hotel-comparison.ts",
+ "tests/hotel-comparison-options.test.mjs",
+]);
+const hotelComparisonWeb="src/app/hotels/page.tsx";
+const hotelComparisonApp="src/app/app/hotels/page.tsx";
+let hotelComparisonScope=false;
+const hotelComparisonHead="feat/verified-hotel-transport-comparison";
+if(paths.some(path=>hotelComparisonFiles.has(path))){
+ // A match requires the checkout produced for the exact PR in the owned
+ // repository. CI mirrors may rewrite transport URLs; inspect the origin
+ // stored by actions/checkout rather than the effective fetch URL.
+ const canonicalOrigin="https://github.com/p13780811-debug/GTH-tour-travels-booking";
+ const readGit=(...args)=>{try{return git(...args).trim();}catch{return "";}};
+ const origin=readGit("config","--local","--get","remote.origin.url");
+ const ownedMain=readGit("rev-parse","--verify","refs/remotes/origin/main");
+ const ownedHead=readGit("rev-parse","--verify","refs/remotes/origin/"+hotelComparisonHead);
+ const pr302=readGit("rev-parse","--verify","refs/remotes/pull/302/merge");
+ const checkedOut=readGit("rev-parse","--verify","HEAD");
+ const proof={
+  ownedOrigin:[canonicalOrigin,canonicalOrigin+".git"].includes(origin),
+  mainBase:baseBranch==="main"&&!!ownedMain&&readGit("rev-parse","--verify","HEAD^1")===ownedMain,
+  numberedMerge:!!pr302&&pr302===checkedOut,
+  ownedBranch:!!ownedHead&&readGit("rev-parse","--verify","HEAD^2")===ownedHead,
+ };
+ hotelComparisonScope=Object.values(proof).every(Boolean);
+ if(!hotelComparisonScope)console.warn("Hotel comparison checkout proof missing: "+Object.keys(proof).filter(name=>!proof[name]).join(", "));
+}
+function matchesHotelComparisonSnapshot(path){
+ if(hotelComparisonScope&&path===hotelComparisonPreview)
+  return git("hash-object","--",path).trim()===hotelComparisonPreviewBlob;
+ return hotelComparisonScope&&hotelComparisonFiles.has(path)&&
+  git("rev-parse",hotelComparisonSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(hotelComparisonScope){
+ git("merge-base","--is-ancestor",hotelComparisonSnapshot,"HEAD");
+ const exact=new Set([...hotelComparisonFiles,hotelComparisonWeb,hotelComparisonApp,hotelComparisonGuard,hotelComparisonPreview]);
+ if(paths.includes(hotelComparisonPreview)&&!matchesHotelComparisonSnapshot(hotelComparisonPreview))
+  throw Error("Hotel comparison preview control must match its reviewed exact blob");
+ const drift=[...new Set(paths)].filter(path=>!exact.has(path));
+ if(drift.length)throw Error("Hotel comparison contains unrelated paths: "+drift.join(", "));
+ for(const path of hotelComparisonFiles)if(!matchesHotelComparisonSnapshot(path))throw Error("Hotel comparison candidate blob drift: "+path);
+ const mountImport='import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";\n';
+ const webMount='<HotelOptionSelector key={"compare-"+currency} currency={currency}/>';
+ const appMount='      <Suspense fallback={null}><HotelOptionSelector /></Suspense>\n\n';
+ for(const [path,mount] of [[hotelComparisonWeb,webMount],[hotelComparisonApp,appMount]]){
+  const current=readFileSync(path,"utf8");
+  if(current.split(mountImport).length!==2||current.split(mount).length!==2||
+   current.replace(mountImport,"").replace(mount,"")!==git("show","origin/main:"+path))
+   throw Error("Only the reviewed comparison mount may change the hotel entry: "+path);
+ }
+ for(const path of [
+  "src/app/api/hotels/booking/route.ts","src/app/api/hotels/discovery/route.ts","src/app/hotels/layout.tsx",
+  "src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NuiteeHotelsListWidget.tsx",
+  "src/components/mobile/AppHotelBooking.tsx","src/lib/router/deepLinkFactory.ts",
+  "src/lib/router/providerRegistry.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts",
+  "src/lib/travel/klook-hotel-search.ts",
+ ])if(readFileSync(path,"utf8")!==git("show","origin/main:"+path))throw Error("Hotel comparison cannot change existing provider, SDK or booking runtime: "+path);
+ const endpoint=readFileSync("src/app/api/hotels/options/route.ts","utf8");
+ if(!endpoint.includes('export function GET(request:Request)')||!endpoint.includes('"Cache-Control":"private, no-store"')||
+  /export (?:async )?function (?:POST|PUT|PATCH|DELETE)\b|\bfetch\s*\(|process\.env|createClient/.test(endpoint))
+  throw Error("Hotel options endpoint must stay a read-only private-no-store public-link resolver");
+}
+
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
@@ -571,6 +643,15 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
+}else if(hotelComparisonScope){
+ const limiter="src/lib/security/rate-limit.ts";
+ const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
+ const current=readFileSync(limiter,"utf8");
+ if(current!==git("show","origin/main:"+limiter)||current!==git("show",reviewedLimiterParent+":"+limiter))
+  throw Error("Hotel comparison cannot change the reviewed or current main limiter");
+ const policies=text=>text.slice(text.indexOf("const POLICIES:"),text.indexOf("export const LIMIT_SCRIPT"));
+ const historical=policies(git("show",baseline+":"+limiter));
+ if(!historical||policies(rate)!==historical)throw Error("Hotel comparison cannot change historical limiter policies");
 }else if(rate!==git("show",baseline+":src/lib/security/rate-limit.ts"))throw Error("Only the new hotel metadata refresh budget may extend existing limiter policies");
 for(const path of ["tests/revenue-growth-staging-20261104.test.mjs","tests/12go-official-search.test.mjs"]){
  // Current PRs must preserve the supplier-related tests byte-for-byte as in
