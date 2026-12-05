@@ -611,9 +611,9 @@ if(hotelComparisonScope){
  // Its reviewed product tree is immutable. For the exact owner repository and
  // actual GitHub PR merge only, permit its reviewed per-blob delta. New changes,
  // any other branch, or future reviews still use the original allowlists.
-const consolidatedSnapshot="c5810eacc4c3f834e0146cc4cf05b3d46b6dbe91";
+const consolidatedSnapshot="519df119caa30fe42b815855b837688fdd181576";
 const consolidatedPreview=".github/workflows/cloudflare-pr309-preview.yml";
-const consolidatedPreviewBlob="a21b686a93414df09fa09b3aa67293fde54b4590";
+const consolidatedPreviewBlob="4eb9c21636c784be9acdaea02b418efbb74cc1fd";
 const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
 const consolidatedScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
