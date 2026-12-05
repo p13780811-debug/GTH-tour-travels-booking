@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "83af670bfccb76a104dbcbef4446ad26f0e42dd5"
+          test "$(git rev-parse HEAD^)" = "1651aaa5c8a9f94d199e8dcc1b5775abeba9aedc"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "78d9fa71bbe7e5849e6838696284079217860c59"
           git merge-base --is-ancestor "78d9fa71bbe7e5849e6838696284079217860c59" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr297-preview.yml"
@@ -244,6 +244,38 @@ jobs:
           """+old
           assert source.count(old)==1
           path.write_text(source.replace(old,new,1))
+          """Patch the proven Goa click into a fresh authenticated document."""
+          from pathlib import Path
+
+          source=candidate.read_text()
+          old='''            page.goto(origin + "/destinations", wait_until="domcontentloaded")
+                      search = page.get_by_role("search", name="Search the worldwide destination catalog")
+                      search.get_by_role("searchbox").fill("Goa")'''
+          new='''            # Leave A–Z grid/list app-router state behind. Click the public
+                      # homepage's native GET form in a fresh tab with the same strict routing.
+                      page = context.new_page()
+                      home_response = page.goto(origin + "/destinations", wait_until="domcontentloaded", timeout=45000)
+                      assert home_response is not None and home_response.status == 200 and page.url == origin + "/destinations"
+                      page.get_by_role("heading", name="Featured Destinations", level=1, exact=True).wait_for(state="visible", timeout=20000)
+                      search = page.get_by_role("search", name="Search the worldwide destination catalog")
+                      goa_input = search.get_by_role("searchbox")
+                      goa_input.wait_for(state="visible", timeout=15000)
+                      goa_input.fill("Goa")
+                      assert goa_input.input_value() == "Goa"
+                      assert search.evaluate("form => form.checkValidity() && new FormData(form).get('search') === 'Goa'")
+                      print("PR297_GOA_NATIVE_FORM_READY", width, flush=True)'''
+          assert source.count(old)==1
+          source=source.replace(old,new,1)
+          old='''                print("PR299_SEARCH_FAILED", target.path, target.query, flush=True)
+                          raise'''
+          new='''                print("PR299_SEARCH_FAILED", target.path, target.query, flush=True)
+                          try:
+                              page.screenshot(path=str(output / f"goa-submit-failed-{width}.png"), timeout=4000)
+                          except Exception:
+                              print("PR297_GOA_CAPTURE_UNAVAILABLE", width, flush=True)
+                          raise'''
+          assert source.count(old)==1
+          candidate.write_text(source.replace(old,new,1))
           from pathlib import Path
           import os
           source=Path("scripts/media-sentinel-browser.mjs").read_text()
@@ -266,9 +298,6 @@ jobs:
           anchor='    routes=[\n'
           assert source.count(anchor)==1
           extra='''    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
-                  from runpy import run_path
-                  verify=run_path(os.path.join(os.environ["RUNNER_TEMP"],"gth-pr297-staged-qa.py"))["verify_mobile_flights"]
-                  verify("https://"+host,headers)
                   env = {**os.environ, "GTH_QA_BASE": "https://"+host,
                          "GTH_PREVIEW_MEDIA_ID": headers["CF-Access-Client-Id"],
                          "GTH_PREVIEW_MEDIA_SECRET": headers["CF-Access-Client-Secret"]}
@@ -379,6 +408,9 @@ jobs:
               if len(results) != 3 or any(result["result"] != "pass" for result in results):
                   raise RuntimeError("Protected Tender identity and canonical gate failed")
               print("PR306_PROTECTED_TENDER_IDENTITY_GATE_PASSED 3/3", flush=True)
+              from runpy import run_path
+              mobile_verify=run_path(os.path.join(os.environ["RUNNER_TEMP"],"gth-pr297-staged-qa.py"))["verify_mobile_flights"]
+              mobile_verify("https://"+host,headers)
           '''
           p.write_text(source.replace(readiness_anchor,tender_read_only+readiness_anchor,1).replace(anchor,extra+anchor,1))
           PY
