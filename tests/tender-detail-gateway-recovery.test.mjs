@@ -15,10 +15,10 @@ const row={
 };
 const success=(data={...row})=>({data,error:null,status:200});
 const failure=status=>({data:null,error:{message:privateFailure},status});
-function fixture(responses,{deny=0,abortBudget=0}={}){
+function fixture(responses,{deny=0,abortBudget=0,shared=false}={}){
  let time=start,reads=0,budget=0,puts=0;
  const timeoutMs=[],reservations=[],diagnostics=[],requests=[],cache=new Map(),controllers=new Map();
- let retryTransportAborted=false;
+ let retryTransportAborted=false,primaryTransportAborted=false;
  const clock=class extends Date{static now(){return time;}};
  const AbortFixture={
   any:AbortSignal.any.bind(AbortSignal),
@@ -42,7 +42,7 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
      const next=responses[reads++];
      if(!next)throw Error("unbudgeted unexpected request");
      time+=next.ms||0;
-     if(next.abortRetryTransport)await settings.global.fetch("https://catalogue.test/rest/v1/tenders");
+     if(next.abortRetryTransport||next.abortPrimaryTransport)await settings.global.fetch("https://catalogue.test/rest/v1/tenders");
      return next.value;
     }
    };
@@ -50,10 +50,11 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
  }}},{Date:clock,AbortSignal:AbortFixture,process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://catalogue.test",NEXT_PUBLIC_SUPABASE_ANON_KEY:"new-test-anonymous-key"}},
  fetch:(_url,request)=>{
   const retry=reservations.at(-1);
-  const position=timeoutMs.findIndex(ms=>ms===retry);
-  assert.ok(position>=0&&retry<5000);
+  const position=timeoutMs.findIndex(ms=>ms===(retry===null?3000:retry));
+  assert.ok(position>=0&&(retry===null||retry<5000));
   [...controllers.values()][position].abort();
-  retryTransportAborted=request.signal.aborted;
+  if(retry===null)primaryTransportAborted=request.signal.aborted;
+  else retryTransportAborted=request.signal.aborted;
   throw Error(privateFailure);
  }});
  const shield=loadTenderTs("src/lib/supabase/public-read-shield.ts",{"server-only":{}},{Date:clock,AbortSignal:AbortFixture});
@@ -71,7 +72,7 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
     if(budget===abortBudget)controllers.get(signal).abort();
    }
   },
- },{Date:clock,AbortSignal:AbortFixture,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"production"}},
+ },{Date:clock,AbortSignal:AbortFixture,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"production",...(shared?{UPSTASH_REDIS_REST_URL:"https://redis.test",UPSTASH_REDIS_REST_TOKEN:"fixture"}:{})}},
  caches:{default:{match:async key=>cache.get(key.url)?.clone(),put:async(key,value)=>{cache.set(key.url,value.clone());puts++;}}},
  console:{warn:(msg,category)=>diagnostics.push([msg,category]),info:(msg,category)=>diagnostics.push([msg,category])}});
  const seo=loadTenderTs("src/lib/seo/public-listings.ts",{"@/lib/seo/site":{siteUrl:path=>"https://gth.test"+path}},{Date:clock});
@@ -91,7 +92,7 @@ function fixture(responses,{deny=0,abortBudget=0}={}){
   ...Object.fromEntries(["share/ViralCardGenerator","tender/TenderPursuitPlanner","tender/TenderBidGenerator","seo/JsonLd",
    "tender/TenderIntelligencePanel","tender/TenderDecisionPitch"].map(key=>["@/components/"+key,node]))
  },{Date:clock});
- return {reader,seo,page,reads:()=>reads,budget:()=>budget,puts:()=>puts,diagnostics,requests,reservations,timeoutMs,retryTransportAborted:()=>retryTransportAborted};
+ return {reader,seo,page,reads:()=>reads,budget:()=>budget,puts:()=>puts,diagnostics,requests,reservations,timeoutMs,retryTransportAborted:()=>retryTransportAborted,primaryTransportAborted:()=>primaryTransportAborted};
 }
 const entry={value:success()};
 const gateway={value:failure(503)};
@@ -227,4 +228,49 @@ test("retry-only shared limiter failure never invokes the DB quota writer; prima
  await assert.rejects(missing.reserveTenderDetailRetry(new AbortController().signal),error=>error.status===503);
  assert.equal(limiterCalls,2);
  assert.equal(rpcCalls,1);
+});
+
+test("first transport deadline cancels real wire I/O and recovers with one shared reservation inside the unchanged 5s envelope",async()=>{
+ const f=fixture([{value:failure(0),ms:3000,abortPrimaryTransport:true},entry],{shared:true});
+ const outcome=await f.reader.getCachedPublicTender(id);
+ assert.equal(f.primaryTransportAborted(),true);
+ assert.equal(outcome.ok,true);
+ assert.equal(outcome.item.id,id);
+ assert.deepEqual(f.requests,[id,id]);
+ assert.deepEqual(f.reservations,[null,2000]);
+ assert.equal(f.puts(),1);
+ assert.equal(metadata(f,outcome).robots.index,true);
+ assert.deepEqual(f.diagnostics,[["Public tender detail recovered","postgrest_transport_retry"]]);
+});
+test("early transport deadline never bypasses denied shared retry quota",async()=>{
+ const f=fixture([{value:failure(0),ms:3000,abortPrimaryTransport:true},entry],{shared:true,deny:2});
+ const outcome=await f.reader.getCachedPublicTender(id);
+ assert.equal(f.primaryTransportAborted(),true);
+ assert.equal(outcome.status,429);
+ assert.equal(f.reads(),1);
+ assert.equal(f.puts(),0);
+ assert.equal(metadata(f,outcome).robots.index,false);
+});
+test("known status-zero transport errors recover once; arbitrary status-zero errors and unconfigured limiters never retry",async()=>{
+ const transient={data:null,error:{message:"TypeError: fetch failed"},status:0};
+ const f=fixture([{value:transient,ms:500},entry],{shared:true});
+ assert.equal((await f.reader.getCachedPublicTender(id)).item.id,id);
+ assert.deepEqual(f.reservations,[null,4500]);
+ for(const [value,shared] of [[failure(0),true],[transient,false]]){
+  const g=fixture([{value},entry],{shared});
+  assert.equal((await g.reader.getCachedPublicTender(id)).ok,false);
+  assert.equal(g.reads(),1);
+  assert.equal(g.puts(),0);
+ }
+});
+test("a second transport failure stays unavailable, never cached or falsely indexable",async()=>{
+ const transient={data:null,error:{message:"TypeError: fetch failed"},status:0};
+ const f=fixture([{value:transient,ms:600},{value:transient,ms:1000},entry],{shared:true});
+ const outcome=await f.reader.getCachedPublicTender(id);
+ assert.equal(outcome.ok,false);
+ assert.equal(outcome.status,503);
+ assert.equal(f.reads(),2);
+ assert.equal(f.puts(),0);
+ assert.equal(metadata(f,outcome).robots.index,false);
+ assert.equal(f.diagnostics.at(-1)?.[1],"postgrest_transport");
 });

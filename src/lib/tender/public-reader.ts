@@ -5,6 +5,7 @@ import {reserveTenderDetailRetry,reserveTenderRefresh} from "./read-budget";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 const DETAIL_READ_DEADLINE_MS=5000;
 const DETAIL_RETRY_MIN_REMAINING_MS=1000;
+const DETAIL_PRIMARY_TRANSPORT_MS=3000;
 const searchShield=createPublicReadShield({deadlineMs:5000}),detailShield=createPublicReadShield({deadlineMs:DETAIL_READ_DEADLINE_MS}),batchShield=createPublicReadShield({deadlineMs:5000}),statsShield=createPublicReadShield({deadlineMs:5000});
 export const TENDER_READ_TTL=60;
 const MAX_SNAPSHOT_AGE=5*60*1000;
@@ -36,37 +37,62 @@ class TenderGatewayReadError extends Error {
 class TenderRetryDeadlineError extends Error {
  constructor(){super("Tender detail retry deadline reached");}
 }
+class TenderTransportReadError extends Error {
+ constructor(){super("Tender catalogue transport unavailable");}
+}
+type DetailFault="gateway"|"transport"|"transport_deadline";
 const freshDetail=(id:string)=>singleFill("detail:"+id,async()=>{
- // Preserve the existing full first-read shield and reserve before each
- // actual upstream attempt. No unmetered fallback to any other source.
  await reserveTenderRefresh();
  const started=Date.now();
- let gatewayFault=false;
- const attempt=(parent?:AbortSignal)=>detailShield.run(async signal=>{
-  const result=await getPublicTender(id,signal);
-  if(!result.ok){gatewayFault=result.retryableGateway===true&&!signal.aborted;throw Error(result.error);}
-  return {result,readAt:Date.now()};
+ // Keep the existing five-second envelope and shared circuit. When a
+ // shared retry limiter is configured, cancel the first wire read early
+ // enough to allow ONE metered recovery. Never race abandoned I/O.
+ const canRetry=Boolean(process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN);
+ const fault:{kind:DetailFault|null}={kind:null};
+ const attempt=(parent?:AbortSignal,primary=false)=>detailShield.run(async signal=>{
+  const early=primary&&canRetry?AbortSignal.timeout(DETAIL_PRIMARY_TRANSPORT_MS):undefined;
+  const wire=early?AbortSignal.any([signal,early]):signal;
+  try{
+   const result=await getPublicTender(id,wire);
+   if(!result.ok){
+    if(!signal.aborted&&!early?.aborted){
+     if(result.retryableGateway===true)fault.kind="gateway";
+     else if(canRetry&&result.retryableTransport===true)fault.kind="transport";
+    }
+    throw Error(result.error);
+   }
+   if(wire.aborted)throw Error("Tender detail transport deadline");
+   return {result,readAt:Date.now()};
+  }catch(error){
+   if(early?.aborted&&!signal.aborted)fault.kind="transport_deadline";
+   throw error;
+  }
  },parent);
- try{return await attempt();}
+ try{return await attempt(undefined,true);}
  catch(error){
-  if(!gatewayFault)throw error;
+  const reason=fault.kind;
+  if(!reason)throw error;
   const elapsed=Date.now()-started;
   const remaining=DETAIL_READ_DEADLINE_MS-elapsed;
-  if(elapsed<0||remaining<DETAIL_RETRY_MIN_REMAINING_MS)throw new TenderGatewayReadError();
-  // The remaining envelope also bounds the second quota check. The same
-  // shield counts the first failure and can refuse this second read.
+  if(elapsed<0||remaining<DETAIL_RETRY_MIN_REMAINING_MS){
+   if(reason==="gateway")throw new TenderGatewayReadError();
+   throw new TenderTransportReadError();
+  }
+  // Reserve before each actual query. Retry uses only the shared limiter;
+  // never fall back to another database or extend the overall deadline.
   const deadline=AbortSignal.timeout(remaining);
   try{await reserveTenderDetailRetry(deadline);}
   catch(retryBudgetError){if(deadline.aborted)throw new TenderRetryDeadlineError();throw retryBudgetError;}
   if(deadline.aborted)throw new TenderRetryDeadlineError();
-  gatewayFault=false;
+  fault.kind=null;
   try{
    const answer=await attempt(deadline);
-   console.info("Public tender detail recovered","postgrest_gateway_retry");
+   console.info("Public tender detail recovered",reason==="gateway"?"postgrest_gateway_retry":"postgrest_transport_retry");
    return answer;
   }catch(retryError){
    if(deadline.aborted)throw new TenderRetryDeadlineError();
-   if(gatewayFault)throw new TenderGatewayReadError();
+   if(fault.kind==="gateway")throw new TenderGatewayReadError();
+   if(fault.kind==="transport"||fault.kind==="transport_deadline")throw new TenderTransportReadError();
    throw retryError;
   }
  }
@@ -160,6 +186,7 @@ export async function getCachedPublicTender(id:string):ReturnType<typeof getPubl
   // Fixed categories only; no token, source payload or internal error message.
   const category=error&&typeof error==="object"&&"category" in error?error.category:null;
   const diagnostic=result.status===429?"quota":error instanceof TenderGatewayReadError?"postgrest_gateway"
+   :error instanceof TenderTransportReadError?"postgrest_transport"
    :error instanceof TenderRetryDeadlineError||category==="deadline"?"deadline"
    :category==="circuit_open"?"circuit_open"
    :error&&typeof error==="object"&&"status" in error&&error.status===503?"quota_service_unavailable"
