@@ -78,3 +78,8 @@ test("Featured Maldives requires the canonical first-party country landing and e
   assert.match(inspectFeatured(changed,byPath).join(),/Featured photo not exactly reviewed: Maldives/);
  }
 });
+
+test("browser capture includes the exact dedicated Maldives link without accepting other booking routes",()=>{
+ const source=readFileSync(new URL("../scripts/task08-live-media.mjs",import.meta.url),"utf8");
+ assert.ok(source.includes("c.querySelector('a[href^=\"/guides/\"],a[href^=\"/destinations/\"],a[href=\"/maldives-elite-escape\"]')"));
+});

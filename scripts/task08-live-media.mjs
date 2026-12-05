@@ -166,7 +166,7 @@ async function capture(page,selector){
   const license=c=>credited(c)?.querySelector('a[href^="https://creativecommons.org/"],a[href="https://www.pexels.com/license/"],a[href^="https://pixabay.com/service/license-summary/"]')?.href||"";
   const imgData=(i,c)=>({src:i.currentSrc||i.src,alt:i.alt,loaded:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight,source:source(c),title:heading(c)||i.alt||"untitled"});
   return {cards:[...document.querySelectorAll(selector)].map(c=>{
-   const href=c.querySelector('a[href^="/guides/"],a[href^="/destinations/"]')?.getAttribute("href")||"";
+   const href=c.querySelector('a[href^="/guides/"],a[href^="/destinations/"],a[href="/maldives-elite-escape"]')?.getAttribute("href")||"";
    return {title:heading(c),href,missing:/photo unavailable|rights-approved photo pending|illustrative visual/i.test(c.innerText),
     visualFrame:[...c.querySelectorAll('a,figure,[role="img"]')].some(e=>e.tagName!=="A"||e.matches('[aria-label^="Explore "][aria-label$=" destination guide"]')||[...e.classList].some(x=>x.startsWith("aspect-"))),
     source:source(c),license:license(c),images:[...c.querySelectorAll("img")].map(i=>imgData(i,c))};
