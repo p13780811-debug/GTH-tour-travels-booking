@@ -12,6 +12,7 @@ const hotelRouting=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":
 const audience=load("src/lib/tender/native-audience.ts");
 const nativeTender=load("scripts/cloudflare-native-tender.mjs",{"../src/lib/security/rate-limit.ts":{enforceRateLimit:async()=>{}},"../src/lib/tender/native-audience.ts":audience});
 const deps={
+ "../src/lib/supabase/travel-public-config.ts":load("src/lib/supabase/travel-public-config.ts",{}, {atob}),
  "./cloudflare-native-tender.mjs":nativeTender,
  "../src/lib/security/public-edge-cache.ts":{publicReadCacheKey:cache.publicReadCacheKey,readPublicEdgeCache:async()=>null,storePublicEdgeCache:async(_request,response)=>response},
  "../src/lib/mobility/city.ts":city,
@@ -136,4 +137,18 @@ test("registry native pulse failure preserves verified projects without caching 
  assert.equal(response.status,200);assert.equal(stored,0);
  assert.equal((await response.json()).items.length,1);
  assert.match(response.headers.get("X-GTH-Upstream-Diag"),/^op=registry_native_pulse;outcome=http_error;elapsed_ms=\d+;status=503;id=/);
+});
+
+test("dual database native mobility routes only catalogue to Travel and keeps traffic on Core",async()=>{
+ const isolated={...env,NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED:"true",NEXT_PUBLIC_TRAVEL_SUPABASE_URL:"https://travelfixture.supabase.co",NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:"sb_publishable_travel_fixture"};
+ const calls=[];
+ const run=make(async(input,init)=>{
+  const u=new URL(input);calls.push([u.hostname,u.pathname,init.headers.apikey]);
+  return Response.json(u.pathname.endsWith("/destinations")?[{name:"Mumbai",slug:"mumbai",country:"India",country_code:"IN"}]:{zones:[],reports:[]});
+ });
+ assert.equal((await run(req("/api/mobility/cities?q=Mumbai"),isolated)).status,200);
+ assert.equal((await run(req("/api/mobility/traffic?city=mumbai"),isolated)).status,200);
+ assert.deepEqual(calls,[["travelfixture.supabase.co","/rest/v1/destinations","sb_publishable_travel_fixture"],["fixture.supabase.co","/rest/v1/rpc/mobility_traffic_feed",env.NEXT_PUBLIC_SUPABASE_ANON_KEY]]);
+ assert.equal(await run(req("/api/mobility/cities?q=Mumbai"),{...isolated,NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:""}),null);
+ assert.equal(calls.length,2,"missing Travel configuration must never query Core");
 });
