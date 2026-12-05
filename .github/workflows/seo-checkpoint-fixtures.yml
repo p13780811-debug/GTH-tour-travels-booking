@@ -1,0 +1,24 @@
+name: GTH checkpointed SEO verification fixtures
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/monitor-seo.mjs
+      - scripts/seo-audit-checkpoint.mjs
+      - tests/seo-audit-checkpoint.test.mjs
+      - .github/workflows/seo-checkpoint-fixtures.yml
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+      - name: Verify failed-only checkpoint and unchanged SEO assertions (no live requests)
+        run: node --test tests/seo-audit-checkpoint.test.mjs tests/sitemap-daily-seo-monitor.test.mjs tests/task-04-seo-contract.test.mjs
