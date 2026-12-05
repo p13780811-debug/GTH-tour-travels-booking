@@ -26,3 +26,12 @@ test("unsupported terminal and wrong city are never silently converted into city
  assert.match(console,/if\(!isTerminalMode\(mode\)\|\|\(!fromTerminal&&!toTerminal\)\)return;[\s\S]+event.preventDefault\(\)/);
  assert.match(console,/if\(href\)window.location.assign\(href\);else setTerminalError\(true\)/);
 });
+
+test("boarding and arrival selects keep independent accessible labels and wait for hydration",()=>{
+ const source=readFileSync(new URL("../src/components/travel/FlagshipTransportConsole.tsx",import.meta.url),"utf8");
+ assert.match(source,/const terminalId=useId\(\)/);
+ for(const [side,caption] of [["from","Boarding"],["to","Arrival"]]){
+  assert.ok(source.includes('htmlFor={terminalId+"-'+side+'"}>'+caption+' {mode==="bus"?"stop":"pier"}</label>'));
+  assert.ok(source.includes('<select id={terminalId+"-'+side+'"} disabled={!ready}'));
+ }
+});

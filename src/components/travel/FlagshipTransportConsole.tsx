@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import TransportComparison from "./TransportComparison";
@@ -70,6 +70,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   const [railFallback,setRailFallback]=useState(false);
   const [compare,setCompare]=useState(false);
   const [railResults,setRailResults]=useState(false);
+  const terminalId=useId();
   const [fromTerminal,setFromTerminal]=useState("");
   const [toTerminal,setToTerminal]=useState("");
   const [terminalError,setTerminalError]=useState(false);
@@ -157,18 +158,20 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           </div>
           {isTerminalMode(mode)&&<fieldset className="mt-4 grid min-w-0 gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-2">
             <legend className="px-1 text-sm font-semibold">{mode==="bus"?"Bus stops":"Ferry piers"} (optional)</legend>
-            <label className="text-sm">Boarding {mode==="bus"?"stop":"pier"}
-              <select value={fromTerminal} onChange={event=>setFromTerminal(event.target.value)} className={field}>
+            <div className="grid min-w-0 gap-2">
+              <label className="text-sm" htmlFor={terminalId+"-from"}>Boarding {mode==="bus"?"stop":"pier"}</label>
+              <select id={terminalId+"-from"} disabled={!ready} value={fromTerminal} onChange={event=>setFromTerminal(event.target.value)} className={field}>
                 <option value="">Any verified departure terminal in the city</option>
                 {fromStops.map(stop=><option key={stop.id} value={stop.id}>{stop.name}</option>)}
               </select>
-            </label>
-            <label className="text-sm">Arrival {mode==="bus"?"stop":"pier"}
-              <select value={toTerminal} onChange={event=>setToTerminal(event.target.value)} className={field}>
+            </div>
+            <div className="grid min-w-0 gap-2">
+              <label className="text-sm" htmlFor={terminalId+"-to"}>Arrival {mode==="bus"?"stop":"pier"}</label>
+              <select id={terminalId+"-to"} disabled={!ready} value={toTerminal} onChange={event=>setToTerminal(event.target.value)} className={field}>
                 <option value="">Any verified arrival terminal in the city</option>
                 {toStops.map(stop=><option key={stop.id} value={stop.id}>{stop.name}</option>)}
               </select>
-            </label>
+            </div>
             <p className="text-xs leading-5 text-[var(--text-soft)] sm:col-span-2">Exact terminal booking searches are available on reviewed routes. Leave both blank for a city-to-city search. Confirm your boarding stop with the operator.</p>
             {terminalError&&<p role="alert" className="text-sm font-semibold sm:col-span-2">No verified booking link for this terminal pair. Select another pair, or clear both terminals to intentionally search by city.</p>}
           </fieldset>}
