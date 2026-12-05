@@ -22,6 +22,7 @@ import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
 import HotelPropertyImage from "@/components/hotel/HotelPropertyImage";
 import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
+import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";
 import HotelDiscoveryShowcase from "@/components/hotel/HotelDiscoveryShowcase";
 import HotelsDiscoveryPlacement from "@/components/hotel/HotelsDiscoveryPlacement";
 import HotelCurrencySelector from "@/components/hotel/HotelCurrencySelector";
@@ -377,7 +378,7 @@ function HotelsContent() {
                     </div>{hotelMode==="booking"&&<HotelCurrencySelector value={currency} onChange={changeCurrency}/>}</div>
                     {/* Destination booking guidance is owned by the existing supplier SearchBar. */}
                     {/* SEARCH */}
-                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience key={currency} currency={currency} /></div>}
+                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience key={currency} currency={currency} /><HotelOptionSelector key={"compare-"+currency} currency={currency}/></div>}
                     {hotelMode === "directory" && <div className="mt-8 gth-glass border border-[var(--border)] rounded-3xl p-3 md:p-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] gap-3">
                             <div className="flex items-center gap-3 bg-[var(--card)] rounded-2xl px-4 py-4 min-w-0">
