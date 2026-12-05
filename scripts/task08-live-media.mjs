@@ -219,14 +219,31 @@ async function live(){
     if(width<1024)await page.locator("#discover details summary").filter({hasText:"Refine your search"}).click();
     const sorter=page.locator('#discover select[name="sort"]:visible');
     assert.equal(await sorter.inputValue(),"name");
-    const status=await page.locator("#discover").innerText();
-    assert.match(status,/Page 1 of/i);
-    assert.doesNotMatch(status,/temporarily unavailable|photo unavailable|rights-approved photo pending/i);
+    const pageStatus=page.locator('#discover span[role="status"]');
+    const status=await pageStatus.innerText();
+    // The bounded index can omit an exact total; require the honest label and
+    // below prove the pagination works by opening a distinct page.
+    assert.match(status,/^(?:18 on this page · Page 1|[\d,]+ matches · Page 1 of (?:[2-9]|[1-9]\d+))$/i);
+    assert.doesNotMatch(await page.locator("#discover").innerText(),/temporarily unavailable|photo unavailable|rights-approved photo pending/i);
     await page.locator("#discover article").nth(17).waitFor({state:"attached",timeout:25000});
     const snap=await capture(page,"#discover article");entry.cards=snap.cards;
     if(navigatedRecords)assert.deepEqual(snap.cards.map(c=>c.href),navigatedRecords,"Linked and direct A–Z page-one identities must agree");
     const {coverage,failures}=inspectDirectory(snap.cards,byPath);entry.coverage=coverage;
     for(const message of [...failures,...duplicatePhotos(snap.cards.flatMap(c=>c.images),byPath)])fail(message);
+    const next=page.getByRole("navigation",{name:"Destination pages",exact:true}).getByRole("link",{name:"Next",exact:true});
+    const pageTwo=url=>url.origin===origin&&url.pathname==="/destinations"&&url.searchParams.get("sort")==="name"&&url.searchParams.get("page")==="2"&&url.hash==="#discover";
+    const href=await next.getAttribute("href");
+    assert.ok(href&&pageTwo(new URL(href,origin)),"The next link must retain A–Z and navigate to page 2");
+    await next.click();
+    await page.waitForURL(pageTwo,{timeout:25000});
+    await page.locator('#discover span[role="status"]').filter({hasText:/\bPage 2(?: of \d+)?$/i}).waitFor({timeout:25000});
+    const pageTwoRows=page.locator('#discover[data-catalog-state="catalog"] article');
+    await pageTwoRows.nth(17).waitFor({state:"attached",timeout:25000});
+    assert.equal(await pageTwoRows.count(),18);
+    const nextIds=await pageTwoRows.evaluateAll(cards=>cards.map(c=>c.querySelector('h4 a[href^="/destinations/"]')?.getAttribute("href")));
+    const firstIds=new Set(snap.cards.map(c=>c.href));
+    assert.ok(nextIds.every(link=>link&&!firstIds.has(link))&&new Set(nextIds).size===18,"Page two must contain 18 actual distinct city links");
+    entry.pageTwoDistinctRecords=nextIds.length;
    });
    await check("guides","/guides",async(page,entry,fail)=>{
     await page.locator("main article").first().waitFor({timeout:20000});
