@@ -1,5 +1,7 @@
 # GTH PRO: live release handoff
 
+**6:15 UTC Transport checkpoint (supersedes prior run):** The first protected test searched for “Ferry”; the actual button is “Ferries.” All ten code checks passed. No product or public deployment changed. Corrected test-only head `b3b225a3b21033114b728709aded3aa0e8accf1c` is running in [protected preview](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47487787518). Require actual mobile and desktop interaction before any release.
+
 ### Latest verified checkpoint · 5 Dec 2026, 05:48 UTC
 
 - **Hotels comparison is live** on [app](https://www.gthproglobal.com/app/hotels?view=booking#compare-hotel-options) and [website](https://www.gthproglobal.com/hotels?view=booking#compare-hotel-options). [Production run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47484057201) passed both jobs and the final exact active-version check. Tokyo dates, GBP and three guests across two rooms passed actual browser checks; fallback links disclose which details they do not carry. No bookings, live price claims or supplier charges. Current app commit `bd68ca6b3fa392fadfa0931bf7cad1caed7dc763`; current Worker `6c04d8f0-0f95-4114-afad-c18bfd1ffb1a`; release main `f8bbd40863730ea98ec4b6c6aca071874a70f9c4`.
