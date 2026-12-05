@@ -1,4 +1,4 @@
-name: GTH mobile Flights protected Cloudflare preview
+name: GTH mobile Flights and full protected Cloudflare preview
 on:
   push:
     branches: [fix/mobile-app-flight-tab]
@@ -36,22 +36,24 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          fetch-depth: 12
+          fetch-depth: 0
       - name: Verify exact owner-repository mobile Flights candidate before using preview credentials
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "82d3fbbcca20542daea29be831d8296e02a2c523"
-          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "a93660523505ecf36c8fa4b11b8547a72c1d3673"
-          git merge-base --is-ancestor "a93660523505ecf36c8fa4b11b8547a72c1d3673" HEAD
+          test "$(git rev-parse HEAD^)" = "002ded29f1f05fd25d81cf9d446d05c7bf5a5e47"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "78d9fa71bbe7e5849e6838696284079217860c59"
+          git merge-base --is-ancestor "78d9fa71bbe7e5849e6838696284079217860c59" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr297-preview.yml"
-          test "$(git diff --name-only a93660523505ecf36c8fa4b11b8547a72c1d3673 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr297-preview.yml scripts/qa-app-unified-journey.mjs src/components/mobile/AppBottomNav.tsx | LC_ALL=C sort)"
+          test "$(git diff --name-only 78d9fa71bbe7e5849e6838696284079217860c59 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr297-preview.yml scripts/qa-app-unified-journey.mjs src/components/mobile/AppBottomNav.tsx | LC_ALL=C sort)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.base.ref')" = main
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.head.ref')" = fix/mobile-app-flight-tab
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.base.sha')" = 78d9fa71bbe7e5849e6838696284079217860c59
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: steps.gate.outputs.ready == 'true'
         with:
@@ -59,6 +61,9 @@ jobs:
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
+      - name: Run exact Tender gateway, cache and shared quota regression fixtures
+        if: steps.gate.outputs.ready == 'true'
+        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs
       - name: Install pinned adapter outside locked app dependency tree
         if: steps.gate.outputs.ready == 'true'
         shell: bash
@@ -147,15 +152,16 @@ jobs:
         run: |
           python3 -m pip install --user playwright==1.56.0
           python3 -m playwright install --with-deps chromium
-      - name: Authenticated Featured Destinations and route audit
+      - name: Authenticated mobile Flights, Tender identities, Featured Destinations, full media and route audit
         if: steps.gate.outputs.ready == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GTH_PR273_CANDIDATE: '1'
-          GTH_PR299_DESTINATIONS_QA_OUTPUT: ${{ runner.temp }}/gth-pr299-preview
+          GTH_PR299_DESTINATIONS_QA_OUTPUT: ${{ runner.temp }}/gth-pr306-preview
         run: |
           set -euo pipefail
+          trap 'git restore -- scripts/cloudflare-featured-destinations-qa.py scripts/cloudflare-live-audit.py' EXIT
           npm install --prefix "$RUNNER_TEMP/gth-live-browser" --no-audit --no-fund --save-exact playwright@1.56.0
           "$RUNNER_TEMP/gth-live-browser/node_modules/.bin/playwright" install chromium
           python3 - <<'PY'
@@ -184,6 +190,46 @@ jobs:
                           identity_links = rows.locator('h4 a').evaluate_all("links => links.map(link => link.getAttribute('href'))")
                           assert len(identity_links) == len(set(identity_links)) == 18
                           assert all(href and href.startswith("/destinations/") for href in identity_links)
+                          def assert_real_directory_visuals(view):
+                              directory_rows = page.locator('#discover[data-catalog-state="catalog"] article')
+                              assert directory_rows.count() == 18
+                              assert page.locator("#discover").get_by_text("Photo unavailable", exact=False).count() == 0
+                              results = directory_rows.evaluate_all('''async rows => {
+                                return await Promise.all(rows.map(async row => {
+                                  const images = [...row.querySelectorAll('img')];
+                                  const box = row.querySelector('[class*="aspect-[16/9]"]') !== null;
+                                  const sources = [];
+                                  for (const img of images) {
+                                    img.loading = 'eager';
+                                    let deadline;
+                                    try {
+                                      await Promise.race([img.decode(), new Promise((_, reject) => {
+                                        deadline = setTimeout(() => reject(Error('directory image timeout')), 12000);
+                                      })]);
+                                      if (img.naturalWidth > 0 && img.naturalHeight > 0 && img.alt.trim()) {
+                                        sources.push(new URL(img.currentSrc, location.origin).pathname);
+                                      }
+                                    } catch {}
+                                    finally { clearTimeout(deadline); }
+                                  }
+                                  return {box, count: images.length, sources,
+                                    href: row.querySelector('h4 a')?.getAttribute('href')};
+                                }));
+                              }''')
+                              hrefs=[r["href"] for r in results]
+                              assert len(set(hrefs)) == len(hrefs) == 18
+                              assert all(isinstance(href,str) and href.startswith("/destinations/") for href in hrefs)
+                              assert all(isinstance(r["count"],int) and (
+                                  not r["box"] if r["count"]==0 else r["count"]==len(r["sources"])==1
+                              ) for r in results), [(r["box"],r["count"],len(r["sources"])) for r in results]
+                              print("PR306_DIRECTORY_VISUAL_ROWS_OK", width, view, len(results),
+                                    sum(r["count"] for r in results), flush=True)
+                          assert_real_directory_visuals("grid")
+                          list_view=page.get_by_role("button",name="List view",exact=True)
+                          list_view.click()
+                          page.wait_for_function('''() => document.querySelector(
+                              '#discover button[aria-label="List view"]')?.getAttribute("aria-pressed")==="true" ''')
+                          assert_real_directory_visuals("list")
           """
           assert source.count(old)==1
           source=source.replace(old,new,1)
@@ -214,15 +260,15 @@ jobs:
           patch('scenarios.push(row);await page.close();','console.log("LIVE_MEDIA",JSON.stringify({path,width,theme,images:row.images,broken:row.broken.length,duplicates:row.duplicates.length,clipped:row.clipped.length,error:row.error||null}));scenarios.push(row);await page.close();')
           Path(os.environ["RUNNER_TEMP"],"gth-pr299-protected-media.mjs").write_text(source)
           from pathlib import Path
-          Path("scripts/gth-pr297-staged-qa.py").write_text('"""Read-only acceptance for the actual mobile bottom Flights control."""\nimport re\nfrom urllib.parse import urlsplit\nfrom playwright.sync_api import sync_playwright, expect\n\nORIGINS = frozenset((\n    "https://www.gthproglobal.com",\n    "https://gth-pro-preview-20261126.p13780811.workers.dev",\n))\n\ndef verify_mobile_flights(origin, access_headers=None):\n    assert origin in ORIGINS\n    if access_headers:\n        assert origin != "https://www.gthproglobal.com"\n        assert set(access_headers) == {"CF-Access-Client-Id", "CF-Access-Client-Secret"}\n    host = urlsplit(origin).netloc\n\n    def route_readonly(route):\n        parts = urlsplit(route.request.url)\n        if route.request.method not in ("HEAD","GET") or parts.scheme!="https" or parts.netloc!=host:\n            return route.abort()\n        if not access_headers:\n            return route.continue_()\n        response = route.fetch(\n            headers={**route.request.headers, **access_headers},\n            max_redirects=0,\n            timeout=25000,\n        )\n        return route.fulfill(response=response)\n\n    with sync_playwright() as playwright:\n        browser = playwright.chromium.launch(headless=True)\n        try:\n            for width in (320,360,390,428):\n                context=browser.new_context(viewport={"width":width,"height":844},\n                    is_mobile=True,has_touch=True,device_scale_factor=1)\n                try:\n                    context.route("**/*", route_readonly)\n                    page=context.new_page()\n                    response=page.goto(origin+"/app",wait_until="domcontentloaded",timeout=60000)\n                    assert response.status==200 and page.url==origin+"/app",width\n                    nav=page.get_by_role("navigation",name="GTH PRO app navigation",exact=True)\n                    flights=nav.get_by_role("link",name="Flights",exact=True)\n                    hotels=page.locator(\'[data-marketplace-services]\').get_by_role("link",name=re.compile(r"^Hotels\\b"))\n                    expect(flights).to_be_visible()\n                    expect(flights).to_have_attribute("href","/app/flights")\n                    expect(hotels).to_be_visible()\n                    expect(hotels).to_have_attribute("href","/app/hotels")\n                    if width==390:\n                        flights.tap()\n                        page.wait_for_url(re.compile(re.escape(origin)+r"/app/flights(?:[?#].*)?$"),\n                                          wait_until="domcontentloaded",timeout=45000)\n                        expect(page).to_have_title(re.compile(r"\\bFlights\\b"))\n                    print("PR297_MOBILE_FLIGHTS_OK",width,"tap" if width==390 else "links",flush=True)\n                finally:\n                    context.close()\n        finally:\n            browser.close()\n')
+          Path(os.environ["RUNNER_TEMP"], "gth-pr297-staged-qa.py").write_text('"""Read-only acceptance for the actual mobile bottom Flights control."""\nimport re\nfrom urllib.parse import parse_qs, urlsplit\nfrom playwright.sync_api import sync_playwright, expect\n\nORIGINS = frozenset((\n    "https://www.gthproglobal.com",\n    "https://gth-pro-preview-20261126.p13780811.workers.dev",\n))\n\ndef verify_mobile_flights(origin, access_headers=None):\n    assert origin in ORIGINS\n    if access_headers:\n        assert origin != "https://www.gthproglobal.com"\n        assert set(access_headers) == {"CF-Access-Client-Id", "CF-Access-Client-Secret"}\n    host = urlsplit(origin).netloc\n\n    def route_readonly(route):\n        parts = urlsplit(route.request.url)\n        if route.request.method not in ("HEAD","GET") or parts.scheme!="https" or parts.netloc!=host:\n            return route.abort()\n        if not access_headers:\n            return route.continue_()\n        response = route.fetch(\n            headers={**route.request.headers, **access_headers},\n            max_redirects=0,\n            timeout=25000,\n        )\n        return route.fulfill(response=response)\n\n    with sync_playwright() as playwright:\n        browser = playwright.chromium.launch(headless=True)\n        try:\n            for width in (320,360,390,428):\n                context=browser.new_context(viewport={"width":width,"height":844},\n                    is_mobile=True,has_touch=True,device_scale_factor=1)\n                try:\n                    context.route("**/*", route_readonly)\n                    page=context.new_page()\n                    home=origin+"/app"+("?country=GB&city=London" if width==428 else "")\n                    response=page.goto(home,wait_until="domcontentloaded",timeout=60000)\n                    assert response.status==200 and page.url==home,width\n                    nav=page.get_by_role("navigation",name="GTH PRO app navigation",exact=True)\n                    flights=nav.get_by_role("link",name="Flights",exact=True)\n                    hotels=page.locator(\'[data-marketplace-services]\').get_by_role("link",name=re.compile(r"^Hotels\\b"))\n                    expect(flights).to_be_visible()\n                    expect(flights).to_have_attribute("href","/app/flights")\n                    expect(hotels).to_be_visible()\n                    expect(hotels).to_have_attribute("href",re.compile(r"^/app/hotels(?:\\?[^#]+)?$"))\n                    hotel_link=urlsplit(hotels.get_attribute("href"))\n                    assert not hotel_link.netloc and hotel_link.path=="/app/hotels" and not hotel_link.fragment\n                    hotel_context=parse_qs(hotel_link.query)\n                    assert set(hotel_context)<={"country","city"},hotel_context\n                    if width==428:\n                        assert hotel_context=={"country":["GB"],"city":["London"]},hotel_context\n                    if width==390:\n                        flights.tap()\n                        page.wait_for_url(re.compile(re.escape(origin)+r"/app/flights(?:[?#].*)?$"),\n                                          wait_until="domcontentloaded",timeout=45000)\n                        expect(page).to_have_title(re.compile(r"\\bFlights\\b"))\n                        expect(page.locator(\'[data-marketplace-hero][aria-label="Flights"]\')).to_be_visible(timeout=12000)\n                    print("PR297_MOBILE_FLIGHTS_OK",width,"tap" if width==390 else "links",flush=True)\n                finally:\n                    context.close()\n        finally:\n            browser.close()\n')
           p=Path("scripts/cloudflare-live-audit.py")
           source=p.read_text()
           anchor='    routes=[\n'
           assert source.count(anchor)==1
           extra='''    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
                   from runpy import run_path
-                  verify_mobile_flights = run_path("scripts/gth-pr297-staged-qa.py")["verify_mobile_flights"]
-                  verify_mobile_flights("https://"+host,headers)
+                  verify=run_path(os.path.join(os.environ["RUNNER_TEMP"],"gth-pr297-staged-qa.py"))["verify_mobile_flights"]
+                  verify("https://"+host,headers)
                   env = {**os.environ, "GTH_QA_BASE": "https://"+host,
                          "GTH_PREVIEW_MEDIA_ID": headers["CF-Access-Client-Id"],
                          "GTH_PREVIEW_MEDIA_SECRET": headers["CF-Access-Client-Secret"]}
@@ -230,7 +276,111 @@ jobs:
                                  env=env, check=True, timeout=510)
                   print("PR299_PROTECTED_FULL_MEDIA_GATE_PASSED", flush=True)
           '''
-          p.write_text(source.replace(anchor,extra+anchor,1))
+          readiness_anchor = '    if os.environ.get("GTH_TRANSPORT_QA_OUTPUT"):\n'
+          assert source.count(readiness_anchor)==1
+          tender_read_only = '''    from html.parser import HTMLParser
+              from pathlib import Path
+
+              class TenderProofParser(HTMLParser):
+                  def __init__(self):
+                      super().__init__()
+                      self.canonical = []
+                      self.robots = []
+                      self.article_depth = 0
+                      self.heading_parts = None
+                      self.headings = []
+
+                  def handle_starttag(self, tag, attrs):
+                      values = dict(attrs)
+                      if tag == "link" and "canonical" in (values.get("rel") or "").lower().split():
+                          self.canonical.append(values.get("href"))
+                      if tag == "meta" and (values.get("name") or "").lower() in ("robots", "googlebot"):
+                          self.robots.append(values.get("content") or "")
+                      if tag == "article":
+                          self.article_depth += 1
+                      if tag == "h1" and self.article_depth:
+                          self.heading_parts = []
+
+                  def handle_endtag(self, tag):
+                      if tag == "article" and self.article_depth:
+                          self.article_depth -= 1
+                      if tag == "h1" and self.heading_parts is not None:
+                          self.headings.append(" ".join("".join(self.heading_parts).split()))
+                          self.heading_parts = None
+
+                  def handle_data(self, data):
+                      if self.heading_parts is not None:
+                          self.heading_parts.append(data)
+
+              preview_host = "gth-pro-preview-20261126.p13780811.workers.dev"
+              if host != preview_host or not any(isinstance(handler, NoRedirect) for handler in opener.handlers):
+                  raise RuntimeError("Tender proof cannot leave the exact protected preview host")
+              tender_ids = (
+                  "5b369ba2-86c8-4358-9a17-df3d21fbc92d",
+                  "812f7ce2-2449-4ac0-b8e3-ed85c5469f89",
+                  "68685693-0e34-41db-8963-e457db6aa266",
+              )
+              results = []
+              next_start = 0.0
+              for sequence, tender_id in enumerate(tender_ids, 1):
+                  time.sleep(max(0.0, next_start - time.monotonic()))
+                  started = time.monotonic()
+                  next_start = started + 3.0
+                  path = "/tender/" + tender_id
+                  url = "https://" + preview_host + path
+                  data = {"case": sequence, "http": 0, "same_url": False,
+                          "exact_canonical": False, "preview_noindex": False,
+                          "real_detail": False, "result": "transport_error"}
+                  try:
+                      req = urllib.request.Request(url, headers={
+                          "CF-Access-Client-Id": headers["CF-Access-Client-Id"],
+                          "CF-Access-Client-Secret": headers["CF-Access-Client-Secret"],
+                          "User-Agent": "GTH authorized read-only preview QA",
+                          "Accept": "text/html",
+                      }, method="GET")
+                      # Reuse the existing authenticated opener with redirects disabled.
+                      with opener.open(req, timeout=12) as response:
+                          data["http"] = response.status
+                          data["same_url"] = response.geturl() == url
+                          if data["http"] == 200 and data["same_url"] and response.headers.get_content_type() == "text/html":
+                              body = response.read(4_000_001)
+                              if len(body) <= 4_000_000:
+                                  parsed = TenderProofParser()
+                                  parsed.feed(body.decode("utf-8", "strict"))
+                                  parsed.close()
+                                  data["exact_canonical"] = parsed.canonical == ["https://gth-pro.vercel.app" + path]
+                                  data["preview_noindex"] = any("noindex" in value.lower().replace(",", " ").split()
+                                                                 for value in parsed.robots)
+                                  data["real_detail"] = len(parsed.headings) == 1 and len(parsed.headings[0]) >= 12 and all(
+                                      word not in parsed.headings[0].lower() for word in (
+                                          "tender record unavailable", "find verified public tenders", "tender unavailable",
+                                      )
+                                  )
+                                  data["result"] = "pass" if all(data[key] for key in (
+                                      "exact_canonical", "preview_noindex", "real_detail",
+                                  )) else "detail_metadata_or_content"
+                              else:
+                                  data["result"] = "bounded_body_exceeded"
+                          else:
+                              data["result"] = "wrong_response_shape"
+                  except urllib.error.HTTPError as exc:
+                      data["http"] = exc.code
+                      data["result"] = "http_failure"
+                  except (UnicodeError, ValueError):
+                      data["result"] = "invalid_html"
+                  except (OSError, TimeoutError):
+                      data["result"] = "transport_error"
+                  data["elapsed_ms"] = round((time.monotonic()-started)*1000)
+                  results.append(data)
+                  print("PR306_PROTECTED_TENDER_DETAIL", json.dumps(data, sort_keys=True), flush=True)
+              report_root = Path(os.environ["GTH_PR299_DESTINATIONS_QA_OUTPUT"])
+              report_root.mkdir(parents=True, exist_ok=True)
+              (report_root/"tender-read-only-evidence.json").write_text(json.dumps(results, indent=2))
+              if len(results) != 3 or any(result["result"] != "pass" for result in results):
+                  raise RuntimeError("Protected Tender identity and canonical gate failed")
+              print("PR306_PROTECTED_TENDER_IDENTITY_GATE_PASSED 3/3", flush=True)
+          '''
+          p.write_text(source.replace(readiness_anchor,tender_read_only+readiness_anchor,1).replace(anchor,extra+anchor,1))
           PY
           python3 scripts/cloudflare-live-audit.py
       - name: Confirm audited candidate is still the exact PR head
@@ -239,6 +389,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/297 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = 78d9fa71bbe7e5849e6838696284079217860c59
       - name: Reconfirm protected Worker after authenticated audit
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -261,8 +412,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pr299-protected-browser-qa
-          path: ${{ runner.temp }}/gth-pr299-preview
+          name: pr297-protected-browser-qa
+          path: ${{ runner.temp }}/gth-pr306-preview
           if-no-files-found: warn
 
 
@@ -270,6 +421,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pr299-protected-full-media
+          name: pr297-protected-full-media
           path: /tmp/gth-media-audit/
           if-no-files-found: warn
