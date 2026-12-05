@@ -73,7 +73,7 @@ test("Featured Maldives requires the canonical first-party country landing and e
  const rows=featured();
  assert.deepEqual(inspectFeatured(rows,byPath),[]);
  const index=rows.findIndex(row=>row.title==="Maldives");
- for(const href of ["/maldives-elite-escape?country=India","/destinations/maldives?country=Maldives","https://hotel.gthproglobal.com/maldives-elite-escape"]){
+ for(const href of ["/maldives-elite-escape?country=India","/destinations/maldives?country=Maldives",new URL("/maldives-elite-escape","https://example.invalid").href]){
   const changed=rows.map((row,i)=>i===index?{...row,href}:row);
   assert.match(inspectFeatured(changed,byPath).join(),/Featured photo not exactly reviewed: Maldives/);
  }
