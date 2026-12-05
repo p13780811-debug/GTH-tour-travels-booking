@@ -1,4 +1,4 @@
-import {DirectorySourceUnavailable} from "./directory-read-recovery.ts";
+import {DirectorySourceUnavailable} from "./directory-read-recovery";
 
 export type DirectoryRow={name:string;slug:string;description:string|null;country:string|null;country_code:string|null};
 type Store=Pick<Cache,"match"|"put"|"delete">;

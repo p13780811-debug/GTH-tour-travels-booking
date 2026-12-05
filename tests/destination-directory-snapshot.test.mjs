@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {directorySnapshotKey,readRegionalDirectory} from "../src/app/destinations/directory-snapshot.ts";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+const recoveryUrl=new URL("../src/app/destinations/directory-read-recovery.ts",import.meta.url);
+const source=readFileSync(new URL("../src/app/destinations/directory-snapshot.ts",import.meta.url),"utf8")
+ .replace('"./directory-read-recovery"',JSON.stringify(recoveryUrl.href));
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {directorySnapshotKey,readRegionalDirectory}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
 import {DirectorySourceUnavailable,isTemporaryDirectoryFailure} from "../src/app/destinations/directory-read-recovery.ts";
 const rows=[{name:"A city",slug:"a-city-in",country:"India",country_code:"IN",description:"A public record"}];
 function fixture(){let now=1_800_000_000_000;const values=new Map();return {now:()=>now,advance:ms=>{now+=ms},values,store:{match:async key=>values.get(key.url)?.clone(),put:async(key,response)=>{values.set(key.url,response.clone())},delete:async key=>values.delete(key.url)}}}

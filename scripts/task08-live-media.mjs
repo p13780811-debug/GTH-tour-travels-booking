@@ -222,6 +222,7 @@ async function live(){
     await page.getByRole("heading",{name:"Explore destinations",exact:true}).waitFor({timeout:25000});
     assert.equal(await page.getByRole("heading",{name:"Featured Destinations",level:1,exact:true}).count(),0);
     if(width<1024)await page.locator("#discover details summary").filter({hasText:"Refine your search"}).click();
+    assert.equal(await page.locator("#discover").getAttribute("data-catalog-state"),"catalog","Actual catalogue required; editorial or stale snapshot is not live acceptance");
     const sorter=page.locator('#discover select[name="sort"]:visible');
     assert.equal(await sorter.inputValue(),"name");
     const pageStatus=page.locator('#discover span[role="status"]');
