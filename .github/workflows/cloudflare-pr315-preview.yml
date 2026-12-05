@@ -44,18 +44,34 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "bc0330e2f8b128dc910171e68fe6a475fa1c78eb"
+          test "$(git rev-parse HEAD^)" = "8fc9fb1ed92a03dd2335a319c88af01b2583a7da"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "40c01f17b23c3b7116acaf87186aa2fd07befa5f"
           git merge-base --is-ancestor "40c01f17b23c3b7116acaf87186aa2fd07befa5f" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr315-preview.yml"
-          test "$(git diff --name-only 40c01f17b23c3b7116acaf87186aa2fd07befa5f HEAD | LC_ALL=C sort)" = "$(printf '%s\n' '.github/workflows/cloudflare-pr315-preview.yml' 'src/lib/tender/catalog.ts' 'src/lib/tender/public-reader.ts' 'tests/tender-detail-gateway-recovery.test.mjs' | LC_ALL=C sort)"
+          test "$(git diff --name-only 40c01f17b23c3b7116acaf87186aa2fd07befa5f HEAD | LC_ALL=C sort)" = "$(printf '%s\n' '.github/workflows/cloudflare-pr315-preview.yml' '.github/workflows/cloudflare-pr315-tender-source-probe.yml' 'src/lib/tender/catalog.ts' 'src/lib/tender/public-reader.ts' 'src/lib/tender/read-budget.ts' 'tests/tender-detail-gateway-recovery.test.mjs' 'tests/tender-read-budget.test.mjs' | LC_ALL=C sort)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.base.ref')" = main
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.ref')" = fix/tender-bounded-transport-recovery-20261206
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.base.sha')" = 40c01f17b23c3b7116acaf87186aa2fd07befa5f
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=bc0330e2f8b128dc910171e68fe6a475fa1c78eb&event=pull_request&per_page=100" | jq -e --arg sha "bc0330e2f8b128dc910171e68fe6a475fa1c78eb" '.total_count == 9 and (.workflow_runs | length == 9 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' >/dev/null
+          # Await only the exact already-running app CI; no extra DB reads or build.
+          # A failed/cancelled check terminates immediately, never weakens the gate.
+          for attempt in $(seq 1 40); do
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=8fc9fb1ed92a03dd2335a319c88af01b2583a7da&event=pull_request&per_page=100")"
+            if jq -e 'any(.workflow_runs[]; .status=="completed" and .conclusion!="success")' <<< "$runs" >/dev/null; then
+              echo "Exact application CI failed; no preview deployment."
+              exit 1
+            fi
+            if jq -e --arg sha "8fc9fb1ed92a03dd2335a319c88af01b2583a7da" '.total_count == 9 and (.workflow_runs | length == 9 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' <<< "$runs" >/dev/null; then
+              echo "Exact application CI verified 9/9."
+              break
+            fi
+            if [ "$attempt" -eq 40 ]; then echo "Exact CI incomplete; no preview deployment."; exit 1; fi
+            sleep 15
+          done
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "40c01f17b23c3b7116acaf87186aa2fd07befa5f"
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         if: steps.gate.outputs.ready == 'true'
         with:
@@ -486,7 +502,11 @@ jobs:
                               body = response.read(4_000_001)
                               if len(body) <= 4_000_000:
                                   parsed = TenderProofParser()
-                                  parsed.feed(body.decode("utf-8", "strict"))
+                                  html = body.decode("utf-8", "strict")
+                                  data["unavailable_state"] = ("quota_busy" if "Catalogue refresh is busy" in html else
+                                                               "transient_read" if "Tender catalog temporarily unavailable" in html else
+                                                               "record_unavailable" if "Tender record unavailable" in html else "none")
+                                  parsed.feed(html)
                                   parsed.close()
                                   data["exact_canonical"] = parsed.canonical == ["https://gth-pro.vercel.app" + path]
                                   data["preview_noindex"] = any("noindex" in value.lower().replace(",", " ").split()
@@ -512,7 +532,7 @@ jobs:
                       data["result"] = "transport_error"
                   data["elapsed_ms"] = round((time.monotonic()-started)*1000)
                   results.append(data)
-                  print("PR306_PROTECTED_TENDER_DETAIL", json.dumps(data, sort_keys=True), flush=True)
+                  print("PR315_PROTECTED_TENDER_DETAIL", json.dumps(data, sort_keys=True), flush=True)
               report_root = Path(os.environ["GTH_PR299_DESTINATIONS_QA_OUTPUT"])
               report_root.mkdir(parents=True, exist_ok=True)
               (report_root/"tender-read-only-evidence.json").write_text(json.dumps(results, indent=2))
