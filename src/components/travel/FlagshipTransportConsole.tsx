@@ -6,6 +6,7 @@ import Link from "next/link";
 import TransportComparison from "./TransportComparison";
 import RailBookingOptions from "./RailBookingOptions";
 import RailStationInput from "./RailStationInput";
+import {isTerminalMode,transportTerminals,terminalSearchHref} from "@/lib/travel/transport-terminals";
 import {railStationSeeds,railStationIndexPath,readRailStationIndex,type RailStation} from "@/lib/travel/rail-stations";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportCityCountries, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
@@ -69,6 +70,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   const [railFallback,setRailFallback]=useState(false);
   const [compare,setCompare]=useState(false);
   const [railResults,setRailResults]=useState(false);
+  const [fromTerminal,setFromTerminal]=useState("");
+  const [toTerminal,setToTerminal]=useState("");
+  const [terminalError,setTerminalError]=useState(false);
+  const fromStops=isTerminalMode(mode)?transportTerminals(mode,from):[];
+  const toStops=isTerminalMode(mode)?transportTerminals(mode,to):[];
   const [stations,setStations]=useState<readonly RailStation[]>(railStationSeeds);
   useEffect(()=>{
     if(mode!=="train")return;
@@ -96,7 +102,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   if (preference==="Fastest") routes.sort((a,b)=>a.minutes-b.minutes);
   if (preference==="Cheapest" && new Set(routes.map(route=>route.currency)).size===1) routes.sort((a,b)=>a.fare-b.fare);
   function selectMode(next: TransportConsoleMode) {
-    setMode(next);setRailFallback(false);setCompare(false);setRailResults(false);
+    setMode(next);setRailFallback(false);setCompare(false);setRailResults(false);setFromTerminal("");setToTerminal("");setTerminalError(false);
     if (next!=="pass") setRegion(regionFor(next));
   }
 
@@ -114,7 +120,13 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
       </div>}
       {invalid&&<p role="alert" className="mt-4 text-sm text-[var(--text)]">Check the cities, travel date and passenger count, then try again.</p>}
       {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
-        <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);if(railResults)setRailResults(false);}}>
+        <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);if(railResults)setRailResults(false);setTerminalError(false);}}
+          onSubmit={event=>{
+            if(!isTerminalMode(mode)||(!fromTerminal&&!toTerminal))return;
+            event.preventDefault();
+            const href=terminalSearchHref({mode,fromCity:from,toCity:to,fromTerminal,toTerminal,date,people});
+            if(href)window.location.assign(href);else setTerminalError(true);
+          }}>
           {railFallback&&mode==="train"&&<p role="status" className="mb-3 text-sm leading-6 text-[var(--text-soft)]">Your journey is still selected. Check the rail booking options below.</p>}
           <input type="hidden" name="mode" value={mode}/>
           {mode==="train"&&<input type="hidden" name="railSearch" value="1"/>}
@@ -125,11 +137,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           </datalist>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)] items-end gap-2 lg:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)_minmax(0,.8fr)_auto] lg:gap-3">
             <label className="grid min-w-0 gap-2 text-sm font-semibold">From
-              {mode==="train"?<RailStationInput name="from" label="Departure railway station" value={from} onValue={setFrom} stations={stations} className={field}/>:<input name="from" value={from} onChange={e=>setFrom(e.target.value)} list="transport-cities" placeholder="Origin city" minLength={2} maxLength={80} required className={field}/>}
+              {mode==="train"?<RailStationInput name="from" label="Departure railway station" value={from} onValue={setFrom} stations={stations} className={field}/>:<input name="from" value={from} onChange={e=>{setFrom(e.target.value);setFromTerminal("");}} list="transport-cities" placeholder="Origin city" minLength={2} maxLength={80} required className={field}/>}
             </label>
-            <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);setRailResults(false);setRailFallback(false);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
+            <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);setRailResults(false);setRailFallback(false);setFromTerminal("");setToTerminal("");setTerminalError(false);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
             <label className="grid min-w-0 gap-2 text-sm font-semibold">To
-              {mode==="train"?<RailStationInput name="to" label="Arrival railway station" value={to} onValue={setTo} stations={stations} className={field}/>:<input name="to" value={to} onChange={e=>setTo(e.target.value)} list="transport-cities" placeholder="Destination city" minLength={2} maxLength={80} required className={field}/>}
+              {mode==="train"?<RailStationInput name="to" label="Arrival railway station" value={to} onValue={setTo} stations={stations} className={field}/>:<input name="to" value={to} onChange={e=>{setTo(e.target.value);setToTerminal("");}} list="transport-cities" placeholder="Destination city" minLength={2} maxLength={80} required className={field}/>}
             </label>
             <label className="col-span-3 grid min-w-0 gap-2 text-sm font-semibold sm:col-span-2 lg:col-span-1">Departure
               <input type="date" name="date" value={date} onChange={e=>setDate(e.target.value)} min={date?localDate():undefined} required className={field}/>
@@ -143,6 +155,23 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               </div>
             </div>
           </div>
+          {isTerminalMode(mode)&&<fieldset className="mt-4 grid min-w-0 gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold">{mode==="bus"?"Bus stops":"Ferry piers"} (optional)</legend>
+            <label className="text-sm">Boarding {mode==="bus"?"stop":"pier"}
+              <select value={fromTerminal} onChange={event=>setFromTerminal(event.target.value)} className={field}>
+                <option value="">Any verified departure terminal in the city</option>
+                {fromStops.map(stop=><option key={stop.id} value={stop.id}>{stop.name}</option>)}
+              </select>
+            </label>
+            <label className="text-sm">Arrival {mode==="bus"?"stop":"pier"}
+              <select value={toTerminal} onChange={event=>setToTerminal(event.target.value)} className={field}>
+                <option value="">Any verified arrival terminal in the city</option>
+                {toStops.map(stop=><option key={stop.id} value={stop.id}>{stop.name}</option>)}
+              </select>
+            </label>
+            <p className="text-xs leading-5 text-[var(--text-soft)] sm:col-span-2">Exact terminal booking searches are available on reviewed routes. Leave both blank for a city-to-city search. Confirm your boarding stop with the operator.</p>
+            {terminalError&&<p role="alert" className="text-sm font-semibold sm:col-span-2">No verified booking link for this terminal pair. Select another pair, or clear both terminals to intentionally search by city.</p>}
+          </fieldset>}
           <div aria-label="Quick dates" role="group" className="mt-3 flex flex-wrap gap-2">
             {["Today","Tomorrow","Weekend"].map(label=><button key={label} type="button" aria-pressed={Boolean(date)&&date===dateChoice(label)} onClick={()=>setDate(dateChoice(label))} className={pill(Boolean(date)&&date===dateChoice(label))}>{label}</button>)}
           </div>
@@ -152,11 +181,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
               <button type="submit" disabled={!ready} formAction={mode==="train"?"/train#journey-search":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
-              {enableComparison&&mode!=="train"&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
+              {enableComparison&&mode!=="train"&&!fromTerminal&&!toTerminal&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
           {mode==="train"&&(railResults||railFallback)&&<RailBookingOptions from={from} to={to} date={date} people={people} stations={stations}/>}
-          {enableComparison&&compare&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
+          {enableComparison&&compare&&!fromTerminal&&!toTerminal&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
           {mode==="train"?<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Type a city, station name or code, then choose an exact station. The current station picker covers the Indian Railways directory. <a href="https://www.irctc.co.in/nget" target="_blank" rel="noopener noreferrer" className="underline">Search other Indian stations on IRCTC</a>. For other countries, see the <a href="#route-explorer" className="underline">international rail guides</a>.</p>:<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>}
         </form>}
     </section>
