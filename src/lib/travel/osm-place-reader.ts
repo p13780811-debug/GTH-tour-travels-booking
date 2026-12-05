@@ -1,11 +1,11 @@
 import "server-only";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
-import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {OSM_SEO_CACHE_SECONDS,osmSourceId,validOsmPlace,type OsmPlace} from "./osm-place";
 export const OSM_PLACE_FIELDS="source_id,name,category,region_scope,city,country_code,country_name,source_url,source_license,latitude,longitude,updated_at,wikidata_qid";
-function client(){const db=createAnonymousPublicClient();if(!db)throw Error("Mapped place source unavailable");return db;}
+function client(){const db=createTravelPublicClient();if(!db)throw Error("Mapped place source unavailable");return db;}
 const placeShield=createPublicReadShield({deadlineMs:5000});
 const relatedShield=createPublicReadShield({deadlineMs:5000});
 const readPlace=unstable_cache(async(sourceId:string):Promise<OsmPlace|null>=>{

@@ -1,13 +1,13 @@
 import {NextResponse} from "next/server";
 import {storePublicEdgeCache} from "@/lib/security/public-edge-cache";
 import {unstable_cache} from "next/cache";
-import {supabase} from "@/lib/supabase";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import {MOBILITY_CITIES,mobilityCity,mobilityCityKey,mobilityText,type MobilityCity} from "@/lib/mobility/city";
 
 const searchCatalog=unstable_cache(async (prefix:string)=>{
   const pattern=prefix.replace(/[\\%_]/g,"\\$&")+"%";
-  const {data,error}=await supabase.from("destinations")
+  const {data,error}=await createTravelPublicClient().from("destinations")
     .select("name,slug,country,country_code").is("is_active",true)
     .ilike("name",pattern).order("name").order("slug").limit(15)
     .abortSignal(AbortSignal.timeout(3000));
