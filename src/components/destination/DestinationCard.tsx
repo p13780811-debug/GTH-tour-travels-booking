@@ -13,7 +13,10 @@ export type DestinationCardInfo={
 /** Compact linked text when no verified visual; photo credits stay outside the main link. */
 export default function DestinationCard({destination}: {destination:DestinationCardInfo}){
  const visual=destination.resolvedVisual===undefined?destinationVisual(destination.slug,destinationCountryCode(destination.country,destination.countryCode),destination.image):destination.resolvedVisual;
- return <article className={"group flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg "+(visual?"min-h-72":"min-h-0 self-start")}>
+ const minimumHeight=visual?"min-h-72":"min-h-0";
+ // Keep the existing fixed photo card when there are no credits to fit.
+ const frame=visual&&!destination.resolvedPhoto?"h-72 w-60 shrink-0 snap-start":`w-60 shrink-0 snap-start ${minimumHeight}${visual?"":" self-start"}`;
+ return <article className={"group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg "+frame}>
    <Link href={destinationDetailHref(destination)} className="flex flex-1 flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]">
    {visual&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
     <DestinationDirectoryVisual visual={visual} identity={destination.slug+"|"+(destination.countryCode||destination.country||"")} title={destination.title} alt={destination.resolvedPhoto?.subject} sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
