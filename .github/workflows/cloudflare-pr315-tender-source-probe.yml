@@ -1,0 +1,86 @@
+name: GTH PR315 bounded Tender source probe (no deployment)
+on:
+  push:
+    branches: [fix/tender-bounded-transport-recovery-20261206]
+    paths: ['.github/workflows/cloudflare-pr315-tender-source-probe.yml']
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: gth-pr315-source-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/fix/tender-bounded-transport-recovery-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify exact owner-controlled probe before using public source credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.base.sha')" = "40c01f17b23c3b7116acaf87186aa2fd07befa5f"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "40c01f17b23c3b7116acaf87186aa2fd07befa5f"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA --jq '.parents[0].sha')" = "cb6dbfde6b16edad7cdf3185d14f39091e012ec4"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA --jq '.files[].filename')" = ".github/workflows/cloudflare-pr315-tender-source-probe.yml"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+      - name: Compare one bounded batch and two exact public REST reads (no writes)
+        env:
+          GTH_PRIVATE_RUNTIME: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+        run: |
+          node --input-type=module <<'JS'
+          import {parseEnv} from "node:util";
+          const ids=["5b369ba2-86c8-4358-9a17-df3d21fbc92d","812f7ce2-2449-4ac0-b8e3-ed85c5469f89","68685693-0e34-41db-8963-e457db6aa266","fcc98853-fd16-47b2-9325-835c932ebeda","20a4e480-be14-4e73-9214-811bf5b5aa54"];
+          const env=parseEnv(process.env.GTH_PRIVATE_RUNTIME||"");
+          const url=new URL(env.NEXT_PUBLIC_SUPABASE_URL||"https://invalid.invalid");
+          const key=env.NEXT_PUBLIC_SUPABASE_ANON_KEY||"";
+          if(url.origin!=="https://dqprqjmhxjnrllczqyhz.supabase.co"||url.pathname!=="/"||url.username||url.password||url.search||url.hash)throw Error("Unexpected Core endpoint");
+          if(!key.startsWith("sb_publishable_")){
+            const parts=key.split(".");
+            if(parts.length!==3)throw Error("Public credential missing");
+            const claims=JSON.parse(Buffer.from(parts[1],"base64url").toString());
+            if(claims.role!=="anon"||claims.ref&&claims.ref!==url.hostname.split(".")[0])throw Error("Non-public or mismatched credential");
+          }
+          const headers={apikey:key,Accept:"application/json"};
+          if(!key.startsWith("sb_publishable_"))headers.Authorization="Bearer "+key;
+          const columns="id,title,buyer,country_code,region,sector,summary,deadline_at,published_at,estimated_value,currency,source_name,source_reference,source_url,eligibility_requirements,requirements_verified,notice_channel";
+          let failed=0;
+          async function probe(label,wanted){
+            const u=new URL("/rest/v1/tenders",url);
+            u.searchParams.set("select",columns);
+            u.searchParams.set("id",wanted.length===1?"eq."+wanted[0]:"in.("+wanted.join(",")+")");
+            u.searchParams.set("status","eq.published");
+            u.searchParams.set("is_public","eq.true");
+            u.searchParams.set("source_verified","eq.true");
+            u.searchParams.set("deadline_at","gt."+new Date().toISOString());
+            u.searchParams.set("limit",String(wanted.length));
+            const start=performance.now();
+            let state="transport_failure",status=0,matched=0;
+            try{
+              const res=await fetch(u,{headers,redirect:"error",signal:AbortSignal.timeout(5000)});
+              status=res.status;
+              if(!res.ok){state="http_failure";await res.body?.cancel();}
+              else{
+                const reader=res.body.getReader();let bytes=0;const chunks=[];
+                try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>128000){await reader.cancel();throw Error("bounded payload exceeded");}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
+                const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                const valid=Array.isArray(rows)&&rows.length===wanted.length&&new Set(rows.map(r=>r.id)).size===wanted.length&&rows.every(r=>wanted.includes(r.id)&&typeof r.title==="string"&&r.title.length>=12&&Date.parse(r.deadline_at)>Date.now());
+                matched=Array.isArray(rows)?rows.filter(r=>wanted.includes(r.id)).length:0;
+                state=valid?"pass":"identity_or_content";
+              }
+            }catch(error){state=error?.name==="TimeoutError"||error?.name==="AbortError"?"deadline":"transport_or_payload";}
+            console.log("TENDER_SOURCE_PROBE",JSON.stringify({label,status,matched,expected:wanted.length,elapsed_ms:Math.round(performance.now()-start),state}));
+            if(state!=="pass")failed++;
+          }
+          await probe("batch_all_five",ids);
+          await new Promise(resolve=>setTimeout(resolve,1500));
+          await probe("previous_failure_4",[ids[3]]);
+          await new Promise(resolve=>setTimeout(resolve,1500));
+          await probe("previous_failure_5",[ids[4]]);
+          if(failed)process.exitCode=1;
+          JS
