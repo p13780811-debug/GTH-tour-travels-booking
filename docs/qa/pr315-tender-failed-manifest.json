@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "sourceRun": 47570989071,
+  "sourceJob": 145834525418,
+  "release": "79f6526ef0df56628fbda542e57d838c7ed73606",
+  "disposition": "rolled_back; diagnostic only, never reusable as current production PASS",
+  "previousPassedCount": 318,
+  "failedTenderPaths": [
+    "/tender/254fcab2-6851-4eda-bd19-18a3cf8cdc77",
+    "/tender/a7682c50-cc23-4fab-9a73-c42ba3af349f",
+    "/tender/831b73ff-68eb-4768-8ed9-5f08ed5af7b7",
+    "/tender/c68f0f8d-3634-47dc-ae81-c6dfa0657e7f",
+    "/tender/a09fde4c-854d-408c-885d-6d5a5f9f8f50",
+    "/tender/cb96bf57-b5ef-4668-9152-0522bc77b172",
+    "/tender/d244922e-fb30-4ffc-b6a7-f80c1d1bfae0",
+    "/tender/6b252f99-7432-4c33-aa17-9ae0ae632558",
+    "/tender/e428158f-f3e6-4b3b-ba9c-95708940f668",
+    "/tender/7dcf98d7-8c92-4cad-ad8e-baf51075563c",
+    "/tender/f8f09bad-3c61-4491-aadf-696bd7dca131",
+    "/tender/246f774c-0bec-4280-ac99-52639d070c61",
+    "/tender/6972c2ab-e0ac-4bfd-a67f-103638f0dc1a",
+    "/tender/2a34a7c4-0f69-455c-ae58-a7b78c9fd345",
+    "/tender/03ff3176-7470-47f6-8eaf-d95e36963d26",
+    "/tender/2465a55a-3bf9-4e96-b592-0816beae0e90",
+    "/tender/49fb72e3-60d0-4532-81d3-bd609475ed88",
+    "/tender/6b01aec8-c592-4742-bf62-cceaae4d0931"
+  ]
+}

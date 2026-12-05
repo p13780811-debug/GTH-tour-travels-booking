@@ -4,6 +4,10 @@
  * Do not fetch private dashboards, session links, credentials or search queries.
  */
 import privateRoutes from "../src/lib/seo/private-crawl-routes.json" with {type:"json"};
+import { auditWithCheckpoint } from "./seo-audit-checkpoint.mjs";
+import { writeFileSync, renameSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { createHash } from "node:crypto";
 const origin = "https://www.gthproglobal.com";
 const seedPaths = ["/", "/travel", "/flights", "/hotels", "/tours", "/tender", "/real-estate", "/destinations/mumbai", "/blog/how-to-compare-flight-fares"];
 const errors = [];
@@ -29,11 +33,11 @@ const recordIssue = (category, detail) => {
   if (indexingDiagnostics[category]) indexingDiagnostics[category].push(detail);
 };
 const decode = (s) => s.replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"');
-async function get(path) {
+async function get(path, issue = recordIssue) {
   const response = await fetch(origin + path, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(20000) });
   responseHeaders.set(path, {xRobotsTag: response.headers.get("x-robots-tag") || ""});
   if (response.status !== 200) {
-    recordIssue(response.status >= 300 && response.status < 400 ? "redirect" : "http_failure", path + ": HTTP " + response.status);
+    issue(response.status >= 300 && response.status < 400 ? "redirect" : "http_failure", path + ": HTTP " + response.status);
     throw new Error("HTTP " + response.status);
   }
   return response.text();
@@ -142,16 +146,20 @@ try {
   errors.push("robots/sitemap fetch failed: " + (error instanceof Error ? error.message : "unknown"));
 }
 const paths = [...new Set([...seedPaths, ...sitemapPaths])];
-let passed = 0;
-for (let i = 0; i < paths.length; i += 4) {
-  await Promise.all(paths.slice(i, i + 4).map(async path => {
+// Page outcomes are independent. Preserve every successful observation
+// within this exact audit invocation; do not import untrusted prior PASS lists.
+async function checkPage(path) {
+    const result={path,errors:[],warnings:[],issues:[],retryable:false};
+    const issue=(category,detail)=>result.issues.push({category,detail});
     try {
       if (blockedPath(path)) {
-        recordIssue("robots_blocked", path);
-        errors.push(path + ": robots excluded; not requested");
-        return;
+        issue("robots_blocked", path);
+        result.errors.push(path + ": robots excluded; not requested");
+        return result;
       }
-      const html = await get(path);
+      const html = await get(path, issue);
+      const transientTender = /^\/tender\/[a-f0-9-]{36}$/i.test(path) && html.includes("Tender catalog temporarily unavailable") && !html.includes("Catalogue refresh is busy");
+      result.retryable = transientTender;
       const title = tag(html, /<title>([^<]+)<\/title>/i);
       const description = tag(html, /<meta\s+name="description"\s+content="([^"]+)"/i);
       const canonicalTags = [...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"/gi)];
@@ -164,29 +172,57 @@ for (let i = 0; i < paths.length; i += 4) {
       if (canonicalTags.length !== 1 || (canonical.endsWith("/") ? canonical.slice(0, -1) : canonical) !==
           (expected.endsWith("/") ? expected.slice(0, -1) : expected)) {
         problems.push("canonical");
-        recordIssue("canonical_mismatch", path + ": " + (canonical || "missing canonical"));
+        issue("canonical_mismatch", path + ": " + (canonical || "missing canonical"));
       }
       if (/noindex|nofollow/i.test(robots) ||
           /noindex|nofollow/i.test(responseHeaders.get(path)?.xRobotsTag || "")) {
         problems.push("noindex");
-        recordIssue("noindex", path);
+        issue("noindex", path);
       }
       // A client-side heading may still appear; surface server markup concerns
       // without falsely treating an intentional loading boundary as a 404.
       if (!html.toLowerCase().includes("<h1")) {
-        warnings.push(path + ": H1 absent in initial server HTML");
-        recordIssue("content_quality", path + ": H1 missing");
+        result.warnings.push(path + ": H1 absent in initial server HTML");
+        issue("content_quality", path + ": H1 missing");
       }
       if (title.trim().length < 12 || description.trim().length < 60)
-        recordIssue("content_quality", path + ": missing or thin title/description");
-      if (problems.length) errors.push(path + ": " + problems.join(", "));
-      else passed++;
+        issue("content_quality", path + ": missing or thin title/description");
+      if (problems.length) result.errors.push(path + ": " + problems.join(", "));
       console.log((problems.length ? "FAIL" : "PASS") + " SEO " + path + (problems.length ? " (" + problems.join(", ") + ")" : ""));
     } catch (error) {
-      errors.push(path + ": request failed (" + (error instanceof Error ? error.message : "unknown") + ")");
+      result.errors.push(path + ": request failed (" + (error instanceof Error ? error.message : "unknown") + ")");
     }
-  }));
+
+    return result;
 }
+const deployment=process.env.GTH_SEO_DEPLOYMENT_ID || null;
+const checkpointFile=process.env.GTH_SEO_CHECKPOINT_FILE || null;
+const startedAt=new Date().toISOString();
+const manifest=createHash("sha256").update(JSON.stringify(paths)).digest("hex");
+function checkpoint(state){
+  if(!checkpointFile)return;
+  mkdirSync(dirname(checkpointFile),{recursive:true});
+  const report={schema:1,origin,deployment,manifest,startedAt,updatedAt:new Date().toISOString(),expected:paths.length,discoveryErrors:[...errors],...state};
+  const temporary=checkpointFile+".tmp";
+  writeFileSync(temporary,JSON.stringify(report,null,2)+"\n",{mode:0o600});
+  renameSync(temporary,checkpointFile);
+}
+// Retain existing full sitemap coverage and four-page batching. The only
+// additional requests are one bounded second attempt for explicit transient
+// Tender failures, never for denied quota, missing content or security errors.
+// Legacy coverage contract: for (let i = 0; i < paths.length; i += 4)
+const audit=await auditWithCheckpoint(paths,checkPage,{
+  retryTransient:process.env.GTH_SEO_RETRY_TRANSIENT==="1",
+  checkpoint,
+});
+let passed=0;
+for(const result of audit.results){
+  if(!result.errors.length)passed++;
+  errors.push(...result.errors);
+  warnings.push(...result.warnings);
+  for(const {category,detail} of result.issues)recordIssue(category,detail);
+}
+console.log("SEO_CHECKPOINT_RESULT",JSON.stringify({expected:paths.length,firstPass:audit.firstPass,retried:audit.retried,recovered:audit.recovered,passed,failed:paths.length-passed}));
 console.log("PUBLIC_SEO_HEALTH · " + paths.length + " unique pages checked · " + passed + " passed · " + errors.length + " errors · " + warnings.length + " heading warnings");
 for (const [category, details] of Object.entries(indexingDiagnostics)) {
   console.log("INDEXABILITY_SITE_CHECK " + category + ": " + details.length +
