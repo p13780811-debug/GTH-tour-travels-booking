@@ -1,5 +1,11 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 07:47 UTC · pre-release verification
+
+Owner wants the fully checked fixes live, then a public quality audit against competitors. One [existing PR #309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309), exact `0977532c302c8e329a2c2bcf294da8de214e7c06`, still in combined CI. Reviewed product snapshot `00a8bca9899017bea1a505e28a193c7528e026c3`. Corrected stale CI assertions for the new native flight and rail station flows, kept grouped photo credits on Guides, and repaired lint and provenance checks. Forty-two focused tests, lint and type checks passed locally; exact remote and protected browser gates still required. Booking logic, limiter, CSS, RootLayout, databases and DNS are unchanged. No PR309 changes deployed publicly yet. Latest independently verified public Transport Worker remains `52f24c57-35f9-419a-878d-bb29eea088c6`.
+
+Prepared consolidated browser workflow template and a bounded, resumable public sitemap auditor. Run the public audit only after verified rollout; quantify actual coverage, manually verify representative mobile and desktop user flows, and never follow supplier links into booking/payment on the owner's behalf. No new PR for each issue.
+
 ### 05 Dec 2026, 07:34 UTC · exact transport selections
 
 - Owner clarified GTH scope: verify browsing, dropdowns, retained input and correct supplier handoff. Supplier owns fare/inventory, booking, checkout and payment. No transactions or paid API probes.
