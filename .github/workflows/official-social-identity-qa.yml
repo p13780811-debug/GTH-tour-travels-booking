@@ -1,0 +1,71 @@
+name: Official social identity QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/social-links.ts'
+      - 'src/components/sections/OfficialSocialLinks.tsx'
+      - 'src/components/sections/EcosystemFooter.tsx'
+      - 'src/components/home/FlagshipHome.tsx'
+      - 'src/components/seo/SiteIdentitySchema.tsx'
+      - 'scripts/qa-official-social-links.py'
+      - '.github/workflows/official-social-identity-qa.yml'
+  push:
+    branches: ['feat/official-social-identity-20261205']
+permissions:
+  contents: read
+concurrency:
+  group: social-identity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Same non-live build configuration as existing consolidation CI.
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+      VERCEL_ENV: production
+      GTH_PUBLIC_LAUNCH_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify protected bytes and surgical diff
+        run: |
+          set -euo pipefail
+          BASE="$(git merge-base HEAD origin/main)"
+          git diff --check "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- src/app/layout.tsx src/app/globals.css src/components/LayoutWrapper.tsx src/components/Footer.tsx src/components/real-estate src/app/middleware.ts middleware.ts 'scripts/cloudflare-*.mjs' 'wrangler*'
+          git diff --name-only "$BASE" HEAD
+          if git diff --unified=0 "$BASE" HEAD -- src | grep '^+' | grep -E 'style=\{\{|#[0-9a-fA-F]{3,8}([;"\x27 ]|$)|\b(text|bg|border)-(white|black|yellow-[0-9]+)\b'; then
+            echo 'Unexpected added hardcoded color or inline style'
+            exit 1
+          fi
+          test -s public/images/gth-logo.png
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      - run: node --test tests/enterprise-identity-manifest.test.mjs tests/official-site-identity-search.test.mjs tests/seo-domain-launch.test.mjs tests/impact-website-verification.test.mjs
+      - run: npm run build
+      - name: Render actual production build locally and check Day/Night
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/gth-social-qa
+          source /tmp/gth-social-qa/bin/activate
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          npm run start -- --hostname 127.0.0.1 > /tmp/gth-social-server.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 8 http://127.0.0.1:3000/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          python scripts/qa-official-social-links.py
