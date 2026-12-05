@@ -1,3 +1,4 @@
+import PhotoCredits, { type PhotoCredit } from "@/components/media/PhotoCredits";
 import Link from "next/link";
 import Image from "next/image";
 import {BookOpen,ArrowRight,MapPin} from "lucide-react";
@@ -10,6 +11,7 @@ import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals
 import {reviewedGuideRailPhoto} from "@/lib/travel/guideRailPhotos";
 
 export default function GuideDiscoveryRails({media,countries=[],mediaSession=withDestinationPhotoOriginals(createMediaResolverSession())}:{media:Map<string,ApprovedGuideMedia>;countries?:CountryCount[];mediaSession?:MediaResolverSession}){
+ const credits:PhotoCredit[]=[];
  const counts=new Map(countries.map(item=>[item.country_code,Number(item.records)||0]));
  return <section className="mx-auto max-w-7xl space-y-9 px-4 py-10 sm:px-6" aria-label="Destination guide collections">
   <div className="flex flex-wrap items-end justify-between gap-3">
@@ -36,8 +38,10 @@ export default function GuideDiscoveryRails({media,countries=[],mediaSession=wit
      const picture=stored?{image_url:destinationPhotoPath(stored),width:stored.width,height:stored.height,alt_text:stored.subject,
        source_page:stored.sourcePage,attribution_text:stored.author,license_url:stored.licenseUrl,license_type:stored.license,modifications:stored.modifications}:legacy?{...legacy,modifications:"Responsive display crop; original unchanged"}:null;
 
+     if(picture) credits.push({subject:picture.alt_text,sourcePage:picture.source_page,author:picture.attribution_text,
+       licenseUrl:picture.license_url,license:picture.license_type,modifications:picture.modifications});
      const count=counts.get(item.countryCode)||0;
-     return <article key={slug} className="flex w-[230px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-[275px]">
+     return <article data-photo-source={picture?.source_page} key={slug} className="flex w-[230px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:w-[275px]">
       {picture&&<div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg)]">
        <Image src={picture.image_url} width={picture.width} height={picture.height} alt={picture.alt_text} sizes="(max-width: 640px) 230px, 275px" className="h-full w-full object-cover" loading="lazy"/>
        <span className="absolute bottom-2 left-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[11px] font-semibold">{item.kind==="country"?"Country":"Destination"} guide</span>
@@ -52,14 +56,11 @@ export default function GuideDiscoveryRails({media,countries=[],mediaSession=wit
         <Link href={item.city?"/hotels?view=booking&city="+encodeURIComponent(item.city):"/hotels"} className="underline">Find hotels</Link>
         <Link href="/ai-trip" className="underline">Plan trip</Link>
        </div>
-       {picture&&<p className="mt-3 text-[10px] leading-4 text-[var(--text-soft)]">
-        Photo: <a href={picture.source_page} target="_blank" rel="noopener noreferrer nofollow" className="underline">{picture.attribution_text}</a>{" · "}
-        <a href={picture.license_url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{picture.license_type}</a>{" · "}{picture.modifications}
-       </p>}
       </div>
      </article>;
     })}
    </TourCarousel>
   </div>)}
+  <PhotoCredits photos={credits}/>
  </section>;
 }

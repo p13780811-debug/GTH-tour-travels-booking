@@ -1,5 +1,6 @@
 "use client"
 
+import PublicWebVitals from "@/components/partners/PublicWebVitals";
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -221,6 +222,7 @@ export default function RealEstatePage() {
         window.dispatchEvent(new Event("gth-discovery-filters")); load(1)
     }
     return <main className={`gth-container ${styles.page}`}>
+      <PublicWebVitals/>
         <div className="gth-glass mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4"><p className="text-sm">Send your buyer requirement for review. Registry records do not confirm sale availability.</p><Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link></div>
         <NriInvestorDesk currency={investorCurrency} onCurrencyChange={setInvestorCurrency}/>
         <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} onInfo={showInfo} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>

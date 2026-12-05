@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
 import BrandVideo from "@/components/brand/BrandVideo";
@@ -208,6 +209,7 @@ export default function FlagshipHome() {
         ))}
       </section>
 
+      <PartnerSpotlight placement="home" />
       <HomeCapabilityProof />
 
       <section className={styles.capabilities} aria-label="GTH PRO technology values">

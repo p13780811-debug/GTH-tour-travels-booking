@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
@@ -16,7 +17,8 @@ const titles: Record<TransportConsoleMode,string> = {
 };
 
 export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:TransportConsoleMode;title?:string}) {
-  const photo=createMediaResolverSession().resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
+  const mediaSession=createMediaResolverSession();
+  const photo=mediaSession.resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-16 sm:px-6">
       <nav aria-label="Transport page navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)] py-3 text-sm">
@@ -39,6 +41,7 @@ export default function FlagshipTransportPage({mode,title=titles[mode]}:{mode:Tr
       </header>
       <MediaCredits selections={[photo]}/>
       <FlagshipTransportConsole initialMode={mode} headingClass={heading.className}/>
+      {(mode === "train" || mode === "bus") && <PartnerSpotlight placement={mode} mediaSession={mediaSession}/>}
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
         <summary className="cursor-pointer font-semibold">Route planning guides</summary>
         <div className="mt-5"><TransportRouteDiscovery mode={mode}/></div>

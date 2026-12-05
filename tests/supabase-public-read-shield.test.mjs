@@ -66,6 +66,6 @@ test("country-qualified mobile lookup uses one bounded exact-country query and r
  assert.match(s,/detailShield=createPublicReadShield\(\{deadlineMs:5000\}\)/);
  assert.match(s,/resolveDestinationRowBatched<Row>\(id,country,/);
  assert.match(s,/\.in\("slug",\[\.\.\.slugs\]\)\.eq\("country",country\)\.limit\(5\)\.abortSignal\(signal\)/);
- assert.match(s,/gth-mobile-world-city-identity-v4/);
+ assert.match(s,/gth-mobile-world-city-identity-v5/);
  assert.match(s,/fallback:match\.status==="missing"&&!country/);
 });

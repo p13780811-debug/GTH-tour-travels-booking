@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
@@ -64,6 +65,7 @@ export default function TransfersPage() {
         </p>
         <div className="mt-4"><TravelPartnerSearch kind="transfers" /></div>
       </details>
+      <PartnerSpotlight placement="transfers" mediaSession={mediaSession}/>
       <AirportJourneyServices />
       <div className="mb-5">
         <h2 className="text-xl font-bold">Optional journey checklist</h2>

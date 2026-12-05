@@ -22,7 +22,8 @@ import { siteUrl,isPublicLaunch,destinationCanonicalPath } from "@/lib/seo/site"
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
+import {reviewedDestinationGuide} from "@/lib/destinations/editorial-guide";
+import {destinationCountrySuffix,parseDestinationCountry,resolveDestinationRow,resolveDestinationRowBatched} from "@/lib/destinations/country";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -50,9 +51,18 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
     const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
     // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
     type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
+    const columns="id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description";
+    if(countryFilter && destinationCountrySuffix(slug,countryFilter)) {
+      return resolveDestinationRowBatched<Row>(slug,countryFilter,async(candidates,country)=>{
+        const {data,error}=await client.from("destinations").select(columns).eq("is_active",true)
+          .in("slug",[...candidates]).eq("country",country).limit(5).abortSignal(signal);
+        if(error)throw new Error("Destination could not be read");
+        return data;
+      });
+    }
     return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
       let lookup=client.from("destinations")
-        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .select(columns)
         .eq("slug",candidate).eq("is_active",true);
       if(countryFilter)lookup=lookup.eq("country", countryFilter);
       if(code)lookup=lookup.eq("country_code",code);
@@ -60,20 +70,20 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
       if (error) throw new Error("Destination could not be read");
       return data;
     });
-}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
+}, ["gth-destination-public-metadata-identity-v5"], { revalidate: 3600 });
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
   // Public city identity pages are independent of the opt-in unified booking router.
   // Supplier-side city-spine behavior remains feature-gated below.
   if (!worldSlug) return null;
-  const editorialBase = destinations.find((item) => item.slug === slug) ?? null;
-  const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
+  const guide = reviewedDestinationGuide(slug,countryFilter);
+  const editorial: DestinationDetail | null = guide ? { ...guide, seoApproved:true, countryCode:null } : null;
 
   try {
     const match = await readDestination(slug, countryFilter);
     if(match.status==="ambiguous")return null;
-    if(match.status!=="found")return countryFilter?null:editorial;
+    if(match.status!=="found")return editorial;
     const data=match.row;
     const matchingEditorial=editorial&&(!data.country||data.country===editorial.country)?editorial:null;
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
@@ -107,7 +117,7 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
         : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
     };
   } catch {
-    return countryFilter?null:editorial;
+    return editorial;
   }
 });
 

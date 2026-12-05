@@ -1,3 +1,4 @@
+import PhotoCredits from "@/components/media/PhotoCredits";
 import type { Metadata } from "next";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
@@ -153,6 +154,7 @@ export default async function DestinationSearchPage({ searchParams }: Props) {
         <div className="mt-6 flex flex-wrap gap-4">
           {mediaPlaces.map(place => <DestinationCard key={identity(place)} destination={place}/>)}
         </div>
+        <PhotoCredits photos={mediaPlaces.map(place=>place.resolvedPhoto)}/>
         {places.length === MAX_RESULTS && <p className="mt-5 text-sm text-[var(--text-soft)]">
           Showing the first {MAX_RESULTS} matches. Refine your search to narrow the results.
         </p>}

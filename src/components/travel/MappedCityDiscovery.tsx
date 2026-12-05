@@ -1,3 +1,4 @@
+import PhotoCredits, { type PhotoCredit } from "@/components/media/PhotoCredits";
 import Link from "next/link";
 import Image from "next/image";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
@@ -19,6 +20,7 @@ export default function MappedCityDiscovery({cities,title="More source-mapped ci
   groups.set(city.country_code,rows);
  }
  const maxDepth=Math.max(...Array.from(groups.values(),rows=>rows.length));
+ const credits:PhotoCredit[]=[];
  const diverseCities:MappedCity[]=[];
  for(let depth=0;depth<maxDepth;depth++){
   for(const rows of groups.values()){
@@ -36,7 +38,7 @@ export default function MappedCityDiscovery({cities,title="More source-mapped ci
    </Link>
   </div>
   <TourCarousel label="Source-backed cities horizontal discovery">
-   {diverseCities.map(item=>{const city=mappedCityLabel(item.city);const photo=claimDestinationPhoto(mediaSession,"mapped:"+item.country_code+":"+item.city,{countryCode:item.country_code,city});return <article key={item.country_code+":"+item.city}
+   {diverseCities.map(item=>{const city=mappedCityLabel(item.city);const photo=claimDestinationPhoto(mediaSession,"mapped:"+item.country_code+":"+item.city,{countryCode:item.country_code,city});if(photo)credits.push(photo);return <article data-photo-source={photo?.sourcePage} key={item.country_code+":"+item.city}
     className="flex w-[220px] shrink-0 snap-start flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:w-[250px]">
     {photo&&<div className="mb-3 overflow-hidden rounded-xl"><Image src={destinationPhotoPath(photo)} width={photo.width} height={photo.height} alt={photo.subject} sizes="250px" className="aspect-[16/9] w-full object-cover" loading="lazy"/></div>}
     <p className="inline-flex items-center gap-2 text-xs text-[var(--text-soft)]"><MapPin size={14}/>{item.country_name}</p>
@@ -51,8 +53,8 @@ export default function MappedCityDiscovery({cities,title="More source-mapped ci
       <Link href={"/hotels?view=booking&city="+encodeURIComponent(item.city)} className="inline-flex items-center gap-1 underline"><Hotel size={13}/> Hotels</Link>
      </div>
     </div>
-    {photo&&<p className="mt-3 text-[10px] text-[var(--text-soft)]">Photo: <a href={photo.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.author}</a>{" · "}<a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.license}</a>{" · "}{photo.modifications}</p>}
    </article>})}
   </TourCarousel>
+  <PhotoCredits photos={credits}/>
  </section>;
 }

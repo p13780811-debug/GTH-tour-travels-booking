@@ -157,8 +157,9 @@ async function capture(page,selector){
   for(const img of all)img.loading="eager";
   await Promise.race([Promise.allSettled(all.map(i=>i.decode())),new Promise(r=>setTimeout(r,18000))]);
   const heading=c=>c?.querySelector("h4,h3,h2")?.textContent?.trim()||"";
-  const source=c=>c?.querySelector('a[href*="commons.wikimedia.org/wiki/File:"],a[href^="https://www.pexels.com/photo/"],a[href^="https://pixabay.com/photos/"]')?.href||"";
-  const license=c=>c.querySelector('a[href^="https://creativecommons.org/"],a[href="https://www.pexels.com/license/"],a[href^="https://pixabay.com/service/license-summary/"]')?.href||"";
+  const credited=c=>c?.dataset.photoSource ? [...document.querySelectorAll("details[data-photo-credits] [data-credit-source]")].find(entry=>entry.dataset.creditSource===c.dataset.photoSource) : c;
+  const source=c=>credited(c)?.querySelector('a[href*="commons.wikimedia.org/wiki/File:"],a[href^="https://www.pexels.com/photo/"],a[href^="https://pixabay.com/photos/"]')?.href||"";
+  const license=c=>credited(c)?.querySelector('a[href^="https://creativecommons.org/"],a[href="https://www.pexels.com/license/"],a[href^="https://pixabay.com/service/license-summary/"]')?.href||"";
   const imgData=(i,c)=>({src:i.currentSrc||i.src,alt:i.alt,loaded:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight,source:source(c),title:heading(c)||i.alt||"untitled"});
   return {cards:[...document.querySelectorAll(selector)].map(c=>{
    const href=c.querySelector('a[href^="/guides/"],a[href^="/destinations/"]')?.getAttribute("href")||"";

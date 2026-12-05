@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+import { load } from "./helpers/load-local-media.mjs";
+import { publicLandingRequest } from "../scripts/cloudflare-landing-attribution.mjs";
+import { htmlCacheEntry } from "../scripts/cloudflare-public-html-cache.mjs";
+
+const registry = load("src/lib/partners/spotlight.ts");
+const start = new Date("2026-12-05T18:00:00Z");
+test("all seven scheduled campaigns are present and ranked for each vertical", () => {
+  const first = {home:["nuitee"],hotels:["nuitee","trip"],train:["12go"],bus:["12go"],transfers:["12go"],
+    tours:["klook","getyourguide"],activities:["klook","getyourguide"]};
+  for (const [placement, expected] of Object.entries(first)) {
+    const cards = Array.from(registry.orderedCampaigns(placement));
+    assert.equal(new Set(cards.map(c => c.id)).size, 7);
+    assert.deepEqual(cards.slice(0,expected.length).map(c => c.id),expected);
+    for (const c of cards) {
+      assert.equal(registry.campaignActive(c, +start), true);
+      assert.ok(statSync("public/partners/marks/"+c.id+".webp").size > 180);
+      assert.equal(c.mobileRatio,"5/4"); assert.equal(c.desktopRatio,"3/2");
+    }
+  }
+  const window={startsAt:"2026-12-05T00:00:00Z",endsAt:"2026-12-06T00:00:00Z"};
+  assert.equal(registry.campaignActive(window,Date.parse(window.startsAt)-1),false);
+  assert.equal(registry.campaignActive(window,Date.parse(window.startsAt)),true);
+  assert.equal(registry.campaignActive(window,Date.parse(window.endsAt)),false);
+});
+
+test("referral destinations preserve each established supplier's identity and tracking contract", () => {
+  const href = (id, placement="home") => new URL(registry.promotionDestination(id,placement,start),"https://www.gthproglobal.com");
+  const klook=href("klook","tours"), gyg=href("getyourguide","activities"), trip=href("trip","hotels");
+  assert.equal(klook.hostname,"tp.media");assert.equal(klook.searchParams.get("marker"),"417668");
+  assert.equal(klook.searchParams.get("sub_id"),"gth_spotlight_tours");
+  assert.equal(new URL(klook.searchParams.get("u")).searchParams.get("query"),"Paris activities");
+  assert.equal(gyg.searchParams.get("partner_id"),"DF3NBKA");assert.equal(gyg.searchParams.get("cmp"),"gth_spotlight_activities");
+  assert.equal(trip.pathname,"/hotels/tokyo-hotels-list-228/");assert.ok(trip.searchParams.get("Allianceid"));
+  assert.ok(trip.searchParams.get("SID"));assert.equal(trip.searchParams.get("trip_sub1"),"gth_spotlight_hotels");
+  assert.equal(href("travelpayouts").href,"https://radicalstorage.tpo.lv/iDuI1UD0");
+  assert.equal(href("impact").pathname,"/affiliate-disclosure"); assert.equal(href("nuitee").searchParams.get("city"),"London");
+  for (const [placement,mode] of [["train","train"],["bus","bus"],["transfers","transfer"]]) {
+    const u=href("12go",placement);assert.equal(u.pathname,"/go/transport/reserve");assert.equal(u.searchParams.get("mode"),mode);
+    assert.equal(u.searchParams.get("from"),"Mumbai");assert.equal(u.searchParams.get("to"),"Pune");
+    assert.ok(Date.parse(u.searchParams.get("date"))>start.valueOf());
+  }
+});
+
+test("only reviewed campaign-tagged anonymous HTML shares a regional key", () => {
+  const origin="https://www.gthproglobal.com", env={GTH_CLOUDFLARE_INGRESS:"1",VERCEL_ENV:"production",GTH_PUBLIC_LAUNCH_ENABLED:"true"};
+  for (const path of ["/","/hotels","/real-estate","/tours","/activities","/tender"]) {
+    const clean=new Request(origin+path);
+    const tagged=new Request(clean.url+"?utm_campaign=city%20break&utm_medium=email");
+    const normalized=publicLandingRequest(tagged,env,"abc");
+    assert.equal(normalized.url,clean.url);
+    assert.equal(htmlCacheEntry(normalized,env,"abc").key.url,htmlCacheEntry(clean,env,"abc").key.url);
+  }
+  for(const [path,init] of [["/account?utm_source=feed"],["/api/hotels/discovery?utm_medium=email"],["/hotels?city=Tokyo&utm_source=feed"],
+    ["/hotels?utm_medium=a&utm_medium=b"],["/tours?utm_source=a",{headers:{cookie:"session=private"}}],
+    ["/?utm_source=a",{headers:{authorization:"Bearer fixture"}}],["/?utm_source=a",{headers:{rsc:"1"}}],
+    ["/?utm_source=a",{headers:{"cache-control":"no-cache"}}],["/?utm_source=a",{method:"POST"}]]) {
+    const req=new Request(origin+path,init);assert.strictEqual(publicLandingRequest(req,env,"abc"),req);
+  }
+});
+
+test("New York exact and alternate records retain country, duplicates fail closed, reviewed editorial guides survive catalogue outages", async()=>{
+ const {resolveDestinationRowBatched}=load("src/lib/destinations/country.ts");
+ const {reviewedDestinationGuide}=load("src/lib/destinations/editorial-guide.ts");
+ const alternate={slug:"new-york-city-us",name:"New York City",country:"United States",country_code:"US"};
+ const read=async rows=>resolveDestinationRowBatched("new-york","United States",async(candidates,country)=>{
+   assert.deepEqual(Array.from(candidates),["new-york","new-york-us","new-york-city-us"]);assert.equal(country,alternate.country);return rows;
+ });
+ assert.equal((await read([alternate])).row,alternate);
+ assert.equal((await read([alternate,alternate])).status,"ambiguous");
+ assert.equal((await read([{...alternate,country_code:"GB"}])).status,"missing");
+ assert.equal(reviewedDestinationGuide("new-york","United States").country,"United States");
+ assert.equal(reviewedDestinationGuide("new-york","Canada"),null);
+ assert.equal(reviewedDestinationGuide("unpublished","United States"),null);
+ const brandIds=JSON.parse(readFileSync("src/lib/partners/brand-marks.json")).map(x=>x.id);
+ assert.equal(new Set(brandIds).size,7);
+});
