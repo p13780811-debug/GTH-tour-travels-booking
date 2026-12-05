@@ -274,3 +274,49 @@ test("a second transport failure stays unavailable, never cached or falsely inde
  assert.equal(metadata(f,outcome).robots.index,false);
  assert.equal(f.diagnostics.at(-1)?.[1],"postgrest_transport");
 });
+
+test("Worker exact Tender detail uses bounded no-store public REST without SDK or additional reads",async()=>{
+ let calls=0;
+ const clock=class extends Date{static now(){return start;}};
+ const catalog=loadTenderTs("src/lib/tender/catalog.ts",{"@supabase/supabase-js":{createClient(){assert.fail("Worker detail must not initialize SDK");}}},{
+  Date:clock,TextDecoder,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_SUPABASE_URL:"https://corefixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"sb_publishable_fixture"}},
+  fetch:async(input,init)=>{
+   calls++;
+   const u=new URL(input);
+   assert.equal(u.origin,"https://corefixture.supabase.co");
+   assert.equal(u.pathname,"/rest/v1/tenders");
+   assert.equal(u.searchParams.get("id"),"eq."+id);
+   assert.equal(u.searchParams.get("status"),"eq.published");
+   assert.equal(u.searchParams.get("source_verified"),"eq.true");
+   assert.equal(u.searchParams.get("is_public"),"eq.true");
+   assert.equal(u.searchParams.get("limit"),"1");
+   assert.ok(u.searchParams.get("deadline_at").startsWith("gt."));
+   assert.doesNotMatch(u.searchParams.get("select"),/\*/);
+   assert.equal(init.headers.apikey,"sb_publishable_fixture");
+   assert.equal(init.headers.Authorization,undefined);
+   assert.equal(init.cache,"no-store");
+   assert.equal(init.redirect,"manual");
+   assert.equal(init.method,"GET");
+   assert.ok(init.signal);
+   return Response.json([row]);
+  }
+ });
+ assert.equal((await catalog.getPublicTender(id)).item.id,id);
+ assert.equal(calls,1);
+ assert.equal((await catalog.getPublicTender("invalid")).status,400);
+ assert.equal(calls,1);
+});
+test("Worker detail REST rejects wrong identity, oversized data, and nonpublic credentials; classifies gateway without fake content",async()=>{
+ const clock=class extends Date{static now(){return start;}};
+ function create(reply,key="sb_publishable_fixture"){
+  return loadTenderTs("src/lib/tender/catalog.ts",{"@supabase/supabase-js":{createClient(){assert.fail("unexpected SDK");}}},{
+   Date:clock,TextDecoder,process:{env:{GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_SUPABASE_URL:"https://corefixture.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:key}},fetch:reply
+  });
+ }
+ assert.equal((await create(async()=>Response.json([{...row,id:another}])).getPublicTender(id)).ok,false);
+ assert.equal((await create(async()=>Response.json([{...row,summary:"x".repeat(129000)}])).getPublicTender(id)).ok,false);
+ assert.equal((await create(async()=>Response.json([])).getPublicTender(id)).item,null);
+ assert.equal((await create(async()=>new Response("unavailable",{status:503})).getPublicTender(id)).retryableGateway,true);
+ assert.equal((await create(async()=>{throw Error("transport");}).getPublicTender(id)).retryableTransport,true);
+ assert.equal((await create(()=>assert.fail("private credential must never be sent"),"sb_secret_fixture").getPublicTender(id)).ok,false);
+});

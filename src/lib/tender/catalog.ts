@@ -215,10 +215,73 @@ export async function getTenderDiscoveryStats(filters: TenderFilters,signal?:Abo
   } catch {return null;}
 }
 
+type TenderDetailResult={ok:true;item:PublicTender|null}|{ok:false;status:number;error:string;retryableGateway?:true;retryableTransport?:true};
+const detailUnavailable=(extra:{retryableGateway?:true;retryableTransport?:true}={}):TenderDetailResult=>({ok:false,status:503,error:"Tender catalog unavailable",...extra});
+/** Cloudflare detail transport matches the proven bounded anonymous REST
+ * contract. Avoid SDK initialization and Next fetch caching for this one
+ * exact lookup. The public reader still owns the shared quota and retry. */
+async function workerPublicTender(id:string,signal?:AbortSignal):Promise<TenderDetailResult>{
+ const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ let endpoint:URL;
+ const headers:Record<string,string>={Accept:"application/json"};
+ try{
+  const base=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL||"");
+  if(base.protocol!=="https:"||!/^([a-z0-9-]+)\.supabase\.co$/.test(base.hostname)||base.port||base.username||base.password||base.pathname!=="/"||base.search||base.hash||!key||key.length>4096)throw Error();
+  if(!key.startsWith("sb_publishable_")){
+   const parts=key.split(".");
+   if(parts.length!==3)throw Error();
+   const claims=JSON.parse(atob(parts[1].replace(/-/g,"+").replace(/_/g,"/")));
+   if(claims.role!=="anon"||claims.ref&&claims.ref!==base.hostname.split(".")[0])throw Error();
+   headers.Authorization="Bearer "+key;
+  }
+  headers.apikey=key;
+  endpoint=new URL("/rest/v1/tenders",base);
+  endpoint.search=new URLSearchParams({select:PUBLIC_COLUMNS,id:"eq."+id,status:"eq.published",source_verified:"eq.true",is_public:"eq.true",deadline_at:"gt."+new Date().toISOString(),limit:"1"}).toString();
+ }catch{return detailUnavailable();}
+ const deadline=AbortSignal.timeout(5000),wire=signal?AbortSignal.any([signal,deadline]):deadline;
+ if(wire.aborted)return detailUnavailable();
+ let response:Response;
+ try{
+  response=await fetch(endpoint,{method:"GET",headers,cache:"no-store",redirect:"manual",signal:wire});
+ }catch{
+  return detailUnavailable(wire.aborted?{}:{retryableTransport:true});
+ }
+ if(!response.ok){
+  await response.body?.cancel().catch(()=>{});
+  return detailUnavailable([502,503,504].includes(response.status)?{retryableGateway:true}:{});
+ }
+ if(!response.body||Number(response.headers.get("content-length"))>128000){
+  await response.body?.cancel().catch(()=>{});
+  return detailUnavailable();
+ }
+ try{
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();let text="",bytes=0;
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(wire.aborted){await reader.cancel().catch(()=>{});return detailUnavailable();}
+    if(done)break;
+    bytes+=value.byteLength;
+    if(bytes>128000){await reader.cancel().catch(()=>{});return detailUnavailable();}
+    text+=decoder.decode(value,{stream:true});
+   }
+   text+=decoder.decode();
+  }finally{reader.releaseLock();}
+  const rows:unknown=JSON.parse(text);
+  if(!Array.isArray(rows)||rows.length>1)return detailUnavailable();
+  if(!rows.length)return {ok:true,item:null};
+  const row=rows[0];
+  if(!row||row.id!==id||typeof row.title!=="string"||typeof row.buyer!=="string"||typeof row.deadline_at!=="string"||!Number.isFinite(Date.parse(row.deadline_at)))return detailUnavailable();
+  return {ok:true,item:Date.parse(row.deadline_at)>Date.now()?row as PublicTender:null};
+ }catch{return detailUnavailable();}
+}
+
 export async function getPublicTender(id: string,signal?:AbortSignal):
  Promise<{ok:true;item:PublicTender|null}|{ok:false;status:number;error:string;retryableGateway?:true;retryableTransport?:true}> {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
     return { ok: false, status: 400, error: "Invalid tender ID" };
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1")return workerPublicTender(id.toLowerCase(),signal);
   const db = publicClient(signal);
   if (!db) return { ok: false, status: 503, error: "Tender catalog is not configured" };
   try {
