@@ -19,6 +19,9 @@ def validate_target(row):
         value=row.get(field)
         if not isinstance(value,str) or not value.strip() or len(value)>140 or any(ord(c)<32 for c in value):
             raise ValueError("invalid destination label")
+    hints=row.get("commonsCandidates",[])
+    if not isinstance(hints,list) or len(hints)>12 or any(not isinstance(v,str) or not v.startswith("File:") or len(v)>250 or any(ord(c)<32 for c in v) for v in hints):
+        raise ValueError("invalid Commons review hint")
     return row
 
 def commons_titles(target,limit):
@@ -67,6 +70,11 @@ def collect(targets,out,per_city,max_seconds):
         if time.monotonic()<deadline:
             try:add(*media.commons_candidate(target["wikipediaTitle"]))
             except (OSError,ValueError,KeyError,IndexError,TypeError):pass
+        for file in target.get("commonsCandidates",[]):
+            if count>=per_city or time.monotonic()>=deadline:break
+            try:add(*media.commons_candidate(query,file=file))
+            except (OSError,ValueError,KeyError,IndexError,TypeError):pass
+            time.sleep(.7)
         if count<per_city and time.monotonic()<deadline:
             try:titles=commons_titles(target,per_city)
             except (OSError,ValueError,KeyError,IndexError,TypeError):titles=[]

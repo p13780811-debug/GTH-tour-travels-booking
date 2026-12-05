@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
-import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {ArrowRight,Compass,Hotel,MapPin} from "lucide-react";
 import TourCarousel from "@/components/tours/TourCarousel";
 import {mappedCityLink,mappedCityLabel,type MappedCity} from "@/lib/travel/mappedCities";
 
-export default function MappedCityDiscovery({cities,title="More source-mapped cities",mediaSession=createMediaResolverSession()}:{
+export default function MappedCityDiscovery({cities,title="More source-mapped cities",mediaSession=withDestinationPhotoOriginals(createMediaResolverSession())}:{
  cities:readonly MappedCity[];title?:string;mediaSession?:MediaResolverSession
 }){
  if(!cities.length)return null;

@@ -8,6 +8,7 @@ on:
       - scripts/task08-live-media.mjs
       - scripts/collect-destination-photos.py
       - scripts/task08-destination-photo-targets.json
+      - scripts/task08-missing-photo-targets.json
       - scripts/enrich-static-media.py
       - tests/destination-photo-pool.test.mjs
       - tests/test_destination_photo_collection.py
@@ -77,7 +78,7 @@ jobs:
   live-media-acceptance:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -98,8 +99,8 @@ jobs:
           assert data["success"]
           versions=data["result"]["deployments"][0]["versions"]
           assert len(versions)==1 and versions[0]["percentage"]==100
-          assert versions[0]["version_id"]=="5d3bee86-4fdd-43df-949d-42458ea84a62","Active version changed: hold acceptance"
-          print("TASK08_ACTIVE_VERSION 97a5f2d047f5debe5bad70c572d13b8fbec2603d",versions[0]["version_id"])
+          assert versions[0]["version_id"]=="52f24c57-35f9-419a-878d-bb29eea088c6","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 8e33facf5ec8bf17ce31f9d83340ff09a31abfae",versions[0]["version_id"])
           PY
       - run: npm install --no-save --legacy-peer-deps playwright@1.56.0 && npx playwright install --with-deps chromium
       - run: node scripts/task08-live-media.mjs
@@ -116,9 +117,25 @@ jobs:
           assert data["success"]
           versions=data["result"]["deployments"][0]["versions"]
           assert len(versions)==1 and versions[0]["percentage"]==100
-          assert versions[0]["version_id"]=="5d3bee86-4fdd-43df-949d-42458ea84a62","Active version changed: hold acceptance"
-          print("TASK08_ACTIVE_VERSION 97a5f2d047f5debe5bad70c572d13b8fbec2603d",versions[0]["version_id"])
+          assert versions[0]["version_id"]=="52f24c57-35f9-419a-878d-bb29eea088c6","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 8e33facf5ec8bf17ce31f9d83340ff09a31abfae",versions[0]["version_id"])
           PY
+      - name: Enforce original TASK08 full A–Z media coverage (desktop and mobile)
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          const evidence=JSON.parse(fs.readFileSync("/tmp/gth-task08-live/evidence.json","utf8"));
+          assert.equal(evidence.failures.length,0);
+          const pages=evidence.pages.filter(p=>p.mode==="directory-az");
+          assert.deepEqual(pages.map(p=>p.width).sort((a,b)=>a-b),[390,1440]);
+          for(const p of pages){
+            assert.equal(p.coverage.pageRecords,18);
+            assert.equal(p.coverage.visualCards,18,"TASK08 requires all 18 exact reviewed city photos; do not hide plain rows");
+            assert.equal(p.coverage.plainRows,0);
+            assert.equal(p.coverage.fullPhotoCoverage,true);
+          }
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,7 +172,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install Pillow==12.1.1
       - name: Offline collection of licensed review candidates (no publication)
-        run: python scripts/collect-destination-photos.py --output "$RUNNER_TEMP/destination-photo-review" --per-city 2 --max-seconds 600
+        run: python scripts/collect-destination-photos.py --targets scripts/task08-missing-photo-targets.json --output "$RUNNER_TEMP/destination-photo-review" --per-city 3 --max-seconds 600
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,57 @@
+[
+  {
+    "countryCode": "IQ",
+    "slug": "afak-iq",
+    "city": "‘Afak",
+    "country": "Iraq",
+    "wikipediaTitle": "Afak",
+    "commonsCandidates": [
+      "File:Dalmaj marsh011.jpg",
+      "File:Dalmaj marsh088.jpg"
+    ]
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-azel-dz",
+    "city": "’Aïn Azel",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Azel",
+    "commonsCandidates": [
+      "File:Aïn Azel - jardin public.jpg",
+      "File:Hopital Aïn Azel.jpg",
+      "File:Centre diagnostic ADEM.jpg"
+    ]
+  },
+  {
+    "countryCode": "DZ",
+    "slug": "ain-deheb-dz",
+    "city": "’Aïn Deheb",
+    "country": "Algeria",
+    "wikipediaTitle": "Aïn Deheb"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alem-ketema-et",
+    "city": "‘Alem Ketema",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Alem Ketema"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alem-t-ena-et",
+    "city": "‘Alem T’ēna",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Alem Tena"
+  },
+  {
+    "countryCode": "ET",
+    "slug": "alemaya-et",
+    "city": "‘Alemaya",
+    "country": "Ethiopia",
+    "wikipediaTitle": "Haramaya",
+    "commonsCandidates": [
+      "File:2024 10 20 Lac Haramaya.jpg",
+      "File:Haramaya gate.jpg"
+    ]
+  }
+]

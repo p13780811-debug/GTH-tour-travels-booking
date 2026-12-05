@@ -5,7 +5,9 @@ import {createHash} from "node:crypto";
 import {loadTenderTs as load} from "./helpers/tender-upgrade-loader.mjs";
 const file="public/images/destinations/attribution.json";
 const manifest=JSON.parse(readFileSync(file,"utf8"));
-const m=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":{default:manifest}});
+const location=JSON.parse(readFileSync("src/lib/media/location-assets.json","utf8"));
+const mock=(directory)=>({"../../../public/images/destinations/attribution.json":{default:directory},"./location-assets.json":{default:location}});
+const m=load("src/lib/media/destinationPhotoPool.ts",mock(manifest));
 function row(slug,city,countryCode,letter){
  const sha256=letter.repeat(64);
  return {slug,city,countryCode,file:countryCode.toLowerCase()+"/"+slug+"/"+sha256+".webp",sha256,bytes:100,width:960,height:540,
@@ -39,7 +41,7 @@ test("reviewed stored assets have unique original and exact byte hashes",()=>{
 
 test("ten distinct photos rotate per page; exhausted or wrong identity is text-only",()=>{
  const rows=Array.from("0123456789",letter=>row("brisbane-au","Brisbane","AU",letter));
- const pool=load("src/lib/media/destinationPhotoPool.ts",{"../../../public/images/destinations/attribution.json":{default:{assets:rows}}});
+ const pool=load("src/lib/media/destinationPhotoPool.ts",mock({assets:rows}));
  const factory=load("src/lib/media/mediaFactory.ts",{"./mediaRegistry":{
   knownLocalAsset:p=>!!pool.destinationPhotoAtPath(p),staticAssetIdentity:p=>pool.destinationPhotoAtPath(p)?.sha256??null,licensedPhotoPool:()=>[]
  }});
@@ -67,4 +69,28 @@ test("four featured Guides cities each have an approved, distinct exact location
  for(const place of manifestRows)assert.ok(page.includes('slug:"'+place.slug+'"'),place.city);
  assert.match(page,/claimDestinationPhoto\(mediaSession,"guide-featured:"\+place.slug,place\)/);
  assert.match(page,/MappedCityDiscovery cities=\{mapped\}/);
+});
+
+
+test("one page ledger rejects local originals, alternate Wikimedia URL forms, and same-bytes aliases",()=>{
+ const original=manifest.assets.find(p=>p.sourcePage.includes("London_Skyline_(125508655)"));
+ const locationAlias=location.assets.find(p=>p.sourcePage===original.sourcePage);
+ const remote="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/London%20Skyline%20(125508655).jpeg/640px-London.jpeg?width=640";
+ const source=m.normalizedPhotoOriginal(original.sourcePage);
+ assert.ok(locationAlias?.path&&source);
+ assert.equal(m.normalizedPhotoOriginal(remote),source);
+ assert.equal(m.normalizedPhotoOriginal("https://images.pexels.com/photos/1234/foo.jpeg?auto=compress"),m.normalizedPhotoOriginal("https://www.pexels.com/photo/exact-name-1234/"));
+ assert.equal(m.normalizedPhotoOriginal("https://cdn.pixabay.com/photo/a/flower-1234_960_720.jpg"),m.normalizedPhotoOriginal("https://pixabay.com/photos/flower-1234/"));
+ const digestFor=path=>path==="/images/fixture-same-bytes.webp"?original.sha256:m.destinationPhotoAtPath(path)?.sha256??path;
+ const usedUrls=new Set(),hashes=new Set();
+ const base={usedUrls:()=>new Set(usedUrls),claimExisting:(slot,paths)=>paths.find(path=>{
+  if(!path||hashes.has(digestFor(path)))return false;
+  hashes.add(digestFor(path));usedUrls.add(path);return true;
+ })??null};
+ const session=m.withDestinationPhotoOriginals(base);
+ assert.equal(session.claimExisting("stored",[m.destinationPhotoPath(original)]),m.destinationPhotoPath(original));
+ assert.equal(session.claimExisting("old",[locationAlias.path]),null);
+ assert.equal(session.claimExisting("remote",[remote]),null);
+ assert.equal(session.claimExisting("hash",["/images/fixture-same-bytes.webp"]),null);
+ assert.equal(session.claimExisting("stored",[m.destinationPhotoPath(original)]),m.destinationPhotoPath(original));
 });

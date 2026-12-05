@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
-import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
-import {destinationVisual,isIllustrativeVisual} from "@/lib/destinations/visual-media";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
@@ -113,13 +112,13 @@ export default async function DestinationSearchPage({ searchParams }: Props) {
   // Never silently choose one of two different countries with the same city name.
   if (exactLookupSucceeded && exact.length === 1) redirect(destinationDetailHref(exact[0]));
 
-  const session=createMediaResolverSession();
+  const session=withDestinationPhotoOriginals(createMediaResolverSession());
   const mediaPlaces=places.map((place,index)=>{
-    const code=destinationCountryCode(place.country,place.countryCode);
+    const labelCode=destinationCountryCode(place.storedCountry===undefined?place.country:place.storedCountry);
+    const recordedCode=destinationCountryCode(null,place.countryCode);
+    const code=labelCode&&recordedCode&&labelCode!==recordedCode?null:recordedCode||labelCode;
     const photo=claimDestinationPhoto(session,"search:"+index+":pool",{countryCode:code,slug:place.slug,city:place.title});
-    const legacy=place.location==="Editorial destination guide"&&place.image?destinationVisual(place.slug,code,place.image):null;
-    return {...place,resolvedPhoto:photo,resolvedVisual:photo?destinationPhotoPath(photo):
-      session.claimExisting("search:"+index+":legacy",[legacy&&!isIllustrativeVisual(legacy)?legacy:null])};
+    return {...place,resolvedPhoto:photo,resolvedVisual:photo?destinationPhotoPath(photo):null};
   });
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <section className="border-b border-[var(--border)] bg-[var(--bg-soft)]">

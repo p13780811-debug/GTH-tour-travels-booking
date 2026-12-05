@@ -52,8 +52,8 @@ test("destination marketplace has real GET search, bounded pagination and bundle
   const data = read("src/data/destinations.ts");
   assert.match(list, /action="\/destinations\/search" method="get"/);
   assert.match(list, /name="search"/);
-  assert.match(list, /const perPage = 18/);
-  assert.match(list, /\.range\(first, first \+ perPage - 1\)/);
+  assert.match(read("src/app/destinations/directory-window.ts"), /destinationDirectoryPageSize = 18/);
+  assert.match(list, /\.range\(first, first \+ perPage\)/);
   assert.match(list, /pageLink\(search,\s*page\s*\+\s*1,\s*country,\s*region,\s*sort,\s*view\)/);
   assert.match(list, /claimDestinationPhoto\(mediaSession/);
   assert.match(list, /image: guide\?\.image \|\| ""/);
@@ -74,7 +74,7 @@ test("worldwide directory uses source-backed active rows, geographic filters and
  const listing=read("src/app/destinations/page.tsx");
  const geography=read("src/lib/destinations/geography.ts");
  assert.match(listing,/\.is\("is_active", true\)/);
- assert.match(listing,/\.range\(first, first \+ perPage - 1\)/);
+ assert.match(listing,/\.range\(first, first \+ perPage\)/);
  assert.match(listing,/count: "exact", head: true/);
  assert.match(listing,/const countDirectory = unstable_cache/);
  assert.match(listing,/const readDirectoryPage = unstable_cache/);

@@ -33,12 +33,12 @@ on:
       - "src/components/property/LeadModal.tsx"
       - "src/lib/intelligence/contracts.ts"
       - ".github/workflows/gth-app-unified-journey-qa.yml"
+      - "scripts/cloudflare-release-evidence.mjs"
       - "src/lib/security/public-edge-cache.ts"
       - "scripts/cloudflare-public-html-cache.mjs"
       - "tests/cloudflare-public-edge-cache.test.mjs"
       - "tests/cloudflare-public-html-cache.test.mjs"
       - ".github/workflows/cloudflare-build-probe.yml"
-      - "scripts/cloudflare-release-evidence.mjs"
   push:
     branches: [main]
     paths:

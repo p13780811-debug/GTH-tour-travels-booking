@@ -6,18 +6,10 @@ import {discoveryRows,guideBySlug} from "@/lib/travel/guideCatalog";
 import type {CountryCount} from "@/lib/travel/osmAttractions";
 import type {ApprovedGuideMedia} from "@/lib/travel/guideMedia";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
-import {claimDestinationPhoto,destinationPhotoPath,validDestinationPhoto} from "@/lib/media/destinationPhotoPool";
-import destinationManifest from "../../../public/images/destinations/attribution.json";
-import {guideCommonsFile,reviewedGuideRailPhoto} from "@/lib/travel/guideRailPhotos";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
+import {reviewedGuideRailPhoto} from "@/lib/travel/guideRailPhotos";
 
-const reservedLocalOriginals=destinationManifest.assets.filter(validDestinationPhoto)
- .map(row=>guideCommonsFile(row.sourcePage)).filter((file):file is string=>file!==null);
-
-/** Four discoverable rails; never invent attraction counts or imagery. */
-export default function GuideDiscoveryRails({media,countries=[],mediaSession=createMediaResolverSession()}:{media:Map<string,ApprovedGuideMedia>;countries?:CountryCount[];mediaSession?:MediaResolverSession}){
- // Reserve local originals up front, so a Commons thumbnail cannot also appear
- // when the same photograph is claimed as a local crop elsewhere on the page.
- const usedSources=new Set(reservedLocalOriginals);
+export default function GuideDiscoveryRails({media,countries=[],mediaSession=withDestinationPhotoOriginals(createMediaResolverSession())}:{media:Map<string,ApprovedGuideMedia>;countries?:CountryCount[];mediaSession?:MediaResolverSession}){
  const counts=new Map(countries.map(item=>[item.country_code,Number(item.records)||0]));
  return <section className="mx-auto max-w-7xl space-y-9 px-4 py-10 sm:px-6" aria-label="Destination guide collections">
   <div className="flex flex-wrap items-end justify-between gap-3">
@@ -40,8 +32,7 @@ export default function GuideDiscoveryRails({media,countries=[],mediaSession=cre
      const stored=item.city?claimDestinationPhoto(mediaSession,slot+":pool",{countryCode:item.countryCode,city:item.city}):null;
      // Published rights alone are not proof of the photo's location.
      const prior=stored?null:reviewedGuideRailPhoto(item,media.get(slug));
-     const legacy=prior&&!usedSources.has(prior.file)&&mediaSession.claimExisting(slot+":legacy",[prior.photo.image_url])?prior.photo:null;
-     if(legacy&&prior)usedSources.add(prior.file);
+     const legacy=prior&&mediaSession.claimExisting(slot+":legacy",[prior.photo.image_url])?prior.photo:null;
      const picture=stored?{image_url:destinationPhotoPath(stored),width:stored.width,height:stored.height,alt_text:stored.subject,
        source_page:stored.sourcePage,attribution_text:stored.author,license_url:stored.licenseUrl,license_type:stored.license,modifications:stored.modifications}:legacy?{...legacy,modifications:"Responsive display crop; original unchanged"}:null;
 

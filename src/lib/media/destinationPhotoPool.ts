@@ -1,6 +1,7 @@
 /** Only reviewed, exact-identity, locally stored assets are eligible.
  * No network, geocoding, provider search, guessed slug or country fallback. */
 import manifest from "../../../public/images/destinations/attribution.json";
+import locationManifest from "./location-assets.json";
 
 export type DestinationPhoto={
  countryCode:string;slug:string;city:string;file:string;sha256:string;bytes:number;width:number;height:number;
@@ -41,8 +42,36 @@ export function validDestinationPhoto(value:unknown):value is DestinationPhoto{
   row.file===row.countryCode.toLowerCase()+"/"+row.slug+"/"+row.sha256+".webp"&&
   row.width===960&&row.height===540&&Number.isInteger(row.bytes)&&row.bytes>0&&row.bytes<=350000&&licenseValid(row);
 }
-function sourceIdentity(row:DestinationPhoto){
- try{const u=new URL(row.sourcePage);return u.hostname+decodeURIComponent(u.pathname).normalize("NFKC");}catch{return null;}
+/** The original is stable across source pages, thumbnails and derivative crops. */
+export function normalizedPhotoOriginal(value:string):string|null {
+ try {
+  const url=new URL(value);
+  if(url.protocol!=="https:"||url.username||url.password||url.port)return null;
+  const path=decodeURIComponent(url.pathname);
+  if(url.hostname==="www.pexels.com"){
+   const id=/^\/photo\/(?:[^/]+-)?(\d+)\/?$/.exec(path)?.[1];
+   return id?"pexels:"+id:null;
+  }
+  if(url.hostname==="images.pexels.com"){
+   const id=/^\/photos\/(\d+)\//.exec(path)?.[1];
+   return id?"pexels:"+id:null;
+  }
+  if(url.hostname==="pixabay.com"&&path.startsWith("/photos/")){
+   const id=/-(\d+)\/?$/.exec(path)?.[1];
+   return id?"pixabay:"+id:null;
+  }
+  if(url.hostname==="cdn.pixabay.com"&&path.startsWith("/photo/")){
+   const id=/-(\d+)(?:_\d+)*\.(?:jpe?g|png|webp)$/i.exec(path)?.[1];
+   return id?"pixabay:"+id:null;
+  }
+  let file="";
+  if(url.hostname==="commons.wikimedia.org"&&path.startsWith("/wiki/File:"))file=path.slice(11);
+  if(["upload.wikimedia.org","thumb.wikimedia.org"].includes(url.hostname)){
+   const parts=path.split("/");
+   if(parts[1]==="wikipedia"&&parts[2]==="commons")file=(parts[3]==="thumb"?parts.at(-2):parts.at(-1))??"";
+  }
+  return file&&!file.includes("/")?"commons:"+normalize(file.replaceAll("_"," ")):null;
+ }catch{return null;}
 }
 /** Reject duplicate originals/content across all pools, not merely URLs. */
 export function buildDestinationPhotoIndex(values:readonly unknown[]){
@@ -50,7 +79,7 @@ export function buildDestinationPhotoIndex(values:readonly unknown[]){
  const sources=new Set<string>(),hashes=new Set<string>();
  for(const raw of values){
   if(!validDestinationPhoto(raw))continue;
-  const source=sourceIdentity(raw),key=raw.countryCode+"|"+raw.slug+"|"+normalize(raw.city);
+  const source=normalizedPhotoOriginal(raw.sourcePage),key=raw.countryCode+"|"+raw.slug+"|"+normalize(raw.city);
   if(!source||sources.has(source)||hashes.has(raw.sha256))continue;
   const pool=byKey.get(key)??[];
   if(pool.length>=10)continue;
@@ -75,4 +104,27 @@ export function claimDestinationPhoto(session:{claimExisting:(slot:string,values
  const pool=destinationPhotoPool(place);
  const selected=session.claimExisting(slot,pool.map(destinationPhotoPath));
  return selected?destinationPhotoAtPath(selected)??null:null;
+}
+
+type ClaimSession={claimExisting:(slot:string,values:readonly (string|null|undefined)[])=>string|null;usedUrls:()=>Set<string>};
+const locationOriginals=new Map(locationManifest.assets.filter(photo=>photo.reviewStatus==="approved")
+ .map(photo=>[photo.path,normalizedPhotoOriginal(photo.sourcePage)] as const));
+const originalFor=(path:string)=>normalizedPhotoOriginal(destinationPhotoAtPath(path)?.sourcePage??path)||locationOriginals.get(path)||null;
+
+/** Add original identity to the existing URL/byte identity ledger for this page. */
+export function withDestinationPhotoOriginals<T extends ClaimSession>(session:T):T {
+ const used=new Set([...session.usedUrls()].map(originalFor).filter((key):key is string=>!!key));
+ const slots=new Map<string,string|null>();
+ function claimExisting(slot:string,values:readonly (string|null|undefined)[]){
+  if(slots.has(slot))return slots.get(slot)!;
+  const selected=session.claimExisting(slot,values.filter(value=>{
+   if(!value)return false;
+   const key=originalFor(value);return !key||!used.has(key);
+  }));
+  const key=selected?originalFor(selected):null;
+  if(key)used.add(key);
+  slots.set(slot,selected);
+  return selected;
+ }
+ return {...session,claimExisting};
 }

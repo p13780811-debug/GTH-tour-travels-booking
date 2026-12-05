@@ -1,6 +1,6 @@
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
-import {claimDestinationPhoto,destinationPhotoPath} from "@/lib/media/destinationPhotoPool";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {mappedCityLabel} from "@/lib/travel/mappedCities";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -33,7 +33,7 @@ export default async function GuidesPage() {
     withDiscoveryDeadline(cachedSourceProgress()).catch(()=>null),
     withDiscoveryDeadline(cachedHomepageCities()).catch(()=>null),
   ]);
-  const mediaSession=createMediaResolverSession();
+  const mediaSession=withDestinationPhotoOriginals(createMediaResolverSession());
   const featured=featuredCities.map(place=>({place,photo:claimDestinationPhoto(mediaSession,"guide-featured:"+place.slug,place)}));
   const mapped=(cities?.items??[]).filter(item=>!featuredCities.some(place=>place.countryCode===item.country_code &&
     place.city.toLocaleLowerCase("en")===mappedCityLabel(item.city).toLocaleLowerCase("en")));

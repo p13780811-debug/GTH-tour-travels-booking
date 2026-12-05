@@ -11,7 +11,7 @@ on:
       - scripts/monitor-access-boundaries.mjs
       - tests/operational-access-monitor.test.mjs
       - .github/workflows/gth-ecosystem-daily-smoke.yml
-      - "scripts/cloudflare-release-evidence.mjs"
+      - scripts/cloudflare-release-evidence.mjs
   workflow_dispatch:
   schedule:
     - cron: "0 6 * * *"
