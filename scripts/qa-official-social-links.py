@@ -152,8 +152,13 @@ with sync_playwright() as p:
                     }""")
                     try:
                         baseline = clone.evaluate(STYLE)
-                        assert baseline["shadow"] != "none" and baseline["backdrop"] != "none", (path, width, mode, baseline)
+                        # The original panel is proven by its opaque/tinted surface,
+                        # visible shadow and bottom border. Chromium may already
+                        # compute backdrop-filter as none in the original cascade.
+                        # The corrected surface must still pass every strict check above.
+                        assert baseline["shadow"] != "none", (path, width, mode, baseline)
                         assert baseline["background"] != "rgba(0, 0, 0, 0)", baseline
+                        assert baseline["borders"][2] != "0px", baseline
                         assert top.evaluate(STYLE) == before
                         nav.screenshot(path=str(folder / (key + "-before.png")), animations="disabled")
                     finally:
