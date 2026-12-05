@@ -69,3 +69,11 @@ jobs:
             sleep 2
           done
           python scripts/qa-official-social-links.py
+
+      - name: Preserve footer before and after browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: footer-surface-browser-evidence
+          path: footer-qa/
+          if-no-files-found: warn
