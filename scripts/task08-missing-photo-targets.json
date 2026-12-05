@@ -5,7 +5,8 @@
     "city": "‘Afak",
     "country": "Iraq",
     "wikipediaTitle": "Afak",
-    "commonsCandidates": [
+    "rejectedCommonsFiles": [
+      "File:Dalmaj marsh038.jpg",
       "File:Dalmaj marsh011.jpg",
       "File:Dalmaj marsh088.jpg"
     ]
@@ -34,7 +35,11 @@
     "slug": "alem-ketema-et",
     "city": "‘Alem Ketema",
     "country": "Ethiopia",
-    "wikipediaTitle": "Alem Ketema"
+    "wikipediaTitle": "Alem Ketema",
+    "rejectedCommonsFiles": [
+      "File:ISS021-E-12358 - View of Ethiopia.jpg",
+      "File:ISS021-E-12357 - View of Ethiopia.jpg"
+    ]
   },
   {
     "countryCode": "ET",
@@ -49,7 +54,7 @@
     "city": "‘Alemaya",
     "country": "Ethiopia",
     "wikipediaTitle": "Haramaya",
-    "commonsCandidates": [
+    "rejectedCommonsFiles": [
       "File:2024 10 20 Lac Haramaya.jpg",
       "File:Haramaya gate.jpg"
     ]

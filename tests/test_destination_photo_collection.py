@@ -27,4 +27,18 @@ class ReviewQueue(unittest.TestCase):
         for change in ({"slug":"../../public"},{"countryCode":"ZZZ"},{"city":""}):
             with self.assertRaises(ValueError):collector.validate_target({**TARGET,**change})
         with self.assertRaises(ValueError):collector.collect([TARGET],collector.HERE.parent/"public/images/destinations",1,60)
+    def test_reviewed_exclusions_are_not_reintroduced_by_alias_search(self):
+        from urllib.parse import urlsplit,parse_qs
+        target={**TARGET,"city":"‘Brisbane","rejectedCommonsFiles":["File:Rejected original.jpg"]}
+        replies={"query":{"pages":[{"title":"File:Rejected_original.jpg"},{"title":"File:New_city_photo.jpg"}]}}
+        with patch.object(collector.media,"api",return_value=replies) as api,patch.object(collector.time,"sleep"):
+            self.assertEqual(collector.commons_titles(target,2),["File:New_city_photo.jpg"])
+            terms=[parse_qs(urlsplit(call.args[0]).query)["gsrsearch"][0] for call in api.call_args_list]
+            self.assertTrue(any('intitle:"Brisbane"' in s for s in terms))
+            self.assertLessEqual(len(terms),3)
+        with tempfile.TemporaryDirectory() as folder,patch.dict(collector.os.environ,{},clear=True),patch.object(collector.time,"sleep"),patch.object(collector,"commons_titles",return_value=["File:New_city_photo.jpg"]),patch.object(collector.media,"commons_candidate",side_effect=[(info("Rejected_original"),jpeg("red")),(info("New_city_photo"),jpeg("blue"))]):
+            report=collector.collect([target],pathlib.Path(folder),1,60)
+            self.assertEqual(len(report["assets"]),1)
+            self.assertIn("New_city_photo",report["assets"][0]["sourcePage"])
+            self.assertEqual(report["assets"][0]["reviewStatus"],"candidate")
 if __name__=="__main__":unittest.main()

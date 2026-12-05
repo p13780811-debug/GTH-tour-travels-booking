@@ -5,7 +5,8 @@ Search results are suggestions: editor must confirm actual subject, exact city,
 original rights and attribution before copying any asset into the approved pool.
 """
 import argparse, hashlib, importlib.util, json, os, pathlib, re, time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, unquote, urlsplit
+import unicodedata
 
 HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location("gth_enrich",HERE/"enrich-static-media.py")
@@ -22,14 +23,48 @@ def validate_target(row):
     hints=row.get("commonsCandidates",[])
     if not isinstance(hints,list) or len(hints)>12 or any(not isinstance(v,str) or not v.startswith("File:") or len(v)>250 or any(ord(c)<32 for c in v) for v in hints):
         raise ValueError("invalid Commons review hint")
+    rejected=row.get("rejectedCommonsFiles",[])
+    if not isinstance(rejected,list) or len(rejected)>30 or any(not isinstance(v,str) or not v.startswith("File:") or len(v)>250 or any(ord(c)<32 for c in v) for v in rejected):
+        raise ValueError("invalid reviewed exclusion")
     return row
 
-def commons_titles(target,limit):
-    query=urlencode({"action":"query","format":"json","formatversion":2,"generator":"search",
-        "gsrnamespace":6,"gsrlimit":min(30,max(6,limit*3)),
-        "gsrsearch":'"'+target["city"].replace('"','')+'" "'+target["country"].replace('"','')+'" filetype:bitmap'})
-    doc=media.api("https://commons.wikimedia.org/w/api.php?"+query,"commons.wikimedia.org")
-    return [p["title"] for p in doc.get("query",{}).get("pages",[]) if isinstance(p.get("title"),str) and p["title"].startswith("File:")]
+def file_key(value):
+    return unicodedata.normalize("NFKC",unquote(value).replace("_"," ")).strip().casefold()
+
+def commons_source_key(source):
+    try:
+        u=urlsplit(source)
+        if u.scheme=="https" and u.hostname=="commons.wikimedia.org" and u.path.startswith("/wiki/File:"):
+            return file_key(u.path[len("/wiki/"):])
+    except (ValueError,TypeError): pass
+    return ""
+
+def commons_titles(target,limit,deadline=None):
+    # Existing catalogue title and Wikipedia title are search leads only.
+    # Never change the destination identity or automatically approve the result.
+    city=target["city"].strip("‘’'").replace('"','')
+    alias=target["wikipediaTitle"].replace('"','')
+    country=target["country"].replace('"','')
+    queries=list(dict.fromkeys([f'"{city}" "{country}" filetype:bitmap',
+        f'"{alias}" "{country}" filetype:bitmap',f'intitle:"{alias}" filetype:bitmap']))
+    cap=min(30,max(6,limit*3))
+    excluded={file_key(v) for v in target.get("rejectedCommonsFiles",[])}
+    seen=set();titles=[]
+    for term in queries:
+        if deadline is not None and time.monotonic()>=deadline:break
+        query=urlencode({"action":"query","format":"json","formatversion":2,"generator":"search",
+            "gsrnamespace":6,"gsrlimit":cap,"gsrsearch":term})
+        try:doc=media.api("https://commons.wikimedia.org/w/api.php?"+query,"commons.wikimedia.org")
+        except (OSError,ValueError,KeyError,IndexError,TypeError):continue
+        for p in doc.get("query",{}).get("pages",[]):
+            title=p.get("title")
+            if not isinstance(title,str) or not title.startswith("File:"):continue
+            key=file_key(title)
+            if key in excluded or key in seen:continue
+            seen.add(key);titles.append(title)
+            if len(titles)>=cap:return titles
+        time.sleep(.7)
+    return titles
 
 def pixabay_candidate(query,used):
     key=os.environ.get("PIXABAY_API_KEY","").strip()
@@ -56,8 +91,10 @@ def collect(targets,out,per_city,max_seconds):
         target=validate_target(target);count=0
         identity={k:target[k] for k in ("countryCode","slug","city")}
         query=target["city"]+" "+target["country"]
+        excluded={file_key(v) for v in target.get("rejectedCommonsFiles",[])}
         def add(info,raw):
             nonlocal count
+            if commons_source_key(info["sourcePage"]) in excluded:return
             data=media.convert(raw);digest=hashlib.sha256(data).hexdigest()
             if info["sourcePage"] in sources or digest in hashes:return
             filename=target["countryCode"].lower()+"/"+target["slug"]+"/"+digest+".webp"
@@ -72,11 +109,12 @@ def collect(targets,out,per_city,max_seconds):
             except (OSError,ValueError,KeyError,IndexError,TypeError):pass
         for file in target.get("commonsCandidates",[]):
             if count>=per_city or time.monotonic()>=deadline:break
+            if file_key(file) in excluded:continue
             try:add(*media.commons_candidate(query,file=file))
             except (OSError,ValueError,KeyError,IndexError,TypeError):pass
             time.sleep(.7)
         if count<per_city and time.monotonic()<deadline:
-            try:titles=commons_titles(target,per_city)
+            try:titles=commons_titles(target,per_city,deadline)
             except (OSError,ValueError,KeyError,IndexError,TypeError):titles=[]
             for title in titles:
                 if count>=per_city or time.monotonic()>=deadline:break
