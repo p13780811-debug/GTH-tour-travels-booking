@@ -43,11 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "9c0e291e8dd208aa611b8b4acaefd1184a5fc351"
+          test "$(git rev-parse HEAD^)" = "468e5cb8850e2a76f075933239919005ddfbd54e"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "f44fb64251581f3f0ebbe687f5828ba134fe1724"
           git merge-base --is-ancestor "f44fb64251581f3f0ebbe687f5828ba134fe1724" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr308-preview.yml"
-          test "$(git diff --name-only f44fb64251581f3f0ebbe687f5828ba134fe1724 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr308-preview.yml scripts/task08-live-media.mjs src/app/destinations/page.tsx tests/destination-native-pagination.test.mjs | LC_ALL=C sort)"
+          test "$(git diff --name-only f44fb64251581f3f0ebbe687f5828ba134fe1724 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr308-preview.yml scripts/task08-live-media.mjs src/app/destinations/directory-read-recovery.ts src/app/destinations/page.tsx tests/destination-directory-read-recovery.test.mjs tests/destination-native-pagination.test.mjs | LC_ALL=C sort)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/308 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/308 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/308 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
@@ -63,7 +63,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Run exact Tender gateway, cache and shared quota regression fixtures
         if: steps.gate.outputs.ready == 'true'
-        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs tests/nearby-coverage.test.mjs tests/mobile-nearby-travel-area.test.mjs tests/app-experience-locality.test.mjs tests/destination-photo-pool.test.mjs tests/guide-rail-photo-originals.test.mjs tests/task08-live-media-contract.test.mjs tests/flight-partner-comparison.test.mjs tests/destination-native-pagination.test.mjs
+        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs tests/nearby-coverage.test.mjs tests/mobile-nearby-travel-area.test.mjs tests/app-experience-locality.test.mjs tests/destination-photo-pool.test.mjs tests/guide-rail-photo-originals.test.mjs tests/task08-live-media-contract.test.mjs tests/flight-partner-comparison.test.mjs tests/destination-native-pagination.test.mjs tests/destination-directory-read-recovery.test.mjs
       - name: Install pinned adapter outside locked app dependency tree
         if: steps.gate.outputs.ready == 'true'
         shell: bash
@@ -213,6 +213,7 @@ jobs:
                '''    phase++;
               const entry={path,mode,width,cards:[]};report.pages.push(entry);''')
           swap('    }finally{await page.close();}', '    }')
+          swap('const response=await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:60000});', 'const target=origin+path; const response=page.url()===target?await page.reload({waitUntil:"domcontentloaded",timeout:60000}):await page.goto(target,{waitUntil:"domcontentloaded",timeout:60000});')
           swap('''   await ctx.close();''','''   closing=true;
              const until=Date.now()+27000;
              while(inflight.size&&Date.now()<until)await new Promise(r=>setTimeout(r,50));
