@@ -244,6 +244,9 @@ async function live(){
     const firstIds=new Set(snap.cards.map(c=>c.href));
     assert.ok(nextIds.every(link=>link&&!firstIds.has(link))&&new Set(nextIds).size===18,"Page two must contain 18 actual distinct city links");
     entry.pageTwoDistinctRecords=nextIds.length;
+    await page.goBack({waitUntil:"domcontentloaded"});
+    await page.waitForURL(url=>url.origin===origin&&url.pathname==="/destinations"&&url.search==="?sort=name"&&url.hash==="#discover",{timeout:25000});
+    await page.locator('#discover span[role="status"]').filter({hasText:/\bPage 1(?: of \d+)?$/i}).waitFor({timeout:25000});
    });
    await check("guides","/guides",async(page,entry,fail)=>{
     await page.locator("main article").first().waitFor({timeout:20000});
