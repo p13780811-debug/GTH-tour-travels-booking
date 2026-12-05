@@ -99,12 +99,12 @@ export default function DestinationExplorerResults({items,initialView,page}:Prop
      const isGuide=item.location==="Editorial destination guide";
      const visual=item.resolvedVisual===undefined?destinationVisual(item.slug,destinationCountryCode(item.country,item.countryCode),item.image):item.resolvedVisual;
      return <article key={item.slug} className={"group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition-shadow hover:shadow-md "+(view==="list"?"flex flex-col sm:flex-row":"flex flex-col")}>
-      <Link href={destinationDetailHref(item)} aria-label={"Explore "+item.title+" destination guide"}
+      {visual&&<Link href={destinationDetailHref(item)} aria-label={"Explore "+item.title+" destination guide"}
         className={"relative block shrink-0 overflow-hidden bg-[var(--bg-soft)] "+(view==="list"?"aspect-[16/9] w-full sm:w-[220px] sm:self-start":"aspect-[16/9] w-full")}>
-       <DestinationDirectoryVisual visual={visual} identity={item.slug+"|"+(item.countryCode||item.country||"")} title={item.title} sizes={view==="list"?"(max-width: 640px) 100vw, 220px":"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"} className="object-cover transition-transform duration-300 group-hover:scale-[1.035]"/>
+       <DestinationDirectoryVisual visual={visual} identity={item.slug+"|"+(item.countryCode||item.country||"")} title={item.title} alt={item.resolvedPhoto?.subject} sizes={view==="list"?"(max-width: 640px) 100vw, 220px":"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"} className="object-cover transition-transform duration-300 group-hover:scale-[1.035]"/>
        <span className="absolute bottom-2 left-2 rounded-lg bg-black/75 px-2 py-1 text-[10px] font-semibold text-white">{isGuide?"Editorial guide":"Destination directory"}</span>
        {visual&&isIllustrativeVisual(visual)&&<span className="absolute top-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
-      </Link>
+      </Link>}
       <div className="flex min-w-0 flex-1 flex-col p-4">
        <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -117,6 +117,7 @@ export default function DestinationExplorerResults({items,initialView,page}:Prop
         </button>
        </div>
        <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--text-soft)]">{item.description}</p>
+       {item.resolvedPhoto&&<p className="mt-2 text-[10px] text-[var(--text-soft)]">Photo: <a href={item.resolvedPhoto.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{item.resolvedPhoto.author}</a>{" · "}<a href={item.resolvedPhoto.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{item.resolvedPhoto.license}</a>{" · "}{item.resolvedPhoto.modifications}</p>}
        <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
         <span className="rounded-full border border-[var(--border)] px-2.5 py-1">Country: {item.country||"Not recorded"}</span>
         {item.region&&<span className="rounded-full border border-[var(--border)] px-2.5 py-1">{item.region}</span>}

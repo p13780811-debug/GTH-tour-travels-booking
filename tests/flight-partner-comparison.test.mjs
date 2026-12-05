@@ -37,7 +37,7 @@ test("invalid dates, repeated fields and unsafe inputs do not enable itinerary h
  }
  assert.equal(readFlightComparison({...base,returnDate:"",currency:""},now).valid,true);
 });
-test("both pages preserve the original flight search and mount one three-provider comparison",()=>{
+test("both pages preserve the original flight search and mount one comparison with verified flight links only",()=>{
  for(const path of ["../src/app/app/flights/page.tsx","../src/app/flights/page.tsx"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
   assert.equal(source.match(/<FlightPartnerComparison /g)?.length,1);
@@ -45,8 +45,11 @@ test("both pages preserve the original flight search and mount one three-provide
   assert.match(source,/<GTHTransportSearchWidget mode="flight" flightOnly/);
  }
  const component=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
- for(const name of ["Aviasales","Nuitée","12Go"])assert.ok(component.includes("Check price on "+name));
- assert.match(component,/Automatic itinerary prefill is not verified/);
- assert.match(component,/No verified 12Go flight handoff/);
+ assert.match(component,/aria-label="Open global flight search on Aviasales, in a new tab"/);
+ assert.match(component,/aria-label="Open regional flight search on 12Go, in a new tab"/);
+ assert.match(component,/Powered by 12Go/);
+ assert.doesNotMatch(component,/HOTEL_BOOKING_ORIGIN|nuitee\.link\/|Check price on Nuitée/);
+ assert.match(component,/does not quote live fares/);
+ assert.match(component,/No verified regional flight link/);
  assert.doesNotMatch(component,/Klook|price from|Book now/i);
 });

@@ -5,6 +5,7 @@
  * never promoted to verified supplier photographs.
  */
 import transport from "./transport-assets.json";
+import {destinationPhotoAtPath} from "./destinationPhotoPool";
 import localAssets from "./local-asset-index.json";
 import appAssets from "./app-asset-index.json";
 
@@ -15,8 +16,8 @@ const review=(p:LicensedPhoto)=>p.reviewStatus==="approved"&&/^[a-f0-9]{64}$/.te
  (p.source==="Wikimedia Commons"&&(/^(?:CC BY(?:-SA)? (?:2\.0|2\.5|3\.0|4\.0)|CC0 1\.0|Public domain)$/.test(p.license))||p.source==="Pexels"&&p.license==="Pexels License");
 export const approvedTransportPhotos:readonly LicensedPhoto[]=(transport.assets as LicensedPhoto[]).filter(review);
 export function licensedPhotoPool(category:MediaCategory,scope?:"app"):readonly LicensedPhoto[]{return approvedTransportPhotos.filter(p=>p.category===category&&(!p.scope||p.scope===scope));}
-export function knownLocalAsset(path:string):boolean{return Object.hasOwn(localAssetIdentity,path)||approvedTransportPhotos.some(p=>path==="/images/transport/"+p.file);}
-export function staticAssetIdentity(path:string):string|null{return approvedTransportPhotos.find(p=>path==="/images/transport/"+p.file)?.sha256??localAssetIdentity[path]??null;}
+export function knownLocalAsset(path:string):boolean{return !!destinationPhotoAtPath(path)||Object.hasOwn(localAssetIdentity,path)||approvedTransportPhotos.some(p=>path==="/images/transport/"+p.file);}
+export function staticAssetIdentity(path:string):string|null{return destinationPhotoAtPath(path)?.sha256??approvedTransportPhotos.find(p=>path==="/images/transport/"+p.file)?.sha256??localAssetIdentity[path]??null;}
 
 export const TRAVEL_EDITORIAL={paris:"/images/cities/paris.jpg",flights:"/images/mega/flights.jpg"} as const;
 
