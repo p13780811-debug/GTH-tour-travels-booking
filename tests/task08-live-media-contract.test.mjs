@@ -51,3 +51,16 @@ test("strict Guides spot checks preserve Brisbane/London and Barcelona/Segovia i
  assert.match(inspectGuides(rows.map(c=>c.title==="Brisbane"?{...rows[1],title:"Brisbane",href:c.href}:c),byPath).join(),/Brisbane has London identity/);
  assert.match(inspectGuides(rows.map(c=>c.title==="Segovia"?{...rows[2],title:"Segovia",href:c.href}:c),byPath).join(),/Segovia has Barcelona identity/);
 });
+
+test("licensed city media accepts verified country display aliases but never a neighboring ISO scope",()=>{
+ const pairs=[
+  [pick("‘Abasān al Kabīrah","/images/destinations/","PS"),"Palestine, State of","Syrian Arab Republic"],
+  [pick("‘Afrīn","/images/destinations/","SY"),"Syrian Arab Republic","Palestine, State of"],
+ ];
+ for(const [asset,country,wrongCountry] of pairs){
+  assert.ok(asset,"The specific credited city image must be in the photo pool");
+  const plain=Array.from({length:17},(_,i)=>({title:"Scoped city "+i,href:"/destinations/checked-city-"+i+"?country=France",images:[]}));
+  assert.deepEqual(inspectDirectory([card(asset,country),...plain],byPath).failures,[]);
+  assert.match(inspectDirectory([card(asset,wrongCountry),...plain],byPath).failures.join(),/exact, loaded, reviewed/);
+ }
+});
