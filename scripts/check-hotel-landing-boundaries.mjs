@@ -613,7 +613,7 @@ if(hotelComparisonScope){
  // any other branch, or future reviews still use the original allowlists.
 const consolidatedSnapshot="c5810eacc4c3f834e0146cc4cf05b3d46b6dbe91";
 const consolidatedPreview=".github/workflows/cloudflare-pr309-preview.yml";
-const consolidatedPreviewBlob="9811f43812101605113ff5648698e867cfa944af";
+const consolidatedPreviewBlob="a21b686a93414df09fa09b3aa67293fde54b4590";
 const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
 const consolidatedScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
@@ -686,15 +686,15 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
-}else if(hotelComparisonScope){
+}else if(hotelComparisonScope||consolidatedScope){
  const limiter="src/lib/security/rate-limit.ts";
  const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
  const current=readFileSync(limiter,"utf8");
  if(current!==git("show","origin/main:"+limiter)||current!==git("show",reviewedLimiterParent+":"+limiter))
-  throw Error("Hotel comparison cannot change the reviewed or current main limiter");
+  throw Error("Reviewed release cannot change the audited or current main limiter");
  const policies=text=>text.slice(text.indexOf("const POLICIES:"),text.indexOf("export const LIMIT_SCRIPT"));
  const historical=policies(git("show",baseline+":"+limiter));
- if(!historical||policies(rate)!==historical)throw Error("Hotel comparison cannot change historical limiter policies");
+ if(!historical||policies(rate)!==historical)throw Error("Reviewed release cannot change historical limiter policies");
 }else if(rate!==git("show",baseline+":src/lib/security/rate-limit.ts"))throw Error("Only the new hotel metadata refresh budget may extend existing limiter policies");
 for(const path of ["tests/revenue-growth-staging-20261104.test.mjs","tests/12go-official-search.test.mjs"]){
  // Current PRs must preserve the supplier-related tests byte-for-byte as in
