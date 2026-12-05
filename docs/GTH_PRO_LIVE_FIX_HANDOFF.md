@@ -1,5 +1,11 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 07:34 UTC · exact transport selections
+
+- Owner clarified GTH scope: verify browsing, dropdowns, retained input and correct supplier handoff. Supplier owns fare/inventory, booking, checkout and payment. No transactions or paid API probes.
+- Existing [PR309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309) latest head `9cba0cb4b8bcd107ffb47b5610317fa8a4e44377`. Train now selects exact codes from a static 8,958-station Indian directory, not generic Mumbai/Goa city values. Verified CSMT/MAO/PUNE with direct IRCTC fallback; Goa typeahead shows actual Goa stations while the GOA code belongs to Gohad Road in Madhya Pradesh. Existing international rail guides are retained. Bus and Ferry allow optional terminal dropdowns on reviewed pairs; no quiet fallback if a selected stop or pier is not supported.
+- Six real first-party GTH 303 handoffs confirmed with date and passengers, without following referral links into checkout: Mumbai CST–Madgaon and –Pune Jn train, Mumbai Dadar–Pune Jn and Phuket Terminal 2–Krabi Terminal bus, Rassada–Ton Sai in both ferry directions. These checks do not show seats or fares. Six focused source/routing tests plus TSX syntax passed; real protected dropdowns and public rollout not verified. Keep everything in this one PR and preserve all prior constraints.
+
 ### 05 Dec 2026, 07:23 UTC · rail-only search
 
 Owner screenshot: 12Go white-label returned “No Trains were found” for Mumbai to Goa, 23 Dec 2026, one passenger, then bus/flight/taxi alternatives. This is not evidence Indian Railway service stopped. [Official Konkan Railway](https://konkanrailway.com/sites/default/files/2026-06/Trains%20running%20on%20KR.pdf#page=2) lists the CSMT–Madgaon route; availability for the date remains unconfirmed. Existing [PR309](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/309) head `542716f1242062cf41de555494c0822df09093a8` now keeps national rail options on GTH before any outbound handoff, with IRCTC, station codes, explicit manual re-entry, and an optional 12Go train search. No automatic bus/flight redirect. Three focused tests passed. Validate actual form on mobile and desktop, keep transport forms for other modes unchanged, then verify on the exact released public version. Still not live.
