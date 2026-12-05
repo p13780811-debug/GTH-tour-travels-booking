@@ -119,6 +119,7 @@ with sync_playwright() as p:
                     nav = page.locator('footer nav[aria-label="Ecosystem footer links"]')
                     assert nav.count() == 1
                     nav.scroll_into_view_if_needed()
+                    page.wait_for_function("el => getComputedStyle(el).boxShadow === 'none'", arg=nav.element_handle())
                     style = nav.evaluate(STYLE)
                     assert style == {"background":"rgba(0, 0, 0, 0)", "image":"none",
                         "shadow":"none", "backdrop":"none", "webkitBackdrop":"none",
@@ -138,7 +139,9 @@ with sync_playwright() as p:
                     before = top.evaluate(STYLE)
                     original = nav.get_attribute("class")
                     try:
-                        nav.evaluate("""el => el.classList.remove('bg-transparent!', 'shadow-none!', 'border-0!', 'backdrop-filter-none!', '[-webkit-backdrop-filter:none]!')""")
+                        nav.evaluate("""el => el.classList.remove('bg-transparent!', '[box-shadow:none]!', 'border-0!', 'backdrop-filter-none!', '[-webkit-backdrop-filter:none]!')""")
+                        page.wait_for_function("el => getComputedStyle(el).boxShadow !== 'none' && getComputedStyle(el).backdropFilter !== 'none'", arg=nav.element_handle())
+                        nav.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})))")
                         baseline = nav.evaluate(STYLE)
                         assert baseline["shadow"] != "none" and baseline["backdrop"] != "none", baseline
                         assert top.evaluate(STYLE) == before
@@ -148,6 +151,8 @@ with sync_playwright() as p:
                         nav.screenshot(path=str(folder / (key + "-before.png")), animations="disabled")
                     finally:
                         nav.evaluate("(el, value) => el.setAttribute('class', value)", original)
+                    page.wait_for_function("el => getComputedStyle(el).boxShadow === 'none' && getComputedStyle(el).backdropFilter === 'none'", arg=nav.element_handle())
+                    nav.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})))")
                     assert nav.evaluate(STYLE) == style
                     assert top.evaluate(STYLE) == before
                     nav.screenshot(path=str(folder / (key + "-after.png")), animations="disabled")
