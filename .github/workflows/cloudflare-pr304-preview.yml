@@ -1,0 +1,241 @@
+name: GTH Destinations and media protected Cloudflare preview
+on:
+  push:
+    branches: [perf/existing-flight-tour-city-jpegs-20261204]
+    paths: ['.github/workflows/cloudflare-pr304-preview.yml']
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-protected-preview-operations
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/perf/existing-flight-tour-city-jpegs-20261204'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Confirm private runtime bundle is configured
+        id: gate
+        env:
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Required protected staging credentials missing. No deployment attempted."
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+      - name: Verify exact owner-repository media candidate before using preview credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "64e690fee3e977ec76ad09205ea277410fe8017d"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "772f98b93d921af5e3d842377b070a6763426553"
+          git merge-base --is-ancestor "772f98b93d921af5e3d842377b070a6763426553" HEAD
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr304-preview.yml"
+          test "$(git diff --name-only 772f98b93d921af5e3d842377b070a6763426553 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr304-preview.yml public/dubai.jpg public/images/cities/bali.jpg public/images/cities/bangkok.jpg public/images/cities/dubai.jpg public/images/cities/tokyo.jpg public/images/hotels/paris3.jpg public/images/paris3.jpg src/lib/media/app-asset-index.json src/lib/media/local-asset-index.json | LC_ALL=C sort)"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/304 --jq '.head.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/304 --jq '.state')" = open
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/304 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/304 --jq '.base.ref')" = main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: "24"
+      - name: Install locked app dependencies
+        if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Install pinned adapter outside locked app dependency tree
+        if: steps.gate.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Generate isolated Worker configuration (no domain or paid resource)
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-preview-20261126",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": true,
+            "preview_urls": false,
+            "routes": [],
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-preview-20261126"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Redeploy verified owner-protected preview Worker (never production)
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: |
+          set -euo pipefail
+          trap 'git restore -- scripts/cloudflare-stage.mjs' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          target=Path("scripts/cloudflare-stage.mjs")
+          source=target.read_text()
+          site='  if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||'
+          base='(!featuredPreview && process.env.GITHUB_REF'
+          assert source.count(site)==source.count(base)==1
+          feature = '''  const exactMediaPreview = !productionCandidate &&
+              process.env.GITHUB_EVENT_NAME === "push" &&
+              process.env.GITHUB_REF === "refs/heads/perf/existing-flight-tour-city-jpegs-20261204" &&
+              process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr304-preview.yml@refs/heads/perf/existing-flight-tour-city-jpegs-20261204" &&
+              process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
+              /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+          '''
+          target.write_text(source.replace(site,feature+site).replace(base,'(!featuredPreview && !exactMediaPreview && process.env.GITHUB_REF'))
+          PY
+          node --check scripts/cloudflare-stage.mjs
+          node scripts/cloudflare-stage.mjs
+      - name: Record active protected Worker version
+        id: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          [[ "$version" =~ ^[a-f0-9-]{36}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Chromium for protected preview
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          python3 -m pip install --user playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - name: Authenticated Featured Destinations and route audit
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GTH_PR273_CANDIDATE: '1'
+          GTH_PR299_DESTINATIONS_QA_OUTPUT: ${{ runner.temp }}/gth-pr299-preview
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/gth-live-browser" --no-audit --no-fund --save-exact playwright@1.56.0
+          "$RUNNER_TEMP/gth-live-browser/node_modules/.bin/playwright" install chromium
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from runpy import run_path
+          source = Path("scripts/cloudflare-featured-destinations-qa.py").read_text()
+          old = "            search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n            page.wait_for_url(re.compile(r\"/destinations/(?:search\\?|goa)\"))"
+          revised = "            assert search.get_attribute(\"method\").lower() == \"get\"\n            assert search.get_attribute(\"action\") == \"/destinations/search\"\n            def goa_result_url(url):\n                target = urllib.parse.urlsplit(url)\n                return target.netloc == parsed.hostname and (\n                    target.path == \"/destinations/search\" and\n                    urllib.parse.parse_qs(target.query).get(\"search\") == [\"Goa\"] or\n                    bool(re.fullmatch(r\"/destinations/goa(?:-[a-z]{2})?\", target.path))\n                )\n            try:\n                # Observe the real form GET. Verify the destination document\n                # and actual results, not an unrelated full window-load event.\n                def requested_search(request):\n                    target = urllib.parse.urlsplit(request.url)\n                    return (request.method == \"GET\" and request.is_navigation_request()\n                            and target.path == \"/destinations/search\" and goa_result_url(request.url))\n                with page.expect_request(requested_search, timeout=20000):\n                    search.get_by_role(\"button\", name=\"Search\", exact=True).click()\n                page.wait_for_url(goa_result_url, wait_until=\"domcontentloaded\", timeout=45000)\n                target = urllib.parse.urlsplit(page.url)\n                if target.path == \"/destinations/search\":\n                    page.get_by_role(\"heading\", name=\"Destination search results\", level=1, exact=True).wait_for()\n                    page.get_by_role(\"region\", name=\"Matching destinations\").locator('a[href^=\"/destinations/goa\"]').first.wait_for()\n                else:\n                    page.get_by_role(\"heading\", name=re.compile(r\"\\bGoa\\b\", re.I), level=1).wait_for()\n            except Exception:\n                target = urllib.parse.urlsplit(page.url)\n                print(\"PR299_SEARCH_FAILED\", target.path, target.query, flush=True)\n                raise"
+          assert source.count(old) == 1, "Unexpected exact audited search harness"
+          candidate = Path("scripts/cloudflare-featured-destinations-qa.py")
+          candidate.write_text(source.replace(old, revised, 1))
+          from pathlib import Path
+          import os
+          source=Path("scripts/media-sentinel-browser.mjs").read_text()
+          def patch(old,new):
+              global source
+              assert source.count(old)==1,old
+              source=source.replace(old,new)
+          package=Path(os.environ["RUNNER_TEMP"])/"gth-live-browser/node_modules/playwright/index.mjs"
+          patch('from "playwright"', 'from '+repr(package.as_uri()))
+          assert 'const origin=process.env.GTH_QA_BASE||' in source
+          patch('return u.origin===origin||r.request().resourceType()==="image"?r.continue():r.abort();','if (!["GET","HEAD"].includes(r.request().method())) return r.abort(); if(u.origin===origin) return r.fetch({maxRedirects:0,timeout:25000,headers:{...r.request().headers(),"CF-Access-Client-Id":process.env.GTH_PREVIEW_MEDIA_ID,"CF-Access-Client-Secret":process.env.GTH_PREVIEW_MEDIA_SECRET}}).then(response=>r.fulfill({response})).catch(()=>r.abort()); return r.request().resourceType()==="image"?r.continue():r.abort();')
+          patch('assert.ok(res&&res.ok(),"HTTP response");','assert.ok(res&&res.status()===200&&page.url()===origin+path,"Exact live HTTP 200 response");')
+          patch('return entries;','await Promise.all(entries.filter(e=>e.background).map(async e=>{const image=new Image();image.src=e.src;try{await Promise.race([image.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error("CSS image timeout")),15000))]);e.broken=image.naturalWidth===0;}catch{e.broken=true;}}));return entries;')
+          patch('scenarios.push(row);await page.close();','console.log("LIVE_MEDIA",JSON.stringify({path,width,theme,images:row.images,broken:row.broken.length,duplicates:row.duplicates.length,clipped:row.clipped.length,error:row.error||null}));scenarios.push(row);await page.close();')
+          Path(os.environ["RUNNER_TEMP"],"gth-pr299-protected-media.mjs").write_text(source)
+          from pathlib import Path
+          p=Path("scripts/cloudflare-live-audit.py")
+          source=p.read_text()
+          anchor='    routes=[\n'
+          assert source.count(anchor)==1
+          extra='''    if os.environ.get("GTH_PR299_DESTINATIONS_QA_OUTPUT"):
+                  env = {**os.environ, "GTH_QA_BASE": "https://"+host,
+                         "GTH_PREVIEW_MEDIA_ID": headers["CF-Access-Client-Id"],
+                         "GTH_PREVIEW_MEDIA_SECRET": headers["CF-Access-Client-Secret"]}
+                  subprocess.run(["node", os.path.join(os.environ["RUNNER_TEMP"], "gth-pr299-protected-media.mjs")],
+                                 env=env, check=True, timeout=510)
+                  print("PR299_PROTECTED_FULL_MEDIA_GATE_PASSED", flush=True)
+          '''
+          p.write_text(source.replace(anchor,extra+anchor,1))
+          PY
+          python3 scripts/cloudflare-live-audit.py
+      - name: Confirm audited candidate is still the exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/304 --jq '.head.sha')" = "$GITHUB_SHA"
+      - name: Reconfirm protected Worker after authenticated audit
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_VERSION: ${{ steps.worker.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]
+          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          test "$version" = "$EXPECTED_VERSION"
+          echo "Verified protected preview: commit $GITHUB_SHA, Worker version $version." >> "$GITHUB_STEP_SUMMARY"
+          echo "Owner review: https://gth-pro-preview-20261126.p13780811.workers.dev/" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read aggregate preview CPU and resource outcomes (no request content)
+        if: always() && steps.gate.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/cloudflare-preview-metrics.py
+      - name: Capture protected browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr299-protected-browser-qa
+          path: ${{ runner.temp }}/gth-pr299-preview
+          if-no-files-found: warn
+
+
+      - name: Capture protected full media browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr299-protected-full-media
+          path: /tmp/gth-media-audit/
+          if-no-files-found: warn

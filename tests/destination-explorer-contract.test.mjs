@@ -8,7 +8,7 @@ const client=read("src/components/destination/DestinationExplorerResults.tsx");
 test("destination explorer retains search, geography, sort, pagination and source-backed catalog",()=>{
  for(const field of ["search","region","country","sort"])assert.ok(page.includes('name="'+field+'"'));
  for(const p of ['params.set("search", search)','params.set("country", country)','params.set("region", region)','params.set("sort", sort)','params.set("view", "list")'])assert.ok(page.includes(p),p);
- assert.match(page,/const perPage = 18/);
+ assert.match(read("src/app/destinations/directory-window.ts"),/destinationDirectoryPageSize = 18/);
  assert.match(page,/filtered\.slice/);
  assert.match(page,/\.is\("is_active", true\)/);
  assert.match(page,/<DestinationExplorerResults items=\{mediaVisible\} initialView=\{view\} page=\{page\}\/>/);

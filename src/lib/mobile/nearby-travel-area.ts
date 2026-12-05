@@ -15,3 +15,14 @@ export function sameTravelCity(a:string|null|undefined,b:string|null|undefined):
 export function countryFallbackAllowed(input:{checked:boolean;local:number;metro:number}):boolean{
  return input.checked&&input.local===0&&input.metro===0;
 }
+
+export type NearbyHotelMetroStatus="not-needed"|"pending"|"complete"|"partial";
+
+/** A successful HTTP response may still carry an incomplete supplier snapshot. */
+export function completeNearbyHotelCheck(
+  state:{loading:boolean;error:boolean;metro:NearbyHotelMetroStatus},
+  result:{available:boolean;partial?:boolean;stale?:boolean}|null,
+):boolean{
+  return !state.loading&&!state.error&&result?.available===true&&!result.partial&&!result.stale
+    &&(state.metro==="not-needed"||state.metro==="complete");
+}

@@ -113,3 +113,15 @@ test("existing destination adapter keeps its reviewed city routes and rejects un
  assert.equal(destinationAdapter.reviewedKlookExperienceHref("c271-kolkata","tours"),null);
  assert.equal(destinationAdapter.reviewedKlookExperienceHref("co1039-india","tours"),null);
 });
+
+test("supplier uncertainty is not empty coverage and preserves genuinely matching products",async()=>{
+ const missing=await scope.findAppExperienceProducts(area,"India",async city=>city===area.city?[empty,unavailable]:[empty,empty]);
+ assert.equal(missing.status[0].coverage,"partial");
+ assert.equal(missing.status[1].coverage,"empty");
+ const mixed=await scope.findAppExperienceProducts(area,"India",async()=>[ready(preview("Bhatpara"),preview("Bhatpara","Bangladesh",2)),unavailable]);
+ assert.equal(mixed.status[0].coverage,"partial");
+ assert.equal(mixed.items.length,1);
+ assert.equal(mixed.items[0].city.country,"India");
+ const unknown=await scope.findAppExperienceProducts(area,"India",async()=>[unavailable,unavailable]);
+ assert.ok(unknown.status.every(check=>check.coverage==="unavailable"));
+});

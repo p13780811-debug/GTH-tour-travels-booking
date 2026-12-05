@@ -34,19 +34,28 @@ async function SupplierExperiences({area,filters}:{area:AppArea;filters:Record<s
  const scope={country:area.country,city:area.city||""};
  const selected=parseTourFilters({city:scope.city,currency:filters.currency??preferredCurrencyForCountry(area.country),maxPrice:filters.maxPrice,sort:filters.maxPrice?"price":"name"});
  if(!selected.ok)return <p role="alert" className="mx-4 mt-3 text-sm">Choose one valid experience price and currency filter.</p>;
- const result=scope.city?await findAppExperienceProducts(scope,country,city=>Promise.all([
-  getSupplierCatalog({...selected.filters,page:String(selected.filters.page),city},"/tours",country),
-  getSupplierCatalog({...selected.filters,page:String(selected.filters.page),city},"/activities",country),
- ])):{items:[],city:null,nearby:null,status:[]};
+ const result=scope.city?await findAppExperienceProducts(scope,country,async city=>{
+  const batches=await Promise.allSettled([
+   getSupplierCatalog({...selected.filters,page:String(selected.filters.page),city},"/tours",country),
+   getSupplierCatalog({...selected.filters,page:String(selected.filters.page),city},"/activities",country),
+  ]);
+  return batches.map(item=>item.status==="fulfilled"?item.value:{status:"unavailable" as const,items:[]});
+ }):{items:[],city:null,nearby:null,status:[]};
  const exact=result.status[0];
  const near=result.status[1];
- const localityNote=scope.city&&result.city!==scope.city
-  ?exact?.unavailable
-   ?`The catalogue for ${scope.city} could not be checked right now.`
-   :`No original supplier previews in ${scope.city} match these filters.`
-  :null;
+ const coverageNote=(status:typeof exact,nearby=false)=>{
+  if(!status)return null;
+  const place=(nearby?"nearby ":"")+status.city;
+  if(status.coverage==="partial")return `Some supplier previews for ${place} could not be checked. These are not complete results.`;
+  if(status.coverage==="unavailable")return `The catalogue for ${place} could not be checked right now.`;
+  if(status.coverage==="empty")return `No original supplier previews in ${place} match these filters.`;
+  return null;
+ };
+ const localityNote=coverageNote(exact);
+ const nearbyNote=coverageNote(near,true);
  if(result.items.length)return <>
   {localityNote&&<p className="mt-2 px-4 text-xs text-[var(--text-soft)] sm:px-6">{localityNote}</p>}
+  {nearbyNote&&<p className="mt-2 px-4 text-xs text-[var(--text-soft)] sm:px-6">{nearbyNote}</p>}
   <p data-source-count className="mt-2 px-4 text-xs text-[var(--text-soft)] sm:px-6">{result.city!==scope.city?"Nearby city: ":""}{result.city} · {result.items.length} original supplier product previews · supplier-listed prices, not live date availability</p>
   <TourCardRail items={result.items}/>
  </>;
@@ -55,7 +64,7 @@ async function SupplierExperiences({area,filters}:{area:AppArea;filters:Record<s
  const partner=appExperiencePartnerLinks(scope,result.nearby,country);
  return <div className="mx-4 mt-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
   {localityNote&&<p className="text-xs leading-5 text-[var(--text-soft)]">{localityNote}</p>}
-  {near&&<p className="text-xs leading-5 text-[var(--text-soft)]">{near.unavailable?`The nearby ${near.city} catalogue could not be checked right now.`:`No original supplier previews in nearby ${near.city} match these filters.`}</p>}
+  {nearbyNote&&<p className="text-xs leading-5 text-[var(--text-soft)]">{nearbyNote}</p>}
   <p className="text-xs leading-5 text-[var(--text-soft)]">Partner discovery links do not confirm availability or carry price, date or party filters. Check the final options on the provider site.</p>
   <div className="mt-3 flex flex-wrap gap-2">
    {partner.city&&<a href={partner.city} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex min-h-11 items-center px-3 text-xs font-semibold">Explore {result.nearby?"nearby ":""}Kolkata experiences on Klook</a>}

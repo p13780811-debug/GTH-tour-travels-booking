@@ -20,7 +20,7 @@ export default function AppBottomNav({pathname}:{pathname:string}){
  const activeId=isBusiness?"business":isStadium?"stadiums":isMenu?"menu":isExplore?"explore":"travel";
  const tabs=[
   {id:"explore",label:"Explore",text:"explore",href:"/app",Icon:Compass},
-  {id:"travel",label:"Travel",text:"travel",href:"/app/hotels",Icon:Plane},
+  {id:"travel",label:"Flights",text:"flights",href:"/app/flights",Icon:Plane},
   {id:"stadiums",label:"Stadiums",text:"stadiums",href:"/app/services/stadiums",Icon:Ticket},
   {id:"business",label:"Property and Tenders",text:"business",Icon:BriefcaseBusiness},
   {id:"menu",label:"Menu and saved research",text:"menu",Icon:Grid2X2},
