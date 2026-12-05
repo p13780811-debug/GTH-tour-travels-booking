@@ -1,5 +1,10 @@
 # GTH PRO: live release handoff
 
+### 05 Dec 2026, 06:57 UTC
+
+- **New York supplier cards:** [owner’s affected live page](https://www.gthproglobal.com/destinations/new-york) shows generic illustrations for Tours, Activities and Attractions. The same free catalogue API used by GTH returned the exact New York City, US identity (provider ID 5128581, slug `new-york-city`); its first product and attractions responses each contained 20 records, without making a claim of current stock or price. Exact GTH display-name equality filtered out those real cards. [PR310](https://github.com/p13780811-debug/GTH-tour-travels-booking/pull/310) is an isolated draft at `12f8ab3f05ae7c692e3f39de91e7d3ee0a216526`: explicit verified alias, same-country + provider identity, reviewed Klook NYC collection, no generic image filler. Three focused tests and TS syntax passed. Protected browser and public checks still required, including genuine media that loads. Separate PR309 remains responsible for country-qualified card links and credit presentation.
+- **Transport:** [exact protected run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47490603396) passed 390px and 1440px, inherited browser checks, and all ten exact code checks. Owner received the protected preview before merge. Exact app merged at `8e33facf5ec8bf17ce31f9d83340ff09a31abfae`; release-only main `7941032f8a653cea1836acae06bf3000257967b5`; [guarded production run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47491489600) underway. Not yet public verified. No overlapping release.
+
 ### 05 Dec 2026, 06:47 UTC
 
 - **Transport:** prior corrected run `47487787518` passed the real 390px ferry journey, then failed because the desktop test reused the same document and got no new navigation response. New test-only head `cd5e8b2f5f68aea6ad65f35aa2f1d5d29a822983`, [protected run](https://github.com/p13780811-debug/GTH-tour-travels-booking/actions/runs/47490603396), uses a fresh desktop page under the same read-only network. Require both mobile and desktop results from that run before merge. Production is unchanged.
