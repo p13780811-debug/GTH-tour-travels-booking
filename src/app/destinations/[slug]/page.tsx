@@ -26,6 +26,7 @@ import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/
 import {readDestinationOutcome} from "./destination-availability";
 import {detailSnapshotStore,readDestinationSnapshot,TransientDestinationRead,temporaryDestinationResponse,type DestinationLookup,type DestinationRow as Row} from "./destination-detail-snapshot";
 import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {readOfflineDestination,recoverOfflineDestination} from "./destination-offline-catalogue";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -71,8 +72,12 @@ const frameworkDestination=unstable_cache(freshDestination, ["gth-destination-pu
 // Workers lack reliable persistent Next incremental cache across cold regions.
 // Use the included regional Cache API for exact public identities instead.
 const readDestination=cache(async (slug:string,countryFilter:string):Promise<DestinationLookup>=>{
-  if(process.env.GTH_CLOUDFLARE_INGRESS==="1")
-    return readDestinationSnapshot(detailSnapshotStore(),slug,countryFilter,()=>freshDestination(slug,countryFilter));
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+    const store=detailSnapshotStore();
+    const read=()=>readDestinationSnapshot(detailSnapshotStore(),slug,countryFilter,()=>freshDestination(slug,countryFilter));
+    if(store&&isPublicLaunch())return recoverOfflineDestination(read,()=>readOfflineDestination(slug,countryFilter));
+    return read();
+  }
   return frameworkDestination(slug,countryFilter);
 });
 

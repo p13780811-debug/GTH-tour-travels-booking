@@ -9,6 +9,10 @@ on:
       - scripts/collect-destination-photos.py
       - scripts/task08-destination-photo-targets.json
       - scripts/task08-missing-photo-targets.json
+      - scripts/export-public-destination-catalogue.mjs
+      - src/lib/destinations/offline-catalogue-manifest.json
+      - tests/destination-offline-catalogue.test.mjs
+      - 'public/__gth_catalogue/v1/**'
       - scripts/enrich-static-media.py
       - tests/destination-photo-pool.test.mjs
       - tests/test_destination_photo_collection.py
@@ -153,7 +157,7 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci --legacy-peer-deps
-      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs tests/destination-directory-window.test.mjs tests/destination-directory-read-recovery.test.mjs tests/destination-directory-snapshot.test.mjs tests/destination-detail-availability.test.mjs tests/destination-ssr-metadata-cache.test.mjs tests/destination-detail-snapshot.test.mjs
+      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs tests/destination-directory-window.test.mjs tests/destination-directory-read-recovery.test.mjs tests/destination-directory-snapshot.test.mjs tests/destination-detail-availability.test.mjs tests/destination-ssr-metadata-cache.test.mjs tests/destination-detail-snapshot.test.mjs tests/destination-offline-catalogue.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -179,3 +183,28 @@ jobs:
           name: task08-destination-photo-review
           path: ${{ runner.temp }}/destination-photo-review/
           if-no-files-found: error
+  public-catalogue-export-review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    concurrency:
+      group: gth-public-catalogue-export-review
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: One bounded anonymous public export (read only, no publication)
+        env:
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+        run: node scripts/export-public-destination-catalogue.mjs "$RUNNER_TEMP/public-catalogue-review"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: task08-public-catalogue-review
+          path: ${{ runner.temp }}/public-catalogue-review/
+          if-no-files-found: error
+          retention-days: 2

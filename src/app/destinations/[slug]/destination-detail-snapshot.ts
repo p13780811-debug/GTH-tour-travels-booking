@@ -25,7 +25,7 @@ export function detailSnapshotKey(slug:string,country:string):Request|null{
  url.searchParams.set("country",country);
  return new Request(url);
 }
-function project(value:unknown,slug:string,country:string):DestinationRow|null{
+export function projectDestinationSnapshotRow(value:unknown,slug:string,country:string):DestinationRow|null{
  if(!value||typeof value!=="object")return null;
  const r=value as Record<string,unknown>, text=(x:unknown,max:number):x is string|null=>x===null||typeof x==="string"&&x.length<=max;
  if(typeof r.id!=="string"||!uuidPattern.test(r.id)||r.is_active!==true||
@@ -55,7 +55,7 @@ async function previous(store:Store,key:Request,slug:string,country:string,now:n
    for(;;){const {value,done}=await reader.read();if(expired)return null;if(done){complete=true;break;}
     size+=value.byteLength;if(size>MAX)return null;body+=decoder.decode(value,{stream:true});}
    if(size!==len)return null;
-   const row=project(JSON.parse(body+decoder.decode()),slug,country);
+   const row=projectDestinationSnapshotRow(JSON.parse(body+decoder.decode()),slug,country);
    return row?{row,at}:null;
   }finally{clearTimeout(timer);if(!complete)cancel();reader.releaseLock();}
  }catch{return null;}
@@ -75,7 +75,7 @@ export async function readDestinationSnapshot(store:Store|undefined,slug:string,
   throw error;
  }
  try{
-  const row=result.status==="found"?project(result.row,slug,country):null;
+  const row=result.status==="found"?projectDestinationSnapshotRow(result.row,slug,country):null;
   if(!row){await store.delete(key);return result;}
   const body=JSON.stringify(row),bytes=new TextEncoder().encode(body).length;
   if(bytes>MAX){await store.delete(key);return result;}
