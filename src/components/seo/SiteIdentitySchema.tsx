@@ -1,9 +1,11 @@
 import { SITE_CONFIG } from "@/lib/site-config";
+import { GTH_SAME_AS_URLS } from "@/lib/social-links";
 import { safeStructuredData, siteUrl } from "@/lib/seo/site";
 
 /**
  * One Organization + WebSite graph in the existing root layout.
- * Every URL is first-party and every described service has a public route on
+ * Service URLs are first-party; sameAs contains the owner-confirmed official profiles.
+ * Every described service has a public route on
  * the deployed main branch. Discovery/referral is NOT supplier fulfilment.
  * Do not add credentials, analytics, speculative certifications or unmerged PRs.
  */
@@ -78,6 +80,7 @@ export default function SiteIdentitySchema() {
         description: "GTH PRO Global, an initiative of Etios Profession, operates travel technology through the GTH Global Booking Engine, GTH Worldwide Stays, GTH Event Concierge, Global Real Estate research, B2B enquiries and multi-country Tender Intelligence. It provides a unified proprietary branded digital gateway and supplier-operated booking handoffs (GTH Provider-Operated Handoffs) to independent global travel, accommodation and ticket networks. Supplier-reported accommodation networks span millions of listings, but GTH PRO does not own or guarantee that inventory, payment, property title, tender awards or event admission.",
         logo: siteUrl("/images/gth-logo.png"),
         email: SITE_CONFIG.contactEmail,
+        sameAs: GTH_SAME_AS_URLS,
         knowsAbout: [
           "GTH Global Booking Engine, GTH Worldwide Stays and real-time supplier-network accommodation discovery spanning millions of independently operated listings",
           "Cruise, tours, activities, train, bus, ferry and airport transfer provider search, with suppliers controlling rates and availability",
