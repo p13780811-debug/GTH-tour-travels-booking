@@ -38,6 +38,17 @@ export function destinationProductLink(value: string) {
   return {id: "guide-" + id, href: url.href};
 }
 
+// Only observed provider destination/category contracts can reach this adapter.
+const reviewedKlookDestinationIds = ["c178-goa", "c132-mumbai", "c106-london", "c78-dubai", "c271-kolkata", "co1039-india"] as const;
+type ReviewedKlookDestinationId = typeof reviewedKlookDestinationIds[number];
+
+export function reviewedKlookExperienceHref(id: ReviewedKlookDestinationId, group: Group) {
+  if (!reviewedKlookDestinationIds.includes(id) || (group !== "tours" && group !== "activities")) return null;
+  if ((id === "c271-kolkata" || id === "co1039-india") && group !== "activities") return null;
+  return trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/" + id
+    + (group === "tours" ? "/1001-tours/" : "/1-things-to-do/")), "gth_destination_" + group);
+}
+
 export function destinationExperienceLinks(city: string, country: string | null, group: Group) {
   const location = [city, country].filter(Boolean).join(" ");
   const guide = new URL("https://www.getyourguide.com/s/");
@@ -52,8 +63,7 @@ export function destinationExperienceLinks(city: string, country: string | null,
     : country === "United Kingdom" && city.toLowerCase() === "london" ? "c106-london"
     : country === "United Arab Emirates" && city.toLowerCase() === "dubai" ? "c78-dubai" : null;
   const klook = exact
-    ? trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/" + exact
-        + (group === "tours" ? "/1001-tours/" : "/1-things-to-do/")), "gth_destination_" + group)
+    ? reviewedKlookExperienceHref(exact, group)
     : buildPartnerSearch({kind: group, destination: location});
   return {guide: guide.href, klook};
 }
