@@ -14,8 +14,8 @@ const serviceIcons:Record<string,LucideIcon>={
  "tender-assistant":BriefcaseBusiness,"list-hotel":WalletCards,
  tickets:Ticket,stadiums:Ticket,
 };
-export default function DestinationEcosystem({slug,name,country,countryCode}:{
- slug:string;name:string;country:string|null;countryCode?:string|null;
+export default function DestinationEcosystem({slug,name,country,countryCode,compactLinks=false}:{
+ slug:string;name:string;country:string|null;countryCode?:string|null;compactLinks?:boolean;
 }){
  const services=destinationServices({slug,name,country,countryCode});
  const groups=[
@@ -38,12 +38,18 @@ export default function DestinationEcosystem({slug,name,country,countryCode}:{
      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
       <div><h3 className="text-lg font-semibold sm:text-xl">{group.title}</h3>
        <p className="mt-1 text-xs leading-5 text-[var(--text-soft)]">{group.subtitle}</p></div>
-      <span className="text-xs text-[var(--text-soft)]">Swipe or scroll <ArrowRight size={14} className="inline"/></span>
+      {!compactLinks&&<span className="text-xs text-[var(--text-soft)]">Swipe or scroll <ArrowRight size={14} className="inline"/></span>}
      </div>
-     <div role="region" aria-label={group.title+" horizontal cards"} tabIndex={0}
-       className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+     <div role="region" aria-label={group.title+(compactLinks?" links":" horizontal cards")} tabIndex={compactLinks?undefined:0}
+       className={compactLinks?"grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3":"flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4"}>
       {items.map((service:DestinationService)=>{
        const Icon=serviceIcons[service.key]||Compass;
+       if(compactLinks)return <Link prefetch={false} key={service.key} href={service.href} data-destination-service-link
+        className="flex min-h-12 min-w-0 items-center gap-3 border-b border-[var(--border)] py-3 text-sm">
+        <Icon size={18} aria-hidden="true"/><span className="min-w-0 flex-1"><strong>{service.label}</strong>
+        <span className="mt-0.5 block text-xs text-[var(--text-soft)]">{destinationScopeLabel(service.scope,name,country)}</span></span>
+        <ArrowRight size={16} aria-hidden="true"/>
+       </Link>;
        return <Link prefetch={false} key={service.key} href={service.href}
          className="group flex h-72 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]">
          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden"><Image src={destinationServicePhoto(service.key)} alt="" fill unoptimized={isIllustrativeVisual(destinationServicePhoto(service.key))} sizes="240px" className="object-cover"/><span className="absolute bottom-1 left-1 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span></div>

@@ -501,7 +501,7 @@
 .scrollCue {
   position: absolute;
   left: 50%;
-  bottom: clamp(72px, 5.7vw, 90px);
+  bottom: clamp(53px, 4.7vw, 75px);
   z-index: 4;
   display: inline-flex;
   align-items: center;

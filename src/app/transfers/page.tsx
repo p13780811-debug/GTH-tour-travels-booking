@@ -1,3 +1,4 @@
+import PlannedAirportTransfer from "@/components/travel/PlannedAirportTransfer";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
@@ -54,6 +55,7 @@ export default function TransfersPage() {
       </nav>
       <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
+      <PlannedAirportTransfer/>
       <TransferProviderWidgets />
       <details className="gth-glass mb-10 min-w-0 rounded-2xl border border-[var(--border)] p-4 sm:p-6">
         <summary className="cursor-pointer text-sm font-bold">

@@ -25,6 +25,7 @@ type Props = {
   detected?: boolean;
   currency?: HotelCurrency;
   travelParams?: Readonly<Record<string, unknown>>;
+  compactLinks?: boolean;
 };
 
 function BookingAction({href,label}: {href:string|null;label:string}) {
@@ -58,6 +59,15 @@ function HubCard({name,description,scope,href,label,icon,media="packages"}: {
     <p className="flex-1 text-sm leading-6 text-[var(--text-soft)]">{description}</p>
     <BookingAction href={href} label={label}/>
   </article>;
+}
+
+/** Secondary discovery is a link row, not a product or an image card. */
+function HubLinkRow({name,description,scope,href,label,icon}:Parameters<typeof HubCard>[0]){
+  return <div data-destination-service-link className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-1 py-3">
+    <h4 className="flex items-center gap-2 text-sm font-semibold">{icon}{name}</h4>
+    <p className="text-xs leading-5 text-[var(--text-soft)]">{scope} · {description}</p>
+    {href&&<span className="self-start"><BookingAction href={href} label={label}/></span>}
+  </div>;
 }
 
 function ManualDestinationControls({city,locale}: {city:CityContext;locale:UiLocale}) {
@@ -100,8 +110,9 @@ const DISCOVER_LABEL:Record<UiLocale,string>={
 };
 
 export default function CitySpineHub({
-  city,tours=[],locale="en",detected=false,currency,travelParams,
+  city,tours=[],locale="en",detected=false,currency,travelParams,compactLinks=false,
 }:Props) {
+  const ServiceCard=compactLinks?HubLinkRow:HubCard;
   const links=buildCitySpineLinks(city);
   if (!links || process.env.ENABLE_UNIFIED_CITY_ROUTER !== "true") return null;
 
@@ -117,7 +128,7 @@ export default function CitySpineHub({
   const nuitee=resolveAffiliateRoute({city,service:"hotels",provider:"nuitee",travelParams:intent});
   const hopegoo=isHopeGooCountry(city.country_code)
     ? resolveAffiliateRoute({city,service:"hotels",provider:"hopegoo",travelParams:intent}) : null;
-  const flights=resolveFlightCompetition({city});
+  const flights=resolveFlightCompetition({city}).filter(item=>!compactLinks||item.provider!=="nuitee");
   const providers:readonly {id:ProviderId;label:string;summary:string}[]=[
     {id:"wegotrip",label:"Audio walks & self-guided experiences",
       summary:"Browse the reviewed audio-tour partner. Select your destination on the provider site; no specific product is implied."},
@@ -154,7 +165,7 @@ export default function CitySpineHub({
         {detected&&<p className="mt-2 text-xs text-[var(--text-soft)]">
           Approximate location hint from Vercel network headers. Change city or language at any time.
         </p>}
-        <div className="mt-5"><ManualDestinationControls city={city} locale={locale}/></div>
+        {!compactLinks&&<div className="mt-5"><ManualDestinationControls city={city} locale={locale}/></div>}
       </header>
 
       <section aria-labelledby="city-stays-heading">
@@ -166,14 +177,14 @@ export default function CitySpineHub({
         <StaySearchControls city={city} locale={locale} currency={selectedCurrency}
           value={verifiedStay.ok?verifiedStay.value:null} invalid={!verifiedStay.ok}/>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <HubCard media={preferredHotel.provider==="hopegoo"?"stay-hopegoo":"stay-nuitee"} icon={<Hotel size={23}/>}
+          <ServiceCard media={preferredHotel.provider==="hopegoo"?"stay-hopegoo":"stay-nuitee"} icon={<Hotel size={23}/>}
             name={preferredHotel.provider==="hopegoo"?"HopeGoo · Asia stays":"GTH Worldwide Stays"}
             scope={preferredHotel.capability==="verified_deep_link"?"Verified destination ID":"Supplier-operated search"}
             description={preferredHotel.provider==="hopegoo"
               ?"Public affiliate landing for eligible Asian markets. Confirm your city, dates, guests and currency on the partner site."
               :"Hosted Nuitee search. Choose the exact supplier destination; dates and inventory must be confirmed there."}
             href={preferredHotel.href} label="Explore stays"/>
-          {hopegoo&&<HubCard media={preferredHotel.provider==="hopegoo"?"stay-nuitee":"stay-hopegoo"} icon={<Globe2 size={23}/>}
+          {hopegoo&&<ServiceCard media={preferredHotel.provider==="hopegoo"?"stay-nuitee":"stay-hopegoo"} icon={<Globe2 size={23}/>}
             name={preferredHotel.provider==="hopegoo"?"Alternative GTH worldwide stays":"HopeGoo · Regional stays"}
             scope={preferredHotel.provider==="hopegoo"?"Nuitee search":"Regional provider"}
             description={preferredHotel.provider==="hopegoo"
@@ -188,10 +199,10 @@ export default function CitySpineHub({
         <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Experiences · three providers</p>
         <h3 id="city-experiences-heading" className="mt-2 text-xl font-bold sm:text-2xl">Explore activities in {city.name}</h3>
         <p className="mt-2 mb-5 text-xs leading-6 text-[var(--text-soft)]">
-          These three cards are supplier discovery paths, not invented top-rated attractions or available products.
+          These links open destination searches, not confirmed products or availability.
         </p>
         <div className="grid gap-4 md:grid-cols-3">
-          {experiences.map(({id,label,summary,result})=><HubCard media={"experience-"+id} key={id}
+          {experiences.map(({id,label,summary,result})=><ServiceCard media={"experience-"+id} key={id}
             icon={<Compass size={22}/>} name={label}
             scope={result.searchIntentForwarded?"City search":"Supplier directory"}
             description={summary} href={result.href} label="Browse experiences"/>)}
@@ -215,7 +226,7 @@ export default function CitySpineHub({
           Route selection is not a live-fare comparison. Select actual dates and airports in each supplier form.
         </p>
         <div className="grid gap-4 md:grid-cols-3">
-          {flights.map(item=><HubCard media={"flight-"+item.provider} key={item.provider}
+          {flights.map(item=><ServiceCard media={"flight-"+item.provider} key={item.provider}
             icon={<Plane size={22}/>} name={item.label}
             scope={item.provider==="nuitee"
               ? item.capability==="supplier_search"?"Shared flights & stays portal":"Portal unavailable"
@@ -226,11 +237,11 @@ export default function CitySpineHub({
             label={item.provider==="nuitee"?"Open flights & stays":"Compare flight search"}/>)}
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <HubCard media="hub-ground" icon={<TrainFront size={22}/>} name="Trains, buses & ferries"
+          <ServiceCard media="hub-ground" icon={<TrainFront size={22}/>} name="Trains, buses & ferries"
             scope="12Go provider form"
             description="Choose departure and arrival cities on the existing supplier widget. No route is fabricated."
             href={transport.href} label="Explore ground travel"/>
-          <HubCard media="hub-transfer" icon={<MapPin size={22}/>} name="Airport & local transfers"
+          <ServiceCard media="hub-transfer" icon={<MapPin size={22}/>} name="Airport & local transfers"
             scope="Verified widget"
             description="Use the existing transfer provider search to select airport, pickup and passenger details."
             href={transfers.href} label="Find transfers"/>
@@ -241,17 +252,17 @@ export default function CitySpineHub({
         <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">One city · four pillars</p>
         <h3 id="city-pillars-heading" className="mt-2 text-xl font-bold sm:text-2xl">City-connected opportunities</h3>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <HubCard media="hub-venue" icon={<Ticket size={22}/>} name="Stadiums & live events"
+          <ServiceCard media="hub-venue" icon={<Ticket size={22}/>} name="Stadiums & live events"
             scope={links.venues.length?"Exact host-city match":"Global venue directory"}
             description={links.venues.length
               ? links.venues.map(v=>v.name).join(", ")+" · Official schedules, not live seat inventory."
               :"No exact city-and-country-reviewed stadium mapping. Browse worldwide venues instead."}
             href={links.venues.length?links.venues[0].href:"/stadiums"} label="Explore stadiums"/>
-          <HubCard media="hub-property" icon={<Building2 size={22}/>} name="Real Estate & registry"
+          <ServiceCard media="hub-property" icon={<Building2 size={22}/>} name="Real Estate & registry"
             scope={links.realEstate.scope==="city_filter"?"City-filtered research":"Global property directory"}
             description="Explore public property and project references. A city filter does not guarantee local inventory or verified prices."
             href={links.realEstate.href} label="Research property"/>
-          <HubCard media="hub-tender" icon={<FileText size={22}/>} name="Global tenders"
+          <ServiceCard media="hub-tender" icon={<FileText size={22}/>} name="Global tenders"
             scope={links.tenders.scope==="country"?"Country-wide coverage":"Worldwide coverage"}
             description="Procurement discovery is grouped by published jurisdiction, not an unverified city-level tender match."
             href={links.tenders.href} label="Discover tenders"/>
