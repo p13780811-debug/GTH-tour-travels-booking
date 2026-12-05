@@ -22,6 +22,7 @@ import GeoCityIntro from "@/components/destination/GeoCityIntro";
 import FeaturedDestinations from "./FeaturedDestinations";
 import {destinationLandingMode} from "./landing-mode";
 import { destinationDirectoryPageSize as perPage, loadDirectoryWindow } from "./directory-window";
+import { readDirectoryWithRecovery } from "./directory-read-recovery";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -96,12 +97,13 @@ const readDirectoryPage = unstable_cache(async (
   page: number, country: string, region: string, sort: "name" | "country",
 ) => {
   const first = (page - 1) * perPage;
-  const query = directoryQuery(country, region);
-  if (sort === "country") query.order("country", { ascending: true, nullsFirst: false });
-  const pageQuery = query.order("name").order("slug").order("id")
-    .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
-    .abortSignal(AbortSignal.timeout(4_500));
-  const result = await withDiscoveryDeadline(Promise.resolve(pageQuery), 4_500);
+  const result = await readDirectoryWithRecovery(signal => {
+    const query = directoryQuery(country, region);
+    if (sort === "country") query.order("country", { ascending: true, nullsFirst: false });
+    return query.order("name").order("slug").order("id")
+      .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
+      .abortSignal(signal);
+  });
   if (result.error || !result.data) throw new Error("Destination page unavailable");
   return result.data;
 }, ["destination-directory-page-v3-lookahead"], directoryCache);
