@@ -137,25 +137,31 @@ with sync_playwright() as p:
                     top = page.locator('nav[data-gth-shared-nav="true"]')
                     assert top.count() == 1
                     before = top.evaluate(STYLE)
-                    original = nav.get_attribute("class")
+                    folder = Path("footer-qa")
+                    folder.mkdir(exist_ok=True)
+                    key = path.split("?")[0].strip("/").replace("/", "-") + f"-{width}-{mode}"
+                    nav.screenshot(path=str(folder / (key + "-after.png")), animations="disabled")
+                    # A fresh DOM clone with the original pre-fix class list avoids
+                    # transitions and React restoring a mutated class attribute.
+                    original = nav.element_handle()
+                    clone = original.evaluate_handle("""el => {
+                        const copy = el.cloneNode(true);
+                        copy.className = 'grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5';
+                        el.replaceWith(copy);
+                        return copy;
+                    }""")
                     try:
-                        nav.evaluate("""el => el.classList.remove('bg-transparent!', '[box-shadow:none]!', 'border-0!', 'backdrop-filter-none!', '[-webkit-backdrop-filter:none]!')""")
-                        page.wait_for_function("el => getComputedStyle(el).boxShadow !== 'none' && getComputedStyle(el).backdropFilter !== 'none'", arg=nav.element_handle())
-                        nav.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})))")
-                        baseline = nav.evaluate(STYLE)
-                        assert baseline["shadow"] != "none" and baseline["backdrop"] != "none", baseline
+                        baseline = clone.evaluate(STYLE)
+                        assert baseline["shadow"] != "none" and baseline["backdrop"] != "none", (path, width, mode, baseline)
+                        assert baseline["background"] != "rgba(0, 0, 0, 0)", baseline
                         assert top.evaluate(STYLE) == before
-                        folder = Path("footer-qa")
-                        folder.mkdir(exist_ok=True)
-                        key = path.split("?")[0].strip("/").replace("/", "-") + f"-{width}-{mode}"
                         nav.screenshot(path=str(folder / (key + "-before.png")), animations="disabled")
                     finally:
-                        nav.evaluate("(el, value) => el.setAttribute('class', value)", original)
-                    page.wait_for_function("el => getComputedStyle(el).boxShadow === 'none' && getComputedStyle(el).backdropFilter === 'none'", arg=nav.element_handle())
-                    nav.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})))")
+                        clone.evaluate("(el, original) => el.replaceWith(original)", original)
+                        clone.dispose()
                     assert nav.evaluate(STYLE) == style
                     assert top.evaluate(STYLE) == before
-                    nav.screenshot(path=str(folder / (key + "-after.png")), animations="disabled")
+                    original.dispose()
                     print("PASS footer", path, width, mode, json.dumps({"before":baseline,"after":style,"navbar":before}))
                 ctx.close()
     finally:
