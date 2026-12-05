@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { load } from "./helpers/load-local-media.mjs";
 import { publicLandingRequest } from "../scripts/cloudflare-landing-attribution.mjs";
 import { htmlCacheEntry } from "../scripts/cloudflare-public-html-cache.mjs";
@@ -74,6 +75,20 @@ test("New York exact and alternate records retain country, duplicates fail close
  assert.equal(reviewedDestinationGuide("new-york","United States").country,"United States");
  assert.equal(reviewedDestinationGuide("new-york","Canada"),null);
  assert.equal(reviewedDestinationGuide("unpublished","United States"),null);
- const brandIds=JSON.parse(readFileSync("src/lib/partners/brand-marks.json")).map(x=>x.id);
- assert.equal(new Set(brandIds).size,7);
+});
+
+
+test("the non-runtime provenance ledger retains exact origins and content hashes for local brand marks", () => {
+ const provenance=JSON.parse(readFileSync("src/lib/partners/brand-marks.json"));
+ assert.equal(new Set(provenance.map(item=>item.id)).size,7);
+ for(const item of provenance){
+  const content=readFileSync("public/partners/marks/"+item.id+".webp");
+  assert.equal(createHash("sha256").update(content).digest("hex"),item.sha256);
+  for(const ref of [item.sourcePage,item.asset]){
+   if(ref.selector){assert.equal(ref.selector,"header");continue;}
+   assert.match(ref.origin,/^[a-z0-9.-]+$/);
+   assert.equal(typeof ref.relativePath,"string");
+   assert.ok(!ref.relativePath.startsWith("/")&&!ref.relativePath.includes(".."));
+  }
+ }
 });

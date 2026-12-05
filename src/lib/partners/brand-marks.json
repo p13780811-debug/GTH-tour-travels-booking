@@ -4,11 +4,11 @@
     "sha256": "9622212f0640f3e769cef2b5305bbf22d5b281a5498bb137175cf8353a50fba3",
     "sourcePage": {
       "origin": "docs.nuitee.com",
-      "path": "/reference/overview"
+      "relativePath": "reference/overview"
     },
     "asset": {
       "origin": "files.readme.io",
-      "path": "/4e7d25de1046cfce7c8ac1811265dd14cc79ec1e2bb07b73416622826f705d84-nuitee-connect-lockup-on-light.svg"
+      "relativePath": "4e7d25de1046cfce7c8ac1811265dd14cc79ec1e2bb07b73416622826f705d84-nuitee-connect-lockup-on-light.svg"
     }
   },
   {
@@ -16,11 +16,11 @@
     "sha256": "81f81c7033b06a59add74d64354f9741be29819afa2c35a86e674fe27876242a",
     "sourcePage": {
       "origin": "12go.asia",
-      "path": "/en"
+      "relativePath": "en"
     },
     "asset": {
       "origin": "cdn1.onetwogo.com",
-      "path": "/images/apple-touch-icon-152x152.png"
+      "relativePath": "images/apple-touch-icon-152x152.png"
     }
   },
   {
@@ -28,7 +28,7 @@
     "sha256": "545c29f3f1ce0b8712a44cb56f1eee0694110a64c011419388a4d73f6263820b",
     "sourcePage": {
       "origin": "www.klook.com",
-      "path": "/en-US/newsroom/"
+      "relativePath": "en-US/newsroom/"
     },
     "asset": {
       "selector": "header"
@@ -36,14 +36,15 @@
   },
   {
     "id": "getyourguide",
-    "sha256": "fd5a7167b73c0eeaac79c1377b03decb1741df36a14c2ff68a318febb9573349",
+    "sha256": "8cec415986f09f6a061961b49a0761065c2f064e431e79734e51159e15bd0bec",
     "sourcePage": {
       "origin": "www.getyourguide.press",
-      "path": "/download-center"
+      "relativePath": "download-center"
     },
     "asset": {
       "origin": "cdn.prod.website-files.com",
-      "path": "/637b6b9b9e498752e18dca14/69a00fcb30a441686b82b4e4_logo-gyg-p-500.png"
+      "relativePath": "637b6b9b9e498752e18dca14/69a00fcb30a441686b82b4e4_logo-gyg-p-500.png",
+      "sourceSha256": "fd5a7167b73c0eeaac79c1377b03decb1741df36a14c2ff68a318febb9573349"
     }
   },
   {
@@ -51,11 +52,11 @@
     "sha256": "f9f434d485ba2b99dfd9e753b39952d5e66b077339c48884c79ac8643081c405",
     "sourcePage": {
       "origin": "uk.trip.com",
-      "path": "/"
+      "relativePath": ""
     },
     "asset": {
       "origin": "uk.trip.com",
-      "path": "/favicon64.png"
+      "relativePath": "favicon64.png"
     }
   },
   {
@@ -63,7 +64,7 @@
     "sha256": "2a3d08d7d765f45d599741d383cf85b30ca10350c03d6e51bb25c340b266c10a",
     "sourcePage": {
       "origin": "impact.com",
-      "path": "/"
+      "relativePath": ""
     },
     "asset": {
       "selector": "header"
@@ -74,11 +75,11 @@
     "sha256": "b5c11d671cbb5e0b7be98a9760bfdaf4cd573e3d3b70fc4e03540d9e71f04a77",
     "sourcePage": {
       "origin": "www.travelpayouts.com",
-      "path": "/"
+      "relativePath": ""
     },
     "asset": {
       "origin": "www.travelpayouts.com",
-      "path": "/tp-home-assets/svg/tp-logo.svg"
+      "relativePath": "tp-home-assets/svg/tp-logo.svg"
     }
   }
 ]
