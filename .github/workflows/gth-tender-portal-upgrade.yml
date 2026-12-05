@@ -16,6 +16,7 @@ on:
       - "tests/tender-*.test.mjs"
       - "tests/test_*tender*.py"
       - ".github/workflows/gth-tender-portal-upgrade.yml"
+      - "scripts/cloudflare-release-evidence.mjs"
 permissions:
   contents: read
 concurrency:

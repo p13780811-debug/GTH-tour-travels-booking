@@ -13,6 +13,7 @@ on:
       - 'tests/enquiries/**'
       - 'tests/enquiry-source-operations.test.mjs'
       - '.github/workflows/gth-enquiry-source-qa.yml'
+      - 'scripts/cloudflare-release-evidence.mjs'
       - '.github/workflows/gth-intelligence-refresh.yml'
 permissions:
   contents: read

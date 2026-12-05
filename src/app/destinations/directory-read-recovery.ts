@@ -4,6 +4,9 @@
  * one shared deadline. Never retry valid empty results, auth/validation errors,
  * or upstream rate limits. Aborted reads are never returned as catalogue rows.
  */
+export class DirectorySourceUnavailable extends Error {
+  constructor(){super("Public catalogue read exceeded its bounded deadline or source unavailable");this.name="DirectorySourceUnavailable";}
+}
 type ReadResult = { status: number; error: unknown };
 const retryableStatus = (status: number) => status===502||status===503||status===504;
 const responseNetworkError=(result:ReadResult)=>result.status===0&&!!result.error&&typeof result.error==="object"&&"message" in result.error&&typeof result.error.message==="string"&&/^(?:TypeError:\s*)?(?:fetch failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/i.test(result.error.message);
@@ -31,8 +34,16 @@ export async function readDirectoryWithRecovery<T extends ReadResult>(
       return result;
     } catch (error) {
       if (attempt===0&&(signal.aborted||networkError(error))&&end-Date.now()>=100) continue;
+      if(signal.aborted||networkError(error))throw new DirectorySourceUnavailable();
       throw error;
     }
   }
-  throw new Error("Public catalogue read exceeded its bounded deadline");
+  throw new DirectorySourceUnavailable();
+}
+
+/** Only transient upstream errors qualify for a previous public snapshot. */
+export function isTemporaryDirectoryFailure(result:ReadResult):boolean {
+ if([502,503,504].includes(result.status)||responseNetworkError(result))return true;
+ if(result.status!==500)return false;
+ return !!result.error&&typeof result.error==="object"&&"code" in result.error&&result.error.code==="57014";
 }

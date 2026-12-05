@@ -23,6 +23,10 @@ import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
 import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
+import {readDestinationOutcome} from "./destination-availability";
+import {detailSnapshotStore,readDestinationSnapshot,TransientDestinationRead,temporaryDestinationResponse,type DestinationLookup,type DestinationRow as Row} from "./destination-detail-snapshot";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {readOfflineDestination,recoverOfflineDestination} from "./destination-offline-catalogue";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -39,28 +43,42 @@ type Props = {
     currency?: string | string[];
   }>;
 };
-type DestinationDetail = DestinationOverview & { description: string; country: string | null; region: string | null; seoApproved:boolean; cityId?:string|null;countryCode:string|null; seoTitle?:string|null; seoDescription?:string|null };
+type DestinationDetail = DestinationOverview & { description: string; country: string | null; region: string | null; seoApproved:boolean; cityId?:string|null;countryCode:string|null; seoTitle?:string|null; seoDescription?:string|null; snapshotAt?:number };
 
 // Cache successful anonymous reads by both route slug and validated country.
-const readDestination = unstable_cache(async (slug: string, countryFilter: string) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error("Public destination catalog is unavailable");
-    const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const freshDestination = async (slug: string, countryFilter: string):Promise<DestinationLookup> => {
+    const client=createAnonymousPublicClient();
+    if (!client) throw new Error("Public destination catalog is unavailable");
     const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
     // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
-    type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
     return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
       let lookup=client.from("destinations")
         .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
         .eq("slug",candidate).eq("is_active",true);
       if(countryFilter)lookup=lookup.eq("country", countryFilter);
       if(code)lookup=lookup.eq("country_code",code);
-      const {data,error}=await lookup.limit(2).abortSignal(signal);
-      if (error) throw new Error("Destination could not be read");
-      return data;
+      try{
+        const {data,error,status}=await lookup.limit(2).abortSignal(signal);
+        if(signal.aborted||temporaryDestinationResponse(status,error))throw new TransientDestinationRead();
+        if (error) throw new Error("Destination could not be read");
+        return data;
+      }catch(error){
+        if(signal.aborted||error instanceof TypeError&&temporaryDestinationResponse(0,error))throw new TransientDestinationRead();
+        throw error;
+      }
     });
-}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
+};
+const frameworkDestination=unstable_cache(freshDestination, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
+// Workers lack reliable persistent Next incremental cache across cold regions.
+// Use the included regional Cache API for exact public identities instead.
+const readDestination=cache(async (slug:string,countryFilter:string):Promise<DestinationLookup>=>{
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+    const read=()=>readDestinationSnapshot(detailSnapshotStore(),slug,countryFilter,()=>freshDestination(slug,countryFilter));
+    if(isPublicLaunch())return recoverOfflineDestination(read,()=>readOfflineDestination(slug,countryFilter));
+    return read();
+  }
+  return frameworkDestination(slug,countryFilter);
+});
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
@@ -70,8 +88,10 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
   const editorialBase = destinations.find((item) => item.slug === slug) ?? null;
   const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
 
-  try {
-    const match = await readDestination(slug, countryFilter);
+  const outcome=await readDestinationOutcome(()=>readDestination(slug, countryFilter),countryFilter,editorial);
+  if(outcome.kind==="editorial")return outcome.value;
+  {
+    const match=outcome.value;
     if(match.status==="ambiguous")return null;
     if(match.status!=="found")return countryFilter?null:editorial;
     const data=match.row;
@@ -79,7 +99,7 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
     // Never overwrite a curated, source-reviewed editorial page with unapproved imported copy.
     // Preserve reviewed editorial copy, but never replace the stored identity.
-    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
+    if (!approved && matchingEditorial) return {...matchingEditorial,...destinationGeography(slug,data.country),snapshotAt:match.snapshotAt,cityId:data.id,countryCode:typeof data.country_code==="string"&&/^[A-Z]{2}$/.test(data.country_code)?data.country_code:null};
     const name = typeof data.name === "string" && data.name.trim().length <= 120
       ? data.name.trim()
       : matchingEditorial?.name;
@@ -88,6 +108,7 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
       slug,
       name,
       seoApproved:approved,
+      snapshotAt:match.snapshotAt,
       // Never treat an unreviewed AI draft as approved site copy. City identity
       // and content lengths must match before the sourced fields reach <head>.
       seoTitle:approved && typeof data.seo_title==="string" &&
@@ -106,8 +127,6 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
         ? data.description.slice(0, 5000)
         : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
     };
-  } catch {
-    return countryFilter?null:editorial;
   }
 });
 
@@ -169,7 +188,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       );
       // Reuse the exact UUID from the country-filtered public destination lookup.
       // Looking up slug alone could bind the wrong country to a supplier hub.
-      if (destination.cityId) {
+      if (destination.cityId&&!destination.snapshotAt) {
         const matched = await resolveCityContext(
           db, {id:destination.cityId},
         );
@@ -208,8 +227,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   const suggestedGuides = blogs.filter((blog) => blog.category === "Planning" || blog.category === "Safety").slice(0, 3);
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved?"1":undefined}>
+    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved&&!destination.snapshotAt?"1":undefined}>
       <JsonLd data={breadcrumbData}/>
+      {destination.snapshotAt&&<p role="status" className="mx-auto max-w-7xl px-4 py-2 text-xs text-[var(--text-soft)]">Live city information refresh is temporarily unavailable. Showing previously retrieved public information from {new Date(destination.snapshotAt).toISOString().slice(0,16).replace("T"," ")} UTC. Confirm current details with providers.</p>}
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
         <Image src={destinationServicePhoto("destination-overview")} alt="" fill priority unoptimized sizes="100vw"
           className="absolute -z-20 object-cover opacity-25" />

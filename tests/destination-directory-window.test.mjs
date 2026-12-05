@@ -57,7 +57,10 @@ test("route keeps the same exact scope and stable order, exposes catalogue versu
   assert.match(page, /\.is\("is_active", true\)/);
   assert.match(page, /query\.eq\("country", country\)/);
   assert.match(page, /\.order\("name"\)\.order\("slug"\)\.order\("id"\)\s*\.range\(first, first \+ perPage\)/);
-  assert.match(page, /loadDirectoryWindow\(\s*requestedPage,\s*page => readDirectoryPage\(page, country, regionScope, sort\),\s*\(\) => countDirectory\(country, regionScope\),/);
-  assert.match(page, /id="discover" data-catalog-state=\{fallback \? "editorial" : "catalog"\}/);
+  assert.match(page, /loadDirectoryWindow\(\s*requestedPage,\s*async page =>/);
+  assert.match(page, /readRegionalDirectory\(store,key,\(\)=>freshDirectoryPage\(page,country,regionScope,sort\)\)/);
+  assert.match(page, /\(\) => countDirectory\(country, regionScope\)/);
+  assert.match(page, /id="discover" data-catalog-state=\{fallback \? "editorial" : snapshotAt \? "snapshot" : "catalog"\}/);
+  assert.match(page, /Live catalogue refresh temporarily unavailable/);
   assert.match(page, /fallback && <p role="status"[^>]*>The worldwide directory is temporarily unavailable\. Showing editorial guides\./);
 });

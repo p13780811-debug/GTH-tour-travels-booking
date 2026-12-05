@@ -1,0 +1,212 @@
+name: TASK08 Cross-pillar acceptance evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/cloudflare-release-evidence.mjs
+      - tests/task-08-release-evidence.test.mjs
+      - scripts/task08-live-media.mjs
+      - scripts/collect-destination-photos.py
+      - scripts/task08-destination-photo-targets.json
+      - scripts/task08-missing-photo-targets.json
+      - scripts/export-public-destination-catalogue.mjs
+      - scripts/verify-public-destination-catalogue.mjs
+      - src/lib/destinations/offline-catalogue-manifest.json
+      - tests/destination-offline-catalogue.test.mjs
+      - 'public/__gth_catalogue/v1/**'
+      - scripts/enrich-static-media.py
+      - tests/destination-photo-pool.test.mjs
+      - tests/test_destination_photo_collection.py
+      - 'src/lib/media/**'
+      - 'public/images/destinations/**'
+      - 'src/app/destinations/**'
+      - 'src/app/guides/**'
+      - 'src/components/destination/**'
+      - src/components/travel/GuideDiscoveryRails.tsx
+      - src/components/travel/MappedCityDiscovery.tsx
+      - .github/workflows/task08-cross-pillar-acceptance.yml
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Merged acceptance PR number
+        required: true
+        type: string
+      candidate_sha:
+        description: Exact tested PR head SHA
+        required: true
+        type: string
+      release_sha:
+        description: Exact guarded release source SHA
+        required: true
+        type: string
+      release_run_id:
+        description: Guarded production release run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: node --test tests/task-08-release-evidence.test.mjs
+  verify-release-evidence:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: evidence-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Validate exact candidate and guarded release evidence (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+        run: node scripts/cloudflare-release-evidence.mjs "$PR_NUMBER" "$CANDIDATE_SHA" "$RELEASE_SHA" "$RELEASE_RUN_ID"
+  live-media-acceptance:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Confirm active Worker is exact verified release (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as response:
+              data=json.load(response)
+          assert data["success"]
+          versions=data["result"]["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100
+          assert versions[0]["version_id"]=="52f24c57-35f9-419a-878d-bb29eea088c6","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 8e33facf5ec8bf17ce31f9d83340ff09a31abfae",versions[0]["version_id"])
+          PY
+      - run: npm install --no-save --legacy-peer-deps playwright@1.56.0 && npx playwright install --with-deps chromium
+      - run: node scripts/task08-live-media.mjs
+      - name: Reconfirm active Worker after browser acceptance (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as response:
+              data=json.load(response)
+          assert data["success"]
+          versions=data["result"]["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100
+          assert versions[0]["version_id"]=="52f24c57-35f9-419a-878d-bb29eea088c6","Active version changed: hold acceptance"
+          print("TASK08_ACTIVE_VERSION 8e33facf5ec8bf17ce31f9d83340ff09a31abfae",versions[0]["version_id"])
+          PY
+      - name: Enforce original TASK08 full A–Z media coverage (desktop and mobile)
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          const evidence=JSON.parse(fs.readFileSync("/tmp/gth-task08-live/evidence.json","utf8"));
+          assert.equal(evidence.failures.length,0);
+          const pages=evidence.pages.filter(p=>p.mode==="directory-az");
+          assert.deepEqual(pages.map(p=>p.width).sort((a,b)=>a-b),[390,1440]);
+          for(const p of pages){
+            assert.equal(p.coverage.pageRecords,18);
+            assert.equal(p.coverage.visualCards,18,"TASK08 requires all 18 exact reviewed city photos; do not hide plain rows");
+            assert.equal(p.coverage.plainRows,0);
+            assert.equal(p.coverage.fullPhotoCoverage,true);
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task08-live-media
+          path: /tmp/gth-task08-live/
+          if-no-files-found: warn
+  destination-photo-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps
+      - run: node --test tests/destination-photo-pool.test.mjs tests/destination-marketplace.test.mjs tests/destination-visual-diversity.test.mjs tests/travel-guide-contract.test.mjs tests/destination-directory-window.test.mjs tests/destination-directory-read-recovery.test.mjs tests/destination-directory-snapshot.test.mjs tests/destination-detail-availability.test.mjs tests/destination-ssr-metadata-cache.test.mjs tests/destination-detail-snapshot.test.mjs tests/destination-offline-catalogue.test.mjs
+      - run: node scripts/verify-public-destination-catalogue.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.1.1
+      - run: python -m unittest discover -s tests -p test_destination_photo_collection.py -v
+  destination-photo-review-queue:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.1.1
+      - name: Offline collection of licensed review candidates (no publication)
+        run: python scripts/collect-destination-photos.py --targets scripts/task08-missing-photo-targets.json --output "$RUNNER_TEMP/destination-photo-review" --per-city 3 --max-seconds 600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task08-destination-photo-review
+          path: ${{ runner.temp }}/destination-photo-review/
+          if-no-files-found: error
+  public-catalogue-export-review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'hardening/task-08-cross-pillar-acceptance-20261203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    concurrency:
+      group: gth-public-catalogue-export-review
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: One bounded anonymous public export (read only, no publication)
+        env:
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+        run: node scripts/export-public-destination-catalogue.mjs "$RUNNER_TEMP/public-catalogue-review"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: task08-public-catalogue-review
+          path: ${{ runner.temp }}/public-catalogue-review/
+          if-no-files-found: error
+          retention-days: 2

@@ -10,6 +10,7 @@ on:
       - "tests/stadium-ticket-destinations.test.mjs"
       - "tests/worldwide-ticket-sources.test.mjs"
       - ".github/workflows/stadium-ticket-qa.yml"
+      - "scripts/cloudflare-release-evidence.mjs"
   workflow_dispatch:
 permissions:
   contents: read
