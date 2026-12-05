@@ -22,6 +22,7 @@ import GeoCityIntro from "@/components/destination/GeoCityIntro";
 import FeaturedDestinations from "./FeaturedDestinations";
 import {destinationLandingMode} from "./landing-mode";
 import { destinationDirectoryPageSize as perPage, loadDirectoryWindow } from "./directory-window";
+import { readDirectoryWithRecovery } from "./directory-read-recovery";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
@@ -96,12 +97,13 @@ const readDirectoryPage = unstable_cache(async (
   page: number, country: string, region: string, sort: "name" | "country",
 ) => {
   const first = (page - 1) * perPage;
-  const query = directoryQuery(country, region);
-  if (sort === "country") query.order("country", { ascending: true, nullsFirst: false });
-  const pageQuery = query.order("name").order("slug").order("id")
-    .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
-    .abortSignal(AbortSignal.timeout(4_500));
-  const result = await withDiscoveryDeadline(Promise.resolve(pageQuery), 4_500);
+  const result = await readDirectoryWithRecovery(signal => {
+    const query = directoryQuery(country, region);
+    if (sort === "country") query.order("country", { ascending: true, nullsFirst: false });
+    return query.order("name").order("slug").order("id")
+      .range(first, first + perPage) // Inclusive upper bound: one lookahead, never rendered.
+      .abortSignal(signal);
+  });
   if (result.error || !result.data) throw new Error("Destination page unavailable");
   return result.data;
 }, ["destination-directory-page-v3-lookahead"], directoryCache);
@@ -315,10 +317,11 @@ export default async function DestinationsPage({ searchParams }: Props) {
          <Link href="/destinations?sort=name#discover" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Reset search and filters <ArrowRight size={16}/></Link>
         </div>
        )}
+       {/* Native links preserve browser history and work before client hydration. */}
        {(page>1||hasNext)&&<nav aria-label="Destination pages" className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm">
-        {page>1?<Link href={pageLink(search,page-1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4"><ChevronLeft size={16}/> Previous</Link>:null}
+        {page>1?<a href={pageLink(search,page-1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4"><ChevronLeft size={16}/> Previous</a>:null}
         <span>Page {page}{pages === null ? "" : ` / ${pages}`}</span>
-        {hasNext?<Link href={pageLink(search,page+1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4">Next <ChevronRight size={16}/></Link>:null}
+        {hasNext?<a href={pageLink(search,page+1,country,region,sort,view)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4">Next <ChevronRight size={16}/></a>:null}
        </nav>}
       </div>
      </div>

@@ -46,6 +46,14 @@ test("live source progress has bounded queries and each travel page has a hard n
  assert.ok(attractions.includes("withDiscoveryDeadline(listPlaces(f))"));
  assert.match(destinations,/withDiscoveryDeadline\(\(async \(\) =>/);
  assert.ok(destinations.includes('query.eq("country", country)'),"Filtered directory must read only selected territory");
- assert.equal((destinations.match(/\.abortSignal\(AbortSignal\.timeout\(4_500\)\)/g) || []).length, 2);
+ // The count still has its individual cap; pagination uses the separately tested shared deadline.
+ assert.equal((destinations.match(/\.abortSignal\(AbortSignal\.timeout\(4_500\)\)/g) || []).length, 1);
+ assert.match(destinations,/directoryQuery\(country, region, true\)\.limit\(1\)\.abortSignal\(AbortSignal\.timeout\(4_500\)\)/);
+ assert.match(destinations,/const result = await readDirectoryWithRecovery\(signal => \{[\s\S]*?\.abortSignal\(signal\)/);
+ const directoryBudget=read("src/app/destinations/directory-read-recovery.ts");
+ assert.match(directoryBudget,/budget = 6250,\s*firstAttempt = 4150,/);
+ assert.match(directoryBudget,/AbortSignal\.timeout\(Math\.min\(left,attempt===0\?firstAttempt:left\)\)/);
+ assert.match(directoryBudget,/for \(let attempt=0; attempt<2; attempt\+\+\)/);
+ assert.match(directoryBudget,/if \(signal\.aborted\)/);
  assert.ok(!osm.includes("service_role"),"read only with anonymous permissions");
 });
