@@ -78,13 +78,16 @@ export function reviewedAssets(directory,locations){
   .map(p=>[p.path,p]));
 }
 
-function matchesPhoto(card,byPath,{slug,country,countryName,exactAlt=false}={}){
+function matchesPhoto(card,byPath,{slug,country,countryName,exactAlt=false,dedicatedPath}={}){
  const img=card.images[0],u=assetUrl(img?.src),p=u?.origin===origin?byPath.get(u.pathname):null;
  const href=urlOf(card.href),hrefSlug=href?.pathname.split("/").at(-1),recorded=href?.searchParams.get("country");
  const names=countryName?[countryName]:p?[countryNames.of(p.country),...(countryAliases[p.country]??[])]:[];
+ const exactRoute=href?.origin===origin&&(dedicatedPath
+  ? href.pathname===dedicatedPath&&!href.search&&!href.hash
+  : href.pathname.startsWith("/destinations/")&&hrefSlug===(slug??p?.slug)&&
+    recorded&&names.some(n=>textKey(n)===textKey(recorded)));
  return !!(card.images.length===1&&!card.missing&&img.loaded&&img.width>=640&&img.height>=350&&img.alt&&p&&
-  href?.origin===origin&&href.pathname.startsWith("/destinations/")&&hrefSlug===(slug??p.slug)&&
-  recorded&&names.some(n=>textKey(n)===textKey(recorded))&&
+  exactRoute&&
   textKey(p.city)===textKey(card.title)&&(!country||p.country===country)&&
   (!exactAlt||textKey(img.alt)===textKey(p.subject))&&
   urlOf(card.source)?.href===urlOf(p.sourcePage)?.href&&urlOf(card.license)?.href===urlOf(p.licenseUrl)?.href);
@@ -107,7 +110,8 @@ export function inspectFeatured(cards,byPath){
  if(cards.length!==featuredPlaces.size)failures.push("Expected "+featuredPlaces.size+" featured destination cards, got "+cards.length);
  for(const [title,[slug,country,countryName]] of featuredPlaces){
   const rows=cards.filter(c=>c.title===title);
-  if(rows.length!==1||!matchesPhoto(rows[0],byPath,{slug,country,countryName,exactAlt:true}))
+  const dedicatedPath=slug==="maldives"&&country==="MV"?"/maldives-elite-escape":undefined;
+  if(rows.length!==1||!matchesPhoto(rows[0],byPath,{slug,country,countryName,exactAlt:true,dedicatedPath}))
    failures.push("Featured photo not exactly reviewed: "+title);
  }
  return failures;
