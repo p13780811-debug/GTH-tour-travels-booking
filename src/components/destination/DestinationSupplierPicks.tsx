@@ -38,12 +38,15 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   const validIdentity=city.length>=2&&city.length<=80&&!!country&&country.length<=100;
   const supplierIdentity=destinationSupplierIdentity(city,country);
   const parsed = parseTourFilters({ city:supplierIdentity.city, currency: "USD" });
-  const readExperiences = (mode: ExperiencePath) => validIdentity && parsed.ok && supplierIdentity.country
-    ? firstAvailableSupplierCatalog(
-        getSupplierCatalog({ city: parsed.filters.city, currency: parsed.filters.currency }, mode, supplierIdentity.country),
-        loadPersistedSupplierProducts(parsed.filters, mode, supplierIdentity.country),
-      )
-    : Promise.resolve({ items: [] });
+  const readExperiences = (mode: ExperiencePath) => {
+    const country=supplierIdentity.country;
+    return validIdentity && parsed.ok && country
+      ? firstAvailableSupplierCatalog(
+          getSupplierCatalog({ city: parsed.filters.city, currency: parsed.filters.currency }, mode, country),
+          loadPersistedSupplierProducts(parsed.filters, mode, country),
+        )
+      : Promise.resolve({ items: [] });
+  };
   const [tourResult,activityResult,attractionResult,hotelResult,partnerResult,mappedResult]=await Promise.allSettled([
     readExperiences("/tours"),
     readExperiences("/activities"),
@@ -143,7 +146,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
             {section.items.map(item=>{
               const photo=item.image&&!isIllustrativeVisual(item.image)?distinctPickImage(item.image,seenPhotos):null;
               return <article key={item.id}
-                className="flex min-h-32 w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+                className={(photo?"h-72 w-60 shrink-0 snap-start":"min-h-32 w-60 shrink-0 snap-start self-start")+" flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]"}>
               {photo&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg)] empty:hidden">
                 <DiscoveryCardPhoto source={photo} title={item.title}/>
               </div>}
