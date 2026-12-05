@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "8fc9fb1ed92a03dd2335a319c88af01b2583a7da"
+          test "$(git rev-parse HEAD^)" = "ad4e07abf8c3ece57e71c987ff80ce49465c575b"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "40c01f17b23c3b7116acaf87186aa2fd07befa5f"
           git merge-base --is-ancestor "40c01f17b23c3b7116acaf87186aa2fd07befa5f" HEAD
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/cloudflare-pr315-preview.yml"
@@ -55,15 +55,15 @@ jobs:
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.base.ref')" = main
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.head.ref')" = fix/tender-bounded-transport-recovery-20261206
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/315 --jq '.base.sha')" = 40c01f17b23c3b7116acaf87186aa2fd07befa5f
-          # Await only the exact already-running app CI; no extra DB reads or build.
+          # Await exact current-commit PR checks; parent runs may have been superseded.
           # A failed/cancelled check terminates immediately, never weakens the gate.
           for attempt in $(seq 1 40); do
-            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=8fc9fb1ed92a03dd2335a319c88af01b2583a7da&event=pull_request&per_page=100")"
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=pull_request&per_page=100")"
             if jq -e 'any(.workflow_runs[]; .status=="completed" and .conclusion!="success")' <<< "$runs" >/dev/null; then
               echo "Exact application CI failed; no preview deployment."
               exit 1
             fi
-            if jq -e --arg sha "8fc9fb1ed92a03dd2335a319c88af01b2583a7da" '.total_count == 9 and (.workflow_runs | length == 9 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' <<< "$runs" >/dev/null; then
+            if jq -e --arg sha "$GITHUB_SHA" '.total_count == 9 and (.workflow_runs | length == 9 and all(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success"))' <<< "$runs" >/dev/null; then
               echo "Exact application CI verified 9/9."
               break
             fi
