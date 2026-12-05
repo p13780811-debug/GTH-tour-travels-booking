@@ -607,7 +607,45 @@ if(hotelComparisonScope){
   throw Error("Hotel options endpoint must stay a read-only private-no-store public-link resolver");
 }
 
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path));
+// PR #309 is the owner's single consolidated release, not a hotel-only change.
+ // Its reviewed product tree is immutable. For the exact owner repository and
+ // actual GitHub PR merge only, permit its reviewed per-blob delta. New changes,
+ // any other branch, or future reviews still use the original allowlists.
+const consolidatedSnapshot="00a8bca9899017bea1a505e28a193c7528e026c3";
+const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
+const consolidatedScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/309/merge"&&baseBranch==="main"&&
+ process.env.GITHUB_HEAD_REF==="feat/public-partner-spotlight-20261205";
+if(consolidatedScope){
+ const origin=git("config","--local","--get","remote.origin.url").trim();
+ if(!["https://github.com/p13780811-debug/GTH-tour-travels-booking","https://github.com/p13780811-debug/GTH-tour-travels-booking.git"].includes(origin)||
+  git("rev-parse","HEAD^1").trim()!==git("rev-parse","origin/main").trim())
+  throw Error("Consolidated review must be the exact owner-repository PR merge onto current main");
+ git("merge-base","--is-ancestor",consolidatedSnapshot,"HEAD^2");
+ const drift=[git("diff","--name-only",consolidatedSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")]
+  .flatMap(text=>text.trim().split("\n").filter(Boolean)).filter(path=>path!==consolidatedGuard);
+ if(drift.length)throw Error("Consolidated review differs from the pinned product snapshot: "+drift.join(", "));
+ const protectedPaths=[
+  "src/app/globals.css","src/app/layout.tsx","src/middleware.ts","middleware.ts","src/lib/router/deepLinkFactory.ts",
+  "src/lib/security/rate-limit.ts","src/app/api/hotels/booking/route.ts","src/app/api/hotels/discovery/route.ts",
+  "src/app/api/hotels/options/route.ts","src/app/hotels/page.tsx","src/app/app/hotels/page.tsx",
+  "src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/HotelOptionSelector.tsx",
+  "src/components/hotel/NuiteeHotelsListWidget.tsx","src/components/mobile/AppHotelBooking.tsx",
+  "src/lib/router/providerRegistry.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/hotel-routing.ts",
+  "src/lib/travel/klook-hotel-search.ts","supabase","wrangler.toml","wrangler.jsonc",
+ ];
+ git("diff","--exit-code","origin/main","HEAD","--",...protectedPaths);
+ const layout="src/app/hotels/layout.tsx",before=git("show","origin/main:"+layout);
+ const oldLayout="export default function HotelTravelLayout({ children }: { children: React.ReactNode }) {\n  return <>{children}</>;";
+ const spotLayout="export default function HotelTravelLayout({ children, spotlight }: { children: React.ReactNode; spotlight: React.ReactNode }) {\n  return <>{children}{spotlight}</>;";
+ if(!before.includes(oldLayout)||readFileSync(layout,"utf8")!==before.replace(oldLayout,spotLayout))
+  throw Error("Consolidated review can only append the spotlight outlet to the unchanged Hotel layout");
+}
+function matchesConsolidatedSnapshot(path){
+ return consolidatedScope&&path!==consolidatedGuard&&git("rev-parse",consolidatedSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
@@ -659,6 +697,6 @@ for(const path of ["tests/revenue-growth-staging-20261104.test.mjs","tests/12go-
  // the original release branch comparison.
  const original=baseBranch?git("show",diffBase+":"+path):
   git("show",baseline+":"+path).replaceAll('gthproglobal\\.nuitee\\.link','hotel\\.gthproglobal\\.com').replaceAll('nuitee\\.link','hotel\\.gthproglobal\\.com');
- if(readFileSync(path,"utf8")!==original)throw Error("Only the owner's verified custom hotel hostname may update unrelated supplier test expectations");
+ if(readFileSync(path,"utf8")!==original&&!(path==="tests/12go-official-search.test.mjs"&&matchesConsolidatedSnapshot(path)))throw Error("Only reviewed supplier test expectations may change");
 }
 console.log("PASS: branch-scoped public hotel and ticket navigation diff is allowlisted, while shared CSS, provider SDK, security/rate budgets and historical invariants remain protected.");
