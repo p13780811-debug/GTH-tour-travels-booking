@@ -10,10 +10,10 @@ export type DestinationCardInfo={
  slug:string;title:string;image:string;description:string;resolvedVisual?:string|null;resolvedPhoto?:DestinationPhoto|null;
  location:string;country:string|null;region:string|null;countryCode?:string|null;storedCountry?:string|null;
 };
-/** Exactly the same card geometry in every rail and every viewport. */
+/** Compact linked text when no verified visual; photo credits stay outside the main link. */
 export default function DestinationCard({destination}: {destination:DestinationCardInfo}){
  const visual=destination.resolvedVisual===undefined?destinationVisual(destination.slug,destinationCountryCode(destination.country,destination.countryCode),destination.image):destination.resolvedVisual;
- return <article className={"group flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg "+(visual?"min-h-72":"min-h-0")}>
+ return <article className={"group flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg "+(visual?"min-h-72":"min-h-0 self-start")}>
    <Link href={destinationDetailHref(destination)} className="flex flex-1 flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]">
    {visual&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
     <DestinationDirectoryVisual visual={visual} identity={destination.slug+"|"+(destination.countryCode||destination.country||"")} title={destination.title} alt={destination.resolvedPhoto?.subject} sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
@@ -31,7 +31,7 @@ export default function DestinationCard({destination}: {destination:DestinationC
     </p>
    </div>
    </Link>
-   {destination.resolvedPhoto&&<p className="px-4 pb-3 text-[10px] leading-4 text-[var(--text-soft)]">
+   {visual&&destination.resolvedPhoto&&<p className="px-4 pb-3 text-[10px] leading-4 text-[var(--text-soft)]">
     Photo: <a href={destination.resolvedPhoto.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{destination.resolvedPhoto.author}</a>{" · "}
     <a href={destination.resolvedPhoto.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{destination.resolvedPhoto.license}</a>{" · "}{destination.resolvedPhoto.modifications}
    </p>}
