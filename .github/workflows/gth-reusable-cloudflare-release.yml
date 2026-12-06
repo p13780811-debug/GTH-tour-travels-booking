@@ -57,7 +57,7 @@ jobs:
       - name: Require existing protected preview process for higher risk
         if: steps.proof.outputs.risk == 'protected' && steps.proof.outputs.protected_approved != 'true'
         run: |
-          echo "Protected change: use existing approved preview/release pathway. No automatic upload."
+          echo "Protected change: run .github/workflows/cloudflare-protected-preview.yml on main, then dispatch this workflow with checkpoint_only=false. No automatic upload."
   deploy:
     needs: evidence
     if: needs.evidence.outputs.risk == 'routine' || needs.evidence.outputs.protected_approved == 'true'
@@ -232,6 +232,14 @@ jobs:
               assert re.search(r"New York",parser.title,re.I) and not re.search(r"not found|unavailable",parser.title,re.I)
           print("TARGETED_NEW_YORK_PRODUCTION_IDENTITY_VERIFIED")
           PY
+      - name: Install pinned Chromium for protected production verification
+        if: needs.evidence.outputs.protected_approved == 'true'
+        run: |
+          python3 -m pip install --user playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - name: Verify Flights desktop and mobile, first-party only
+        if: needs.evidence.outputs.protected_approved == 'true'
+        run: python3 scripts/release-protected-browser.py production
       - name: Confirm exact deployed version
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classifyRelease,verifyMergedEvidence,impactPlan,assertReleaseBaseline,classifyIncident,verifyProtectedPreviewReceipt,assertPr309Recovery} from "../scripts/release-policy.mjs";
+import {classifyRelease,verifyMergedEvidence,impactPlan,assertReleaseBaseline,classifyIncident,verifyProtectedPreviewReceipt,resolveApplicationMerge,assertPr309Recovery} from "../scripts/release-policy.mjs";
 const a="a".repeat(40),b="b".repeat(40),t="c".repeat(40);
 const fixture=()=>({main:a,commit:{sha:a,parents:[{sha:"d".repeat(40)},{sha:b}],tree:{sha:t}},pr:{merged:true,merge_commit_sha:a,base:{ref:"main"},head:{sha:b,repo:{full_name:"p13780811-debug/GTH-tour-travels-booking"}},headTree:t,changed_files:1},files:["public/images/city.webp"],runs:[{name:"build",head_sha:b,event:"pull_request",status:"completed",conclusion:"success"}],checks:[{name:"build",head_sha:b,status:"completed",conclusion:"success"}],required:["build"]});
 test("routine static media and local CSS, nonruntime documentation, protected executable changes",()=>{assert.equal(classifyRelease(["public/images/city.webp"]),"routine");assert.equal(classifyRelease(["src/app/tours/Page.module.css"]),"routine");assert.equal(classifyRelease(["docs/ops.md"]),"none");for(const path of ["src/app/api/destination/route.ts","scripts/cloudflare-worker.mjs","src/app/globals.css","src/lib/supabase/travel-public-client.ts","package-lock.json","middleware.ts","supabase/migrations/new.sql","public/sw.js"])assert.equal(classifyRelease([path]),"protected");assert.throws(()=>classifyRelease(["../x"]));});
@@ -37,11 +37,32 @@ test("exact operational scripts do not force a Worker rebuild, unknown executabl
  assert.equal(classifyRelease([...paths,"src/app/destinations/[slug]/page.tsx"]),"protected");
 });
 
-test("protected production requires exact successful preview receipt, matching tree and approved PR",()=>{
- const path=".github/workflows/cloudflare-pr309-preview.yml";
- const fixture=()=>({pr:309,run:{id:123,event:"push",status:"completed",conclusion:"success",path,head_branch:"feat/public-partner-spotlight-20261205",head_sha:b},job:{name:"stage",status:"completed",conclusion:"success"},receipt:{source:b,tree:t,runId:"123",previewVersion:"12345678-1234-1234-1234-123456789abc"},expectedSource:b,expectedTree:t,expectedWorkflow:path});
+test("protected production requires exact reusable preview receipt for PR320 and any reviewed PR",()=>{
+ const path=".github/workflows/cloudflare-protected-preview.yml";
+ const fixture=(pr=320)=>({pr,run:{id:123,event:"workflow_dispatch",status:"completed",conclusion:"success",path,head_branch:"main",head_sha:b},job:{name:"stage",run_id:123,status:"completed",conclusion:"success"},receipt:{source:b,tree:t,targetCommit:a,targetPr:pr,runId:"123",previewVersion:"12345678-1234-1234-1234-123456789abc"},expectedSource:b,expectedTree:t,expectedTargetCommit:a});
  assert.equal(verifyProtectedPreviewReceipt(fixture()),true);
- for(const mutate of [x=>x.pr=310,x=>x.run.conclusion="failure",x=>x.job.conclusion="failure",x=>x.receipt.source=a,x=>x.receipt.tree=a,x=>x.receipt.runId="124",x=>x.receipt.previewVersion="",x=>x.run.path="other.yml",x=>x.run.head_sha=a]){const f=fixture();mutate(f);assert.throws(()=>verifyProtectedPreviewReceipt(f));}
+ assert.equal(verifyProtectedPreviewReceipt(fixture(987)),true);
+ for(const mutate of [x=>x.receipt=undefined,x=>x.pr=321,x=>x.run.conclusion="failure",x=>x.run.event="push",x=>x.run.head_branch="other",x=>x.job.conclusion="failure",x=>x.job.run_id=124,x=>x.receipt.source=a,x=>x.receipt.tree=a,x=>x.receipt.targetCommit=b,x=>x.receipt.targetPr=321,x=>x.receipt.runId="124",x=>x.receipt.previewVersion="",x=>x.run.path="other.yml",x=>x.run.head_sha=a]){const f=fixture();mutate(f);assert.throws(()=>verifyProtectedPreviewReceipt(f));}
+});
+
+test("first-parent walkback permits only release controls and rejects intervening runtime changes",()=>{
+ const d="d".repeat(40),e="e".repeat(40),f="f".repeat(40);
+ const app={sha:a,parents:[{sha:d},{sha:e}]},control={sha:b,parents:[{sha:a},{sha:f}]},current={sha:t,parents:[{sha:b}]};
+ const commits=new Map([[a,app],[b,control],[t,current]]);
+ const paths=new Map([[d+a,["src/app/flights/page.tsx"]],[a+b,["scripts/cloudflare-stage.mjs",".github/workflows/cloudflare-protected-preview.yml"]],[b+t,["scripts/release-evidence.mjs"]],[a+t,["scripts/cloudflare-stage.mjs","scripts/release-evidence.mjs"]],[a+a,[]],[b+b,[]]]);
+ const args={current,getCommit:id=>commits.get(id),changedPaths:(from,to)=>paths.get(from+to),expectedCommit:a};
+ assert.equal(resolveApplicationMerge(args),app);
+ assert.equal(resolveApplicationMerge({...args,current:app}),app);
+ assert.equal(classifyRelease(["scripts/cloudflare-stage.mjs"]),"none");
+ assert.equal(classifyRelease(["scripts/cloudflare-stage.mjs","public/images/x.webp"]),"protected");
+ assert.equal(classifyRelease(["scripts/cloudflare-worker.mjs"]),"protected");
+ paths.set(a+b,["src/app/flights/page.tsx"]);
+ assert.throws(()=>resolveApplicationMerge(args),/Runtime change/);
+ assert.equal(resolveApplicationMerge({...args,current:control,expectedCommit:""}),control);
+ paths.set(a+b,["scripts/cloudflare-stage.mjs"]);
+ paths.set(a+t,["src/app/globals.css"]);
+ assert.throws(()=>resolveApplicationMerge(args),/exact application merge/);
+ assert.throws(()=>resolveApplicationMerge({...args,expectedCommit:"bad"}),/Invalid release target/);
 });
 
 test("valid Next catch-all routes and traversal protection",()=>{

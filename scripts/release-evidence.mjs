@@ -2,7 +2,7 @@ import {execFileSync} from "node:child_process";
 import {appendFileSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {verifyMergedEvidence,impactPlan,assertReleaseBaseline,verifyProtectedPreviewReceipt,assertPr309Recovery} from "./release-policy.mjs";
+import {verifyMergedEvidence,impactPlan,assertReleaseBaseline,verifyProtectedPreviewReceipt,resolveApplicationMerge,protectedPreviewWorkflow} from "./release-policy.mjs";
 const repo="p13780811-debug/GTH-tour-travels-booking";
 const sha=process.env.GITHUB_SHA;
 if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=="refs/heads/main"||!["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME))throw Error("Untrusted release invocation");
@@ -10,21 +10,19 @@ const get=path=>JSON.parse(execFileSync("gh",["api","repos/"+repo+"/"+path],{enc
 const main=get("git/ref/heads/main").object.sha;
 if(main!==sha)throw Error("Main advanced; latest merge must be released instead");
 const current=get("git/commits/"+sha);
-let commit=current;
-const recoveryParent="69ab958ff324dcce9bf19327db617ff09528c138";
-const isRecovery=current.parents?.length===1&&current.parents[0].sha===recoveryParent;
-if(isRecovery){
- if(process.env.GITHUB_EVENT_NAME!=="workflow_dispatch"||process.env.GTH_CHECKPOINT_ONLY==="true")throw Error("PR309 recovery requires explicit production dispatch");
- const candidate=get("git/commits/"+recoveryParent);
- const paths=execFileSync("git",["diff","--name-only","--no-renames","-z",candidate.sha,current.sha],{encoding:"utf8"}).split("\0").filter(Boolean);
- assertPr309Recovery({current,candidate,paths});
- commit=candidate;
- console.log("PR309 recovery: exact previously approved application tree, release controls only");
-}
+const checkpointOnly=process.env.GTH_CHECKPOINT_ONLY==="true";
+const manual=process.env.GITHUB_EVENT_NAME==="workflow_dispatch"&&!checkpointOnly;
+const previewOnly=process.env.GTH_PREVIEW_ONLY==="true";
+if(previewOnly&&(!manual||process.env.GITHUB_WORKFLOW_REF!==repo+"/"+protectedPreviewWorkflow+"@refs/heads/main"||process.env.GITHUB_WORKFLOW_SHA!==sha))throw Error("Untrusted protected preview evidence invocation");
+const expectedCommit=process.env.GTH_EXPECTED_COMMIT||"";
+const expectedPr=process.env.GTH_EXPECTED_PR||"";
+if((expectedCommit||expectedPr)&&!previewOnly)throw Error("Unexpected preview target input");
+const diff=(from,to)=>execFileSync("git",["diff","--name-only","--no-renames","-z",from,to],{encoding:"utf8"}).split("\0").filter(Boolean);
+const commit=manual?resolveApplicationMerge({current,getCommit:id=>get("git/commits/"+id),changedPaths:diff,expectedCommit}):current;
 const associated=get("commits/"+commit.sha+"/pulls?per_page=100").filter(p=>p.merged_at&&p.merge_commit_sha===commit.sha);
 if(associated.length!==1)throw Error("Expected one exact merged PR; direct pushes are not release candidates");
 const pr=get("pulls/"+associated[0].number);
-if(isRecovery&&pr.number!==309)throw Error("Recovery PR mismatch");
+if(expectedPr&&(!/^[1-9][0-9]*$/.test(expectedPr)||String(pr.number)!==expectedPr))throw Error("Expected PR does not match resolved application merge");
 pr.headTree=get("git/commits/"+pr.head.sha).tree.sha;
 if(pr.changed_files>300)throw Error("Large release requires explicit review");
 const changes=[];
@@ -38,30 +36,31 @@ if(runData.total_count!==runData.workflow_runs.length||checkData.total_count!==c
 const risk=verifyMergedEvidence({commit,pr,main:commit.sha,files,runs:runData.workflow_runs,checks:checkData.check_runs,required:["GTH Production Check","Cloudflare OpenNext compatibility build"]});
 const plan=impactPlan(files);
 console.log("Impact accounting: "+JSON.stringify(plan));
-const checkpointOnly=process.env.GTH_CHECKPOINT_ONLY==="true";
 let protectedApproved=false;
-if(risk==="protected"&&pr.number===309&&!checkpointOnly){
- const path=".github/workflows/cloudflare-pr309-preview.yml";
- const result=get("actions/runs?head_sha="+pr.head.sha+"&event=push&per_page=100");
+if(previewOnly&&risk!=="protected")throw Error("Resolved application is not a protected release");
+if(risk==="protected"&&manual&&!previewOnly){
+ const result=get("actions/runs?head_sha="+current.sha+"&event=workflow_dispatch&per_page=100");
  if(result.total_count!==result.workflow_runs.length)throw Error("Incomplete preview history");
- const candidates=result.workflow_runs.filter(r=>r.path===path&&r.head_sha===pr.head.sha&&r.status==="completed"&&r.conclusion==="success");
- if(candidates.length!==1)throw Error("Exact successful protected preview missing");
- const run=candidates[0],jobs=get("actions/runs/"+run.id+"/jobs?per_page=100");
- if(jobs.total_count!==jobs.jobs.length||jobs.jobs.length!==1)throw Error("Unexpected protected preview jobs");
+ const candidates=result.workflow_runs.filter(r=>r.path===protectedPreviewWorkflow&&r.head_sha===current.sha&&r.head_branch==="main").sort((a,b)=>b.id-a.id);
+ const run=candidates[0];
+ if(!run||run.status!=="completed"||run.conclusion!=="success")throw Error("Run exact reusable protected preview first; no successful current preview");
+ const jobs=get("actions/runs/"+run.id+"/jobs?per_page=100");
+ if(jobs.total_count!==1||jobs.jobs.length!==1)throw Error("Unexpected protected preview jobs");
  const inventory=get("actions/runs/"+run.id+"/artifacts?per_page=100");
+ if(inventory.total_count!==inventory.artifacts.length)throw Error("Incomplete protected artifact inventory");
  const receipts=inventory.artifacts.filter(a=>a.name==="gth-protected-preview-receipt"&&!a.expired);
  if(receipts.length!==1)throw Error("Missing exact protected preview receipt");
  const dir=mkdtempSync(join(tmpdir(),"gth-protected-preview-"));
  try{
    execFileSync("gh",["run","download",String(run.id),"--repo",repo,"--name","gth-protected-preview-receipt","--dir",dir],{timeout:35000,stdio:"pipe"});
    const receipt=JSON.parse(readFileSync(join(dir,"receipt.json"),"utf8"));
-   protectedApproved=verifyProtectedPreviewReceipt({pr:pr.number,run,job:jobs.jobs[0],receipt,expectedSource:pr.head.sha,expectedTree:commit.tree.sha,expectedWorkflow:path});
+   protectedApproved=verifyProtectedPreviewReceipt({pr:pr.number,run,job:jobs.jobs[0],receipt,expectedSource:current.sha,expectedTree:current.tree.sha,expectedTargetCommit:commit.sha});
  }finally{rmSync(dir,{recursive:true,force:true});}
- console.log("Exact protected preview receipt verified for PR309");
+ console.log("Exact protected preview receipt verified for PR #"+pr.number);
 }
 
 if(checkpointOnly&&risk!=="none")throw Error("Checkpoint-only validation cannot release application changes");
-if(risk==="routine"||protectedApproved||checkpointOnly){
+if(!previewOnly&&(risk==="routine"||protectedApproved||checkpointOnly)){
  let receipt={source:process.env.GTH_RELEASE_BASE_SHA,version:process.env.GTH_RELEASE_BASE_VERSION};
  const history=get("actions/workflows/gth-reusable-cloudflare-release.yml/runs?branch=main&status=success&per_page=50");
  for(const run of history.workflow_runs){
@@ -87,6 +86,9 @@ if(risk==="routine"||protectedApproved||checkpointOnly){
  appendFileSync(process.env.GITHUB_OUTPUT,"previous_version="+receipt.version+"\n");
  console.log("Verified release baseline source: "+receipt.source);
 }
+appendFileSync(process.env.GITHUB_OUTPUT,"target_commit="+commit.sha+"\n");
+appendFileSync(process.env.GITHUB_OUTPUT,"target_pr="+pr.number+"\n");
+appendFileSync(process.env.GITHUB_OUTPUT,"source_tree="+current.tree.sha+"\n");
 appendFileSync(process.env.GITHUB_OUTPUT,"risk="+risk+"\n");
 appendFileSync(process.env.GITHUB_OUTPUT,"protected_approved="+String(protectedApproved)+"\n");
 

@@ -4,7 +4,9 @@ const sha=/^[a-f0-9]{40}$/;
 const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/release-[^/]+\.(?:mjs|py)$|scripts\/reuse-main-ci\.mjs$)/;
 // Exact independently scheduled scripts, not Worker runtime modules.
 export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"]);
-const isControl=path=>control.test(path)||operationOnlyPaths.includes(path);
+// Exact staging operator is release control, not an application runtime module.
+const stageControl="scripts/cloudflare-stage.mjs";
+const isControl=path=>control.test(path)||path===stageControl||operationOnlyPaths.includes(path);
 const media=/^public\/(?:images|partners)\/[^/].*\.(?:webp|png|jpe?g|svg|avif)$/;
 const localStyle=/^src\/(?:app|components)\/.*\.module\.css$/;
 const destinationPage=/^src\/(?:app\/destinations\/(?:\[slug\]\/page\.tsx|FeaturedDestinations\.tsx|loading\.tsx)|components\/destination\/[^/]+\.tsx)$/;
@@ -28,7 +30,7 @@ export function impactPlan(paths){
    if(path.startsWith("src/lib/destinations/")||path.includes("destination-catalog.ts")){domains.add("mobile");shared=true;}
    else if(!found.length&&!media.test(path)&&!localStyle.test(path))shared=true;
  }
- const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||operationOnlyPaths.includes(p));
+ const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||p===stageControl||operationOnlyPaths.includes(p));
  const risk=!runtime.length?"none":controlChanged||shared?"protected":runtime.every(p=>media.test(p)||localStyle.test(p))?"routine":"protected";
  // Executable page fixes get an explicit affected domain, not permission to skip security or deploy blindly.
  const targetedDestination=runtime.length>0&&runtime.every(p=>destinationPage.test(p)||media.test(p)||localStyle.test(p))&&domains.has("destinations");
@@ -67,14 +69,32 @@ export function classifyIncident({kind,changed,firstPartyContractFailed,priorVer
  return "investigate";
 }
 
- // Only this owner-reviewed consolidated release may use the protected pilot.
- // Every other protected change remains on the existing guarded pathway.
-export function verifyProtectedPreviewReceipt({pr,run,job,receipt,expectedSource,expectedTree,expectedWorkflow}){
- if(pr!==309||run?.event!=="push"||run?.status!=="completed"||run?.conclusion!=="success"||
- run.path!==expectedWorkflow||run.head_branch!=="feat/public-partner-spotlight-20261205"||run.head_sha!==expectedSource||
- job?.name!=="stage"||job.status!=="completed"||job.conclusion!=="success"||
- receipt?.source!==expectedSource||receipt?.tree!==expectedTree||receipt?.runId!==String(run.id)||
- !sha.test(expectedSource||"")||!sha.test(expectedTree||"")||
+// Walk only first-parent history, never skip an application change or trust a direct push.
+export function resolveApplicationMerge({current,getCommit,changedPaths,expectedCommit=""}){
+ if(!sha.test(current?.sha||"")||expectedCommit&&!sha.test(expectedCommit))throw Error("Invalid release target SHA");
+ let commit=current;
+ for(let hops=0;hops<=50;hops++){
+  if(!commit.parents?.length||!sha.test(commit.parents[0].sha))throw Error("No application merge in bounded history");
+  const parentSha=commit.parents[0].sha;
+  if(classifyRelease(changedPaths(parentSha,commit.sha))!=="none"){
+   if(expectedCommit&&commit.sha!==expectedCommit)throw Error("Runtime change precedes requested target; refusing walkback");
+   if(commit.parents.length!==2||classifyRelease(changedPaths(commit.sha,current.sha))!=="none")throw Error("Target is not an exact application merge");
+   return commit;
+  }
+  const parent=getCommit(parentSha);
+  if(parent?.sha!==parentSha)throw Error("First-parent provenance mismatch");
+  commit=parent;
+ }
+ throw Error("Control-only walkback exceeded bound");
+}
+
+export const protectedPreviewWorkflow=".github/workflows/cloudflare-protected-preview.yml";
+export function verifyProtectedPreviewReceipt({pr,run,job,receipt,expectedSource,expectedTree,expectedTargetCommit}){
+ if(!Number.isSafeInteger(pr)||pr<1||!Number.isSafeInteger(run?.id)||run.id<1||run.event!=="workflow_dispatch"||run.status!=="completed"||run.conclusion!=="success"||
+ run.path!==protectedPreviewWorkflow||run.head_branch!=="main"||run.head_sha!==expectedSource||
+ job?.name!=="stage"||job.run_id!==run.id||job.status!=="completed"||job.conclusion!=="success"||
+ receipt?.source!==expectedSource||receipt?.tree!==expectedTree||receipt?.targetCommit!==expectedTargetCommit||receipt?.targetPr!==pr||receipt?.runId!==String(run.id)||
+ !sha.test(expectedSource||"")||!sha.test(expectedTree||"")||!sha.test(expectedTargetCommit||"")||
  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt?.previewVersion||""))throw Error("Exact successful protected preview receipt missing");
  return true;
 }
