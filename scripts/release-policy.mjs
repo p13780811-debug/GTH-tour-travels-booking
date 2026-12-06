@@ -2,6 +2,9 @@
 const repo="p13780811-debug/GTH-tour-travels-booking";
 const sha=/^[a-f0-9]{40}$/;
 const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/release-[^/]+\.(?:mjs|py)$|scripts\/reuse-main-ci\.mjs$)/;
+// Exact independently scheduled scripts, not Worker runtime modules.
+export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"]);
+const isControl=path=>control.test(path)||operationOnlyPaths.includes(path);
 const media=/^public\/(?:images|partners)\/[^/].*\.(?:webp|png|jpe?g|svg|avif)$/;
 const localStyle=/^src\/(?:app|components)\/.*\.module\.css$/;
 const destinationPage=/^src\/(?:app\/destinations\/(?:\[slug\]\/page\.tsx|FeaturedDestinations\.tsx|loading\.tsx)|components\/destination\/[^/]+\.tsx)$/;
@@ -17,7 +20,7 @@ const pillarRules=[
 ];
 export function impactPlan(paths){
  if(!Array.isArray(paths)||paths.some(p=>typeof p!=="string"||!p||p.includes("..")||p.startsWith("/")||p.includes("\0")))throw Error("Invalid release paths");
- const runtime=paths.filter(p=>!control.test(p)),domains=new Set();
+ const runtime=paths.filter(p=>!isControl(p)),domains=new Set();
  let shared=false;
  for(const path of runtime){
    const found=pillarRules.filter(([,pattern])=>pattern.test(path));
@@ -25,7 +28,7 @@ export function impactPlan(paths){
    if(path.startsWith("src/lib/destinations/")||path.includes("destination-catalog.ts")){domains.add("mobile");shared=true;}
    else if(!found.length&&!media.test(path)&&!localStyle.test(path))shared=true;
  }
- const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs");
+ const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||operationOnlyPaths.includes(p));
  const risk=!runtime.length?"none":controlChanged||shared?"protected":runtime.every(p=>media.test(p)||localStyle.test(p))?"routine":"protected";
  // Executable page fixes get an explicit affected domain, not permission to skip security or deploy blindly.
  const targetedDestination=runtime.length>0&&runtime.every(p=>destinationPage.test(p)||media.test(p)||localStyle.test(p))&&domains.has("destinations");

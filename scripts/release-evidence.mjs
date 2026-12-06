@@ -26,7 +26,9 @@ if(runData.total_count!==runData.workflow_runs.length||checkData.total_count!==c
 const risk=verifyMergedEvidence({commit,pr,main,files,runs:runData.workflow_runs,checks:checkData.check_runs,required:["GTH Production Check","Cloudflare OpenNext compatibility build"]});
 const plan=impactPlan(files);
 console.log("Impact accounting: "+JSON.stringify(plan));
-if(risk==="routine"){
+const checkpointOnly=process.env.GTH_CHECKPOINT_ONLY==="true";
+if(checkpointOnly&&risk!=="none")throw Error("Checkpoint-only validation cannot release application changes");
+if(risk==="routine"||checkpointOnly){
  let receipt={source:process.env.GTH_RELEASE_BASE_SHA,version:process.env.GTH_RELEASE_BASE_VERSION};
  const history=get("actions/workflows/gth-reusable-cloudflare-release.yml/runs?branch=main&status=success&per_page=50");
  for(const run of history.workflow_runs){
@@ -47,9 +49,10 @@ if(risk==="routine"){
  }
  if(!/^[a-f0-9]{40}$/.test(receipt.source||""))throw Error("Configure a verified initial production checkpoint");
  execFileSync("git",["merge-base","--is-ancestor",receipt.source,commit.parents[0].sha],{stdio:"ignore"});
- const prior=execFileSync("git",["diff","--name-only","--no-renames","-z",receipt.source,commit.parents[0].sha],{encoding:"utf8"}).split("\0").filter(Boolean);
+ const prior=execFileSync("git",["diff","--name-only","--no-renames","-z",receipt.source,checkpointOnly?sha:commit.parents[0].sha],{encoding:"utf8"}).split("\0").filter(Boolean);
  assertReleaseBaseline(receipt,prior);
  appendFileSync(process.env.GITHUB_OUTPUT,"previous_version="+receipt.version+"\n");
+ console.log("Verified release baseline source: "+receipt.source);
 }
 appendFileSync(process.env.GITHUB_OUTPUT,"risk="+risk+"\n");
 

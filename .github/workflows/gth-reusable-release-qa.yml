@@ -23,3 +23,10 @@ jobs:
           node-version: '24'
       - run: node --test tests/release-policy.test.mjs
       - run: node --check scripts/release-evidence.mjs && node --check scripts/reuse-main-ci.mjs && python3 -m py_compile scripts/release-infra-snapshot.py
+      - name: Guard exact operational script isolation from Worker runtime
+        run: |
+          set -euo pipefail
+          if git grep -n -E 'monitor-seo|seo-audit-checkpoint|public_read_keepalive|global_ingestion' -- src packages next.config.ts 'scripts/cloudflare-*.mjs'; then
+            echo "Operational script referenced by runtime; review release classification."
+            exit 1
+          fi

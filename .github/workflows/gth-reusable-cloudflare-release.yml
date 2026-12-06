@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      checkpoint_only:
+        description: 'Validate the existing production checkpoint without build or upload'
+        type: boolean
+        default: true
 permissions:
   contents: read
   actions: read
@@ -29,7 +34,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GTH_RELEASE_BASE_SHA: ${{ vars.GTH_RELEASE_BASE_SHA }}
           GTH_RELEASE_BASE_VERSION: ${{ vars.GTH_RELEASE_BASE_VERSION }}
+          GTH_CHECKPOINT_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.checkpoint_only }}
         run: node scripts/release-evidence.mjs
+      - name: Verify existing production checkpoint (read only; no build or upload)
+        if: github.event_name == 'workflow_dispatch' && inputs.checkpoint_only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_VERSION: ${{ steps.proof.outputs.previous_version }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+          with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+          assert d["success"]
+          v=d["result"]["deployments"][0]["versions"]
+          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==os.environ["EXPECTED_VERSION"],"Production checkpoint differs; no upload"
+          print("PRODUCTION_CHECKPOINT_VERIFIED; no deployment required")
+          PY
       - name: Require existing protected preview process for higher risk
         if: steps.proof.outputs.risk == 'protected'
         run: |
