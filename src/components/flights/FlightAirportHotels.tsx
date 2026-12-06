@@ -1,12 +1,13 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {Hotel,MapPin,ArrowUpRight} from "lucide-react";
-import HotelPropertyImage from "@/components/hotel/HotelPropertyImage";
 import {hotelBookingParams,hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whitelabel";
-import {nextArrivalDay,selectArrivalHotels,airportPoint,type ArrivalAirport,type ArrivalHotel} from "@/lib/flights/arrival-marketplace";
+import {nextArrivalDay,selectArrivalHotels,selectArrivalPhotoRail,airportPoint,type ArrivalAirport,type ArrivalHotel} from "@/lib/flights/arrival-marketplace";
 type Props={airport:ArrivalAirport;departure:string;returnDate:string;people:string;currency:string;surface:"web"|"app"};
 export default function FlightAirportHotels({airport,departure,returnDate,people,currency,surface}:Props){
  const section=useRef<HTMLElement>(null);
+ const stayDetails=useRef<HTMLDetailsElement>(null);
+ const [failedPhotos,setFailedPhotos]=useState<string[]>([]);
  const [visible,setVisible]=useState(false),[retry,setRetry]=useState(0),[loading,setLoading]=useState(false);
  const [data,setData]=useState<ReturnType<typeof selectArrivalHotels>>(null),[error,setError]=useState(false);
  const [checkin,setCheckin]=useState(departure),[checkout,setCheckout]=useState(returnDate>departure?returnDate:nextArrivalDay(departure));
@@ -15,8 +16,8 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  const [adults,setAdults]=useState(/^[1-8]$/.test(people)?people:"1");
  useEffect(()=>{
   const element=section.current;if(!element)return;
-  if(!("IntersectionObserver" in window)){setVisible(true);return;}
-  const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"200px"});
+  if(!("IntersectionObserver" in window))return; // explicit load button remains available
+  const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"0px",threshold:0.01});
   observer.observe(element);return()=>observer.disconnect();
  },[]);
  useEffect(()=>{
@@ -24,7 +25,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
   const controller=new AbortController();
   let active=true;
   const timer=window.setTimeout(()=>controller.abort(),12000);
-  setLoading(true);setError(false);setData(null);
+  setLoading(true);setError(false);setData(null);setFailedPhotos([]);
   const params=new URLSearchParams({country:airport.countryCode,city:airport.city});
   void fetch("/api/hotels/discovery?"+params,{signal:controller.signal}).then(async res=>{
    if(!res.ok)throw Error("Hotel previews unavailable");
@@ -44,20 +45,35 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  };
  const validStay=canBook&&Boolean(parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency}))); 
  const cityPath=(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode,...(validStay?{checkin,checkout,adults,rooms,currency}:{})});
- const cards=(items:ArrivalHotel[])=> <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map(hotel=>{
+ const rail=selectArrivalPhotoRail(data,failedPhotos);
+ const openStayDates=()=>{
+  if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
+ };
+ const cards=(items:ArrivalHotel[])=> <ul aria-label="Hotel photo cards" data-flight-hotel-rail="true" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:gap-4">{items.map(hotel=>{
   const link=propertyLink(hotel);
-  return <article key={hotel.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-   {hotel.image&&<HotelPropertyImage src={hotel.image} name={hotel.name} className="h-36 w-full object-cover" placeholderClassName="h-36 flex items-center justify-center"/>}
-   <div className="flex flex-1 flex-col gap-2 p-3"><p className="flex items-center gap-1 text-xs text-[var(--text-soft)]"><MapPin size={14} aria-hidden="true"/>{hotel.city}{hotel.distanceKm!==null?" · "+hotel.distanceKm.toFixed(1)+" km from "+airport.code:""}</p><h4 className="break-words font-semibold">{hotel.name}</h4>{hotel.address&&<p className="text-xs leading-5 text-[var(--text-soft)]">{hotel.address}</p>}
-   {link?<a href={link} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold mt-auto inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm">Check rooms<ArrowUpRight size={15} aria-hidden="true"/></a>:<a href="#arrival-stay-dates" className="gth-btn mt-auto inline-flex min-h-11 items-center justify-center px-3 text-sm">Confirm stay dates</a>}
+  return <li key={hotel.id} className="flex w-[min(76vw,252px)] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] sm:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]">
+   {hotel.image&&<div className="aspect-[16/10] overflow-hidden bg-[var(--bg-soft)]"><img src={hotel.image} alt={hotel.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailedPhotos(old=>old.includes(hotel.image!)?old:[...old,hotel.image!])}/></div>}
+   <div className="flex flex-1 flex-col gap-2 p-3">
+    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--text-soft)]"><MapPin size={13} aria-hidden="true"/>{hotel.city}{hotel.distanceKm!==null&&<span className="rounded-full border border-[var(--border)] px-2 py-0.5">{hotel.distanceKm.toFixed(1)} km from {airport.code}</span>}</p>
+    <h4 className="line-clamp-2 text-sm font-semibold">{hotel.name}</h4>
+    {link?<a href={link} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold mt-auto inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm">Check rooms<ArrowUpRight size={15} aria-hidden="true"/></a>:<button type="button" onClick={openStayDates} className="gth-btn-gold mt-auto inline-flex min-h-11 items-center justify-center px-3 text-sm">Choose stay dates</button>}
    </div>
-  </article>;
- })}</div>;
+  </li>;
+ })}</ul>;
  return <section ref={section} id="flight-airport-hotels" aria-labelledby="flight-airport-hotel-title" className="min-w-0 scroll-mt-32 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
-  <h3 id="flight-airport-hotel-title" className="flex items-center gap-2 text-lg font-bold"><Hotel size={20} aria-hidden="true" className="text-[var(--gold)]"/>Airport hotels · {airport.code}</h3>
-  <p className="mt-2 text-sm text-[var(--text-soft)]">{point?"Explore available directory profiles within 10 km of the airport reference point.":"Airport distance data is not available for this code. Explore stays in the exact arrival city instead."} Rates and room availability are checked only at the booking provider.</p>
-  <div id="arrival-stay-dates" className="mt-4 scroll-mt-32 rounded-xl border border-[var(--border)] p-3">
-   <p className="text-sm font-semibold">Confirm actual hotel dates and guests</p>
+  <div className="flex flex-wrap items-center justify-between gap-2">
+   <h3 id="flight-airport-hotel-title" className="flex items-center gap-2 text-lg font-bold"><Hotel size={20} aria-hidden="true" className="text-[var(--gold)]"/>{rail.kind==="nearby"||(!data&&point)?"Stays near "+airport.city+" Airport ("+airport.code+")":"Stays in "+airport.city}</h3>
+   <a href={cityPath} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">View all stays<ArrowUpRight size={14} aria-hidden="true"/></a>
+  </div>
+  {!visible&&<button type="button" onClick={()=>setVisible(true)} className="gth-btn mt-2 inline-flex min-h-11 items-center px-3 text-sm">Show hotel options</button>}
+  {loading&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Finding destination stays…</p>}
+  {rail.items.length>0&&<div className="mt-3">{cards(rail.items)}<p className="mt-1 text-xs text-[var(--text-soft)]">{rail.kind==="nearby"?"Straight-line airport distances.":"City stays; airport proximity is not confirmed."} Room rates and availability are checked at the booking provider.</p></div>}
+  {data&&!rail.items.length&&<p className="mt-3 text-sm text-[var(--text-soft)]">No matching hotel profiles with usable property photos were returned. View all stays to continue.</p>}
+  {data&&rail.kind==="city"&&point&&<p className="mt-2 text-xs text-[var(--text-soft)]">No airport-nearby photo profiles available in this limited result. Showing city stays instead.</p>}
+  {data?.partial&&<p className="mt-1 text-xs text-[var(--text-soft)]">Some profiles may be cached or incomplete.</p>}
+  {error&&<div className="mt-3 text-sm" role="status">Hotel profiles could not be checked. <button type="button" onClick={()=>setRetry(n=>n+1)} className="gth-btn min-h-11 px-3">Retry</button></div>}
+  <details ref={stayDetails} id="arrival-stay-dates" className="mt-3 scroll-mt-36 rounded-xl border border-[var(--border)] p-3">
+   <summary className="cursor-pointer text-sm font-semibold">{validStay?"Stay dates confirmed · Edit":"Confirm stay dates and guests"}</summary>
    <p className="mt-1 text-xs text-[var(--text-soft)]">Flight departure is not necessarily arrival. Adjust the suggested dates and room allocation before checking rooms.</p>
    <div className="mt-3 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
     <label className="min-w-0 text-xs font-semibold">Check-in<input type="date" value={checkin} onChange={e=>{setCheckin(e.target.value);setConfirmed(false);}} className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-sm"/></label>
@@ -67,16 +83,6 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
    </div>
    <label className="mt-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I confirm these are my actual stay dates and adult guests.</label>
    {confirmed&&(!canBook||!parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency})))&&<p role="alert" className="text-sm">Choose valid future stay dates and at least one adult per room.</p>}
-  </div>
-  {loading&&<p role="status" className="mt-4 text-sm">Checking destination hotel profiles…</p>}
-  {data&&<div className="mt-4 space-y-4">
-   {data.nearby.length>0&&<div><h4 className="mb-2 font-semibold">Closest available directory profiles</h4>{cards(data.nearby)}<p className="mt-2 text-xs text-[var(--text-soft)]">Straight-line distance, not driving or walking distance. Limited to the existing returned profiles.</p></div>}
-   {data.city.length>0&&<div><h4 className="mb-2 font-semibold">Other stays in {airport.city}</h4>{cards(data.city)}</div>}
-   {!data.nearby.length&&point&&<p className="text-sm text-[var(--text-soft)]">No verified nearby profiles were returned by this limited search. This does not mean hotels are sold out.</p>}
-   {!data.nearby.length&&!data.city.length&&!point&&<p className="text-sm text-[var(--text-soft)]">No matching city profiles were returned.</p>}
-   {data.partial&&<p className="text-xs text-[var(--text-soft)]">Some profiles may be cached or incomplete.</p>}
-  </div>}
-  {error&&<div className="mt-3 text-sm" role="status">Hotel profiles could not be checked. You can still search the destination. <button type="button" onClick={()=>setRetry(n=>n+1)} className="gth-btn min-h-11 px-3">Retry</button></div>}
-  <a href={cityPath} className="gth-btn-gold mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm sm:w-auto">Search stays in {airport.city}<ArrowUpRight size={15} aria-hidden="true"/></a>
+  </details>
  </section>;
 }

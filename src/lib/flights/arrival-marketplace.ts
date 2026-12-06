@@ -80,3 +80,20 @@ export function nextArrivalDay(date:string):string{
  if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==date)return "";
  return new Date(ms+86400000).toISOString().slice(0,10);
 }
+
+
+/** One rail, maximum four genuine source-photo profiles. Never mix an unverified
+ * city fallback into the airport-distance rail or repeat a photo across cards. */
+export function selectArrivalPhotoRail(data:ReturnType<typeof selectArrivalHotels>,failedPhotos:readonly string[]=[]):{kind:"nearby"|"city"|"empty";items:ArrivalHotel[]}{
+ const usable=(items:ArrivalHotel[])=>{
+  const seen=new Set(failedPhotos);
+  return items.filter(hotel=>{
+   if(!hotel.image||seen.has(hotel.image))return false;
+   seen.add(hotel.image);return true;
+  }).slice(0,4);
+ };
+ const near=usable(data?.nearby??[]);
+ if(near.length)return {kind:"nearby",items:near};
+ const city=usable(data?.city??[]);
+ return city.length?{kind:"city",items:city}:{kind:"empty",items:[]};
+}

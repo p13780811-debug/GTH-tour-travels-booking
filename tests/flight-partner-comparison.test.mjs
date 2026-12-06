@@ -100,7 +100,7 @@ test("host flight UI has neutral customer copy and central theme actions",()=>{
 });
 
 
-import {exactArrivalAirport,airportPoint,arrivalDistanceKm,nearbyArrivalAirports,selectArrivalHotels,nextArrivalDay} from "../src/lib/flights/arrival-marketplace.ts";
+import {exactArrivalAirport,airportPoint,arrivalDistanceKm,nearbyArrivalAirports,selectArrivalHotels,selectArrivalPhotoRail,nextArrivalDay} from "../src/lib/flights/arrival-marketplace.ts";
 const dxb={code:"DXB",name:"Dubai International Airport",city:"Dubai",countryCode:"AE",icao:"OMDB"};
 const goi={code:"GOI",name:"Dabolim",city:"Goa",countryCode:"IN",icao:"VOGO"};
 const gox={code:"GOX",name:"Manohar",city:"Mopa",countryCode:"IN",icao:"VOGA"};
@@ -146,4 +146,28 @@ test("both flight surfaces share arrival marketplace and sticky summary without 
  assert.match(arrival,/partnerSearchHref\("cars",destination\)/);
  assert.match(arrival,/\/flights\/out\/airhelp/);
  assert.match(arrival,/\/flights\/out\/compensair/);
+});
+
+test("photo-only rail is bounded, distinct and does not mix city fallback with measured airport stays",()=>{
+ const hotel=(id,image)=>({id,image,name:id,city:"Dubai",country:"AE",address:"",distanceKm:1});
+ const image=n=>"https://static.example.com/"+n+".jpg";
+ const data={nearby:[hotel("1",image(1)),hotel("duplicate",image(1)),hotel("2",image(2)),hotel("3",image(3)),hotel("4",image(4)),hotel("5",image(5)),hotel("missing",null)],city:[hotel("city",image(9))],partial:false};
+ assert.deepEqual(selectArrivalPhotoRail(data).items.map(x=>x.id),["1","2","3","4"]);
+ assert.equal(selectArrivalPhotoRail(data).kind,"nearby");
+ assert.deepEqual(selectArrivalPhotoRail(data,[image(1)]).items.map(x=>x.id),["2","3","4","5"]);
+ assert.equal(selectArrivalPhotoRail(data,[1,2,3,4,5].map(image)).kind,"city");
+ assert.deepEqual(selectArrivalPhotoRail(null).items,[]);
+});
+test("flight cross-sells remain one lazy photo rail and compact link strip",()=>{
+ const rail=readFileSync(new URL("../src/components/flights/FlightAirportHotels.tsx",import.meta.url),"utf8");
+ const services=readFileSync(new URL("../src/components/flights/FlightArrivalMarketplace.tsx",import.meta.url),"utf8");
+ assert.match(rail,/IntersectionObserver/);
+ assert.match(rail,/rootMargin:"0px"/);
+ assert.match(rail,/if\(!visible\)return/);
+ assert.match(rail,/data-flight-hotel-rail/);
+ assert.match(rail,/snap-x snap-mandatory/);
+ assert.match(rail,/loading="lazy"/);
+ assert.match(rail,/onError=\{\(\)=>setFailedPhotos/);
+ assert.match(services,/data-flight-addon-strip/);
+ assert.doesNotMatch(services,/<article|<img|<Image|fetch\(/);
 });
