@@ -680,7 +680,27 @@ function matchesConsolidatedSnapshot(path){
  if(consolidatedScope&&path===consolidatedPreview)return git("hash-object","--",path).trim()===consolidatedPreviewBlob;
  return consolidatedScope&&path!==consolidatedGuard&&git("rev-parse",consolidatedSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
 }
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path)&&!matchesFlight320Snapshot(path)&&!(flight320Scope&&flight320Guards.has(path)));
+
+ // Flight arrival marketplace: exact owner-requested UI candidate only.
+ const arrivalScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/mobile-flight-arrival-marketplace-20261207"&&/^refs\/pull\/[1-9][0-9]*\/merge$/.test(process.env.GITHUB_REF||"");
+ const arrivalBase="feb9e7bbfcdab6decf0be2ec684f6ec639d80da0",arrivalSnapshot="f15a892646cfe54fcceb85abef48ce2d2d7d06e7";
+ const arrivalFiles=new Set(["src/app/flights/page.tsx","src/app/app/flights/page.tsx","src/components/flights/FlightPartnerComparison.tsx","src/components/mobile/MarketplacePlaceField.tsx","src/components/flights/FlightStickySearch.tsx","src/components/flights/FlightArrivalMarketplace.tsx","src/components/flights/FlightAirportHotels.tsx","src/lib/flights/arrival-marketplace.ts","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","src/data/worldwide-airports.json","scripts/build-worldwide-airports.mjs","src/lib/flights/worldwide-airports.server.ts","src/app/api/flights/airport/route.ts","src/app/api/flights/airport-search/route.ts","tests/worldwide-airports.test.mjs"]);
+ const arrivalGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+ function matchesArrivalSnapshot(path){
+  return arrivalScope&&arrivalFiles.has(path)&&git("rev-parse",arrivalSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+ }
+ if(arrivalScope){
+  if(git("rev-parse","origin/main").trim()!==arrivalBase||git("rev-parse","HEAD^1").trim()!==arrivalBase)throw Error("Flight marketplace base advanced; re-review candidate");
+  git("merge-base","--is-ancestor",arrivalSnapshot,"HEAD^2");
+  const actual=git("diff","--name-only",arrivalBase,"HEAD").trim().split("\n").filter(Boolean);
+  if(actual.length!==arrivalFiles.size+arrivalGuards.size||actual.some(p=>!arrivalFiles.has(p)&&!arrivalGuards.has(p)))throw Error("Flight marketplace scope differs");
+  for(const p of arrivalFiles)if(!matchesArrivalSnapshot(p))throw Error("Unreviewed flight marketplace blob: "+p);
+  const drift=[git("diff","--name-only",arrivalSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+  if(drift.some(p=>!arrivalGuards.has(p)))throw Error("Unreviewed flight marketplace drift");
+  git("diff","--exit-code",arrivalBase,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","src/components/flights/AviasalesWhiteLabel.tsx","supabase",".github/workflows",":(exclude)src/app/api/flights/airport/route.ts",":(exclude)src/app/api/flights/airport-search/route.ts");
+ }
+
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path)&&!matchesFlight320Snapshot(path)&&!(flight320Scope&&flight320Guards.has(path))&&!matchesArrivalSnapshot(path)&&!(arrivalScope&&arrivalGuards.has(path)));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
@@ -716,7 +736,7 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
-}else if(hotelComparisonScope||consolidatedScope||flight320Scope){
+}else if(hotelComparisonScope||consolidatedScope||flight320Scope||arrivalScope){
  const limiter="src/lib/security/rate-limit.ts";
  const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
  const current=readFileSync(limiter,"utf8");
