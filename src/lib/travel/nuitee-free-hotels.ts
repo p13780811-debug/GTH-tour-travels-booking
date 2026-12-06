@@ -40,3 +40,17 @@ export async function getFreeHotelProfiles(country:string,city:string,page:numbe
   const pending=reader();fills.set(key,pending);
   try{return await pending;}catch(error){if(failures.size>1000)failures.clear();failures.set(key,Date.now()+120000);throw error;}finally{if(fills.get(key)===pending)fills.delete(key);}
 }
+
+/** Read existing durable content only, including up to seven days of stored metadata. */
+export async function getCachedFlightHotelProfiles(country:string,city:string):Promise<HotelContentPage>{
+  const scope=hotelContentScope(country,city,1);
+  const binding=cloudflareContext()?.env?.GTH_HOTEL_CONTENT;
+  if(!binding)return {items:[],hasMore:false};
+  const endpoint=new URL("https://hotel-content.internal/profiles");
+  endpoint.search=new URLSearchParams({country:scope.country,city:scope.city,page:"1",cacheOnly:"1"}).toString();
+  const response=await binding.get(binding.idFromName("global-hotel-content-v1")).fetch(new Request(endpoint));
+  if(!response.ok)throw Error("Hotel cache unavailable");
+  const result=await response.json() as HotelContentPage;
+  if(!result||!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
+  return result;
+}

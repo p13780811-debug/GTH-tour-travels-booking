@@ -2,49 +2,57 @@
 import {useEffect,useRef,useState} from "react";
 import {Hotel,MapPin,ArrowUpRight} from "lucide-react";
 import {hotelBookingParams,hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whitelabel";
+import {tripDirectHref,tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {nextArrivalDay,selectArrivalHotels,selectArrivalPhotoRail,airportPoint,type ArrivalAirport,type ArrivalHotel} from "@/lib/flights/arrival-marketplace";
 type Props={airport:ArrivalAirport;departure:string;returnDate:string;people:string;currency:string;surface:"web"|"app"};
 export default function FlightAirportHotels({airport,departure,returnDate,people,currency,surface}:Props){
  const section=useRef<HTMLElement>(null);
  const stayDetails=useRef<HTMLDetailsElement>(null);
  const [failedPhotos,setFailedPhotos]=useState<string[]>([]);
- const [visible,setVisible]=useState(false),[retry,setRetry]=useState(0),[loading,setLoading]=useState(false);
- const [data,setData]=useState<ReturnType<typeof selectArrivalHotels>>(null),[error,setError]=useState(false);
+ const [visible,setVisible]=useState(false),[loading,setLoading]=useState(false);
+ const [data,setData]=useState<ReturnType<typeof selectArrivalHotels>>(null),[placeId,setPlaceId]=useState<string|null>(null);
  const [checkin,setCheckin]=useState(departure),[checkout,setCheckout]=useState(returnDate>departure?returnDate:nextArrivalDay(departure));
  const [confirmed,setConfirmed]=useState(false);
  const [rooms,setRooms]=useState("1");
  const [adults,setAdults]=useState(/^[1-8]$/.test(people)?people:"1");
  useEffect(()=>{
   const element=section.current;if(!element)return;
-  if(!("IntersectionObserver" in window))return; // explicit load button remains available
-  const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"0px",threshold:0.01});
-  observer.observe(element);return()=>observer.disconnect();
+  if(!("IntersectionObserver" in window))return;
+  let inView=false,scrolled=false;
+  const reveal=()=>{if(inView&&scrolled){setVisible(true);observer.disconnect();window.removeEventListener("scroll",onScroll);}};
+  const onScroll=(event:Event)=>{if(event.isTrusted){scrolled=true;reveal();}};
+  const observer=new IntersectionObserver(entries=>{inView=entries.some(entry=>entry.isIntersecting);reveal();},{rootMargin:"0px",threshold:0.01});
+  window.addEventListener("scroll",onScroll,{passive:true});observer.observe(element);return()=>{observer.disconnect();window.removeEventListener("scroll",onScroll);};
  },[]);
  useEffect(()=>{
   if(!visible)return;
   const controller=new AbortController();
   let active=true;
   const timer=window.setTimeout(()=>controller.abort(),12000);
-  setLoading(true);setError(false);setData(null);setFailedPhotos([]);
-  const params=new URLSearchParams({country:airport.countryCode,...(airport.city?{city:airport.city}:{})});
-  void fetch("/api/hotels/discovery?"+params,{signal:controller.signal}).then(async res=>{
-   if(!res.ok)throw Error("Hotel previews unavailable");
-   const parsed=selectArrivalHotels(await res.json(),airport);
-   if(!parsed)throw Error("Hotel identity mismatch");
-   if(active&&!controller.signal.aborted)setData(parsed);
-  }).catch(()=>{if(active)setError(true);}).finally(()=>{window.clearTimeout(timer);if(active)setLoading(false);});
+  setLoading(true);setData(null);setPlaceId(null);setFailedPhotos([]);
+  const params=new URLSearchParams({iata:airport.code});
+  void fetch("/api/flights/arrival-hotels?"+params,{signal:controller.signal}).then(async res=>{
+   if(!res.ok)return;
+   const payload=await res.json();const parsed=selectArrivalHotels(payload,airport);
+   if(active&&!controller.signal.aborted&&parsed){setData(parsed);if(typeof payload.placeId==="string"&&/^[A-Za-z0-9_-]{5,255}$/.test(payload.placeId))setPlaceId(payload.placeId);}
+  }).catch(()=>{/* booking handoffs remain available */}).finally(()=>{window.clearTimeout(timer);if(active)setLoading(false);});
   return()=>{active=false;window.clearTimeout(timer);controller.abort();};
- },[airport,visible,retry]);
+ },[airport,visible]);
  const point=airportPoint(airport);
  const canBook=confirmed&&/^[1-8]$/.test(adults)&&/^[1-8]$/.test(rooms)&&Number(rooms)<=Number(adults);
  const occupancies=Array.from({length:Math.min(8,Math.max(1,Number(rooms)||1))},(_,i)=>({adults:Math.floor(Number(adults)/Number(rooms))+(i<Number(adults)%Number(rooms)?1:0),children:[] as number[]}));
  const propertyLink=(hotel:ArrivalHotel)=>{
   if(!canBook)return null;
+  if(/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(hotel.id))return "/hotels/stay/"+encodeURIComponent(hotel.id);
   const parsed=parseHotelBookingSearch(hotelBookingParams({hotelId:hotel.id,checkin,checkout,occupancies,currency}));
   return parsed?hotelWhiteLabelUrl(parsed):null;
  };
  const validStay=canBook&&Boolean(parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency}))); 
- const cityPath=(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",...(airport.city?{city:airport.city}:{}),country:airport.countryCode,...(validStay?{checkin,checkout,adults,rooms,currency}:{})});
+ const suggestedStay=parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency}));
+ const directStay=placeId&&suggestedStay?hotelWhiteLabelUrl({...suggestedStay,hotelId:undefined,placeId}):null;
+ const tripSlug=airport.city.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const tripPath=tripDestinationHotelHref(tripSlug,airport.countryCode)??tripDirectHref("hotels");
+ const cityPath=directStay??(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",...(airport.city?{city:airport.city}:{}),country:airport.countryCode,...(suggestedStay?{checkin,checkout,adults,rooms,currency}:{})});
  const rail=selectArrivalPhotoRail(data,failedPhotos);
  const openStayDates=()=>{
   if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
@@ -63,15 +71,13 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  return <section ref={section} id="flight-airport-hotels" aria-labelledby="flight-airport-hotel-title" className="min-w-0 scroll-mt-32 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
   <div className="flex flex-wrap items-center justify-between gap-2">
    <h3 id="flight-airport-hotel-title" className="flex items-center gap-2 text-lg font-bold"><Hotel size={20} aria-hidden="true" className="text-[var(--gold)]"/>{rail.kind==="nearby"||(!data&&point)?"Stays near "+airport.name+" ("+airport.code+")":"Stays in "+(airport.city||airport.countryCode)}</h3>
-   <a href={cityPath} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">View all stays<ArrowUpRight size={14} aria-hidden="true"/></a>
+   <div className="flex flex-wrap gap-2"><a href={cityPath} className="gth-btn-gold inline-flex min-h-11 items-center gap-1 px-3 text-sm">View all stays<ArrowUpRight size={14} aria-hidden="true"/></a>{tripPath&&<a href={tripPath} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex min-h-11 items-center px-3 text-sm">Compare on Trip.com</a>}</div>
   </div>
-  {!visible&&<button type="button" onClick={()=>setVisible(true)} className="gth-btn mt-2 inline-flex min-h-11 items-center px-3 text-sm">Show hotel options</button>}
   {loading&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Finding destination stays…</p>}
   {rail.items.length>0&&<div className="mt-3">{cards(rail.items)}<p className="mt-1 text-xs text-[var(--text-soft)]">{rail.kind==="nearby"?"Straight-line airport distances.":"City stays; airport proximity is not confirmed."} Room rates and availability are checked at the booking provider.</p></div>}
-  {data&&!rail.items.length&&<p className="mt-3 text-sm text-[var(--text-soft)]">No matching hotel profiles with usable property photos were returned. View all stays to continue.</p>}
+  {visible&&!loading&&!rail.items.length&&<p className="mt-3 text-sm text-[var(--text-soft)]">Explore available stays with the booking providers. Confirm destination and stay dates before booking.</p>}
   {data&&rail.kind==="city"&&point&&<p className="mt-2 text-xs text-[var(--text-soft)]">No airport-nearby photo profiles available in this limited result. Showing city stays instead.</p>}
   {data?.partial&&<p className="mt-1 text-xs text-[var(--text-soft)]">Some profiles may be cached or incomplete.</p>}
-  {error&&<div className="mt-3 text-sm" role="status">Hotel profiles could not be checked. <button type="button" onClick={()=>setRetry(n=>n+1)} className="gth-btn min-h-11 px-3">Retry</button></div>}
   <details ref={stayDetails} id="arrival-stay-dates" className="mt-3 scroll-mt-36 rounded-xl border border-[var(--border)] p-3">
    <summary className="cursor-pointer text-sm font-semibold">{validStay?"Stay dates confirmed · Edit":"Confirm stay dates and guests"}</summary>
    <p className="mt-1 text-xs text-[var(--text-soft)]">Flight departure is not necessarily arrival. Adjust the suggested dates and room allocation before checking rooms.</p>

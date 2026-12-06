@@ -25,6 +25,8 @@ const destinationHotelPaths:Readonly<Record<string,string>>=Object.freeze({
  "IN:gwalior":"/hotels/gwalior-hotels-list-60089/",
  "IN:goa":"/hotels/province/in-goa.html",
  "IN:mumbai":"/hotels/mumbai-hotels-list-724/",
+ "NL:rotterdam":"/hotels/rotterdam-hotels-list-718/",
+ "NZ:auckland":"/hotels/auckland-hotels-list-678/",
  "IN:kolkata":"/hotels/kolkata-hotels-list-756/",
  "US:new-york":"/hotels/new-york-hotels-list-633/",
  "US:los-angeles":"/hotels/los-angeles-hotels-list-347/",
