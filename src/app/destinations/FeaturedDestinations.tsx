@@ -56,7 +56,7 @@ export default function FeaturedDestinations({language,geoIntro=false,navigation
    <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {cards.map(destination=><article data-photo-source={destination.credit.sourcePage} key={destination.slug} className="gth-glass flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
      <Link href={destination.slug==="maldives"&&destination.countryCode==="MV"
-       ? "/maldives-elite-escape" : destinationDetailHref(destination)} className="group flex min-w-0 flex-1 flex-col">
+       ? "/maldives-elite-escape" : destinationDetailHref(destination.slug==="new-york"&&destination.country==="United States"?{...destination,slug:"new-york-city"}:destination)} className="group flex min-w-0 flex-1 flex-col">
       <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
        <Image src={destination.image} alt={destination.alt} fill loading="lazy" unoptimized sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover transition-transform duration-300 group-hover:scale-105"/>
       </div>

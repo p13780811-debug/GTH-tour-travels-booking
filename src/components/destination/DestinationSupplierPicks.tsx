@@ -2,6 +2,7 @@ import "server-only";
 import Link from "next/link";
 import DiscoveryCardPhoto from "./DiscoveryCardPhoto";
 import {distinctPickImage,isIllustrativeVisual} from "@/lib/destinations/visual-media";
+import {selectDestinationTourCards} from "@/lib/tours/destination-tour-selection";
 import {ArrowRight, Building2, Compass, Hotel, MapPin} from "lucide-react";
 import {getSupplierCatalog,getSupplierAttractions} from "@/lib/tours/supplier-catalog";
 import {destinationSupplierIdentity,matchesDestinationSupplierCity} from "@/lib/tours/destination-supplier-identity";
@@ -64,7 +65,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     matchesDestinationSupplierCity(supplierIdentity,value?.city);
   const catalog = partnerResult.status === "fulfilled" && partnerResult.value ? partnerResult.value : {tours:[],activities:[]};
   const mapped = mappedResult.status === "fulfilled" ? rows(mappedResult.value?.items) : [];
-  const toursCards:Pick[]=tours.filter(matching).slice(0,3).map(p=>({
+  const toursCards:Pick[]=tours.filter(matching).map(p=>({
     id:"tour-"+p.id,title:p.title,detail:supplierPrice(p.price,p.currency) ?? "Check price and dates on the booking page",
     href:p.href,image:p.image,external:true,
   }));
@@ -103,7 +104,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
       empty:"No verified tour cards to show. Browse this city’s tour collection.",href:tourLinks.klook || tourLinks.guide,
       alternateHref:tourLinks.klook ? tourLinks.guide : null,
       cta:"Browse tours in "+city,
-      items:[...toursCards,...rows(catalog.tours).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))].slice(0,3)},
+      items:selectDestinationTourCards([...toursCards,...rows(catalog.tours).filter(item=>item&&typeof item.href==="string").map(item=>({...item,external:true}))])},
     {id:"destination-activities",title:"Activities in "+city,hint:"Tickets and experiences",
       empty:"No verified activity cards to show. Browse this city’s activity collection.",href:activityLinks.klook || activityLinks.guide,
       alternateHref:activityLinks.klook ? activityLinks.guide : null,

@@ -142,8 +142,8 @@ export async function destinationPartnerCatalog(city: string, country: string | 
     const link = destinationProductLink(row.source_url ?? "") ?? destinationProductLink(row.affiliate_link ?? "");
     if (!link || seen.has(link.id)) continue;
     const tags: string[] = row.tags;
-    const group = categories.activities.some(category => tags.includes(category)) ? "activities"
-      : categories.tours.some(category => tags.includes(category)) ? "tours" : null;
+    const group = categories.tours.some(category => tags.includes(category)) ? "tours"
+      : categories.activities.some(category => tags.includes(category)) ? "activities" : null;
     if (!group) continue;
     seen.add(link.id);
     result[group].push({...link, title: row.title.trim(), image: approvedImage(row.image_url),

@@ -1,12 +1,6 @@
-import TravelSectionNav from "@/components/travel/TravelSectionNav";
-import FeaturedDestinations from "./FeaturedDestinations";
-
-/** Stream immediately from the checked-in photo catalog, with no data fetch. */
+/** Lightweight segment fallback: never render a second page or search form while streaming. */
 export default function Loading(){
- return <>
-  <p role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-2 text-xs text-[var(--text-soft)] sm:px-6">Loading destination view…</p>
-  <div aria-busy="true">
-   <FeaturedDestinations navigation={<TravelSectionNav/>}/>
-  </div>
- </>;
+ return <div aria-busy="true" className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+  <p role="status" aria-live="polite" className="text-sm text-[var(--text-soft)]">Loading destination view…</p>
+ </div>;
 }
