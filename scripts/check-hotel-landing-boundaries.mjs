@@ -43,6 +43,35 @@ if(migrationScope){
 }
 const diffBase=migrationScope?migrationSnapshot:baseBranch?"origin/"+baseBranch:baseline;
 const paths=[git("diff","--name-only",diffBase,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+
+// PR320: owner-requested customer-facing partner/flight UI redesign.
+// Allow only immutable, enumerated candidate blobs in this exact PR.
+// This is not a general supplier, CSS, test or deployment exception.
+const flight320Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/320/merge"&&
+ process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/customer-facing-partners-20261206";
+const flight320Snapshot="9029f741cebadcb89fa27c382e38cefebd4a4691";
+const flight320Base="74fb935c1b2b20b3f3aede55bc5d2b91cab0f03f";
+const flight320Files=new Set(["scripts/qa-connected-travel.mjs","scripts/qa-trip-affiliate-widgets.mjs","src/app/app/flights/page.tsx","src/app/flights/layout.tsx","src/app/flights/page.tsx","src/components/flights/AviasalesWhiteLabel.tsx","src/components/flights/FlightPartnerComparison.tsx","src/components/flights/FlightSearchFormGate.tsx","src/components/flights/FlightSupplierTabs.tsx","src/components/partners/PartnerSpotlight.tsx","src/components/partners/PromotionControls.tsx","src/components/partners/spotlight.module.css","src/lib/flights/partner-comparison.ts","src/lib/partners/spotlight.ts","tests/12go-official-search.test.mjs","tests/flight-marketplace.test.mjs","tests/flight-partner-comparison.test.mjs","tests/flight-search-results-routing.test.mjs","tests/flight-visual-recovery.test.mjs","tests/flight-whitelabel-release.test.mjs","tests/public-partner-spotlight.test.mjs"]);
+const flight320Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesFlight320Snapshot(path){
+ if(!flight320Scope||!flight320Files.has(path))return false;
+ return git("rev-parse",flight320Snapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(flight320Scope){
+ if(git("rev-parse","origin/main").trim()!==flight320Base||
+    git("rev-parse","HEAD^1").trim()!==flight320Base)throw Error("PR320 target advanced; require review of rebased candidate");
+ git("merge-base","--is-ancestor",flight320Snapshot,"HEAD^2");
+ const actual=git("diff","--name-only",flight320Base,"HEAD").trim().split("\n").filter(Boolean);
+ if(actual.length!==flight320Files.size+flight320Guards.size||
+    actual.some(path=>!flight320Files.has(path)&&!flight320Guards.has(path)))throw Error("PR320 diff differs from exact authorized scope");
+ for(const path of flight320Files)if(!matchesFlight320Snapshot(path))throw Error("PR320 candidate blob drift: "+path);
+ const drift=[git("diff","--name-only",flight320Snapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(path=>!flight320Guards.has(path)))throw Error("PR320 unexpected runtime or worktree changes");
+ git("diff","--exit-code",flight320Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router/deepLinkFactory.ts","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","supabase","wrangler.toml","wrangler.jsonc");
+}
+
 // Explicitly reviewed PR #207 + consolidation public UX/handoff paths.
 // No admin, server API, database, RLS, middleware, environment, secrets or theme files.
 const reviewedPublicHandoffs=new Set([
@@ -651,7 +680,7 @@ function matchesConsolidatedSnapshot(path){
  if(consolidatedScope&&path===consolidatedPreview)return git("hash-object","--",path).trim()===consolidatedPreviewBlob;
  return consolidatedScope&&path!==consolidatedGuard&&git("rev-parse",consolidatedSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
 }
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path));
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path)&&!matchesFlight320Snapshot(path)&&!(flight320Scope&&flight320Guards.has(path)));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
@@ -687,7 +716,7 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
-}else if(hotelComparisonScope||consolidatedScope){
+}else if(hotelComparisonScope||consolidatedScope||flight320Scope){
  const limiter="src/lib/security/rate-limit.ts";
  const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
  const current=readFileSync(limiter,"utf8");
@@ -703,6 +732,6 @@ for(const path of ["tests/revenue-growth-staging-20261104.test.mjs","tests/12go-
  // the original release branch comparison.
  const original=baseBranch?git("show",diffBase+":"+path):
   git("show",baseline+":"+path).replaceAll('gthproglobal\\.nuitee\\.link','hotel\\.gthproglobal\\.com').replaceAll('nuitee\\.link','hotel\\.gthproglobal\\.com');
- if(readFileSync(path,"utf8")!==original&&!(path==="tests/12go-official-search.test.mjs"&&matchesConsolidatedSnapshot(path)))throw Error("Only reviewed supplier test expectations may change");
+ if(readFileSync(path,"utf8")!==original&&!(path==="tests/12go-official-search.test.mjs"&&(matchesConsolidatedSnapshot(path)||matchesFlight320Snapshot(path))))throw Error("Only reviewed supplier test expectations may change");
 }
 console.log("PASS: branch-scoped public hotel and ticket navigation diff is allowlisted, while shared CSS, provider SDK, security/rate budgets and historical invariants remain protected.");
