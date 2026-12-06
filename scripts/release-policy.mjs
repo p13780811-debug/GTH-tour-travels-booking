@@ -60,3 +60,15 @@ export function classifyIncident({kind,changed,firstPartyContractFailed,priorVer
  if(kind==="application"&&changed&&firstPartyContractFailed&&priorVersionHealthy)return "rollback-candidate";
  return "investigate";
 }
+
+ // Only this owner-reviewed consolidated release may use the protected pilot.
+ // Every other protected change remains on the existing guarded pathway.
+export function verifyProtectedPreviewReceipt({pr,run,job,receipt,expectedSource,expectedTree,expectedWorkflow}){
+ if(pr!==309||run?.event!=="push"||run?.status!=="completed"||run?.conclusion!=="success"||
+ run.path!==expectedWorkflow||run.head_branch!=="feat/public-partner-spotlight-20261205"||run.head_sha!==expectedSource||
+ job?.name!=="stage"||job.status!=="completed"||job.conclusion!=="success"||
+ receipt?.source!==expectedSource||receipt?.tree!==expectedTree||receipt?.runId!==String(run.id)||
+ !sha.test(expectedSource||"")||!sha.test(expectedTree||"")||
+ !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt?.previewVersion||""))throw Error("Exact successful protected preview receipt missing");
+ return true;
+}
