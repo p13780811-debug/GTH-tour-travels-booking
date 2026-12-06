@@ -67,9 +67,14 @@ test("New York exact and alternate records retain country, duplicates fail close
  const {reviewedDestinationGuide}=load("src/lib/destinations/editorial-guide.ts");
  const alternate={slug:"new-york-city-us",name:"New York City",country:"United States",country_code:"US"};
  const read=async rows=>resolveDestinationRowBatched("new-york","United States",async(candidates,country)=>{
-   assert.deepEqual(Array.from(candidates),["new-york","new-york-us","new-york-city-us"]);assert.equal(country,alternate.country);return rows;
+   assert.deepEqual(Array.from(candidates),["new-york","new-york-us","new-york-city","new-york-city-us"]);assert.equal(country,alternate.country);return rows;
  });
  assert.equal((await read([alternate])).row,alternate);
+ const current={...alternate,slug:"new-york-city"};
+ assert.equal((await read([current])).row,current);
+ assert.equal((await read([current,current])).status,"ambiguous");
+ assert.equal((await read([{...current,country_code:"GB"}])).status,"missing");
+ await assert.rejects(read([{...current,country:"Canada"}]));
  assert.equal((await read([alternate,alternate])).status,"ambiguous");
  assert.equal((await read([{...alternate,country_code:"GB"}])).status,"missing");
  assert.equal(reviewedDestinationGuide("new-york","United States").country,"United States");

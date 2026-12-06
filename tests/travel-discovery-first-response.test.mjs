@@ -4,10 +4,12 @@ import {readFileSync} from "node:fs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
-test("both public discovery shells offer useful crawlable content before catalog IO resolves",()=>{
+test("discovery shells respond before catalog IO without duplicating the destination hero",()=>{
  const destinationShell=read("src/app/destinations/loading.tsx");
  const guideShell=read("src/app/guides/loading.tsx");
- assert.match(destinationShell,/<FeaturedDestinations/);
+ assert.match(destinationShell,/role="status" aria-live="polite"/);
+ assert.match(destinationShell,/aria-busy="true"/);
+ assert.doesNotMatch(destinationShell,/<FeaturedDestinations|<TravelSectionNav|<main|<form|data-travel-hero/);
  assert.match(guideShell,/<DiscoveryStartingPoints kind="guides"/);
  for(const shell of [destinationShell,guideShell])assert.doesNotMatch(shell,/Opening|await|fetch\(/);
 });

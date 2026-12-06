@@ -67,7 +67,7 @@ test("exact lookup then verified country suffix, never unfiltered or ambiguous f
  const chile=identity.destinationCountrySuffix("santiago","Chile");
  assert.equal(chile?.slug,"santiago-cl");assert.equal(chile?.code,"CL");
  const multiWord=[];await identity.resolveDestinationRow("new-york","United States",async(...args)=>{multiWord.push(args);return [];});
- assert.deepEqual(multiWord,[["new-york","United States"],["new-york-us","United States","US"],["new-york-city-us","United States","US"]]);
+ assert.deepEqual(multiWord,[["new-york","United States"],["new-york-us","United States","US"],["new-york-city","United States","US"],["new-york-city-us","United States","US"]]);
  assert.equal(identity.destinationCountrySuffix("mumbai-in","India"),null);
  assert.equal(identity.destinationCountrySuffix("city","Unknown Country"),null);
 });
