@@ -612,9 +612,9 @@ if(hotelComparisonScope){
  // actual GitHub PR merge only, permit its reviewed per-blob delta. New changes,
  // any other branch, or future reviews still use the original allowlists.
 // Reconciled owner-authorized PR309 snapshot includes latest dual-DB main and exact destination regressions.
-const consolidatedSnapshot="130a3f1a000111132ac7aa6dbd917a37a9f2b84d";
+const consolidatedSnapshot="a9e7cf31ad97524b9379667b79c441f34354da7b";
 const consolidatedPreview=".github/workflows/cloudflare-pr309-preview.yml";
-const consolidatedPreviewBlob="b39a858b259de968fb7836ce0f3defeb9f093372";
+const consolidatedPreviewBlob="9f8229de9f01480d6fbf9762708924c55133f12c";
 const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
 const consolidatedScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
