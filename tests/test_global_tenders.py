@@ -98,6 +98,12 @@ class GlobalTenderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.normalize_sam({**item, "active": "No"})
 
+    def test_brazil_fetch_uses_bounded_retry_budget(self):
+        with patch.object(g.core, "_http_json", return_value={"data": []}) as fetch:
+            self.assertEqual(g.fetch_brazil(20), [])
+        self.assertEqual(fetch.call_args.kwargs["attempts"], 5)
+        self.assertEqual(fetch.call_args.kwargs["allowed_host"], "pncp.gov.br")
+
     def test_schema_change_is_not_replaced_with_fake_data(self):
         with patch.object(g.core, "_http_json", return_value={"unexpected": []}):
             with self.assertRaisesRegex(ValueError, "schema changed"):
