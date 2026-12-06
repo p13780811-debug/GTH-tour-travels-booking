@@ -84,7 +84,7 @@ const arrival323Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
  process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
  process.env.GITHUB_REF==="refs/pull/323/merge"&&process.env.GITHUB_BASE_REF==="main"&&
  process.env.GITHUB_HEAD_REF==="fix/flight-arrival-zero-quota-sticky-20261207";
-const arrival323Base="2a417e358a2424649a91408c1e8cc4d4f1f6";
+const arrival323Base="2a417e358a2424649a91408c1e8cc4fbc4d4f1f6";
 const arrival323Snapshot="0c1e680ef044f1ad59c043f229ba0c90975cba74";
 const arrival323Files=new Set(["scripts/cloudflare-hotel-content.mjs","scripts/qa-connected-travel.mjs","src/app/api/flights/arrival-hotels/route.ts","src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightStickySearch.tsx","src/lib/flights/arrival-marketplace.ts","src/lib/travel/nuitee-free-hotels.ts","src/lib/travel/trip-direct-affiliate.ts","tests/cloudflare-hotel-content.test.mjs","tests/flight-partner-comparison.test.mjs"]);
 const arrival323Guard="scripts/check-connected-travel-boundaries.mjs";
