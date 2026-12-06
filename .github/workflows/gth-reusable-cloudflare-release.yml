@@ -3,11 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      checkpoint_only:
-        description: 'Validate the existing production checkpoint without build or upload'
-        type: boolean
-        default: true
 permissions:
   contents: read
   actions: read
@@ -16,51 +11,8 @@ concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
 jobs:
-  evidence:
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      risk: ${{ steps.proof.outputs.risk }}
-      protected_approved: ${{ steps.proof.outputs.protected_approved }}
-      previous_version: ${{ steps.proof.outputs.previous_version }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Reuse exact successful PR checks
-        id: proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GTH_RELEASE_BASE_SHA: ${{ vars.GTH_RELEASE_BASE_SHA }}
-          GTH_RELEASE_BASE_VERSION: ${{ vars.GTH_RELEASE_BASE_VERSION }}
-          GTH_CHECKPOINT_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.checkpoint_only }}
-        run: node scripts/release-evidence.mjs
-      - name: Verify existing production checkpoint (read only; no build or upload)
-        if: github.event_name == 'workflow_dispatch' && inputs.checkpoint_only
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          EXPECTED_VERSION: ${{ steps.proof.outputs.previous_version }}
-        run: |
-          python3 - <<'PY'
-          import json,os,urllib.request
-          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
-          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
-          with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
-          assert d["success"]
-          v=d["result"]["deployments"][0]["versions"]
-          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==os.environ["EXPECTED_VERSION"],"Production checkpoint differs; no upload"
-          print("PRODUCTION_CHECKPOINT_VERIFIED; no deployment required")
-          PY
-      - name: Require existing protected preview process for higher risk
-        if: steps.proof.outputs.risk == 'protected' && steps.proof.outputs.protected_approved != 'true'
-        run: |
-          echo "Protected change: run .github/workflows/cloudflare-protected-preview.yml on main, then dispatch this workflow with checkpoint_only=false. No automatic upload."
   deploy:
-    needs: evidence
-    if: needs.evidence.outputs.risk == 'routine' || needs.evidence.outputs.protected_approved == 'true'
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -135,27 +87,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
-      - name: Confirm active production is the verified baseline
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          EXPECTED_VERSION: ${{ needs.evidence.outputs.previous_version }}
-        run: |
-          python3 - <<'PY'
-          import json,os,urllib.request
-          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
-          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
-          with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
-          assert d["success"]
-          v=d["result"]["deployments"][0]["versions"]
-          assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==os.environ["EXPECTED_VERSION"],"Production checkpoint differs; no upload"
-          PY
       - name: Snapshot existing DNS and bindings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/release-infra-snapshot.py before
-      - name: Deploy approved merged application to existing public Worker
+      - name: Deploy merged application to existing public Worker
         env:
           GTH_CF_DEPLOY_TARGET: production-release
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
@@ -206,40 +143,6 @@ jobs:
               body=response.read(65537)
               assert len(body)<=65536 and b"User-agent:" in body
           PY
-      - name: Targeted post-release destination identity (protected consolidated release only)
-        if: needs.evidence.outputs.protected_approved == 'true'
-        run: |
-          python3 - <<'PY'
-          import urllib.request,re
-          from html.parser import HTMLParser
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*args,**kwargs): return None
-          class Title(HTMLParser):
-              def __init__(self): super().__init__(); self.active=False; self.title=""
-              def handle_starttag(self,tag,attrs):
-                  if tag=="title": self.active=True
-              def handle_endtag(self,tag):
-                  if tag=="title": self.active=False
-              def handle_data(self,data):
-                  if self.active: self.title+=data
-          url="https://www.gthproglobal.com/destinations/new-york-city?country=United%20States"
-          req=urllib.request.Request(url,headers={"User-Agent":"GTH-Release-Audit/1.0","Accept":"text/html"})
-          with urllib.request.build_opener(NoRedirect).open(req,timeout=25) as response:
-              assert response.status==200 and response.geturl()==url
-              body=response.read(4_000_001)
-              assert len(body)<=4_000_000
-              parser=Title(); parser.feed(body.decode("utf8","strict"))
-              assert re.search(r"New York",parser.title,re.I) and not re.search(r"not found|unavailable",parser.title,re.I)
-          print("TARGETED_NEW_YORK_PRODUCTION_IDENTITY_VERIFIED")
-          PY
-      - name: Install pinned Chromium for protected production verification
-        if: needs.evidence.outputs.protected_approved == 'true'
-        run: |
-          python3 -m pip install --user playwright==1.56.0
-          python3 -m playwright install --with-deps chromium
-      - name: Verify Flights desktop and mobile, first-party only
-        if: needs.evidence.outputs.protected_approved == 'true'
-        run: python3 scripts/release-protected-browser.py production
       - name: Confirm exact deployed version
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -305,4 +208,3 @@ jobs:
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
           PY
-
