@@ -100,16 +100,15 @@ test("host flight UI has neutral customer copy and central theme actions",()=>{
 });
 
 
-import {exactArrivalAirport,airportPoint,arrivalDistanceKm,nearbyArrivalAirports,selectArrivalHotels,selectArrivalPhotoRail,nextArrivalDay} from "../src/lib/flights/arrival-marketplace.ts";
-const dxb={code:"DXB",name:"Dubai International Airport",city:"Dubai",countryCode:"AE",icao:"OMDB"};
-const goi={code:"GOI",name:"Dabolim",city:"Goa",countryCode:"IN",icao:"VOGO"};
-const gox={code:"GOX",name:"Manohar",city:"Mopa",countryCode:"IN",icao:"VOGA"};
+import {createWorldwideAirportResolver,airportPoint,arrivalDistanceKm,nearbyArrivalAirports,selectArrivalHotels,selectArrivalPhotoRail,nextArrivalDay} from "../src/lib/flights/arrival-marketplace.ts";
+const dxb={code:"DXB",name:"Dubai International Airport",city:"Dubai",countryCode:"AE",lat:25.24979,lon:55.370992};
+const goi={code:"GOI",name:"Dabolim",city:"Goa",countryCode:"IN",lat:15.380062,lon:73.833328};
+const gox={code:"GOX",name:"Manohar",city:"Mopa",countryCode:"IN",lat:15.744257,lon:73.860625};
 test("arrival scope uses exact airport identity, never a city or invalid token",()=>{
- assert.equal(exactArrivalAirport("DXB",[dxb]),dxb);
- assert.equal(exactArrivalAirport("DXB",[dxb,dxb]),null);
- for(const code of ["Dubai","dxb","DXB&country=IN",["DXB"],"UNKNOWN"])assert.equal(exactArrivalAirport(code,[dxb]),null);
- assert.equal(airportPoint({...dxb,countryCode:"IN"}),null);
- assert.equal(airportPoint({...dxb,icao:"INVALID"}),null);
+ const resolver=createWorldwideAirportResolver([[dxb.code,dxb.name,dxb.city,dxb.countryCode,dxb.lat,dxb.lon]]);
+ assert.deepEqual(resolver.get("DXB"),dxb);
+ for(const code of ["Dubai","dxb","DXB&country=IN",["DXB"],"UNKNOWN"])assert.equal(resolver.get(code),null);
+ assert.throws(()=>createWorldwideAirportResolver([["DXB","Dubai","Dubai","AE",91,0]]));
  assert.equal(nearbyArrivalAirports(goi,[goi,gox,dxb])[0].airport.code,"GOX");
  assert.equal(nearbyArrivalAirports(dxb,[goi,gox]).length,0);
  assert.equal(arrivalDistanceKm(airportPoint(dxb),null,55),null);
@@ -122,7 +121,7 @@ test("airport hotel records are distance-ranked, scoped and deduplicated; city f
  assert.deepEqual(parsed.nearby.map(h=>h.id),["closest","near"]);
  assert.deepEqual(parsed.city.map(h=>h.id),["far","unknown"]);
  assert.equal(selectArrivalHotels({...response,scope:{...response.scope,country:"IN"}},dxb),null);
- const unknownPoint={...dxb,icao:"UNKNOWN"};
+ const unknownPoint={...dxb,lat:NaN};
  const fallback=selectArrivalHotels(response,unknownPoint);
  assert.equal(fallback.nearby.length,0);
  assert.ok(fallback.city.every(h=>h.distanceKm===null));

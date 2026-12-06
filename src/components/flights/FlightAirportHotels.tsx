@@ -26,7 +26,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
   let active=true;
   const timer=window.setTimeout(()=>controller.abort(),12000);
   setLoading(true);setError(false);setData(null);setFailedPhotos([]);
-  const params=new URLSearchParams({country:airport.countryCode,city:airport.city});
+  const params=new URLSearchParams({country:airport.countryCode,...(airport.city?{city:airport.city}:{})});
   void fetch("/api/hotels/discovery?"+params,{signal:controller.signal}).then(async res=>{
    if(!res.ok)throw Error("Hotel previews unavailable");
    const parsed=selectArrivalHotels(await res.json(),airport);
@@ -44,7 +44,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
   return parsed?hotelWhiteLabelUrl(parsed):null;
  };
  const validStay=canBook&&Boolean(parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency}))); 
- const cityPath=(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode,...(validStay?{checkin,checkout,adults,rooms,currency}:{})});
+ const cityPath=(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",...(airport.city?{city:airport.city}:{}),country:airport.countryCode,...(validStay?{checkin,checkout,adults,rooms,currency}:{})});
  const rail=selectArrivalPhotoRail(data,failedPhotos);
  const openStayDates=()=>{
   if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
@@ -62,7 +62,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  })}</ul>;
  return <section ref={section} id="flight-airport-hotels" aria-labelledby="flight-airport-hotel-title" className="min-w-0 scroll-mt-32 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
   <div className="flex flex-wrap items-center justify-between gap-2">
-   <h3 id="flight-airport-hotel-title" className="flex items-center gap-2 text-lg font-bold"><Hotel size={20} aria-hidden="true" className="text-[var(--gold)]"/>{rail.kind==="nearby"||(!data&&point)?"Stays near "+airport.city+" Airport ("+airport.code+")":"Stays in "+airport.city}</h3>
+   <h3 id="flight-airport-hotel-title" className="flex items-center gap-2 text-lg font-bold"><Hotel size={20} aria-hidden="true" className="text-[var(--gold)]"/>{rail.kind==="nearby"||(!data&&point)?"Stays near "+airport.name+" ("+airport.code+")":"Stays in "+(airport.city||airport.countryCode)}</h3>
    <a href={cityPath} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">View all stays<ArrowUpRight size={14} aria-hidden="true"/></a>
   </div>
   {!visible&&<button type="button" onClick={()=>setVisible(true)} className="gth-btn mt-2 inline-flex min-h-11 items-center px-3 text-sm">Show hotel options</button>}

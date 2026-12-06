@@ -6,8 +6,7 @@ import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import FlightStickySearch from "@/components/flights/FlightStickySearch";
 import FlightArrivalMarketplace from "@/components/flights/FlightArrivalMarketplace";
-import {exactArrivalAirport} from "@/lib/flights/arrival-marketplace";
-import {airportIndex} from "@/lib/travel/nuiteeAirportIndex";
+import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
@@ -21,13 +20,15 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
- const hasArrival=Boolean(arrivalContext&&exactArrivalAirport(arrivalContext.destination,airportIndex));
+ const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
+ const originAirport=resolveWorldwideAirport(arrivalContext?.origin);
+ const hasArrival=Boolean(arrivalAirport);
  return <main className="min-h-dvh min-w-0 bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
   {!isResultsView&&<ModuleHomeHero compact module="Flights" title="Flights" subtitle="Find and compare flights for your next journey." image={MODULE_HEROES.flights.image}><h1 className="sr-only">Flights</h1></ModuleHomeHero>}
   <div className="mx-auto w-full max-w-7xl min-w-0 px-3 pt-4 sm:px-6">
    {isResultsView&&<h1 className="mb-3 text-xl font-semibold">Flight results</h1>}
-   {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/app/flights" hasArrival={hasArrival}/>}
+   {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/app/flights" hasArrival={hasArrival} originName={originAirport?.city||originAirport?.name} destinationName={arrivalAirport?.city||arrivalAirport?.name}/>}
    <FlightSupplierTabs surface="app" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
    {view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
    <FlightArrivalMarketplace context={arrivalContext} surface="app"/>

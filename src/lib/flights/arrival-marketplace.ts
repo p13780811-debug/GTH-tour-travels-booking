@@ -1,29 +1,6 @@
-/** Pure flight arrival identity and distance contracts; no network or secrets. */
-export type ArrivalAirport={code:string;name:string;city:string;countryCode:string;icao:string};
-export type AirportPoint={lat:number;lon:number;icao:string;country:string};
-// Public-domain OurAirports facility reference, reviewed 2026-12-07.
-// Source for each record: https://ourairports.com/airports/<ICAO>/
-// Only exact IATA + ICAO + country matches enable measured distances.
-const points:Readonly<Record<string,AirportPoint>>={
- CCU:{lat:22.654012,lon:88.447650,icao:"VECC",country:"IN"},
- BOM:{lat:19.088699,lon:72.867897,icao:"VABB",country:"IN"},
- DEL:{lat:28.555630,lon:77.095190,icao:"VIDP",country:"IN"},
- GOI:{lat:15.380062,lon:73.833328,icao:"VOGO",country:"IN"},
- GOX:{lat:15.744257,lon:73.860625,icao:"VOGA",country:"IN"},
- BLR:{lat:13.197900,lon:77.706299,icao:"VOBL",country:"IN"},
- DXB:{lat:25.249790,lon:55.370992,icao:"OMDB",country:"AE"},
- SIN:{lat:1.350190,lon:103.994003,icao:"WSSS",country:"SG"},
- LHR:{lat:51.470748,lon:-0.459909,icao:"EGLL",country:"GB"},
- BKK:{lat:13.681100,lon:100.747002,icao:"VTBS",country:"TH"},
- CDG:{lat:49.008960,lon:2.554117,icao:"LFPG",country:"FR"},
- JFK:{lat:40.639447,lon:-73.779317,icao:"KJFK",country:"US"},
- HND:{lat:35.549678,lon:139.786958,icao:"RJTT",country:"JP"},
- NRT:{lat:35.768580,lon:140.388714,icao:"RJAA",country:"JP"},
-};
-export function airportPoint(airport:ArrivalAirport):AirportPoint|null{
- const point=Object.hasOwn(points,airport.code)?points[airport.code]:undefined;
- return point&&point.icao===airport.icao&&point.country===airport.countryCode?point:null;
-}
+/** Pure airport and hotel contracts. Only the server resolver imports the full dataset. */
+export type ArrivalAirport={code:string;name:string;city:string;countryCode:string;lat:number;lon:number};
+export type AirportPoint={lat:number;lon:number};
 const coord=(v:unknown,limit:number):v is number=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=limit;
 export function arrivalDistanceKm(a:{lat:number;lon:number},lat:unknown,lon:unknown):number|null{
  if(!coord(a.lat,90)||!coord(a.lon,180)||!coord(lat,90)||!coord(lon,180))return null;
@@ -32,19 +9,48 @@ export function arrivalDistanceKm(a:{lat:number;lon:number},lat:unknown,lon:unkn
  return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
 }
 const normal=(value:unknown)=>typeof value==="string"?value.normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("en"):"";
-export function exactArrivalAirport(code:unknown,airports:readonly ArrivalAirport[]):ArrivalAirport|null{
- if(typeof code!=="string"||!/^[A-Z]{3}$/.test(code))return null;
- const matches=airports.filter(a=>a.code===code&&/^[A-Z]{2}$/.test(a.countryCode)&&a.city.trim()&&a.name.trim());
- return matches.length===1?matches[0]:null;
+
+export function airportPoint(airport:ArrivalAirport):AirportPoint|null{
+ return coord(airport.lat,90)&&coord(airport.lon,180)?{lat:airport.lat,lon:airport.lon}:null;
+}
+export function validAirportIata(code:unknown):code is string{return typeof code==="string"&&/^[A-Z]{3}$/.test(code);}
+export function validAirportSearch(q:unknown):q is string{return typeof q==="string"&&q.length>=2&&q.length<=80&&/^[\p{L}\p{M}\p{N} .,'’()\-]+$/u.test(q)&&q.trim().length>=2;}
+export function parseAirportIataQuery(params:URLSearchParams):string|null{
+ const values=params.getAll("iata");
+ return [...params.keys()].length===1&&values.length===1&&validAirportIata(values[0])?values[0]:null;
+}
+const searchText=(value:string)=>normal(value).normalize("NFKD").replace(/\p{M}/gu,"");
+export function createWorldwideAirportResolver(rows:readonly unknown[]){
+ const index=new Map<string,ArrivalAirport>();
+ for(const row of rows){
+  if(!Array.isArray(row)||row.length!==6)throw Error("Invalid airport reference row");
+  const [code,name,city,countryCode,lat,lon]=row;
+  if(!validAirportIata(code)||typeof name!=="string"||!name.trim()||typeof city!=="string"||
+     typeof countryCode!=="string"||!/^[A-Z]{2}$/.test(countryCode)||!coord(lat,90)||!coord(lon,180)||index.has(code))throw Error("Invalid or ambiguous airport reference");
+  index.set(code,{code,name,city,countryCode,lat,lon});
+ }
+ const all=[...index.values()];
+ const searchable=all.map(airport=>({airport,code:airport.code.toLowerCase(),city:searchText(airport.city),name:searchText(airport.name)}));
+ const get=(code:unknown)=>validAirportIata(code)?index.get(code)??null:null;
+ const nearby=(code:unknown)=>{const airport=get(code);return airport?nearbyArrivalAirports(airport,all):[];};
+ const search=(q:unknown)=>{
+  if(!validAirportSearch(q))return [];
+  const needle=searchText(q);
+  return searchable.flatMap(({airport,code,city,name})=>{
+   const rank=code===needle?0:city===needle?1:code.startsWith(needle)?2:city.startsWith(needle)?3:name.startsWith(needle)?4:city.includes(needle)||name.includes(needle)?5:99;
+   return rank<99?[{airport,rank}]:[];
+  }).sort((a,b)=>a.rank-b.rank||a.airport.code.localeCompare(b.airport.code)).slice(0,8).map(({airport})=>({code:airport.code,name:(airport.city||airport.name).slice(0,75),countryCode:airport.countryCode,detail:airport.name.slice(0,120)}));
+ };
+ return {get,nearby,search,count:index.size};
 }
 export function nearbyArrivalAirports(airport:ArrivalAirport,airports:readonly ArrivalAirport[]){
  const origin=airportPoint(airport);
  if(!origin)return [];
  return airports.flatMap(other=>{
-  if(other.code===airport.code||other.countryCode!==airport.countryCode)return [];
+  if(other.code===airport.code)return [];
   const point=airportPoint(other);
   const km=point?arrivalDistanceKm(origin,point.lat,point.lon):null;
-  return km!==null&&km<=100?[{airport:other,km}]:[];
+  return km!==null&&km<=150?[{airport:other,km}]:[];
  }).sort((a,b)=>a.km-b.km).slice(0,4);
 }
 export type ArrivalHotel={id:string;name:string;city:string;country:string;address:string;image:string|null;distanceKm:number|null};
@@ -60,7 +66,7 @@ export function selectArrivalHotels(raw:unknown,airport:ArrivalAirport):{nearby:
   if(typeof p.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(p.id)||seen.has(p.id)||p.country!==airport.countryCode||
    typeof p.name!=="string"||!p.name.trim()||p.name.length>160||typeof p.city!=="string"||!p.city.trim()||p.city.length>100)continue;
   const distanceKm=origin?arrivalDistanceKm(origin,p.latitude,p.longitude):null;
-  if(!(distanceKm!==null&&distanceKm<=10)&&normal(p.city)!==normal(airport.city))continue;
+  if(!(distanceKm!==null&&distanceKm<=10)&&(!airport.city||normal(p.city)!==normal(airport.city)))continue;
   let image:string|null=null;
   if(typeof p.image==="string"&&p.image.length<=2048)try{
    const u=new URL(p.image);

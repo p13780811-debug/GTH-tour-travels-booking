@@ -6,8 +6,7 @@ import ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";
 import LocalWatchButton from "@/components/engagement/LocalWatchButton";
 import FlightStickySearch from "@/components/flights/FlightStickySearch";
 import FlightArrivalMarketplace from "@/components/flights/FlightArrivalMarketplace";
-import {exactArrivalAirport} from "@/lib/flights/arrival-marketplace";
-import {airportIndex} from "@/lib/travel/nuiteeAirportIndex";
+import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
@@ -27,7 +26,9 @@ export default async function FlightsPage({searchParams}:Props){
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
- const hasArrival=Boolean(arrivalContext&&exactArrivalAirport(arrivalContext.destination,airportIndex));
+ const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
+ const originAirport=resolveWorldwideAirport(arrivalContext?.origin);
+ const hasArrival=Boolean(arrivalAirport);
  const destinationCity=typeof query.destinationCity==="string"&&/^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim())?query.destinationCity.trim():"";
  const selectedRoute=flightContextFromWhiteLabel(query.flightSearch)??view.context;
  const {origin,destination}=selectedRoute;
@@ -47,7 +48,7 @@ export default async function FlightsPage({searchParams}:Props){
   {!isResultsView&&<TravelSectionNav />}
   <div className="mx-auto w-full max-w-7xl min-w-0 px-3 pb-12 pt-4 sm:px-6">
    {isResultsView&&<h1 className="mb-3 text-2xl font-semibold">Flight results</h1>}
-   {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/flights" hasArrival={hasArrival}/>}
+   {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/flights" hasArrival={hasArrival} originName={originAirport?.city||originAirport?.name} destinationName={arrivalAirport?.city||arrivalAirport?.name}/>}
    <FlightSupplierTabs surface="web" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
    {destinationCity&&!isResultsView&&<p className="mt-3 text-sm text-[var(--text-soft)]">Destination: {destinationCity}. Choose the exact arrival airport in the search form.</p>}
    {view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}

@@ -2,8 +2,19 @@
  * booking/payment API, production database, key or live inventory is used. */
 import {createRequire} from "node:module";
 import {mkdir,writeFile} from "node:fs/promises";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import assert from "node:assert/strict";
+// Check emitted browser assets after the existing CI build.
+const airportRows=JSON.parse(readFileSync(new URL("../src/data/worldwide-airports.json",import.meta.url),"utf8"));
+const staticRoot=new URL("../.next/static/",import.meta.url);
+const chunks=readdirSync(staticRoot,{recursive:true}).filter(p=>typeof p==="string"&&p.endsWith(".js"));
+assert.ok(chunks.length>0,"No emitted Next browser chunks to inspect");
+const needles=["AKL","IXB","GRU","NBO","CPT","DOH","ZRH","CCU"].map(code=>JSON.stringify(airportRows.find(row=>row[0]===code)).slice(0,32));
+for(const path of chunks){
+ const content=readFileSync(new URL(path.replaceAll("\\","/"),staticRoot),"utf8");
+ assert.ok(needles.filter(needle=>content.includes(needle)||content.includes(needle.replaceAll('"','\\"'))).length<3,"Worldwide airport dataset leaked into client chunk: "+path);
+}
+console.log("WORLDWIDE_AIRPORT_CLIENT_CHUNKS_PASS",chunks.length);
 const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.GTH_CONNECTED_QA_ORIGIN||"http://127.0.0.1:4212",evidence="/tmp/gth-connected-travel-qa";
 assert.equal(new URL(origin).hostname,"127.0.0.1");await mkdir(evidence,{recursive:true});
@@ -24,7 +35,7 @@ const route=async r=>{
   if(url.pathname==="/travel"&&r.request().headers().rsc)travelRsc++;
   if(url.pathname==="/api/hotels/discovery")hotelDiscovery++;
   if(url.pathname==="/api/travel/experiences")experienceReads++;
-  if(/\/api\/(?:flights|tours|activities)|\/api\/hotels\/reference\/places/.test(url.pathname)){forbidden.push(url.pathname);return r.abort();}
+  if(url.pathname!=="/api/flights/airport"&&url.pathname!=="/api/flights/airport-search"&&/\/api\/(?:flights|tours|activities)|\/api\/hotels\/reference\/places/.test(url.pathname)){forbidden.push(url.pathname);return r.abort();}
   if(url.pathname==="/api/hotels/discovery")return r.continue({headers:{...r.request().headers(),"x-vercel-ip-country":"IN","x-vercel-ip-city":"Mumbai"}});
   return r.continue();
  }
