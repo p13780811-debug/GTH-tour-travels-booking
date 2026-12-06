@@ -2,9 +2,15 @@ name: GTH Tender Official Source Diagnostics
 on:
   pull_request:
     paths:
+      - ".github/workflows/tender-sources-diagnostics.yml"
       - "scripts/tenders/**"
       - "tests/test_additional_tenders.py"
+  schedule:
+    - cron: '15 3 * * *'
   workflow_dispatch:
+concurrency:
+  group: gth-tender-official-source-diagnostics
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -16,10 +22,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Read-only official API schema diagnostics
-        run: python scripts/tenders/registry_probe.py
-      - name: Additional source normalization regression
-        run: python -m unittest discover -s tests -p "test_additional_tenders.py"
+      - name: Offline source normalization and ingestion contracts
+        run: |
+          python -m unittest discover -s tests -p 'test_additional_tenders.py'
+          python -m unittest discover -s tests -p 'test_global_tenders.py'
+          python -m unittest discover -s tests -p 'test_open_tenders.py'
+  live-official-source-monitor:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Inspect public source schemas (no sensitive fields)
+        run: python3 scripts/tenders/schema_probe.py
+      - name: Probe additional official open procurement feeds (read-only)
+        run: python3 scripts/tenders/registry_probe.py
+      - name: Read-only licensed India World Bank opportunity probe
+        run: python3 scripts/tenders/india_worldbank_probe.py
+      - name: Live official source smoke (no database writes; warn on temporary upstream outage)
+        run: python3 scripts/tenders/global_ingestion.py --source all --limit 100 --allow-transient-source-outages
       - name: Read-only UK Contracts Finder live notices
         run: python scripts/tenders/global_ingestion.py --source uk_contractsfinder --limit 10
       - name: Read-only Ukraine Prozorro live notices

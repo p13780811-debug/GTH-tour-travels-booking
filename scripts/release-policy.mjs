@@ -1,0 +1,59 @@
+// Pure impact and evidence accounting; unknown paths fail closed.
+const repo="p13780811-debug/GTH-tour-travels-booking";
+const sha=/^[a-f0-9]{40}$/;
+const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/release-[^/]+\.(?:mjs|py)$|scripts\/reuse-main-ci\.mjs$)/;
+const media=/^public\/(?:images|partners)\/[^/].*\.(?:webp|png|jpe?g|svg|avif)$/;
+const localStyle=/^src\/(?:app|components)\/.*\.module\.css$/;
+const destinationPage=/^src\/(?:app\/destinations\/(?:\[slug\]\/page\.tsx|FeaturedDestinations\.tsx|loading\.tsx)|components\/destination\/[^/]+\.tsx)$/;
+const pillarRules=[
+ ["destinations",/^src\/(?:app\/destinations\/|components\/destination\/|lib\/destinations\/|lib\/mobile\/destination-catalog\.ts$)/],
+ ["tours",/^src\/(?:app\/(?:tours|activities|attractions)\/|components\/tours\/|lib\/tours\/)/],
+ ["hotels",/^src\/(?:app\/hotels\/|components\/hotel\/|lib\/travel\/(?:hotel|nuitee))/],
+ ["tender",/^(?:src\/(?:app\/tender\/|components\/tender\/|lib\/tender\/|app\/api\/tender\/)|scripts\/tenders\/)/],
+ ["real-estate",/^src\/(?:app\/real-estate\/|components\/real-estate\/|lib\/real-estate\/|app\/api\/real-estate\/)/],
+ ["mobility",/^src\/(?:app\/mobility\/|lib\/mobility\/|app\/api\/mobility\/)/],
+ ["transport",/^src\/(?:app\/(?:flights|train|bus|ferry|cruises|transfers|cars)\/|components\/flights\/)/],
+ ["events",/^src\/(?:app\/(?:tickets|stadiums)\/|lib\/travel\/stadium)/],
+];
+export function impactPlan(paths){
+ if(!Array.isArray(paths)||paths.some(p=>typeof p!=="string"||!p||p.includes("..")||p.startsWith("/")||p.includes("\0")))throw Error("Invalid release paths");
+ const runtime=paths.filter(p=>!control.test(p)),domains=new Set();
+ let shared=false;
+ for(const path of runtime){
+   const found=pillarRules.filter(([,pattern])=>pattern.test(path));
+   for(const [domain] of found)domains.add(domain);
+   if(path.startsWith("src/lib/destinations/")||path.includes("destination-catalog.ts")){domains.add("mobile");shared=true;}
+   else if(!found.length&&!media.test(path)&&!localStyle.test(path))shared=true;
+ }
+ const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs");
+ const risk=!runtime.length?"none":controlChanged||shared?"protected":runtime.every(p=>media.test(p)||localStyle.test(p))?"routine":"protected";
+ // Executable page fixes get an explicit affected domain, not permission to skip security or deploy blindly.
+ const targetedDestination=runtime.length>0&&runtime.every(p=>destinationPage.test(p)||media.test(p)||localStyle.test(p))&&domains.has("destinations");
+ return {risk,domains:[...domains].sort(),shared,controlChanged,targetedDestination,externalSourceProbe:false};
+}
+export const classifyRelease=paths=>impactPlan(paths).risk;
+export function assertExactMerge({commit,pr,main}){
+ if(!sha.test(commit?.sha||"")||commit.sha!==main||!pr?.merged||pr.merge_commit_sha!==main||
+  pr.base?.ref!=="main"||pr.head?.repo?.full_name!==repo||!sha.test(pr.head.sha)||
+  commit.parents?.length!==2||commit.parents[1].sha!==pr.head.sha||commit.tree?.sha!==pr.headTree)throw Error("Merge provenance or exact tree mismatch");
+}
+export function verifyMergedEvidence({commit,pr,main,files,runs,checks,required}){
+ assertExactMerge({commit,pr,main});
+ if(files.length!==pr.changed_files)throw Error("Incomplete changed file inventory");
+ const risk=classifyRelease(files);
+ if(risk==="none")return risk;
+ if(!Array.isArray(runs)||!runs.length||runs.some(r=>r.head_sha!==pr.head.sha||r.event!=="pull_request"||r.status!=="completed"||r.conclusion!=="success"))throw Error("PR CI evidence not fully successful");
+ for(const name of required)if(!runs.some(r=>r.name===name))throw Error("Missing required workflow: "+name);
+ const skip=new Set(["repair","maharera-authorized-daily-ingestion","Supabase Preview"]);
+ if(!checks.length||checks.some(c=>c.head_sha!==pr.head.sha||c.status!=="completed"||!(c.conclusion==="success"||c.conclusion==="skipped"&&skip.has(c.name))))throw Error("Incomplete or failed PR check evidence");
+ return risk;
+}
+export function assertReleaseBaseline(receipt,previousChanges){
+ if(!sha.test(receipt?.source||"")||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt?.version||""))throw Error("Missing verified production baseline");
+ if(classifyRelease(previousChanges)!=="none")throw Error("Unreleased application changes precede this merge; require consolidated review");
+}
+export function classifyIncident({kind,changed,firstPartyContractFailed,priorVersionHealthy}){
+ if(kind==="external-source")return "independent-incident";
+ if(kind==="application"&&changed&&firstPartyContractFailed&&priorVersionHealthy)return "rollback-candidate";
+ return "investigate";
+}
