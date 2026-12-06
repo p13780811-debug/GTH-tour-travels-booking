@@ -60,7 +60,7 @@ if(flight320Scope){
 
  // Flight arrival marketplace: exact owner-requested UI candidate only.
  const arrivalScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/mobile-flight-arrival-marketplace-20261207"&&/^refs\/pull\/[1-9][0-9]*\/merge$/.test(process.env.GITHUB_REF||"");
- const arrivalBase="feb9e7bbfcdab6decf0be2ec684f6ec639d80da0",arrivalSnapshot="9547c2b50747c89582d6fb1401b5d30bf5da5254";
+ const arrivalBase="feb9e7bbfcdab6decf0be2ec684f6ec639d80da0",arrivalSnapshot="51b3d09b10688ce43e9301239c9e7996b2d375c7";
  const arrivalFiles=new Set(["src/app/flights/page.tsx","src/app/app/flights/page.tsx","tests/flight-partner-comparison.test.mjs","src/lib/flights/arrival-marketplace.ts","src/components/flights/FlightStickySearch.tsx","src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightArrivalMarketplace.tsx"]);
  const arrivalGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
  function matchesArrivalSnapshot(path){
