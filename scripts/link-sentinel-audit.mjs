@@ -86,6 +86,39 @@ function collectLiteralRoles(file,ast){
     if(p.expression.text==="approvedDiscoveryHref"&&discoveryUrls.has(n.text))setRole(n,"verified-discovery-factory");
     if(p.expression.text==="reviewedExperienceProductHref"&&exactProduct(u))setRole(n,"verified-product-factory");
    }
+
+   // Reviewed non-navigation fixture assertions for PR320. These two files
+   // changed UI expectations; their historic supplier URL checks remain exact.
+   // Restrict by AST role, exact argument/host/path, and clean HTTPS identity.
+   // No baseline growth, runtime exemption, or generic test-path exemption.
+   if(u&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash){
+    if(file==="scripts/qa-connected-travel.mjs"&&ts.isCallExpression(p)&&p.expression.getText(ast)==="assert.equal"&&p.arguments.length===2&&p.arguments[1]===n&&u.pathname==="/"){
+     const expectedOrigins={
+      "world.origin":"www.aviasales.com",
+      'await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href")':"hotel.gthproglobal.com",
+      "tripAlternative.origin":"www.trip.com",
+      "oneWayTarget.origin":"www.aviasales.com",
+      "fallbackAfterSwap.origin":"www.aviasales.com",
+      "outbound.origin":"www.aviasales.com",
+      "twelveGoTarget.origin":"12go.asia",
+      "alternate.origin":"www.aviasales.com",
+      "supplier.origin":"www.aviasales.com",
+     };
+     const key=p.arguments[0].getText(ast);
+     if(Object.hasOwn(expectedOrigins,key)&&u.hostname===expectedOrigins[key])setRole(n,"verified-qa-origin-assertion");
+    }
+    if(file==="tests/flight-whitelabel-release.test.mjs"&&ts.isArrayLiteralExpression(p)&&ts.isForOfStatement(p.parent)&&p.parent.expression===p&&p.parent.initializer.getText(ast)==="const affiliate"){
+     const expected={
+      "aviasales.tpo.lv":"/hqP8zh9u","airhelp.tpo.lv":"/W9baN8JY",
+      "compensair.tpo.lv":"/s1kibgeh","ektatraveling.tpo.lv":"/zRNsrOPf",
+      "yesim.tpo.lv":"/yZBVdtqT","tpo.lv":"/GFuzmgYk",
+      "gettransfer.tpo.lv":"/jpv6nsqO","radicalstorage.tpo.lv":"/iDuI1UD0",
+      "klook.tpo.lv":"/IKb6eSUe","wegotrip.tpo.lv":"/ZQjE9yR2",
+      "gocity.tpo.lv":"/NdfDWRGS","kkday.tpo.lv":"/ytfvDLam",
+     };
+     if(Object.hasOwn(expected,u.hostname)&&expected[u.hostname]===u.pathname&&p.parent.statement.getText(ast).includes("assert.ok(programs.includes(affiliate), affiliate)"))setRole(n,"verified-qa-publisher-contract");
+    }
+   }
    if(file===factoryPath&&ts.isArrayLiteralExpression(p)&&discoveryUrls.has(n.text)){
     const container=ts.isAsExpression(p.parent)?p.parent.parent:p.parent;
     if(ts.isVariableDeclaration(container)&&container.name.getText(ast)==="APPROVED_DISCOVERY_URLS")setRole(n,"approved-discovery-contract");

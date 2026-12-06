@@ -108,10 +108,17 @@ try{
    assert.equal(await page.locator("#flight-comparison form").count(),0);
    await page.locator("#tpwl-tickets button.gth-btn-gold").filter({hasText:"Select"}).waitFor();
    assert.equal(await page.locator("#tpwl-tickets button.gth-btn-gold").filter({hasText:"Filters"}).count(),0);
-   const actual=await page.locator("#tpwl-tickets button.gth-btn-gold").evaluate(node=>{
+   const actual=await page.locator("#tpwl-tickets button.gth-btn-gold").evaluate(async node=>{
     const probe=document.createElement("button");probe.className="gth-btn-gold";document.body.append(probe);
     const palette=el=>{const style=getComputedStyle(el);return [style.backgroundImage,style.backgroundColor,style.color];};
-    const result={actual:palette(node),expected:palette(probe)};probe.remove();return result;
+    // Force initial style calculation, then wait for real finite colour transitions.
+    // Never compare an intermediate transition colour to the settled theme.
+    try {
+     palette(node);palette(probe);
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await Promise.allSettled([...node.getAnimations(),...probe.getAnimations()].filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished));
+     return {actual:palette(node),expected:palette(probe)};
+    } finally {probe.remove();}
    });
    assert.deepEqual(actual.actual,actual.expected,"Native action reuses central palette");
    await nav.getByRole("link",{name:"Compare Fares",exact:true}).click();

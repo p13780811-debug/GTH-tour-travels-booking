@@ -246,7 +246,7 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
         </p>
         <a href="/flights/out/aviasales" target="_blank" rel="noopener noreferrer sponsored"
           className="gth-btn inline-flex items-center gap-2">
-          Open flight search separately <ArrowRight size={16} aria-hidden="true" />
+          Continue flight search <ArrowRight size={16} aria-hidden="true" />
         </a>
       </div>
     </section>

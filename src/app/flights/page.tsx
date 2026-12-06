@@ -1,6 +1,9 @@
 import {redirect} from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";
+import ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";
+import LocalWatchButton from "@/components/engagement/LocalWatchButton";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
@@ -18,6 +21,10 @@ export default async function FlightsPage({searchParams}:Props){
  const isResultsView = typeof query.flightSearch === "string" && /^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
  if(view.redirectHref)redirect(view.redirectHref);
  const destinationCity=typeof query.destinationCity==="string"&&/^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim())?query.destinationCity.trim():"";
+ const selectedRoute=flightContextFromWhiteLabel(query.flightSearch)??view.context;
+ const {origin,destination}=selectedRoute;
+ const validRoute=Boolean(origin&&destination&&origin!==destination);
+ const routePath="/flights"+(validRoute?"?"+new URLSearchParams({origin,destination}).toString():destinationCity?"?"+new URLSearchParams({destinationCity}).toString():"");
  const session=createMediaResolverSession([MODULE_HEROES.flights.image]);
  const popularMedia=!isResultsView?Object.fromEntries(flightDestinations.map(item=>[item.destination,session.claimExisting("flight:city:"+item.destination,[item.image])])):{};
  return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-flight-page="true">
@@ -37,6 +44,12 @@ export default async function FlightsPage({searchParams}:Props){
    {view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
    {!isResultsView&&!view.trip&&<PopularDestinations destinations={flightDestinations} origin={view.context.origin||"CCU"} mediaUrls={popularMedia}/>}
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
+   <details className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
+    <summary className="cursor-pointer text-sm font-semibold">Share or save your flight research</summary>
+    <ShareFeedbackActions title={validRoute?"Flight research "+origin+" to "+destination:"Flight search"} path={routePath}/>
+    {validRoute&&<LocalWatchButton kind="flight" id={origin+"-"+destination} title={"Flight route "+origin+" to "+destination} path={routePath}/>}
+    {destinationCity&&<ShareTripPlanButton title={"Flight trip to "+destinationCity} city={destinationCity} airportCode={destination} path="/flights"/>}
+   </details>
    <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">Final fares, baggage, availability and ticket issuance are confirmed by the booking provider. <Link href="/affiliate-disclosure" className="underline">Booking disclosure</Link>.</p>
   </div>
  </main>;
