@@ -74,7 +74,7 @@ test("flight page keeps travel sections connected without invented prices", () =
   assert.match(navigation, /href:\s*"\/hotels"/);
   assert.match(navigation, /href:\s*"\/tours"/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
-  assert.match(page, /<FlightJourneyServices mediaUrls=\{serviceMedia\} \/>/);
+  assert.doesNotMatch(page, /<FlightJourneyServices/);
   assert.doesNotMatch(destinations, /price:\s*["'$]/);
   assert.doesNotMatch(page, /Filter flight observations|No cached fare observations/);
 });

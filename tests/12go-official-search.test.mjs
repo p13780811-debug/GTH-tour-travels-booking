@@ -97,7 +97,7 @@ test("booking gateway exposes static Next.js segment configuration", () => {
 });
 
 
-test("12Go widget keeps its four native modes while the standalone Flights page uses one comparison",()=>{
+test("12Go transport integration remains separate from the native standalone Flights search",()=>{
   const page = source("src/app/flights/page.tsx");
   const widget = source("src/components/travel/GTHTransportSearchWidget.tsx");
   const route = source("src/app/go/transport/search/route.ts");
@@ -171,31 +171,22 @@ test("12Go tabs follow central day/night color tokens and keep rectangular mobil
   assert.doesNotMatch(widget, /style=\{|bg-\[#|text-\[#|\.module\.css/);
 });
 
-test("flight pages share one default itinerary form while retaining explicit legacy Aviasales results",()=>{
-  for (const [path,surface] of [["src/app/flights/page.tsx","web"],["src/app/app/flights/page.tsx","app"]]) {
-    const page=source(path);
-    assert.equal((page.match(/<FlightPartnerComparison\b/g)||[]).length,1);
-    assert.match(page,new RegExp('<FlightPartnerComparison query=\\{query\\} surface="'+surface+'"'));
-    assert.match(page,/const useAlternative\s*=\s*isResultsView\s*\|\|\s*query\.engine\s*===\s*"legacy"/);
-    assert.equal((page.match(/<AviasalesWhiteLabel\b/g)||[]).length,1);
-    assert.match(page,/\{useAlternative &&[\s\S]*?<AviasalesWhiteLabel isResultsView=\{isResultsView\}/);
-    assert.doesNotMatch(page,/GTHTransportSearchWidget|engine=alternative/);
-  }
-  const form=source("src/components/flights/FlightPartnerComparison.tsx");
-  assert.equal((form.match(/<form\b/g)||[]).length,1);
-  assert.match(form,/<FlightSupplierTabs[^>]+context=\{context\} links=\{links\}/);
-  assert.match(form,/<form method="GET" action=\{comparisonPath\(surface\)\+"#flight-comparison"\}/);
-  for (const field of ["origin","destination","departDate","returnDate","people","currency"]) {
-    assert.ok(form.includes('name="'+field+'"'),field+" must persist in the shared itinerary");
-  }
-  assert.match(form,/submitted && valid/);
-  assert.match(form,/tripCom:context\.returnDate\?null:tripFlightSearchHref/);
-  const tabs=source("src/components/flights/FlightSupplierTabs.tsx");
-  assert.match(tabs,/role="tablist"/);
-  assert.match(tabs,/role="tab"/);
-  assert.match(tabs,/role="tabpanel"/);
-  assert.match(tabs,/\{children\}[\s\S]*?role="tablist"/);
-  assert.match(tabs,/const ready=edited\?null:links/);
-  assert.match(tabs,/const href=ready&&id!=="nuitee"\?ready\[id\]:null/);
-  assert.match(tabs,/<a href=\{href\} target="_blank" rel="noopener noreferrer sponsored"/);
+test("flight pages offer the native Aviasales experience and the separate Trip.com search only",()=>{
+ for(const [path,surface] of [["src/app/flights/page.tsx","web"],["src/app/app/flights/page.tsx","app"]]){
+  const page=source(path);
+  assert.equal((page.match(/<FlightPartnerComparison\b/g)||[]).length,1);
+  assert.equal((page.match(/<AviasalesWhiteLabel\b/g)||[]).length,1);
+  assert.ok(page.includes('surface="'+surface+'"'));
+  assert.match(page,/view\.showForm\?<FlightPartnerComparison[^]+:<AviasalesWhiteLabel/);
+  assert.doesNotMatch(page,/GTHTransportSearchWidget|FlightJourneyServices|FlightServiceShortcuts/);
+ }
+ const tabs=source("src/components/flights/FlightSupplierTabs.tsx");
+ assert.match(tabs,/>Compare Fares(?: ↗)?<\/a>/);
+ assert.match(tabs,/>Search Flights<\/a>/);
+ assert.doesNotMatch(tabs,/12Go|Nuitée|twelveGo|nuitee/);
+ const form=source("src/components/flights/FlightPartnerComparison.tsx");
+ assert.equal((form.match(/<form\b/g)||[]).length,1);
+ for(const field of ["origin","destination","departDate","returnDate","people"])assert.ok(form.includes('name="'+field+'"'));
+ assert.match(form,/tripFlightSearchHref/);
+ assert.match(form,/!context\.returnDate/);
 });

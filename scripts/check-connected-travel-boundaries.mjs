@@ -28,6 +28,35 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
  const base=migrationScope?migrationSnapshot:git("merge-base","HEAD","origin/main").trim();
  if(!/^[0-9a-f]{40}$/.test(base))throw Error("Could not verify the target main commit");
  const changed=new Set(git("diff","--name-only",base,"HEAD").trim().split("\n").filter(Boolean));
+
+// PR320: owner-requested customer-facing partner/flight UI redesign.
+// Allow only immutable, enumerated candidate blobs in this exact PR.
+// This is not a general supplier, CSS, test or deployment exception.
+const flight320Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/320/merge"&&
+ process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/customer-facing-partners-20261206";
+const flight320Snapshot="b614a07043ada8374e07e7229f6c08b068c00c53";
+const flight320Base="74fb935c1b2b20b3f3aede55bc5d2b91cab0f03f";
+const flight320Files=new Set(["scripts/link-sentinel-audit.mjs","scripts/qa-connected-travel.mjs","scripts/qa-trip-affiliate-widgets.mjs","src/app/app/flights/page.tsx","src/app/flights/layout.tsx","src/app/flights/page.tsx","src/components/flights/AviasalesWhiteLabel.tsx","src/components/flights/FlightPartnerComparison.tsx","src/components/flights/FlightSearchFormGate.tsx","src/components/flights/FlightSupplierTabs.tsx","src/components/partners/PartnerSpotlight.tsx","src/components/partners/PromotionControls.tsx","src/components/partners/spotlight.module.css","src/lib/flights/partner-comparison.ts","src/lib/partners/spotlight.ts","tests/12go-official-search.test.mjs","tests/flight-marketplace.test.mjs","tests/flight-partner-comparison.test.mjs","tests/flight-search-results-routing.test.mjs","tests/flight-visual-recovery.test.mjs","tests/flight-whitelabel-release.test.mjs","tests/public-partner-spotlight.test.mjs"]);
+const flight320Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesFlight320Snapshot(path){
+ if(!flight320Scope||!flight320Files.has(path))return false;
+ return git("rev-parse",flight320Snapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(flight320Scope){
+ if(git("rev-parse","origin/main").trim()!==flight320Base||
+    git("rev-parse","HEAD^1").trim()!==flight320Base)throw Error("PR320 target advanced; require review of rebased candidate");
+ git("merge-base","--is-ancestor",flight320Snapshot,"HEAD^2");
+ const actual=git("diff","--name-only",flight320Base,"HEAD").trim().split("\n").filter(Boolean);
+ if(actual.length!==flight320Files.size+flight320Guards.size||
+    actual.some(path=>!flight320Files.has(path)&&!flight320Guards.has(path)))throw Error("PR320 diff differs from exact authorized scope");
+ for(const path of flight320Files)if(!matchesFlight320Snapshot(path))throw Error("PR320 candidate blob drift: "+path);
+ const drift=[git("diff","--name-only",flight320Snapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(path=>!flight320Guards.has(path)))throw Error("PR320 unexpected runtime or worktree changes");
+ git("diff","--exit-code",flight320Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router/deepLinkFactory.ts","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","supabase","wrangler.toml","wrangler.jsonc");
+}
+
  const flightHandoffScope=process.env.GITHUB_HEAD_REF==="feat/travel-flights-12go-primary-avia-fallback-20261119";
  const hotelHandoffScope=process.env.GITHUB_HEAD_REF==="fix/hotel-goa-dubai-booking-and-directory-20261119";
  const hotelDirectScope=process.env.GITHUB_HEAD_REF==="fix/travel-hotels-nuitee-direct-20261119";
@@ -208,6 +237,7 @@ if(task05Scope){
   !matchesTask03Snapshot(path) &&
   !matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path) &&
   !matchesTask06Snapshot(path) &&
+  !matchesFlight320Snapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
@@ -266,7 +296,7 @@ if(task05Scope){
    .replace('import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";','import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";\nimport ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";')
    .replace('      <TravelSectionNav />','      <TravelSectionNav />\n      {city&&<div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><ShareTripPlanButton title={"Flight trip to "+city} city={city} airportCode={destination} path="/flights"/></div>}');
   const approvedFlightPage=worldwideScope?original("src/app/flights/page.tsx").replace('import AviasalesWhiteLabel',"import {tripDirectHref} from \"@/lib/travel/trip-direct-affiliate\";\nimport AviasalesWhiteLabel").replace('<AviasalesWhiteLabel isResultsView={isResultsView} />',"<AviasalesWhiteLabel isResultsView={isResultsView} /><div className=\"mx-auto max-w-7xl px-4 py-3 sm:px-6\"><a href={tripDirectHref(\"flights\")??\"/flights\"} rel=\"sponsored noopener noreferrer\" className=\"gth-btn inline-flex min-h-11 items-center rounded-xl px-4\">Search another flight network</a><p className=\"mt-2 text-xs text-[var(--text-soft)]\">Enter your itinerary on the booking site to check current options.</p></div>"):expected;
-  if(read("src/app/flights/page.tsx")!==approvedFlightPage&&!matchesPageMediaSnapshot("src/app/flights/page.tsx"))throw Error("Flight page may add only the reviewed non-provider trip share entry");
+  if(read("src/app/flights/page.tsx")!==approvedFlightPage&&!matchesPageMediaSnapshot("src/app/flights/page.tsx")&&!matchesFlight320Snapshot("src/app/flights/page.tsx"))throw Error("Flight page may add only the reviewed non-provider trip share entry");
  }
  if(hotelHandoffScope){
   // This branch repairs explicitly reviewed hotel handoffs only. Protect the
