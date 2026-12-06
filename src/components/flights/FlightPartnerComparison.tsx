@@ -14,7 +14,7 @@ export default function FlightPartnerComparison({query,surface}:{query:FlightWor
  const href=trip&&submitted&&valid&&!context.returnDate?tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people):null;
  if(href)redirect(href);
  return <section id="flight-comparison" aria-labelledby="flight-comparison-title" className="my-4 scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
-  <h2 id="flight-comparison-title" className="text-lg font-semibold">{trip?"Search Trip.com flights":"Choose your flight dates"}</h2>
+  <h2 id="flight-comparison-title" className="text-lg font-semibold">{trip?"Compare fares":"Choose your flight dates"}</h2>
   <form method="GET" action={comparisonPath(surface)+"#flight-comparison"} className="mt-4">
    <FlightSearchFormGate>
    <input type="hidden" name="compare" value="1"/>
@@ -25,12 +25,12 @@ export default function FlightPartnerComparison({query,surface}:{query:FlightWor
    <label className="text-xs font-semibold">Departure<input type="date" name="departDate" min={today} max={latest} required defaultValue={context.departDate} className={input}/></label>
    <label className="text-xs font-semibold">Return (optional)<input type="date" name="returnDate" min={today} max={latest} defaultValue={context.returnDate} className={input}/></label>
    <label className="text-xs font-semibold">Adults · Economy<select name="people" defaultValue={context.people} className={input}>{Array.from({length:8},(_,i)=>i+1).map(n=><option value={n} key={n}>{n}</option>)}</select></label>
-   <button className="gth-btn-gold min-h-12 self-end rounded-xl px-4 font-semibold" type="submit">Search flights</button>
+   <button className="gth-btn-gold self-end" type="submit">{trip?"Compare fares":"Search flights"}</button>
    </FlightSearchFormGate>
   </form>
   {submitted&&!valid&&<p role="alert" className="mt-3 text-sm">Select different airports, valid future dates and a later return date if needed.</p>}
   {trip&&<div className="mt-4">
-   {context.returnDate?<p className="text-sm">Prefilled Trip.com round trips are not supported by our verified link. <a href={tripDirectHref("flights")??"/flights"} target="_blank" rel="noopener noreferrer sponsored" className="underline">Enter your round trip on Trip.com ↗</a></p>:<p className="text-sm text-[var(--text-soft)]">Search opens matching one-way economy results on Trip.com. Confirm currency and final fares there.</p>}
+   {context.returnDate?<p className="text-sm">For round-trip comparisons, confirm both dates on the external booking site. <a href={tripDirectHref("flights")??"/flights"} target="_blank" rel="noopener noreferrer sponsored" className="underline">Compare round-trip fares ↗</a></p>:<p className="text-sm text-[var(--text-soft)]">Compare matching one-way economy flights on an external booking site. Confirm the final fare and currency there.</p>}
   </div>}
  </section>;
 }

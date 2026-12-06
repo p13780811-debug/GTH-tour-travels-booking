@@ -128,6 +128,33 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
 
     let fallbackTimer: number | undefined;
 
+    // Use the existing global button class for recognizable native widget CTAs.
+    // Do not replace supplier nodes, stylesheets, event handlers or price labels.
+    const themed = new Set<HTMLElement>();
+    const actionLabel = /^(?:search(?: flights)?|find flights|select(?: flight| ticket)?|buy(?: ticket)?|book(?: now| flight)?|view deal)$/i;
+    function syncWidgetButtons() {
+      for (const id of ["tpwl-search", "tpwl-tickets"]) {
+        const mount = document.getElementById(id);
+        if (!mount) continue;
+        for (const node of mount.querySelectorAll<HTMLElement>('button, a[href], [role="button"]')) {
+          const label = (node.getAttribute("aria-label") || node.textContent || "").trim().replace(/\s+/g, " ");
+          const isSearchSubmit = id === "tpwl-search" && node.matches('button[type="submit"]');
+          if (!isSearchSubmit && !actionLabel.test(label)) continue;
+          if (!node.classList.contains("gth-btn-gold")) {
+            node.classList.add("gth-btn-gold");
+            themed.add(node);
+          }
+        }
+      }
+      for (const node of themed) if (!node.isConnected) themed.delete(node);
+    }
+    const widgetObserver = new MutationObserver(syncWidgetButtons);
+    for (const id of ["tpwl-search", "tpwl-tickets"]) {
+      const mount = document.getElementById(id);
+      if (mount) widgetObserver.observe(mount, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label", "type", "class"] });
+    }
+    syncWidgetButtons();
+
     function load(url: string, canRetry: boolean) {
       if (disposed) return;
       const script = document.createElement("script");
@@ -167,6 +194,8 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
       }
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
       headObserver.disconnect();
+      widgetObserver.disconnect();
+      for (const node of themed) node.classList.remove("gth-btn-gold");
       if (currentScript) {
         currentScript.onload = null;
         currentScript.onerror = null;
@@ -191,7 +220,7 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
         </h2>
         <div id="tpwl-search"
           className="min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full"
-          aria-label="Flight search form" />
+          aria-label="GTH Global Booking Engine flight search form" />
         {!isResultsView&&<p className="mt-2 text-xs text-[var(--text-soft)]">For flights only, leave the supplier&apos;s Show hotels checkbox unchecked.</p>}
       </div>
       {/* TPWL owns the real results grid and filter sidebar. Give it the full
@@ -205,7 +234,7 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
           Flight results are provided by independent ticket sellers.
         </p>
         <a href="/flights/out/aviasales" target="_blank" rel="noopener noreferrer sponsored"
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--gold)]">
+          className="gth-btn inline-flex items-center gap-2">
           Open flight search separately <ArrowRight size={16} aria-hidden="true" />
         </a>
       </div>

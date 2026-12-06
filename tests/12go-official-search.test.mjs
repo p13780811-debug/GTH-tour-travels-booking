@@ -181,7 +181,8 @@ test("flight pages offer the native Aviasales experience and the separate Trip.c
   assert.doesNotMatch(page,/GTHTransportSearchWidget|FlightJourneyServices|FlightServiceShortcuts/);
  }
  const tabs=source("src/components/flights/FlightSupplierTabs.tsx");
- assert.match(tabs,/Trip\.com/);
+ assert.match(tabs,/>Compare Fares(?: ↗)?<\/a>/);
+ assert.match(tabs,/>Search Flights<\/a>/);
  assert.doesNotMatch(tabs,/12Go|Nuitée|twelveGo|nuitee/);
  const form=source("src/components/flights/FlightPartnerComparison.tsx");
  assert.equal((form.match(/<form\b/g)||[]).length,1);

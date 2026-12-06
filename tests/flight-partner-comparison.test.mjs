@@ -67,7 +67,9 @@ test("primary native search and results; explicit secondary and prefilled routes
   assert.doesNotMatch(source,/FlightJourneyServices|FlightServiceShortcuts|NuiteeFlightHandoff|GTHTransportSearchWidget|useAlternative/);
  }
  const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
- assert.match(tabs,/Compare on Trip\.com/);
+ assert.match(tabs,/>Compare Fares(?: ↗)?<\/a>/);
+ assert.match(tabs,/>Search Flights<\/a>/);
+ assert.doesNotMatch(tabs,/>[^<]*(?:Aviasales|Trip\.com)[^<]*<\/a>/i);
  assert.match(tabs,/target="_blank" rel="noopener noreferrer sponsored"/);
  assert.doesNotMatch(tabs,/12Go|Nuitée|twelveGo|nuitee/);
 });
@@ -79,4 +81,18 @@ test("itinerary form is disabled until its controlled airport fields hydrate",()
  assert.match(gate,/<fieldset disabled=\{!ready\} aria-busy=\{!ready\}/);
  assert.match(form,/<FlightSearchFormGate>[^]+<\/FlightSearchFormGate>/);
  assert.match(form,/if\(href\)redirect\(href\)/);
+});
+
+test("host flight UI has neutral customer copy and central theme actions",()=>{
+ const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
+ const form=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
+ const widget=readFileSync(new URL("../src/components/flights/AviasalesWhiteLabel.tsx",import.meta.url),"utf8");
+ assert.match(tabs,/gth-btn-gold/);
+ assert.match(form,/className="gth-btn-gold self-end"/);
+ assert.doesNotMatch(form,/"Search Trip\.com flights"|on Trip\.com/);
+ assert.match(widget,/node\.classList\.add\("gth-btn-gold"\)/);
+ assert.match(widget,/widgetObserver\.disconnect\(\)/);
+ assert.match(widget,/node\.classList\.remove\("gth-btn-gold"\)/);
+ assert.match(widget,/attributeFilter: \["aria-label", "type", "class"\]/);
+ assert.doesNotMatch(tabs+form+widget,/style=\{|(?:bg|text|border)-\[#[0-9a-f]+\]|\.style\.setProperty\(/i);
 });

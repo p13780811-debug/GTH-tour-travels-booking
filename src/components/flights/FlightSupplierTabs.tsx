@@ -10,9 +10,9 @@ export default function FlightSupplierTabs({surface,trip,context,exactTripContex
  const primary=trip&&fields.has("origin")&&fields.has("destination")?path+"?"+fields.toString()+"#flight-comparison":path+"#flight-search";
  const secondary=new URLSearchParams(fields);secondary.set("engine","trip");
  const tripHref=exactTripContext?tripFlightSearchHref(exactTripContext.origin,exactTripContext.destination,exactTripContext.departDate,exactTripContext.people):null;
- return <nav aria-label="Flight search providers" className="flex flex-wrap items-center gap-2">
-  <a href={primary} aria-current={!trip?"page":undefined} className={(!trip?"gth-btn-gold":"gth-btn")+" inline-flex min-h-11 items-center px-4 font-semibold"}>Aviasales</a>
-  {tripHref?<a href={tripHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex min-h-11 items-center px-4 font-semibold">Compare on Trip.com ↗</a>:
-   <a href={path+"?"+secondary.toString()+"#flight-comparison"} aria-current={trip?"page":undefined} className={(trip?"gth-btn-gold":"gth-btn")+" inline-flex min-h-11 items-center px-4 font-semibold"}>Trip.com flights</a>}
+ return <nav aria-label="Flight search and fare comparison" className="flex flex-wrap items-center gap-2">
+  <a href={primary} aria-current={!trip?"page":undefined} className={(!trip?"gth-btn-gold":"gth-btn")+" inline-flex items-center"}>Search Flights</a>
+  {tripHref?<a href={tripHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex items-center">Compare Fares ↗</a>:
+   <a href={path+"?"+secondary.toString()+"#flight-comparison"} aria-current={trip?"page":undefined} className={(trip?"gth-btn-gold":"gth-btn")+" inline-flex items-center"}>Compare Fares</a>}
  </nav>;
 }
