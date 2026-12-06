@@ -54,8 +54,14 @@ async function main() {
     process.env.GITHUB_REF === "refs/heads/fix/destinations-featured-default-20261204" &&
     process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr299-preview.yml@refs/heads/fix/destinations-featured-default-20261204" &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+  const reusablePreview = !productionCandidate && !process.env.GTH_CF_DEPLOY_TARGET &&
+    process.env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+    process.env.GITHUB_REF === "refs/heads/main" &&
+    process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-protected-preview.yml@refs/heads/main" &&
+    process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
+    /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
-      (!featuredPreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
+      (!featuredPreview && !reusablePreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
       !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
