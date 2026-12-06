@@ -611,7 +611,8 @@ if(hotelComparisonScope){
  // Its reviewed product tree is immutable. For the exact owner repository and
  // actual GitHub PR merge only, permit its reviewed per-blob delta. New changes,
  // any other branch, or future reviews still use the original allowlists.
-const consolidatedSnapshot="c1e5e62f8a588acef15ce972d12a1ecc5a7dd16e";
+// Reconciled owner-authorized PR309 snapshot includes latest dual-DB main and exact destination regressions.
+const consolidatedSnapshot="130a3f1a000111132ac7aa6dbd917a37a9f2b84d";
 const consolidatedPreview=".github/workflows/cloudflare-pr309-preview.yml";
 const consolidatedPreviewBlob="b39a858b259de968fb7836ce0f3defeb9f093372";
 const consolidatedGuard="scripts/check-hotel-landing-boundaries.mjs";
