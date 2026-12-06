@@ -48,3 +48,51 @@ export function flightComparisonLinks(context: FlightComparison, surface: Compar
   const twelveGo = cities ? "/go/transport/search?" + new URLSearchParams({mode:"flight",from:cities[0],to:cities[1],date:departDate,people}) : null;
   return {aviasales,twelveGo,otherSurface:hrefForSurface(surface === "app" ? "web" : "app")};
 }
+
+/** Documented TPWL compact itinerary format. No fare data or supplier API access.
+ * Date selection is validated before encoding; TPWL itself owns the resulting
+ * itinerary, filters, fare availability and checkout. */
+export function whiteLabelFlightHref(context: FlightComparison, surface: ComparisonSurface, now = new Date()): string | null {
+  const checked = readFlightComparison({...context,compare:"1"},now);
+  if (!checked.valid) return null;
+  const {origin,destination,departDate,returnDate,people}=checked.context;
+  const ddmm=(date:string)=>date.slice(8,10)+date.slice(5,7);
+  const token=origin+ddmm(departDate)+destination+(returnDate?ddmm(returnDate):"")+people;
+  return comparisonPath(surface)+"?"+new URLSearchParams({flightSearch:token})+"#flight-search";
+}
+
+/** Decode only a documented adult-only economy itinerary. Never infer
+ * multi-city, cabin class, child counts, or provider-specific fare options. */
+export function flightContextFromWhiteLabel(token: unknown, now = new Date()): FlightComparison | null {
+  if(typeof token!=="string")return null;
+  const m=/^([A-Z]{3})(\d{2})(\d{2})([A-Z]{3})(?:(\d{2})(\d{2}))?([1-8])$/.exec(token);
+  if(!m)return null;
+  const [,origin,dd,mm,destination,returnDD,returnMM,people]=m;
+  const nextDate=(d:string,month:string,after:string)=>{
+    const year=Number(after.slice(0,4));
+    for(const y of [year,year+1]){
+      const date=dateValue(y+"-"+month+"-"+d);
+      if(date&&date>=after)return date;
+    }
+    return "";
+  };
+  const departDate=nextDate(dd,mm,now.toISOString().slice(0,10));
+  const returnDate=returnDD?nextDate(returnDD,returnMM,departDate):"";
+  if(!departDate||returnDD&&!returnDate)return null;
+  const checked=readFlightComparison({origin,destination,departDate,returnDate,people},now);
+  return checked.valid?checked.context:null;
+}
+/** Trip.com prefilled result support is intentionally one-way economy only. */
+export function tripContextFromWhiteLabel(token: unknown, now = new Date()): FlightComparison | null {
+  const context=flightContextFromWhiteLabel(token,now);
+  return context&&!context.returnDate?context:null;
+}
+export type FlightWorkspaceQuery = Parameters<typeof readFlightComparison>[0] & { flightSearch?: unknown; engine?: unknown; destinationCity?: unknown };
+export function readFlightWorkspace(query: FlightWorkspaceQuery, now = new Date(), surface: ComparisonSurface = "web") {
+  const comparison=readFlightComparison(query,now);
+  const results=typeof query.flightSearch==="string"&&/^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
+  const trip=!results&&query.engine==="trip";
+  const prefill=!results&&!trip&&query.engine!=="legacy"&&(comparison.submitted||Boolean(comparison.context.origin||comparison.context.destination||comparison.context.departDate||(typeof query.destinationCity==="string"&&query.destinationCity.trim())));
+  return { ...comparison, results, trip, prefill, showForm:trip||prefill,
+    redirectHref:prefill&&comparison.submitted&&comparison.valid?whiteLabelFlightHref(comparison.context,surface,now):null };
+}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {flightComparisonLinks,readFlightComparison} from "../src/lib/flights/partner-comparison.ts";
+import {flightComparisonLinks,readFlightComparison,whiteLabelFlightHref,tripContextFromWhiteLabel,flightContextFromWhiteLabel,readFlightWorkspace} from "../src/lib/flights/partner-comparison.ts";
 const base={compare:"1",origin:"BOM",destination:"GOI",departDate:"2026-12-18",returnDate:"2026-12-22",people:"3",currency:"INR"};
 const now=new Date("2026-12-04T00:00:00Z");
 const url=href=>new URL(href,"https://www.gthproglobal.com");
@@ -37,32 +37,46 @@ test("invalid dates, repeated fields and unsafe inputs do not enable itinerary h
  }
  assert.equal(readFlightComparison({...base,returnDate:"",currency:""},now).valid,true);
 });
-test("one default search on both surfaces, existing Aviasales results remain reachable",()=>{
+test("native in-page results on both surfaces with documented compact itineraries",()=>{
+ const context=readFlightComparison(base,now).context;
+ for(const surface of ["web","app"]){
+  const target=url(whiteLabelFlightHref(context,surface,now));
+  assert.equal(target.pathname,surface==="app"?"/app/flights":"/flights");
+  assert.equal(target.searchParams.get("flightSearch"),"BOM1812GOI22123");
+  assert.equal(target.hash,"#flight-search");
+ }
+ assert.equal(whiteLabelFlightHref({...context,destination:"BOM"},"web",now),null);
+ const one=tripContextFromWhiteLabel("BOM2212BKK1",now);
+ assert.equal(one.departDate,"2026-12-22");assert.equal(one.destination,"BKK");assert.equal(one.people,"1");
+ for(const token of ["BOM2212BKK24121","BOM2212BKKc1","BOM3212BKK1","BOM2212BOM1","BOM2212BKK0","<script>"])assert.equal(tripContextFromWhiteLabel(token,now),null);
+ assert.equal(tripContextFromWhiteLabel("BOM0201BKK1",now).departDate,"2027-01-02");
+ const round=flightContextFromWhiteLabel("BOM2212BKK02011",now);assert.equal(round.departDate,"2026-12-22");assert.equal(round.returnDate,"2027-01-02");
+ assert.equal(tripContextFromWhiteLabel("BOM2212BKK02011",now),null);
+});
+test("primary native search and results; explicit secondary and prefilled routes",()=>{
+ assert.equal(readFlightWorkspace({},now).showForm,false);
+ assert.equal(readFlightWorkspace({flightSearch:"BOM2212BKK1"},now).showForm,false);
+ assert.equal(readFlightWorkspace({engine:"trip"},now).trip,true);
+ assert.equal(readFlightWorkspace({origin:"BOM",destination:"BKK"},now).prefill,true);
+ assert.ok(readFlightWorkspace(base,now).redirectHref);
+ assert.match(readFlightWorkspace(base,now,"app").redirectHref,/^\/app\/flights\?/);
+ assert.equal(readFlightWorkspace({...base,engine:"trip"},now).redirectHref,null);
  for(const path of ["../src/app/app/flights/page.tsx","../src/app/flights/page.tsx"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
-  assert.equal(source.match(/<FlightPartnerComparison /g)?.length,1);
-  assert.match(source,/<AviasalesWhiteLabel /);
-  assert.match(source,/useAlternative\s*=\s*isResultsView\s*\|\|\s*query.engine\s*===\s*"legacy"/);
-  assert.doesNotMatch(source,/GTHTransportSearchWidget|NuiteeFlightHandoff|Search another flight network/);
+  assert.match(source,/view\.showForm\?<FlightPartnerComparison[^]+:<AviasalesWhiteLabel/);
+  assert.doesNotMatch(source,/FlightJourneyServices|FlightServiceShortcuts|NuiteeFlightHandoff|GTHTransportSearchWidget|useAlternative/);
  }
- const component=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
  const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
- assert.match(component,/<FlightSupplierTabs[\s\S]+<form method="GET"/);
- assert.match(component,/tripCom:context.returnDate\?null:tripFlightSearchHref/);
- assert.match(component,/does not quote live fares/);
- assert.match(tabs,/role="tablist"/);
- assert.match(tabs,/role="tab"/);
- assert.match(tabs,/role="tabpanel"/);
+ assert.match(tabs,/Compare on Trip\.com/);
  assert.match(tabs,/target="_blank" rel="noopener noreferrer sponsored"/);
- assert.match(tabs,/Powered by 12Go/);
- assert.match(tabs,/No verified regional flight link/);
- assert.match(tabs,/id!=="nuitee"\?ready\[id\]:null/);
- assert.doesNotMatch(tabs,/HOTEL_BOOKING_ORIGIN|nuitee\.link\/|Klook|price from|Book now/i);
+ assert.doesNotMatch(tabs,/12Go|Nuitée|twelveGo|nuitee/);
 });
 
-test("flight comparison prevents pre-hydration changes to the itinerary",()=>{
- const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
- assert.match(tabs,/useSyncExternalStore\(subscribeToHydration,\(\)=>true,\(\)=>false\)/);
- assert.match(tabs,/<fieldset disabled=\{!interactive\}[^>]+aria-busy=\{!interactive\}[\s\S]*\{children\}<\/fieldset>/);
- assert.match(tabs,/role="tab" disabled=\{!interactive\}/);
+test("itinerary form is disabled until its controlled airport fields hydrate",()=>{
+ const gate=readFileSync(new URL("../src/components/flights/FlightSearchFormGate.tsx",import.meta.url),"utf8");
+ const form=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
+ assert.match(gate,/useSyncExternalStore\(subscribe,\(\)=>true,\(\)=>false\)/);
+ assert.match(gate,/<fieldset disabled=\{!ready\} aria-busy=\{!ready\}/);
+ assert.match(form,/<FlightSearchFormGate>[^]+<\/FlightSearchFormGate>/);
+ assert.match(form,/if\(href\)redirect\(href\)/);
 });

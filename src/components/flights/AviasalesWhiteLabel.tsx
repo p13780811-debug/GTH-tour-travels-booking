@@ -184,55 +184,30 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
 
   return (
     <section id="flight-search" aria-labelledby="flight-white-label-heading"
-      className="w-full min-w-0 scroll-mt-24">
-      <div className="px-4 sm:px-6">
-        <p className="hidden sm:block text-xs font-semibold uppercase tracking-[0.15em] text-[var(--gold)]">
-          GTH Global Booking Engine · Worldwide Flight Search
-        </p>
-        <h2 id="flight-white-label-heading" className="mt-0 sm:mt-2 text-xl font-bold sm:text-2xl">
+      className="mt-4 w-full min-w-0 scroll-mt-24">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
+        <h2 id="flight-white-label-heading" className="sr-only">
           {isResultsView ? "Flight results" : "Find flights for your trip"}
         </h2>
-
         <div id="tpwl-search"
-          className="mt-2 sm:mt-5 min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full"
-          aria-label="GTH Global Booking Engine flight search" />
+          className="min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full"
+          aria-label="Flight search form" />
+        {!isResultsView&&<p className="mt-2 text-xs text-[var(--text-soft)]">For flights only, leave the supplier&apos;s Show hotels checkbox unchecked.</p>}
       </div>
-      <div id="tpwl-tickets"
+      {/* TPWL owns the real results grid and filter sidebar. Give it the full
+          available desktop width; never synthesize prices or duplicate filters. */}
+      <div id="tpwl-tickets" data-gth-flight-results
         className="mt-4 w-full min-w-0 max-w-full [&_iframe]:max-w-full"
-        aria-label="GTH Global Booking Engine flight search results" />
-
-      <div className="px-4 sm:px-6">
-        {!isResultsView && (
-          <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">
-            Select your departure airport, destination, travel dates and passengers.
-            Compare results from the flight provider, then book with the ticket seller.
-          </p>
-        )}
-        {!isResultsView && (
-          <p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
-            For flight-only search, leave the supplier&apos;s <strong>Show hotels</strong> checkbox unchecked.
-            Hotel discovery is available separately in GTH PRO Hotels.
-          </p>
-        )}
-        {!isResultsView && (
-          <div className="mt-5 flex flex-wrap gap-2 text-xs text-[var(--text-soft)]">
-            <span className="rounded-lg border border-[var(--border)] px-3 py-2">1. Choose your route</span>
-            <span className="rounded-lg border border-[var(--border)] px-3 py-2">2. Dates & passengers</span>
-            <span className="rounded-lg border border-[var(--border)] px-3 py-2">3. Compare & book</span>
-          </div>
-        )}
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-4">
-          <p className="flex max-w-2xl items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
-            <ShieldCheck className="mt-1 shrink-0" size={15} aria-hidden="true" />
-            Results, fares and bookings are supplied by independent ticket sellers.
-            GTH PRO does not issue tickets; check final price and availability with the provider.
-          </p>
-          <a href="/flights/out/aviasales" target="_blank" rel="noopener noreferrer sponsored"
-            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--gold)]">
-            Continue flight search <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </div>
+        aria-label="Flight search results and provider filters" />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+        <p className="flex max-w-2xl items-start gap-2 text-xs leading-5 text-[var(--text-soft)]">
+          <ShieldCheck className="mt-1 shrink-0" size={15} aria-hidden="true" />
+          Flight results are provided by independent ticket sellers.
+        </p>
+        <a href="/flights/out/aviasales" target="_blank" rel="noopener noreferrer sponsored"
+          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--gold)]">
+          Open flight search separately <ArrowRight size={16} aria-hidden="true" />
+        </a>
       </div>
     </section>
   );
