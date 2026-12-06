@@ -44,11 +44,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "a9e7cf31ad97524b9379667b79c441f34354da7b"
+          test "$(git rev-parse HEAD^)" = "1037026ecf4c62107e763f6470b1cde72a17079e"
           test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "70a6b24efa3f8b5fbc42723209ba6b6fc124a4f0"
           git merge-base --is-ancestor "70a6b24efa3f8b5fbc42723209ba6b6fc124a4f0" HEAD
           test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/cloudflare-pr309-preview.yml scripts/check-hotel-landing-boundaries.mjs)"
-          test "$(git diff --name-only 70a6b24efa3f8b5fbc42723209ba6b6fc124a4f0 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' '.github/workflows/cloudflare-pr309-preview.yml' 'docs/review/indian-rail-station-index.md' 'docs/review/match-day-growth-pilot.md' 'docs/review/transport-terminal-handoffs.md' 'public/data/rail-stations-in-v1.json' 'public/images/cruises/disney-adventure-tokyo-angle.jpg' 'public/partners/marks/12go.webp' 'public/partners/marks/getyourguide.webp' 'public/partners/marks/impact.webp' 'public/partners/marks/klook.webp' 'public/partners/marks/nuitee.webp' 'public/partners/marks/travelpayouts.webp' 'public/partners/marks/trip.webp' 'scripts/check-hotel-landing-boundaries.mjs' 'scripts/cloudflare-featured-destinations-qa.py' 'scripts/cloudflare-landing-attribution.mjs' 'scripts/cloudflare-worker.mjs' 'scripts/qa-trip-affiliate-widgets.mjs' 'scripts/task08-live-media.mjs' 'scripts/tenders/global_ingestion.py' 'src/app/affiliate-disclosure/page.tsx' 'src/app/app/flights/page.tsx' 'src/app/app/page.tsx' 'src/app/destinations/FeaturedDestinations.tsx' 'src/app/destinations/[slug]/page.tsx' 'src/app/destinations/loading.tsx' 'src/app/destinations/page.tsx' 'src/app/destinations/search/page.tsx' 'src/app/flights/page.tsx' 'src/app/go/promotions/[id]/route.ts' 'src/app/guides/loading.tsx' 'src/app/guides/page.tsx' 'src/app/hotels/@spotlight/[...path]/page.tsx' 'src/app/hotels/@spotlight/default.tsx' 'src/app/hotels/@spotlight/page.tsx' 'src/app/hotels/layout.tsx' 'src/app/real-estate/nri-shortlist/NriTotalCost.tsx' 'src/app/real-estate/nri-shortlist/nri-cost.ts' 'src/app/real-estate/nri-shortlist/page.tsx' 'src/app/real-estate/page.tsx' 'src/app/stadiums/[slug]/page.tsx' 'src/app/tender/[id]/page.tsx' 'src/app/tender/page.tsx' 'src/app/train/page.tsx' 'src/app/transfers/page.tsx' 'src/components/destination/CitySpineHub.tsx' 'src/components/destination/DestinationCard.tsx' 'src/components/destination/DestinationEcosystem.tsx' 'src/components/destination/DestinationExplorerResults.tsx' 'src/components/destination/DestinationSupplierPicks.tsx' 'src/components/destination/DiscoveryCardPhoto.tsx' 'src/components/flights/FlightPartnerComparison.tsx' 'src/components/flights/FlightSupplierTabs.tsx' 'src/components/home/FlagshipHome.module.css' 'src/components/home/FlagshipHome.tsx' 'src/components/media/PhotoCredits.tsx' 'src/components/mobile/AppCommandSearch.tsx' 'src/components/mobile/AppEssentials.tsx' 'src/components/mobile/AppHomeDiscovery.tsx' 'src/components/mobile/AppHomeHero.tsx' 'src/components/mobile/AppPartnerPromotions.tsx' 'src/components/mobile/AppPromotionRail.module.css' 'src/components/mobile/AppPromotionRail.tsx' 'src/components/partners/PartnerSpotlight.tsx' 'src/components/partners/PromotionControls.tsx' 'src/components/partners/PublicWebVitals.tsx' 'src/components/partners/spotlight.module.css' 'src/components/tours/TourLanding.tsx' 'src/components/travel/DiscoveryPhotoCredit.tsx' 'src/components/travel/DiscoveryStartingPoints.tsx' 'src/components/travel/FlagshipTransportConsole.tsx' 'src/components/travel/FlagshipTransportPage.tsx' 'src/components/travel/GuideDiscoveryRails.tsx' 'src/components/travel/MappedCityDiscovery.tsx' 'src/components/travel/MatchDayConcierge.tsx' 'src/components/travel/MatchDayPlanner.tsx' 'src/components/travel/PlannedAirportTransfer.tsx' 'src/components/travel/RailBookingOptions.tsx' 'src/components/travel/RailStationInput.tsx' 'src/data/cruise-media.json' 'src/lib/destinations/country.ts' 'src/lib/destinations/editorial-guide.ts' 'src/lib/media/local-asset-index.json' 'src/lib/mobile/catalog.ts' 'src/lib/mobile/destination-catalog.ts' 'src/lib/mobile/partner-promotions.ts' 'src/lib/partners/brand-marks.json' 'src/lib/partners/spotlight.ts' 'src/lib/tours/destination-partner-catalog.ts' 'src/lib/tours/destination-supplier-identity.ts' 'src/lib/tours/destination-tour-selection.ts' 'src/lib/travel/cruises.ts' 'src/lib/travel/match-day-plan.ts' 'src/lib/travel/rail-booking-choices.ts' 'src/lib/travel/rail-stations.ts' 'src/lib/travel/transport-terminals.ts' 'tests/12go-official-search.test.mjs' 'tests/app-home-touch-visuals.test.mjs' 'tests/app-partner-promotions.test.mjs' 'tests/cruise-catalog.test.mjs' 'tests/data-identity-sentinel.test.mjs' 'tests/destination-detail-cleanup.test.mjs' 'tests/destination-ssr-metadata-cache.test.mjs' 'tests/destination-supplier-identity.test.mjs' 'tests/destination-tour-selection.test.mjs' 'tests/destination-travel-intent.test.mjs' 'tests/destination-worldwide-ecosystem.test.mjs' 'tests/featured-destinations-landing.test.mjs' 'tests/flagship-match-day-entry.test.mjs' 'tests/flight-partner-comparison.test.mjs' 'tests/ground-transport-editorial.test.mjs' 'tests/match-day-plan.test.mjs' 'tests/nri-shortlist.test.mjs' 'tests/public-partner-spotlight.test.mjs' 'tests/supabase-public-read-shield.test.mjs' 'tests/task08-live-media-contract.test.mjs' 'tests/test_global_tenders.py' 'tests/train-only-booking.test.mjs' 'tests/transport-terminals.test.mjs' 'tests/travel-discovery-first-response.test.mjs' 'tests/travel-tab-navigation-performance.test.mjs' | LC_ALL=C sort)"
+          test "$(git diff --name-only 70a6b24efa3f8b5fbc42723209ba6b6fc124a4f0 HEAD | LC_ALL=C sort)" = "$(printf '%s\n' '.github/workflows/cloudflare-pr309-preview.yml' '.github/workflows/gth-reusable-cloudflare-release.yml' 'docs/reusable-cloudflare-release.md' 'docs/review/indian-rail-station-index.md' 'docs/review/match-day-growth-pilot.md' 'docs/review/transport-terminal-handoffs.md' 'public/data/rail-stations-in-v1.json' 'public/images/cruises/disney-adventure-tokyo-angle.jpg' 'public/partners/marks/12go.webp' 'public/partners/marks/getyourguide.webp' 'public/partners/marks/impact.webp' 'public/partners/marks/klook.webp' 'public/partners/marks/nuitee.webp' 'public/partners/marks/travelpayouts.webp' 'public/partners/marks/trip.webp' 'scripts/check-hotel-landing-boundaries.mjs' 'scripts/cloudflare-featured-destinations-qa.py' 'scripts/cloudflare-landing-attribution.mjs' 'scripts/cloudflare-worker.mjs' 'scripts/qa-trip-affiliate-widgets.mjs' 'scripts/release-evidence.mjs' 'scripts/release-policy.mjs' 'scripts/task08-live-media.mjs' 'scripts/tenders/global_ingestion.py' 'src/app/affiliate-disclosure/page.tsx' 'src/app/app/flights/page.tsx' 'src/app/app/page.tsx' 'src/app/destinations/FeaturedDestinations.tsx' 'src/app/destinations/[slug]/page.tsx' 'src/app/destinations/loading.tsx' 'src/app/destinations/page.tsx' 'src/app/destinations/search/page.tsx' 'src/app/flights/page.tsx' 'src/app/go/promotions/[id]/route.ts' 'src/app/guides/loading.tsx' 'src/app/guides/page.tsx' 'src/app/hotels/@spotlight/[...path]/page.tsx' 'src/app/hotels/@spotlight/default.tsx' 'src/app/hotels/@spotlight/page.tsx' 'src/app/hotels/layout.tsx' 'src/app/real-estate/nri-shortlist/NriTotalCost.tsx' 'src/app/real-estate/nri-shortlist/nri-cost.ts' 'src/app/real-estate/nri-shortlist/page.tsx' 'src/app/real-estate/page.tsx' 'src/app/stadiums/[slug]/page.tsx' 'src/app/tender/[id]/page.tsx' 'src/app/tender/page.tsx' 'src/app/train/page.tsx' 'src/app/transfers/page.tsx' 'src/components/destination/CitySpineHub.tsx' 'src/components/destination/DestinationCard.tsx' 'src/components/destination/DestinationEcosystem.tsx' 'src/components/destination/DestinationExplorerResults.tsx' 'src/components/destination/DestinationSupplierPicks.tsx' 'src/components/destination/DiscoveryCardPhoto.tsx' 'src/components/flights/FlightPartnerComparison.tsx' 'src/components/flights/FlightSupplierTabs.tsx' 'src/components/home/FlagshipHome.module.css' 'src/components/home/FlagshipHome.tsx' 'src/components/media/PhotoCredits.tsx' 'src/components/mobile/AppCommandSearch.tsx' 'src/components/mobile/AppEssentials.tsx' 'src/components/mobile/AppHomeDiscovery.tsx' 'src/components/mobile/AppHomeHero.tsx' 'src/components/mobile/AppPartnerPromotions.tsx' 'src/components/mobile/AppPromotionRail.module.css' 'src/components/mobile/AppPromotionRail.tsx' 'src/components/partners/PartnerSpotlight.tsx' 'src/components/partners/PromotionControls.tsx' 'src/components/partners/PublicWebVitals.tsx' 'src/components/partners/spotlight.module.css' 'src/components/tours/TourLanding.tsx' 'src/components/travel/DiscoveryPhotoCredit.tsx' 'src/components/travel/DiscoveryStartingPoints.tsx' 'src/components/travel/FlagshipTransportConsole.tsx' 'src/components/travel/FlagshipTransportPage.tsx' 'src/components/travel/GuideDiscoveryRails.tsx' 'src/components/travel/MappedCityDiscovery.tsx' 'src/components/travel/MatchDayConcierge.tsx' 'src/components/travel/MatchDayPlanner.tsx' 'src/components/travel/PlannedAirportTransfer.tsx' 'src/components/travel/RailBookingOptions.tsx' 'src/components/travel/RailStationInput.tsx' 'src/data/cruise-media.json' 'src/lib/destinations/country.ts' 'src/lib/destinations/editorial-guide.ts' 'src/lib/media/local-asset-index.json' 'src/lib/mobile/catalog.ts' 'src/lib/mobile/destination-catalog.ts' 'src/lib/mobile/partner-promotions.ts' 'src/lib/partners/brand-marks.json' 'src/lib/partners/spotlight.ts' 'src/lib/tours/destination-partner-catalog.ts' 'src/lib/tours/destination-supplier-identity.ts' 'src/lib/tours/destination-tour-selection.ts' 'src/lib/travel/cruises.ts' 'src/lib/travel/match-day-plan.ts' 'src/lib/travel/rail-booking-choices.ts' 'src/lib/travel/rail-stations.ts' 'src/lib/travel/transport-terminals.ts' 'tests/12go-official-search.test.mjs' 'tests/app-home-touch-visuals.test.mjs' 'tests/app-partner-promotions.test.mjs' 'tests/cruise-catalog.test.mjs' 'tests/data-identity-sentinel.test.mjs' 'tests/destination-detail-cleanup.test.mjs' 'tests/destination-ssr-metadata-cache.test.mjs' 'tests/destination-supplier-identity.test.mjs' 'tests/destination-tour-selection.test.mjs' 'tests/destination-travel-intent.test.mjs' 'tests/destination-worldwide-ecosystem.test.mjs' 'tests/featured-destinations-landing.test.mjs' 'tests/flagship-match-day-entry.test.mjs' 'tests/flight-partner-comparison.test.mjs' 'tests/ground-transport-editorial.test.mjs' 'tests/match-day-plan.test.mjs' 'tests/nri-shortlist.test.mjs' 'tests/public-partner-spotlight.test.mjs' 'tests/release-policy.test.mjs' 'tests/supabase-public-read-shield.test.mjs' 'tests/task08-live-media-contract.test.mjs' 'tests/test_global_tenders.py' 'tests/train-only-booking.test.mjs' 'tests/transport-terminals.test.mjs' 'tests/travel-discovery-first-response.test.mjs' 'tests/travel-tab-navigation-performance.test.mjs' | LC_ALL=C sort)"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/309 --jq '.head.sha')" = "$GITHUB_SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/309 --jq '.state')" = open
           test "$(gh api repos/$GITHUB_REPOSITORY/pulls/309 --jq '.head.repo.full_name')" = "$GITHUB_REPOSITORY"
@@ -454,8 +454,18 @@ jobs:
                           "User-Agent": "GTH authorized read-only preview QA",
                           "Accept": "text/html",
                       }, method="GET")
-                      # Reuse the existing authenticated opener with redirects disabled.
-                      with opener.open(req, timeout=12) as response:
+                      # One bounded retry after a possible newly-created Access policy propagation delay.
+                      # Keep the exact same protected origin and token; a second rejection remains a failure.
+                      try:
+                          opened = opener.open(req, timeout=12)
+                      except urllib.error.HTTPError as first:
+                          if first.code not in (401,403):
+                              raise
+                          first.close()
+                          print("PR309_PROTECTED_AUTH_RETRY", sequence, flush=True)
+                          time.sleep(6)
+                          opened = opener.open(req, timeout=12)
+                      with opened as response:
                           data["http"] = response.status
                           data["same_url"] = response.geturl() == url
                           if data["http"] == 200 and data["same_url"] and response.headers.get_content_type() == "text/html":
@@ -499,6 +509,17 @@ jobs:
               mobile_verify=run_path(os.path.join(os.environ["RUNNER_TEMP"],"gth-pr297-staged-qa.py"))["verify_mobile_flights"]
               mobile_verify("https://"+host,headers)
           '''
+          # The existing full route matrix includes unchanged Mobility and registry APIs.
+          # Keep the changed-domain acceptance and strict existing checks; do not replay unrelated live probes.
+          route_start=source.index("    routes=[\\n".replace("\\n","\n"))
+          route_end=source.index("\n    ]",route_start)+len("\n    ]")
+          original_routes=source[route_start:route_end]
+          import ast
+          route_list=ast.literal_eval(original_routes.split("=",1)[1].strip())
+          untouched={"/mobility","/mobility/mumbai","/mobility/kolkata","/api/mobility/cities?q=Mumbai","/api/mobility/map?city=mumbai","/api/mobility/traffic?city=mumbai","/api/real-estate/registry-preview?q=Mumbai","/real-estate/registry","/real-estate/tools","/tickets","/tickets/sports"}
+          assert untouched <= set(route_list)
+          scoped="    routes=[\n"+"".join("      "+repr(route)+",\n" for route in route_list if route not in untouched)+"    ]"
+          source=source.replace(original_routes,scoped,1)
           p.write_text(source.replace(readiness_anchor,tender_read_only+readiness_anchor,1).replace(anchor,extra+anchor,1))
           PY
           python3 scripts/cloudflare-live-audit.py
@@ -521,6 +542,25 @@ jobs:
           test "$version" = "$EXPECTED_VERSION"
           echo "Verified protected preview: commit $GITHUB_SHA, Worker version $version." >> "$GITHUB_STEP_SUMMARY"
           echo "Owner review: https://gth-pro-preview-20261126.p13780811.workers.dev/" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record exact successful protected preview receipt
+        env:
+          PREVIEW_VERSION: ${{ steps.worker.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os,json,pathlib,subprocess,re
+          version=os.environ["PREVIEW_VERSION"]
+          assert re.fullmatch(r"[a-f0-9-]{36}",version)
+          tree=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-protected-preview-receipt"
+          out.mkdir()
+          (out/"receipt.json").write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"tree":tree,"runId":os.environ["GITHUB_RUN_ID"],"previewVersion":version}))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gth-protected-preview-receipt
+          path: ${{ runner.temp }}/gth-protected-preview-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Read aggregate preview CPU and resource outcomes (no request content)
         if: always() && steps.gate.outputs.ready == 'true'
         env:
