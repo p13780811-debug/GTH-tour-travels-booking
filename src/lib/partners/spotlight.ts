@@ -33,6 +33,10 @@ export function orderedCampaigns(placement: Placement): Campaign[] {
   const rank = (c: Campaign) => order.includes(c.id) ? order.indexOf(c.id) : order.length + c.priority;
   return [...campaigns].sort((a,b) => rank(a)-rank(b));
 }
+// Display only customer-facing booking providers; attribution networks stay internal.
+export function customerCampaigns(placement: Placement): Campaign[] {
+  return orderedCampaigns(placement).filter(c => c.badge === "Booking partner" || c.badge === "Official partner");
+}
 export function campaignActive(c: Schedule, now: number): boolean {
   return Date.parse(c.startsAt) <= now && (c.endsAt === null || now < Date.parse(c.endsAt));
 }

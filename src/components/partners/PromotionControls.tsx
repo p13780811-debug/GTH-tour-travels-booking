@@ -19,13 +19,11 @@ function send(card: HTMLElement, placement: Placement, event: "select_promotion"
 export default function PromotionControls({ placement }: { placement: Placement }) {
   const controls = useRef<HTMLDivElement>(null);
   const move = useRef<(direction: number) => void>(() => {});
-  const [paused, setPaused] = useState(false);
   const [bounds, setBounds] = useState({ start: true, end: true });
   useEffect(() => {
     const section = controls.current?.closest<HTMLElement>("[data-partner-spotlight]");
     const rail = section?.querySelector<HTMLElement>("[data-offer-rail]");
-    const strip = section?.querySelector<HTMLElement>("[data-brand-strip]");
-    if (!rail || !strip || !section) return;
+    if (!rail || !section) return;
     const cards = Array.from(rail.querySelectorAll<HTMLElement>("[data-promotion]"));
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     function syncBounds() {
@@ -41,9 +39,6 @@ export default function PromotionControls({ placement }: { placement: Placement 
         const start = Date.parse(card.dataset.start!);
         const end = card.dataset.end ? Date.parse(card.dataset.end) : Infinity;
         card.hidden = now < start || now >= end;
-        for (const brand of strip!.querySelectorAll<HTMLElement>("[data-brand]")) {
-          if (brand.dataset.brand === card.dataset.promotion) brand.hidden = card.hidden;
-        }
         if (start > now) next = Math.min(next, start);
         if (end > now) next = Math.min(next, end);
       }
@@ -73,7 +68,6 @@ export default function PromotionControls({ placement }: { placement: Placement 
       const card = anchor && anchor.closest<HTMLElement>("[data-promotion]");
       if (card && !card.hidden) send(card, placement, "select_promotion");
     }
-    function pauseOnTouch(e: PointerEvent) { if (e.pointerType === "touch") setPaused(true); }
     const seen = new Set<Element>();
     const impressions = new IntersectionObserver(entries => {
       for (const entry of entries) {
@@ -91,20 +85,16 @@ export default function PromotionControls({ placement }: { placement: Placement 
     rail.addEventListener("keydown", keyboard);
     rail.addEventListener("click", clicked);
     rail.addEventListener("auxclick", clicked);
-    strip.addEventListener("pointerdown", pauseOnTouch, { passive: true });
     return () => {
       clearTimeout(timer); impressions.disconnect(); resize.disconnect();
       rail.removeEventListener("scroll", syncBounds); rail.removeEventListener("keydown", keyboard);
       rail.removeEventListener("click", clicked); rail.removeEventListener("auxclick", clicked);
-      strip.removeEventListener("pointerdown", pauseOnTouch);
     };
   }, [placement]);
-  return <div ref={controls} className={styles.controls} data-pause={paused}>
-    <button type="button" aria-label={paused ? "Play brand strip" : "Pause brand strip"} aria-pressed={paused}
-      className={styles.pause} onClick={() => setPaused(v => !v)}>{paused ? "Play" : "Pause"}</button>
-    <button type="button" aria-label="Previous partner" aria-controls={"offers-" + placement}
+  return <div ref={controls} className={styles.controls}>
+    <button type="button" aria-label="Previous offer" aria-controls={"offers-" + placement}
       disabled={bounds.start} onClick={() => move.current(-1)}>←</button>
-    <button type="button" aria-label="Next partner" aria-controls={"offers-" + placement}
+    <button type="button" aria-label="Next offer" aria-controls={"offers-" + placement}
       disabled={bounds.end} onClick={() => move.current(1)}>→</button>
   </div>;
 }
