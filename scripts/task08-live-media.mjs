@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const origin="https://www.gthproglobal.com",out="/tmp/gth-task08-live";
 export const featuredPlaces=new Map([
- ["London",["london","GB","United Kingdom"]],["Tokyo",["tokyo","JP","Japan"]],["New York",["new-york","US","United States"]],
+ ["London",["london","GB","United Kingdom"]],["Tokyo",["tokyo","JP","Japan"]],["New York",["new-york-city","US","United States"]],
  ["Paris",["paris","FR","France"]],["Dubai",["dubai","AE","United Arab Emirates"]],["Singapore",["singapore","SG","Singapore"]],
  ["Mumbai",["mumbai","IN","India"]],["Bali",["bali","ID","Indonesia"]],["Maldives",["maldives","MV","Maldives"]],
  ["Kolkata",["kolkata","IN","India"]],["Goa",["goa","IN","India"]],

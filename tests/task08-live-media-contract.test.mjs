@@ -83,3 +83,13 @@ test("browser capture includes the exact dedicated Maldives link without accepti
  const source=readFileSync(new URL("../scripts/task08-live-media.mjs",import.meta.url),"utf8");
  assert.ok(source.includes("c.querySelector('a[href^=\"/guides/\"],a[href^=\"/destinations/\"],a[href=\"/maldives-elite-escape\"]')"));
 });
+
+test("featured New York requires the verified current US city route and original licensed city image",()=>{
+ const rows=featured();
+ const ny=rows.find(row=>row.title==="New York");
+ assert.equal(ny.href,"/destinations/new-york-city?country=United%20States");
+ assert.deepEqual(inspectFeatured(rows,byPath),[]);
+ for(const href of ["/destinations/new-york?country=United%20States","/destinations/new-york-city?country=Canada"]){
+  assert.match(inspectFeatured(rows.map(row=>row===ny?{...row,href}:row),byPath).join(),/Featured photo not exactly reviewed: New York/);
+ }
+});
