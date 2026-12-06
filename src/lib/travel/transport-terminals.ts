@@ -1,0 +1,41 @@
+export type TerminalMode="bus"|"ferry";
+export type TransportTerminal={id:string;mode:TerminalMode;city:string;country:string;name:string;partnerPlace:string};
+const verified:readonly TransportTerminal[]=[
+ {id:"mumbai-dadar",mode:"bus",city:"Mumbai",country:"IN",name:"Mumbai Dadar",partnerPlace:"Mumbai Dadar"},
+ {id:"pune-jn",mode:"bus",city:"Pune",country:"IN",name:"Pune Junction stop",partnerPlace:"Pune Jn"},
+ {id:"phuket-bus-2",mode:"bus",city:"Phuket",country:"TH",name:"Phuket Bus Terminal 2",partnerPlace:"Phuket Bus Terminal 2"},
+ {id:"krabi-bus",mode:"bus",city:"Krabi",country:"TH",name:"Krabi Bus Terminal",partnerPlace:"Krabi Bus Terminal"},
+ {id:"bangkok-mochit",mode:"bus",city:"Bangkok",country:"TH",name:"Mochit, Bangkok",partnerPlace:"Mochit"},
+ {id:"chiangmai-bus-3",mode:"bus",city:"Chiang Mai",country:"TH",name:"Chiang Mai Bus Terminal 3",partnerPlace:"Chiang Mai Bus Terminal 3"},
+ {id:"pattaya-north",mode:"bus",city:"Pattaya",country:"TH",name:"North Pattaya Bus Station",partnerPlace:"North Pattaya Bus Station"},
+ {id:"bangkok-ekkamai",mode:"bus",city:"Bangkok",country:"TH",name:"Ekkamai Bus Terminal",partnerPlace:"Ekkamai Bus Terminal"},
+ {id:"rassada",mode:"ferry",city:"Phuket",country:"TH",name:"Rassada Pier",partnerPlace:"Rassada Pier"},
+ {id:"ton-sai-phi-phi",mode:"ferry",city:"Koh Phi Phi",country:"TH",name:"Ton Sai Pier, Koh Phi Phi",partnerPlace:"Ton Sai Pier Koh Phi Phi"},
+];
+const terminalPairs=new Set([
+ "bus:mumbai-dadar:pune-jn",
+ "bus:phuket-bus-2:krabi-bus","bus:krabi-bus:phuket-bus-2",
+ "bus:bangkok-mochit:chiangmai-bus-3",
+ "bus:pattaya-north:bangkok-ekkamai",
+ "ferry:rassada:ton-sai-phi-phi","ferry:ton-sai-phi-phi:rassada",
+]);
+export function isTerminalMode(mode:string):mode is TerminalMode{return mode==="bus"||mode==="ferry";}
+export function transportTerminals(mode:TerminalMode,place:string){
+ const input=place.normalize("NFKC").trim().replace(/\s+/g," ");
+ const match=/^([\p{L}\p{M} .’'-]{2,74})(?:,\s*([A-Za-z]{2}))?$/u.exec(input);
+ if(!match)return [];
+ const name=match[1].toLowerCase(), country=match[2]?.toUpperCase();
+ return verified.filter(t=>t.mode===mode&&t.city.toLowerCase()===name&&(!country||country===t.country));
+}
+export function terminalSearchHref({mode,fromCity,toCity,fromTerminal,toTerminal,date,people}:{
+ mode:TerminalMode; fromCity:string;toCity:string;fromTerminal:string;toTerminal:string;date:string;people:number;
+},now=new Date()){
+ const from=transportTerminals(mode,fromCity).find(t=>t.id===fromTerminal);
+ const to=transportTerminals(mode,toCity).find(t=>t.id===toTerminal);
+ const d=/^\d{4}-\d{2}-\d{2}$/.test(date)?Date.parse(date+"T00:00:00Z"):NaN;
+ const today=Date.parse(now.toISOString().slice(0,10)+"T00:00:00Z");
+ if(!from||!to||!terminalPairs.has(mode+":"+from.id+":"+to.id)||!Number.isFinite(d)||d<today||
+  d>today+399*86_400_000||new Date(d).toISOString().slice(0,10)!==date||
+  !Number.isInteger(people)||people<1||people>8)return null;
+ return "/go/transport/search?"+new URLSearchParams({mode,from:from.partnerPlace,to:to.partnerPlace,date,people:String(people)});
+}

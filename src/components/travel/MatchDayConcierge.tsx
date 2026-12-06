@@ -18,7 +18,7 @@ export default function MatchDayConcierge({slug,name,bookingUrl}:{slug:string;na
   w.document.write('<!doctype html><html><head><title>Match-Day Pocket Guide</title><meta charset="utf-8"><style>body{font:16px system-ui;max-width:760px;margin:40px auto;line-height:1.6}h1,h2{margin-bottom:8px}li{margin:8px 0}</style></head><body><h1>'+esc(name)+' — Match-Day Pocket Guide</h1><h2>Transit</h2><p>'+esc(data?.transit||"Confirm venue transit and gate details")+'</p><h2>Checklist</h2><ul>'+checklist.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><h2>Nearby OSM stays</h2><ol>'+hotels.map(h=>'<li>'+esc(h.name)+' ('+h.distanceKm+' km straight line)</li>').join("")+'</ol><p>Hotel listings are directory data, not guaranteed bookable inventory or walking distances.</p><p><a href="'+esc(safeUrl)+'">Search hotels on GTH PRO booking partner</a></p><p>Confirm all event details with the organizer.</p></body></html>');
   w.document.close();w.focus();w.print();
  }
- return <section className="gth-glass mt-6 rounded-2xl border border-[var(--border)] p-5 sm:p-7" aria-label="Match-day fan concierge">
+ return <section id="match-day-pocket-guide" className="gth-glass scroll-mt-24 mt-6 rounded-2xl border border-[var(--border)] p-5 sm:p-7" aria-label="Match-day fan concierge">
   <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Match-Day Fan Concierge</p>
   <h2 className="mt-2 text-2xl font-bold">Your {name} match-day plan</h2>
   <div className="mt-4 grid gap-5 md:grid-cols-2">

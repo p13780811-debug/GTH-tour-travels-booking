@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {Suspense} from "react";
 import Image from "next/image";
@@ -25,6 +26,7 @@ export default async function TourLanding({searchParams,basePath}:{searchParams:
    </div>
   </section>
   <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><Link href="/travel/deals" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold text-[var(--gold)]">Browse current travel deals and provider offers</Link></div>
+  <PartnerSpotlight placement={basePath === "/tours" ? "tours" : "activities"} mediaSession={mediaSession}/>
   <div id="discover" className="scroll-mt-24">
    {parsed.ok&&<Suspense fallback={<p role="status" className="mx-auto max-w-7xl px-4 py-4 text-xs text-[var(--text-soft)]">Loading original supplier tours and photos…</p>}><SupplierTourCatalog search={filters} basePath={basePath} mediaSession={mediaSession}/></Suspense>}
    {parsed.ok&&<ReviewedPartnerCatalog search={filters} basePath={basePath} mediaSession={mediaSession}/>}

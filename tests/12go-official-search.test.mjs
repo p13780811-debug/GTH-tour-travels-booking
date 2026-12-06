@@ -26,7 +26,7 @@ test("the frozen partner iframe is gone; native first-party form provides editab
   assert.doesNotMatch(form, /<iframe|document\.createElement\("script"\)|ResizeObserver|dataset\.(width|height)|trainbusferry\.com|height: 680|height: 520|height: 440|pointer-events-none/);
   for (const mode of ["bus", "train", "ferry"]) {
     const page = source("src/app/" + mode + "/page.tsx");
-    assert.ok(page.includes('<FlagshipTransportPage mode="' + mode + '"/>'));
+    assert.match(page, new RegExp('<FlagshipTransportPage mode="' + mode + '"' + (mode === "train" ? " railOnly" : "") + "\\s*/>"));
     assert.doesNotMatch(page, /<TransportPlanner|TwelveGoSearchWidget|<iframe|cd.n0\.trainbusferry/i);
   }
 });
@@ -97,7 +97,7 @@ test("booking gateway exposes static Next.js segment configuration", () => {
 });
 
 
-test("12Go flight mode is primary on Flights while original Aviasales remains independent fallback",()=>{
+test("12Go widget keeps its four native modes while the standalone Flights page uses one comparison",()=>{
   const page = source("src/app/flights/page.tsx");
   const widget = source("src/components/travel/GTHTransportSearchWidget.tsx");
   const route = source("src/app/go/transport/search/route.ts");
@@ -115,8 +115,8 @@ test("12Go flight mode is primary on Flights while original Aviasales remains in
   assert.match(route, /mode === "flight" \? "flights" : mode/);
   assert.match(route, /supplier\.searchParams\.set\("z", AFFILIATE_ID\)/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
-  assert.match(page, /<GTHTransportSearchWidget mode="flight" flightOnly \/>/);
-  assert.match(page, /Alternative flight search/);
+  assert.match(page, /<FlightPartnerComparison query=\{query\} surface="web" \/>/);
+  assert.doesNotMatch(page, /GTHTransportSearchWidget|engine=alternative/);
   assert.match(widget, /flightOnly = false/);
   assert.doesNotMatch(page, /12go\.asia/);
   assert.match(hotels, /hotel\.gthproglobal\.com/);
@@ -136,7 +136,10 @@ test("one 12Go form handoff preserves all four modes and blocks injected/duplica
     const response=await mod.exports.GET({nextUrl:new URL(url),url});
     assert.equal(response.status,303);
     const next=new URL(response.headers.get("location"));
-    assert.equal(next.origin,"https://12go.asia");
+    assert.equal(next.protocol,"https:");
+    assert.equal(next.host,"12go.asia");
+    assert.equal(next.username,"");
+    assert.equal(next.password,"");
     assert.equal(next.pathname,"/en/"+path+"/bangkok/chiang-mai");
     assert.equal(next.searchParams.get("date"),tomorrow);
     assert.equal(next.searchParams.get("people"),"2");
@@ -168,6 +171,31 @@ test("12Go tabs follow central day/night color tokens and keep rectangular mobil
   assert.doesNotMatch(widget, /style=\{|bg-\[#|text-\[#|\.module\.css/);
 });
 
-test("flight pages mount exactly one search engine for each explicit selection",()=>{
- for(const path of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx"]){const page=source(path);assert.match(page,/!useAlternative &&/);assert.match(page,/useAlternative &&/);assert.match(page,/engine=alternative#flight-search/);assert.match(page,/Compare another flight option/);}
+test("flight pages share one default itinerary form while retaining explicit legacy Aviasales results",()=>{
+  for (const [path,surface] of [["src/app/flights/page.tsx","web"],["src/app/app/flights/page.tsx","app"]]) {
+    const page=source(path);
+    assert.equal((page.match(/<FlightPartnerComparison\b/g)||[]).length,1);
+    assert.match(page,new RegExp('<FlightPartnerComparison query=\\{query\\} surface="'+surface+'"'));
+    assert.match(page,/const useAlternative\s*=\s*isResultsView\s*\|\|\s*query\.engine\s*===\s*"legacy"/);
+    assert.equal((page.match(/<AviasalesWhiteLabel\b/g)||[]).length,1);
+    assert.match(page,/\{useAlternative &&[\s\S]*?<AviasalesWhiteLabel isResultsView=\{isResultsView\}/);
+    assert.doesNotMatch(page,/GTHTransportSearchWidget|engine=alternative/);
+  }
+  const form=source("src/components/flights/FlightPartnerComparison.tsx");
+  assert.equal((form.match(/<form\b/g)||[]).length,1);
+  assert.match(form,/<FlightSupplierTabs[^>]+context=\{context\} links=\{links\}/);
+  assert.match(form,/<form method="GET" action=\{comparisonPath\(surface\)\+"#flight-comparison"\}/);
+  for (const field of ["origin","destination","departDate","returnDate","people","currency"]) {
+    assert.ok(form.includes('name="'+field+'"'),field+" must persist in the shared itinerary");
+  }
+  assert.match(form,/submitted && valid/);
+  assert.match(form,/tripCom:context\.returnDate\?null:tripFlightSearchHref/);
+  const tabs=source("src/components/flights/FlightSupplierTabs.tsx");
+  assert.match(tabs,/role="tablist"/);
+  assert.match(tabs,/role="tab"/);
+  assert.match(tabs,/role="tabpanel"/);
+  assert.match(tabs,/\{children\}[\s\S]*?role="tablist"/);
+  assert.match(tabs,/const ready=edited\?null:links/);
+  assert.match(tabs,/const href=ready&&id!=="nuitee"\?ready\[id\]:null/);
+  assert.match(tabs,/<a href=\{href\} target="_blank" rel="noopener noreferrer sponsored"/);
 });

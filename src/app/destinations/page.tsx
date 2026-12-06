@@ -1,3 +1,4 @@
+import PhotoCredits from "@/components/media/PhotoCredits";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -344,6 +345,9 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </div>
      </section>)}
     </section>}
+    <div className="mx-auto max-w-7xl px-4 sm:px-6"><PhotoCredits photos={[
+     ...mediaVisible, ...mediaFeatured, ...mediaRails.flatMap(rail=>rail.items),
+    ].map(item=>item.resolvedPhoto)}/></div>
     <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors" mediaSession={mediaSession}/>
 
     <section className="border-t border-[var(--border)] bg-[var(--card)]">

@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
@@ -15,8 +16,9 @@ const titles: Record<TransportConsoleMode,string> = {
   pass:"Go further by rail.",
 };
 
-export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean}) {
-  const photo=createMediaResolverSession().resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
+export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=false,railOnly=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean;railOnly?:boolean}) {
+  const mediaSession=createMediaResolverSession();
+  const photo=mediaSession.resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pb-16 sm:px-6">
       <nav aria-label="Transport page navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)] py-3 text-sm">
@@ -29,7 +31,7 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">GTH PRO Transport</p>
           <h1 className={heading.className+" max-w-2xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl"}>{title}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner.</p>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">{railOnly?"Find train routes and check official railway or verified partner options.":"Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner."}</p>
         </div>
         {photo&&<figure className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-[var(--border)]">
           {/* The local WebP is already optimized and keeps the hero free of inline styles. */}
@@ -38,7 +40,8 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         </figure>}
       </header>
       <MediaCredits selections={[photo]}/>
-      <FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison}/>
+      <FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison} railOnly={railOnly}/>
+      {!railOnly&&(mode === "train" || mode === "bus") && <PartnerSpotlight placement={mode} mediaSession={mediaSession}/>}
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
         <summary className="cursor-pointer font-semibold">Route planning guides</summary>
         <div className="mt-5"><TransportRouteDiscovery mode={mode}/></div>

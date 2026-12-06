@@ -3,6 +3,7 @@ import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {unstable_cache} from "next/cache";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {destinationCountrySuffix,resolveDestinationRow,resolveDestinationRowBatched} from "@/lib/destinations/country";
+import {reviewedDestinationGuide} from "@/lib/destinations/editorial-guide";
 import {storedDestinationHref} from "@/lib/destinations/country-identity";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -71,16 +72,17 @@ const cachedDetail=unstable_cache(async(id:string,country:string)=>{
   return match;
  });
  return row;
-},["gth-mobile-world-city-identity-v4"],{revalidate:3600,tags:["public-destination-catalog"]});
+},["gth-mobile-world-city-identity-v5"],{revalidate:3600,tags:["public-destination-catalog"]});
 export async function readMobileDestinationDetail(id:string,country=""):Promise<{record:AppDetail|null;fallback:boolean}>{
  if(!slugOk(id))return {record:null,fallback:false};
  try{
   const match=await cachedDetail(id,country);
+  if(match.status==="missing"&&country&&reviewedDestinationGuide(id,country))return {record:null,fallback:true};
   if(match.status!=="found")return {record:null,fallback:match.status==="missing"&&!country};
   const row=match.row;
   if(!nameOk(row.name))return {record:null,fallback:false};
   const v=identity(row),city=row.name.trim();
   const hotel="/app/hotels?"+new URLSearchParams({view:"booking",city,...(v.countryCode?{country:v.countryCode}:{})});
   return {record:{title:city,subtitle:v.country??"Destination directory",summary:"Explore local travel options and confirm dates and availability with the selected provider.",kind:"destination",image:v.image,countryCode:v.countryCode,facts:[["Destination",city],["Country",row.country||"Not recorded in source"]],source:null,website:null,fullSite:storedDestinationHref(id,row.country),identityHref:"/app"+storedDestinationHref(id,row.country),related:hotel},fallback:false};
- }catch{return {record:null,fallback:!country};}
+ }catch{return {record:null,fallback:!country||Boolean(reviewedDestinationGuide(id,country))};}
 }

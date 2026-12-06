@@ -39,6 +39,11 @@ export default async function TenderDetailPage({params}: {params: Promise<{id:st
   const tender=response.item;
   if (!tender) notFound();
   const url=safeTenderSource(tender.source_url);
+  const cpppCorrigenda = url && tender.country_code === "IN" &&
+    ["eprocure.gov.in", "www.eprocure.gov.in"].includes(new URL(url).hostname) &&
+    new URL(url).pathname.startsWith("/eprocure/")
+    ? "https://www.eprocure.gov.in/eprocure/app?component=%24DirectLink&page=FrontEndCorrigendums&service=direct"
+    : null;
   const {language}=await resolveTenderAudience(tender.country_code);
   const canonical=siteUrl(`/tender/${encodeURIComponent(id)}`);
   const breadcrumbData={
@@ -69,6 +74,20 @@ export default async function TenderDetailPage({params}: {params: Promise<{id:st
           ["Qualification review",tender.requirements_verified?"Reviewed source conditions recorded":"Review original conditions"],
         ].map(([label,value])=><div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">{label}</dt><dd className="mt-2 break-words text-sm font-semibold">{value}</dd></div>)}
       </dl>
+      <section aria-labelledby="bid-source-checks" className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7">
+        <h2 id="bid-source-checks" className="text-xl font-semibold">Check the deadline and revisions before you bid</h2>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">Catalog deadline (UTC): <strong>{formatted(tender.deadline_at)}</strong>. This is a recorded deadline, not a live confirmation. The latest issuing-authority notice takes precedence.</p>
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6">
+          <li>Find reference <strong className="break-words">{tender.source_reference}</strong> in the original notice. Verify the current submission date and time zone.</li>
+          <li>Check the issuer’s corrigenda or addenda for extensions, changed requirements, replacement forms and cancellations. No revision status is inferred here.</li>
+          <li>Review required forms and signatures, bid security, eligibility, mandatory visits and the official submission method.</li>
+        </ol>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {url && <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="gth-btn inline-flex min-h-11 items-center">Verify at issuing source</a>}
+          {cpppCorrigenda && <a href={cpppCorrigenda} target="_blank" rel="noopener noreferrer nofollow" className="gth-btn inline-flex min-h-11 items-center">Open CPPP corrigenda index</a>}
+          <Link href={`/tender/assistant?tenderId=${encodeURIComponent(tender.id)}`} className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4">Open interactive bid checklist</Link>
+        </div>
+      </section>
       <TenderSaveCompare id={tender.id} title={tender.title}/>
       <ViralCardGenerator kind="tender" title={tender.title} subtitle={tender.buyer} price={formatTenderBudget(tender.estimated_value,tender.currency,language)} path={"/tender/"+encodeURIComponent(tender.id)}/>
       <div className="mt-4"><TenderBidGenerator tender={tender}/></div>

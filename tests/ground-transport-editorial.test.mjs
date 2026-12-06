@@ -22,9 +22,17 @@ test("ground transport guides are original substantial content with unique SEO s
 test("bus/train provide exactly one embedded checkout search and keep the travel guides", () => {
   const shell = load("src/components/travel/FlagshipTransportPage.tsx");
   const console = load("src/components/travel/FlagshipTransportConsole.tsx");
-  for (const mode of ["bus", "train"]) {
-    assert.ok(load("src/app/" + mode + "/page.tsx").includes('<FlagshipTransportPage mode="' + mode + '"/>'));
+  assert.match(load("src/app/bus/page.tsx"), /<FlagshipTransportPage mode="bus"\s*\/>/);
+  assert.match(load("src/app/train/page.tsx"), /<FlagshipTransportPage mode="train" railOnly\s*\/>/);
+  assert.match(shell, /<FlagshipTransportConsole[^>]+railOnly=\{railOnly\}/);
+  assert.match(console, /!railOnly&&<div role="group" aria-label="Transport mode"/);
+  for (const name of ["from","to"]) {
+    assert.ok(console.includes('mode==="train"?<RailStationInput name="'+name+'"'));
   }
+  assert.match(console,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
+  const stationInput=load("src/components/travel/RailStationInput.tsx");
+  assert.match(stationInput, /<input type="hidden" name=\{name\} value=\{chosen\?railStationValue\(chosen\):""\}/);
+  assert.match(stationInput, /setCustomValidity\(chosen\?"":"Choose a railway station/);
   assert.match(shell, /TransportRouteDiscovery mode=/);
   assert.equal((console.match(/<form /g) ?? []).length, 1);
   assert.match(console, /action="\/go\/transport\/reserve"/);

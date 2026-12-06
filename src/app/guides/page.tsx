@@ -1,3 +1,4 @@
+import PhotoCredits from "@/components/media/PhotoCredits";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
@@ -60,20 +61,21 @@ export default async function GuidesPage() {
         <h2 id="featured-photo-cities" className="text-2xl font-bold">Explore four cities</h2>
         <p className="mt-2 text-sm text-[var(--text-soft)]">Browse source-backed destination directories. Photos depict the places identified in their captions.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map(({place,photo})=><article key={place.slug} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+          {featured.map(({place,photo})=>!photo?<Link key={place.slug}
+            href={"/destinations/"+place.slug+"?"+new URLSearchParams({country:place.country})}
+            className="self-start border-b border-[var(--border)] px-1 py-3 text-sm font-semibold underline">
+            {place.city}, {place.country} · Open destination directory
+          </Link>:<article key={place.slug} data-photo-source={photo.sourcePage} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
             {photo&&<Image src={destinationPhotoPath(photo)} width={photo.width} height={photo.height} unoptimized
               alt={photo.subject} sizes="(max-width: 640px) 100vw, 25vw" className="aspect-video w-full object-cover" loading="lazy"/>}
             <div className="p-4">
               <h3 className="text-lg font-bold">{place.city}</h3>
               <p className="mt-1 text-sm text-[var(--text-soft)]">{place.country}</p>
               <Link href={"/destinations/"+place.slug+"?"+new URLSearchParams({country:place.country})} className="mt-3 inline-flex min-h-11 items-center underline">Open destination directory</Link>
-              {photo&&<p className="mt-2 text-xs text-[var(--text-soft)]">
-                Photo: <a href={photo.sourcePage} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.author}</a>{" · "}
-                <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">{photo.license}</a>{" · "}{photo.modifications}
-              </p>}
             </div>
           </article>)}
         </div>
+        <PhotoCredits photos={featured.map(({photo})=>photo)}/>
       </section>
       <MappedCityDiscovery cities={mapped} title="Find more cities with real mapped places" mediaSession={mediaSession}/>
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
@@ -85,7 +87,7 @@ export default async function GuidesPage() {
           <Link href="/blog" className="shrink-0 text-sm underline">All topics</Link>
         </div>
         <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {blogs.map((item,index) => (
+          {blogs.map((item,index) => !blogPhotos[index] ? <Link key={item.slug} href={`/blog/${item.slug}`} className="self-start border-b border-[var(--border)] px-1 py-3 text-sm font-semibold underline">{item.title} · Read guide</Link> : (
             <Link key={item.slug} href={`/blog/${item.slug}`}
               className="gth-glass group min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] transition-shadow hover:shadow-lg">
               {blogPhotos[index]&&<div className="relative aspect-[16/9]">

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {classifyRelease,verifyMergedEvidence,impactPlan,assertReleaseBaseline,classifyIncident} from "../scripts/release-policy.mjs";
+import {classifyRelease,verifyMergedEvidence,impactPlan,assertReleaseBaseline,classifyIncident,verifyProtectedPreviewReceipt} from "../scripts/release-policy.mjs";
 const a="a".repeat(40),b="b".repeat(40),t="c".repeat(40);
 const fixture=()=>({main:a,commit:{sha:a,parents:[{sha:"d".repeat(40)},{sha:b}],tree:{sha:t}},pr:{merged:true,merge_commit_sha:a,base:{ref:"main"},head:{sha:b,repo:{full_name:"p13780811-debug/GTH-tour-travels-booking"}},headTree:t,changed_files:1},files:["public/images/city.webp"],runs:[{name:"build",head_sha:b,event:"pull_request",status:"completed",conclusion:"success"}],checks:[{name:"build",head_sha:b,status:"completed",conclusion:"success"}],required:["build"]});
 test("routine static media and local CSS, nonruntime documentation, protected executable changes",()=>{assert.equal(classifyRelease(["public/images/city.webp"]),"routine");assert.equal(classifyRelease(["src/app/tours/Page.module.css"]),"routine");assert.equal(classifyRelease(["docs/ops.md"]),"none");for(const path of ["src/app/api/destination/route.ts","scripts/cloudflare-worker.mjs","src/app/globals.css","src/lib/supabase/travel-public-client.ts","package-lock.json","middleware.ts","supabase/migrations/new.sql","public/sw.js"])assert.equal(classifyRelease([path]),"protected");assert.throws(()=>classifyRelease(["../x"]));});
@@ -35,4 +35,11 @@ test("exact operational scripts do not force a Worker rebuild, unknown executabl
  assert.equal(classifyRelease([...paths,"public/images/city.webp"]),"protected");
  assert.equal(classifyRelease(["scripts/tenders/new-runtime.ts"]),"protected");
  assert.equal(classifyRelease([...paths,"src/app/destinations/[slug]/page.tsx"]),"protected");
+});
+
+test("protected production requires exact successful preview receipt, matching tree and approved PR",()=>{
+ const path=".github/workflows/cloudflare-pr309-preview.yml";
+ const fixture=()=>({pr:309,run:{id:123,event:"push",status:"completed",conclusion:"success",path,head_branch:"feat/public-partner-spotlight-20261205",head_sha:b},job:{name:"stage",status:"completed",conclusion:"success"},receipt:{source:b,tree:t,runId:"123",previewVersion:"12345678-1234-1234-1234-123456789abc"},expectedSource:b,expectedTree:t,expectedWorkflow:path});
+ assert.equal(verifyProtectedPreviewReceipt(fixture()),true);
+ for(const mutate of [x=>x.pr=310,x=>x.run.conclusion="failure",x=>x.job.conclusion="failure",x=>x.receipt.source=a,x=>x.receipt.tree=a,x=>x.receipt.runId="124",x=>x.receipt.previewVersion="",x=>x.run.path="other.yml",x=>x.run.head_sha=a]){const f=fixture();mutate(f);assert.throws(()=>verifyProtectedPreviewReceipt(f));}
 });
