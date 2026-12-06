@@ -92,6 +92,8 @@ test("host flight UI has neutral customer copy and central theme actions",()=>{
  assert.doesNotMatch(form,/"Search Trip\.com flights"|on Trip\.com/);
  assert.match(widget,/node\.classList\.add\("gth-btn-gold"\)/);
  assert.match(widget,/widgetObserver\.disconnect\(\)/);
+ assert.match(widget,/window\.cancelAnimationFrame\(themeFrame\)/);
+ assert.match(tabs,/flightSearch:nativeToken/);
  assert.match(widget,/node\.classList\.remove\("gth-btn-gold"\)/);
  assert.match(widget,/attributeFilter: \["aria-label", "type", "class"\]/);
  assert.doesNotMatch(tabs+form+widget,/style=\{|(?:bg|text|border)-\[#[0-9a-f]+\]|\.style\.setProperty\(/i);

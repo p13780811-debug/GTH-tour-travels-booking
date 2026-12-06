@@ -32,7 +32,7 @@ export default async function FlightsPage({searchParams}:Props){
   {!isResultsView&&<TravelSectionNav />}
   <div className="mx-auto w-full max-w-7xl min-w-0 px-3 pb-12 pt-4 sm:px-6">
    {isResultsView&&<h1 className="mb-3 text-2xl font-semibold">Flight results</h1>}
-   <FlightSupplierTabs surface="web" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)}/>
+   <FlightSupplierTabs surface="web" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
    {destinationCity&&!isResultsView&&<p className="mt-3 text-sm text-[var(--text-soft)]">Destination: {destinationCity}. Choose the exact arrival airport in the search form.</p>}
    {view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
    {!isResultsView&&!view.trip&&<PopularDestinations destinations={flightDestinations} origin={view.context.origin||"CCU"} mediaUrls={popularMedia}/>}

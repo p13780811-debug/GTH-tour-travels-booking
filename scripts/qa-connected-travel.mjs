@@ -119,9 +119,12 @@ try{
  await page.locator('input[name="tripVisitDate"]').fill("2026-12-20");await page.getByRole("button",{name:"Find experiences"}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")==="2026-12-20");
  await page.goto(origin+"/travel?tripCity=Dubai",{waitUntil:"networkidle"});
  await page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]').getByText("Isolated hotel search fixture").waitFor();
- await page.goto(origin+"/flights",{waitUntil:"networkidle"});assert.equal(await page.locator('#journey-search form[action="/go/marketplace"]').count(),1);assert.equal(await page.locator("#tpwl-search").count(),0);
- await page.getByRole("link",{name:"Compare another flight option",exact:true}).click();await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.locator('#journey-search form[action="/go/marketplace"]').count(),0);assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
- const tripAlternative=new URL(await page.getByRole("link",{name:"Search another flight network",exact:true}).getAttribute("href"));assert.equal(tripAlternative.origin,"https://www.trip.com");assert.equal(tripAlternative.pathname,"/flights/");assert.ok(tripAlternative.searchParams.get("Allianceid")&&tripAlternative.searchParams.get("SID"));
+ await page.goto(origin+"/flights",{waitUntil:"networkidle"});await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.locator("#flight-comparison form").count(),0);
+ const flightNav=page.getByRole("navigation",{name:"Flight search and fare comparison",exact:true});
+ await flightNav.getByRole("link",{name:"Compare Fares",exact:true}).click();await page.locator("#flight-comparison form").waitFor();assert.equal(await page.locator("#tpwl-search").count(),0);
+ const checkDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10),checkToken="BOM"+checkDate.slice(8,10)+checkDate.slice(5,7)+"BKK1";
+ await page.goto(origin+"/flights?flightSearch="+checkToken,{waitUntil:"networkidle"});
+ const tripAlternative=new URL(await flightNav.getByRole("link",{name:"Compare Fares ↗",exact:true}).getAttribute("href"));assert.equal(tripAlternative.origin,"https://www.trip.com");assert.equal(tripAlternative.pathname,"/flights/showfarefirst");assert.equal(tripAlternative.searchParams.get("ddate"),checkDate);assert.ok(tripAlternative.searchParams.get("Allianceid")&&tripAlternative.searchParams.get("SID"));
  await page.goto(origin+"/travel?travelMode=flights",{waitUntil:"networkidle"});
  await page.getByRole("link",{name:"Search flights",exact:true}).click();await page.locator('#travel-search [role="alert"]').waitFor();assert.equal(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),"#travel-search");
  const from=page.getByRole("combobox",{name:"From",exact:true}),to=page.getByRole("combobox",{name:"To",exact:true});

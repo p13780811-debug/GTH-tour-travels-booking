@@ -139,7 +139,10 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
         for (const node of mount.querySelectorAll<HTMLElement>('button, a[href], [role="button"]')) {
           const label = (node.getAttribute("aria-label") || node.textContent || "").trim().replace(/\s+/g, " ");
           const isSearchSubmit = id === "tpwl-search" && node.matches('button[type="submit"]');
-          if (!isSearchSubmit && !actionLabel.test(label)) continue;
+          if (!isSearchSubmit && !actionLabel.test(label)) {
+            if (themed.delete(node)) node.classList.remove("gth-btn-gold");
+            continue;
+          }
           if (!node.classList.contains("gth-btn-gold")) {
             node.classList.add("gth-btn-gold");
             themed.add(node);
@@ -148,7 +151,14 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
       }
       for (const node of themed) if (!node.isConnected) themed.delete(node);
     }
-    const widgetObserver = new MutationObserver(syncWidgetButtons);
+    let themeFrame: number | undefined;
+    const widgetObserver = new MutationObserver(() => {
+      if (themeFrame !== undefined || disposed) return;
+      themeFrame = window.requestAnimationFrame(() => {
+        themeFrame = undefined;
+        if (!disposed) syncWidgetButtons();
+      });
+    });
     for (const id of ["tpwl-search", "tpwl-tickets"]) {
       const mount = document.getElementById(id);
       if (mount) widgetObserver.observe(mount, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label", "type", "class"] });
@@ -195,6 +205,7 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
       headObserver.disconnect();
       widgetObserver.disconnect();
+      if (themeFrame !== undefined) window.cancelAnimationFrame(themeFrame);
       for (const node of themed) node.classList.remove("gth-btn-gold");
       if (currentScript) {
         currentScript.onload = null;
