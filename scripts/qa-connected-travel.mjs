@@ -19,7 +19,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.GTH_CONNECTED_QA_ORIGIN||"http://127.0.0.1:4212",evidence="/tmp/gth-connected-travel-qa";
 assert.equal(new URL(origin).hostname,"127.0.0.1");await mkdir(evidence,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.GTH_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
-const scenarios=[],errors=[],forbidden=[];let travelRsc=0,hotelDiscovery=0,experienceReads=0;
+const scenarios=[],errors=[],forbidden=[];let travelRsc=0,hotelDiscovery=0,experienceReads=0,arrivalReads=0,arrivalStatus=200;
 const trip="tripCountry=IN&tripCity=Mumbai&tripStart=2026-12-10&tripEnd=2026-12-14&tripRooms=2&tripAdults=2&tripChildren=4,9&tripCurrency=USD&tripFrom=LHR&tripTo=BOM";
 const sdk=String.raw`window.LiteAPI={init(){},SearchBar:{async create(options){document.querySelector(options.selector).innerHTML='<p>Isolated hotel search fixture</p><button type="button" id="gth-qa-hotel-submit">Find rooms fixture</button>';document.getElementById('gth-qa-hotel-submit').addEventListener('click',()=>options.onSearchClick({place:{place_id:'ChIJwe1EZjDG5zsRaYxkjY_tpF0'},checkin:'2026-12-10',checkout:'2026-12-14',occupancies:btoa(JSON.stringify([{adults:2,children:[4,9]},{adults:2,children:[]}]))}));}}};`;
 const avia=String.raw`document.getElementById('tpwl-search').innerHTML='<p>Existing Aviasales fixture</p>';document.getElementById('tpwl-tickets').innerHTML='<p>Existing result container</p>';`;
@@ -35,6 +35,10 @@ const route=async r=>{
   if(url.pathname==="/travel"&&r.request().headers().rsc)travelRsc++;
   if(url.pathname==="/api/hotels/discovery")hotelDiscovery++;
   if(url.pathname==="/api/travel/experiences")experienceReads++;
+  if(url.pathname==="/api/flights/arrival-hotels"&&/^[A-Z]{3}$/.test(url.searchParams.get("iata")||"")&&[...url.searchParams.keys()].length===1){
+   arrivalReads++;const airport=airportRows.find(row=>row[0]===url.searchParams.get("iata"));
+   return r.fulfill({status:arrivalStatus,contentType:"application/json",body:JSON.stringify({scope:{country:airport?.[3],city:airport?.[2],page:1},nearby:[],items:[],available:true,partial:true,placeId:null})});
+  }
   if(url.pathname!=="/api/flights/airport"&&url.pathname!=="/api/flights/airport-search"&&/\/api\/(?:flights|tours|activities)|\/api\/hotels\/reference\/places/.test(url.pathname)){forbidden.push(url.pathname);return r.abort();}
   if(url.pathname==="/api/hotels/discovery")return r.continue({headers:{...r.request().headers(),"x-vercel-ip-country":"IN","x-vercel-ip-city":"Mumbai"}});
   return r.continue();
@@ -136,6 +140,24 @@ try{
  const checkDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10),checkToken="BOM"+checkDate.slice(8,10)+checkDate.slice(5,7)+"BKK1";
  await page.goto(origin+"/flights?flightSearch="+checkToken,{waitUntil:"networkidle"});
  const tripAlternative=new URL(await flightNav.getByRole("link",{name:"Compare Fares ↗",exact:true}).getAttribute("href"));assert.equal(tripAlternative.origin,"https://www.trip.com");assert.equal(tripAlternative.pathname,"/flights/showfarefirst");assert.equal(tripAlternative.searchParams.get("ddate"),checkDate);assert.ok(tripAlternative.searchParams.get("Allianceid")&&tripAlternative.searchParams.get("SID"));
+ // Both actual flight surfaces: no eager hotel request, pinned summary after scrolling,
+ // and clean empty/429 fallback. All supplier traffic is intercepted above.
+ for(const [width,path,status] of [[1440,"/flights",200],[390,"/app/flights",429]]){
+  arrivalStatus=status;const probe=await browser.newPage({viewport:{width,height:640}});
+  probe.on("pageerror",error=>errors.push(error.message));await probe.context().route("**/*",route);
+  const beforeArrival=arrivalReads,token="CCU"+checkDate.slice(8,10)+checkDate.slice(5,7)+"RTM1";
+  await probe.goto(origin+path+"?flightSearch="+token,{waitUntil:"networkidle"});
+  const summary=probe.locator("[data-flight-sticky]");await summary.waitFor({state:"visible"});
+  assert.match(await summary.innerText(),/CCU → RTM/);await summary.getByRole("link",{name:"Compare Fares",exact:true}).waitFor();
+  assert.equal(arrivalReads,beforeArrival,"flight arrival fetch must not start on initial load");
+  await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();await probe.mouse.wheel(0,80);
+  await probe.waitForFunction(()=>{const bar=document.querySelector("[data-flight-sticky]");return bar&&getComputedStyle(bar).position==="fixed"&&bar.getBoundingClientRect().top>=0&&bar.getBoundingClientRect().top<200;});
+  await probe.getByText("Explore available stays with the booking providers.",{exact:false}).waitFor();
+  assert.equal(arrivalReads,beforeArrival+1);assert.equal(await probe.getByText("Hotel profiles could not be checked.",{exact:false}).count(),0);
+  await probe.getByRole("link",{name:"View all stays",exact:false}).waitFor();await probe.getByRole("link",{name:"Compare on Trip.com",exact:true}).waitFor();
+  await probe.screenshot({path:evidence+"/arrival-"+width+".png"});await probe.close();
+ }
+ arrivalStatus=200;
  await page.goto(origin+"/travel?travelMode=flights",{waitUntil:"networkidle"});
  await page.getByRole("link",{name:"Search flights",exact:true}).click();await page.locator('#travel-search [role="alert"]').waitFor();assert.equal(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),"#travel-search");
  const from=page.getByRole("combobox",{name:"From",exact:true}),to=page.getByRole("combobox",{name:"To",exact:true});
