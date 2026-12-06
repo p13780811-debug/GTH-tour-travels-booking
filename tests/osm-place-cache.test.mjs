@@ -14,9 +14,10 @@ function harness(){
  const shared={"server-only":{},"next/cache":caches,"@supabase/supabase-js":{createClient:(url,key)=>{assert.equal(key,"anon-fixture");return db;}}};
  const contract=compile("src/lib/travel/osm-place.ts",{"./cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"DF3NBKA"}});
  const shield=compile("src/lib/supabase/public-read-shield.ts",{"server-only":{}});
- const reader=compile("src/lib/travel/osm-place-reader.ts",{...shared,react:{cache:fn=>fn},"./osm-place":contract,"@/lib/supabase/public-read-shield":shield,"@/lib/supabase/public-client":{createAnonymousPublicClient:()=>db}});
+ const reader=compile("src/lib/travel/osm-place-reader.ts",{...shared,react:{cache:fn=>fn},"./osm-place":contract,"@/lib/supabase/public-read-shield":shield,"@/lib/supabase/travel-public-client":{createTravelPublicClient:()=>db}});
  const site={isPublicLaunch:()=>launched,siteOrigin:()=>"https://www.gthproglobal.com"};
- const sitemaps=compile("src/lib/seo/osm-sitemaps.ts",{...shared,"./site":site,"@/lib/travel/osm-place":contract,"@/lib/travel/osm-place-reader":reader});
+ const config=compile("src/lib/supabase/travel-public-config.ts",{});
+  const sitemaps=compile("src/lib/seo/osm-sitemaps.ts",{...shared,"@/lib/supabase/travel-public-config":config,"./site":site,"@/lib/travel/osm-place":contract,"@/lib/travel/osm-place-reader":reader});
  const index=compile("src/app/attractions/sitemap.xml/route.ts",{"@/lib/seo/osm-sitemaps":sitemaps,"@/lib/seo/site":site});
  const route=compile("src/app/attractions/sitemaps/[country]/[page]/route.ts",{"@/lib/seo/osm-sitemaps":sitemaps,"@/lib/seo/site":site});
  return {source,reader,sitemaps,index,route,calls,cacheOptions,advance:ms=>now+=ms,fail:value=>failed=value,launch:value=>launched=value,enabled:value=>enabled=value};

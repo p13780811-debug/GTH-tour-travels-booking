@@ -1,3 +1,4 @@
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
 
 import { cache } from "react";
@@ -12,8 +13,7 @@ const PLACE_ID = /^ChIJ[A-Za-z0-9_-]{12,80}$/;
 
 /** No paid Places API, no geocoding and no database mutation. */
 export const verifiedMaldivesPlaceId = cache(async (): Promise<string | null> => {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const {url,key} = configuredTravelPublicDb();
   if (!url || !key) return null;
   try {
     const db = createClient(url, key, {

@@ -1,14 +1,14 @@
 import "server-only";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
-import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {createPublicReadShield} from "@/lib/supabase/public-read-shield";
 import {countryCodeForDestinationName} from "@/lib/travel/osmCountryCodes";
 import {MOBILITY_CITIES,mobilityCity,validMobilitySlug} from "./city";
 
 const cityShield=createPublicReadShield({deadlineMs:2500});
 const readCatalogCity=async (slug:string)=>cityShield.run(async signal=>{
-  const supabase=createAnonymousPublicClient();
+  const supabase=createTravelPublicClient();
   if(!supabase)throw Error("Mobility catalog unavailable");
   const {data,error}=await supabase.from("destinations").select("slug,name,country,country_code")
     .eq("slug",slug).is("is_active",true).limit(1).abortSignal(signal).maybeSingle();

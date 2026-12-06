@@ -1,3 +1,5 @@
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import PhotoCredits from "@/components/media/PhotoCredits";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {resolveLocationPhoto} from "@/lib/media/locationMedia";
@@ -46,8 +48,7 @@ type DestinationDetail = DestinationOverview & { description: string; country: s
 
 // Cache successful anonymous reads by both route slug and validated country.
 const readDestination = unstable_cache(async (slug: string, countryFilter: string) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const {url,key} = configuredTravelPublicDb();
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
     const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
@@ -174,13 +175,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   // country labels, stadium flightCity or an OSM hotel ID.
   const enabled = unifiedCityRouterEnabled();
   let city: CityContext | null = null;
-  if (enabled && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (enabled) {
     try {
-      const db = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-        {auth:{persistSession:false,autoRefreshToken:false}},
-      );
+      const db = createTravelPublicClient();
       // Reuse the exact UUID from the country-filtered public destination lookup.
       // Looking up slug alone could bind the wrong country to a supplier hub.
       if (destination.cityId) {

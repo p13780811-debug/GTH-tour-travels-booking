@@ -1,3 +1,4 @@
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
 import {unstable_cache} from "next/cache";
 import {createClient} from "@supabase/supabase-js";
@@ -6,7 +7,7 @@ import {OSM_SEO_CACHE_SECONDS,isIndexableOsmPlace,osmPlacePath,type OsmPlace} fr
 import {OSM_PLACE_FIELDS} from "@/lib/travel/osm-place-reader";
 export const OSM_SITEMAP_SIZE=1000;
 function db(){
- const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ const {url,key}=configuredTravelPublicDb();
  if(!url||!key)throw Error("Mapped-place sitemap source unavailable");
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }

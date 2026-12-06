@@ -41,7 +41,7 @@ jobs:
       GTH_HOTEL_EDGE_URL: https://dqprqjmhxjnrllczqyhz.supabase.co/functions/v1/gth-hotel-ingest
       GTH_INGESTION_ENABLED: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
       - name: Resolve curated region and country
@@ -127,7 +127,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --proto '=https' --max-time 2400 \
+          curl -fL --retry 3 --retry-all-errors --retry-max-time 900 \
+            --connect-timeout 20 --proto '=https' --proto-redir '=https' --max-time 2400 \
             -o region.osm.pbf "https://download.geofabrik.de/$REGION-latest.osm.pbf"
           test -s region.osm.pbf
       - name: Extract source-located accommodation points and mapped areas

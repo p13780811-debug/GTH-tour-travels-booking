@@ -1,3 +1,4 @@
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import {createClient} from "@supabase/supabase-js";
 import {searchWorldwideCities} from "@/lib/router/worldCitySearch";
 export const dynamic="force-dynamic";
@@ -15,7 +16,7 @@ export async function GET(request:Request){
    return Response.json(rows.filter(x=>x&&typeof x.name==="string"&&x.name.length<=75&&/^[\p{L}\p{M}\p{N} .,’'()-]+$/u.test(x.name)&&/^[A-Z]{3}$/.test(x.code)&&/^[A-Z]{2}$/.test(x.country_code)).slice(0,8).map(x=>({name:x.name,countryCode:x.country_code,code:x.code})),{headers:{"Cache-Control":"public, max-age=60, s-maxage=300"}});
   }catch{return Response.json([]);}
  }
- const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ const {url,key}=configuredTravelPublicDb();
  if(!url||!key)return Response.json([],{status:503,headers:{"Cache-Control":"no-store"}});
  try{
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});

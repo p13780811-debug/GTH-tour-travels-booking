@@ -1,3 +1,5 @@
+import {unstable_cache} from "next/cache";
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
 import {createClient} from "@supabase/supabase-js";
 
@@ -29,9 +31,9 @@ export function cityExplorerHref(filters:MappedCityFilters){
  return "/attractions/cities"+(params.toString()?"?"+params.toString():"");
 }
 /** Public anon/RLS reads only. Real city tags are sparse and NOT a global gazetteer. */
-export async function listMappedCities(filters:MappedCityFilters={}):Promise<{items:MappedCity[];total:number;page:number;pageSize:number}>{
+async function readMappedCities(filters:MappedCityFilters={}):Promise<{items:MappedCity[];total:number;page:number;pageSize:number}>{
  if(!validCityFilters(filters))throw new Error("Invalid mapped-city filters");
- const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ const {url,key:anon}=configuredTravelPublicDb();
  if(!url||!anon)throw new Error("Public mapped-city data unavailable");
  const page=filters.page||1,pageSize=filters.pageSize||36;
  const db=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -45,4 +47,10 @@ export async function listMappedCities(filters:MappedCityFilters={}):Promise<{it
  if(error)throw new Error("Mapped-city index temporarily unavailable");
  return {items:(data??[]).map(x=>({...x,records:Number(x.records)||0})) as MappedCity[],
   total:count||0,page,pageSize};
+}
+
+const cachedMappedCities=unstable_cache(readMappedCities,["gth-mapped-city-counts-v2"],{revalidate:1800,tags:["gth-osm-place-seo"]});
+export async function listMappedCities(filters:MappedCityFilters={}){
+ if(!validCityFilters(filters))throw Error("Invalid mapped-city filters");
+ return cachedMappedCities({country:filters.country,search:filters.search,page:filters.page||1,pageSize:filters.pageSize||36});
 }
