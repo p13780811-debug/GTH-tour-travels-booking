@@ -1,6 +1,8 @@
 import {execFileSync} from "node:child_process";
-import {appendFileSync} from "node:fs";
-import {verifyMergedEvidence} from "./release-policy.mjs";
+import {appendFileSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {verifyMergedEvidence,impactPlan,assertReleaseBaseline} from "./release-policy.mjs";
 const repo="p13780811-debug/GTH-tour-travels-booking";
 const sha=process.env.GITHUB_SHA;
 if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=="refs/heads/main"||!["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME))throw Error("Untrusted release invocation");
@@ -13,11 +15,42 @@ if(associated.length!==1)throw Error("Expected one exact merged PR; direct pushe
 const pr=get("pulls/"+associated[0].number);
 pr.headTree=get("git/commits/"+pr.head.sha).tree.sha;
 if(pr.changed_files>300)throw Error("Large release requires explicit review");
-const files=[];
-for(let page=1;files.length<pr.changed_files&&page<=3;page++)files.push(...get("pulls/"+pr.number+"/files?per_page=100&page="+page).map(f=>f.filename));
+const changes=[];
+for(let page=1;changes.length<pr.changed_files&&page<=3;page++)changes.push(...get("pulls/"+pr.number+"/files?per_page=100&page="+page));
+const files=changes.map(f=>f.filename);
+if(changes.some(f=>f.status==="renamed"||f.status==="removed"))throw Error("Rename/deletion requires protected release review");
+
 const runData=get("actions/runs?head_sha="+pr.head.sha+"&event=pull_request&per_page=100");
 const checkData=get("commits/"+pr.head.sha+"/check-runs?per_page=100&filter=latest");
 if(runData.total_count!==runData.workflow_runs.length||checkData.total_count!==checkData.check_runs.length)throw Error("Incomplete CI inventory");
 const risk=verifyMergedEvidence({commit,pr,main,files,runs:runData.workflow_runs,checks:checkData.check_runs,required:["GTH Production Check","Cloudflare OpenNext compatibility build"]});
+const plan=impactPlan(files);
+console.log("Impact accounting: "+JSON.stringify(plan));
+if(risk==="routine"){
+ let receipt={source:process.env.GTH_RELEASE_BASE_SHA,version:process.env.GTH_RELEASE_BASE_VERSION};
+ const history=get("actions/workflows/gth-reusable-cloudflare-release.yml/runs?branch=main&status=success&per_page=50");
+ for(const run of history.workflow_runs){
+   if(run.path!==".github/workflows/gth-reusable-cloudflare-release.yml"||run.head_branch!=="main"||run.conclusion!=="success")continue;
+   const artifacts=get("actions/runs/"+run.id+"/artifacts?per_page=100");
+   const found=artifacts.artifacts.filter(a=>a.name==="gth-production-release-receipt"&&!a.expired);
+   if(!found.length)continue;
+   if(found.length!==1)throw Error("Ambiguous prior release receipt");
+   const jobs=get("actions/runs/"+run.id+"/jobs?per_page=100");
+   if(!jobs.jobs.some(j=>j.name==="deploy"&&j.conclusion==="success"))throw Error("Unverified prior release");
+   const dir=mkdtempSync(join(tmpdir(),"gth-release-receipt-"));
+   try{
+     execFileSync("gh",["run","download",String(run.id),"--repo",repo,"--name","gth-production-release-receipt","--dir",dir],{timeout:35000,stdio:"pipe"});
+     receipt=JSON.parse(readFileSync(join(dir,"receipt.json"),"utf8"));
+     if(receipt.source!==run.head_sha)throw Error("Receipt source mismatch");
+   }finally{rmSync(dir,{recursive:true,force:true});}
+   break;
+ }
+ if(!/^[a-f0-9]{40}$/.test(receipt.source||""))throw Error("Configure a verified initial production checkpoint");
+ execFileSync("git",["merge-base","--is-ancestor",receipt.source,commit.parents[0].sha],{stdio:"ignore"});
+ const prior=execFileSync("git",["diff","--name-only","--no-renames","-z",receipt.source,commit.parents[0].sha],{encoding:"utf8"}).split("\0").filter(Boolean);
+ assertReleaseBaseline(receipt,prior);
+ appendFileSync(process.env.GITHUB_OUTPUT,"previous_version="+receipt.version+"\n");
+}
 appendFileSync(process.env.GITHUB_OUTPUT,"risk="+risk+"\n");
+
 console.log("Verified merged PR #"+pr.number+"; release classification: "+risk);

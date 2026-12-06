@@ -17,6 +17,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 jobs:
   verify:
@@ -29,26 +31,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Reuse exact merged-tree CI evidence on main
+        id: prior
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if node scripts/reuse-main-ci.mjs .github/workflows/gth-homepage-v13-check.yml verify; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+            echo "No exact prior evidence; run existing verification."
+          fi
       - name: Setup Node
+        if: steps.prior.outputs.reuse != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - name: Install dependencies
+        if: steps.prior.outputs.reuse != 'true'
         run: npm ci --legacy-peer-deps
       - name: Typecheck
+        if: steps.prior.outputs.reuse != 'true'
         run: npx tsc --noEmit
       - name: Security regression tests
+        if: steps.prior.outputs.reuse != 'true'
         run: npm run test:security
       - name: Setup Python
+        if: steps.prior.outputs.reuse != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Registry ingestion regression tests
+        if: steps.prior.outputs.reuse != 'true'
         run: python -m unittest discover -s tests -p 'test_rera_*.py'
       - name: Lint
+        if: steps.prior.outputs.reuse != 'true'
         run: npm run lint
       - name: Production build
+        if: steps.prior.outputs.reuse != 'true'
         run: npm run build
 
   maharera-authorized-daily-ingestion:

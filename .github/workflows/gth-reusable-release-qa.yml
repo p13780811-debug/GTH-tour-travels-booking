@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/release-*.mjs'
+      - 'scripts/reuse-main-ci.mjs'
       - 'scripts/release-infra-snapshot.py'
       - 'tests/release-policy.test.mjs'
       - '.github/workflows/gth-reusable-cloudflare-release.yml'
@@ -21,4 +22,4 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/release-policy.test.mjs
-      - run: node --check scripts/release-evidence.mjs && python3 -m py_compile scripts/release-infra-snapshot.py
+      - run: node --check scripts/release-evidence.mjs && node --check scripts/reuse-main-ci.mjs && python3 -m py_compile scripts/release-infra-snapshot.py
