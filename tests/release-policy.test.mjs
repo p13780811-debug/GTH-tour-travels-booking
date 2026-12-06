@@ -27,3 +27,12 @@ test("external outage is never a rollback trigger; genuine version-specific regr
  assert.equal(classifyIncident({kind:"application",changed:true,firstPartyContractFailed:true,priorVersionHealthy:true}),"rollback-candidate");
  assert.equal(classifyIncident({kind:"application",changed:true,firstPartyContractFailed:true,priorVersionHealthy:false}),"investigate");
 });
+
+test("exact operational scripts do not force a Worker rebuild, unknown executable files stay protected",()=>{
+ const paths=["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"];
+ assert.equal(classifyRelease(paths),"none");
+ assert.doesNotThrow(()=>assertReleaseBaseline({source:a,version:"12345678-1234-1234-1234-123456789abc"},paths));
+ assert.equal(classifyRelease([...paths,"public/images/city.webp"]),"protected");
+ assert.equal(classifyRelease(["scripts/tenders/new-runtime.ts"]),"protected");
+ assert.equal(classifyRelease([...paths,"src/app/destinations/[slug]/page.tsx"]),"protected");
+});
