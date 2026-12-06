@@ -77,6 +77,31 @@ if(flight320Scope){
   git("diff","--exit-code",arrivalBase,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","src/components/flights/AviasalesWhiteLabel.tsx","supabase",".github/workflows",":(exclude)src/app/api/flights/airport/route.ts",":(exclude)src/app/api/flights/airport-search/route.ts");
  }
 
+
+// PR323: exact flight-only cache reader and sticky-summary bugfix.
+// Preserve every other supplier, security, theme and deployment boundary.
+const arrival323Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/323/merge"&&process.env.GITHUB_BASE_REF==="main"&&
+ process.env.GITHUB_HEAD_REF==="fix/flight-arrival-zero-quota-sticky-20261207";
+const arrival323Base="2a417e358a2424649a91408c1e8cc4d4f1f6";
+const arrival323Snapshot="0c1e680ef044f1ad59c043f229ba0c90975cba74";
+const arrival323Files=new Set(["scripts/cloudflare-hotel-content.mjs","scripts/qa-connected-travel.mjs","src/app/api/flights/arrival-hotels/route.ts","src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightStickySearch.tsx","src/lib/flights/arrival-marketplace.ts","src/lib/travel/nuitee-free-hotels.ts","src/lib/travel/trip-direct-affiliate.ts","tests/cloudflare-hotel-content.test.mjs","tests/flight-partner-comparison.test.mjs"]);
+const arrival323Guard="scripts/check-connected-travel-boundaries.mjs";
+function matchesArrival323Snapshot(path){
+ return arrival323Scope&&arrival323Files.has(path)&&git("rev-parse",arrival323Snapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(arrival323Scope){
+ if(git("rev-parse","HEAD^1").trim()!==arrival323Base)throw Error("PR323 base differs from the scoped candidate");
+ git("merge-base","--is-ancestor",arrival323Snapshot,"HEAD^2");
+ const actual=git("diff","--name-only",arrival323Base,"HEAD").trim().split("\n").filter(Boolean);
+ if(actual.length!==arrival323Files.size+1||actual.some(p=>p!==arrival323Guard&&!arrival323Files.has(p)))throw Error("PR323 scope drift");
+ for(const p of arrival323Files)if(!matchesArrival323Snapshot(p))throw Error("PR323 candidate blob drift: "+p);
+ const drift=[git("diff","--name-only",arrival323Snapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(p=>p!==arrival323Guard))throw Error("PR323 unexpected runtime or worktree changes");
+ git("diff","--exit-code",arrival323Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/lib/router","src/lib/security","src/components/hotel","src/app/api/hotels","src/components/flights/AviasalesWhiteLabel.tsx","src/lib/flights/partner-comparison.ts","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
  const flightHandoffScope=process.env.GITHUB_HEAD_REF==="feat/travel-flights-12go-primary-avia-fallback-20261119";
  const hotelHandoffScope=process.env.GITHUB_HEAD_REF==="fix/hotel-goa-dubai-booking-and-directory-20261119";
  const hotelDirectScope=process.env.GITHUB_HEAD_REF==="fix/travel-hotels-nuitee-direct-20261119";
@@ -259,6 +284,7 @@ if(task05Scope){
   !matchesTask06Snapshot(path) &&
   !matchesFlight320Snapshot(path) &&
   !matchesArrivalSnapshot(path) &&
+  !matchesArrival323Snapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
