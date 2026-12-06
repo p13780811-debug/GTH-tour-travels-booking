@@ -98,3 +98,52 @@ test("host flight UI has neutral customer copy and central theme actions",()=>{
  assert.match(widget,/attributeFilter: \["aria-label", "type", "class"\]/);
  assert.doesNotMatch(tabs+form+widget,/style=\{|(?:bg|text|border)-\[#[0-9a-f]+\]|\.style\.setProperty\(/i);
 });
+
+
+import {exactArrivalAirport,airportPoint,arrivalDistanceKm,nearbyArrivalAirports,selectArrivalHotels,nextArrivalDay} from "../src/lib/flights/arrival-marketplace.ts";
+const dxb={code:"DXB",name:"Dubai International Airport",city:"Dubai",countryCode:"AE",icao:"OMDB"};
+const goi={code:"GOI",name:"Dabolim",city:"Goa",countryCode:"IN",icao:"VOGO"};
+const gox={code:"GOX",name:"Manohar",city:"Mopa",countryCode:"IN",icao:"VOGA"};
+test("arrival scope uses exact airport identity, never a city or invalid token",()=>{
+ assert.equal(exactArrivalAirport("DXB",[dxb]),dxb);
+ assert.equal(exactArrivalAirport("DXB",[dxb,dxb]),null);
+ for(const code of ["Dubai","dxb","DXB&country=IN",["DXB"],"UNKNOWN"])assert.equal(exactArrivalAirport(code,[dxb]),null);
+ assert.equal(airportPoint({...dxb,countryCode:"IN"}),null);
+ assert.equal(airportPoint({...dxb,icao:"INVALID"}),null);
+ assert.equal(nearbyArrivalAirports(goi,[goi,gox,dxb])[0].airport.code,"GOX");
+ assert.equal(nearbyArrivalAirports(dxb,[goi,gox]).length,0);
+ assert.equal(arrivalDistanceKm(airportPoint(dxb),null,55),null);
+});
+test("airport hotel records are distance-ranked, scoped and deduplicated; city fallback never mislabels proximity",()=>{
+ const profile=(id,lat,lon,city="Dubai",country="AE")=>({id,name:id+" hotel",latitude:lat,longitude:lon,city,country,address:"Test address",image:null});
+ const point=airportPoint(dxb);
+ const response={scope:{country:"AE",city:"Dubai",page:1},available:true,nearby:[profile("far",25.10,55.2),profile("near",point.lat+.01,point.lon),profile("closest",point.lat,point.lon),profile("wrong",point.lat,point.lon,"Dubai","IN"),profile("unknown",null,null)],items:[profile("near",point.lat,point.lon),profile("unrelated",25.1,55.2,"Abu Dhabi")]};
+ const parsed=selectArrivalHotels(response,dxb);
+ assert.deepEqual(parsed.nearby.map(h=>h.id),["closest","near"]);
+ assert.deepEqual(parsed.city.map(h=>h.id),["far","unknown"]);
+ assert.equal(selectArrivalHotels({...response,scope:{...response.scope,country:"IN"}},dxb),null);
+ const unknownPoint={...dxb,icao:"UNKNOWN"};
+ const fallback=selectArrivalHotels(response,unknownPoint);
+ assert.equal(fallback.nearby.length,0);
+ assert.ok(fallback.city.every(h=>h.distanceKm===null));
+ assert.equal(nextArrivalDay("2026-12-31"),"2027-01-01");
+ assert.equal(nextArrivalDay("2026-02-31"),"");
+});
+test("both flight surfaces share arrival marketplace and sticky summary without altering native widget",()=>{
+ for(const path of ["../src/app/flights/page.tsx","../src/app/app/flights/page.tsx"]){
+  const source=readFileSync(new URL(path,import.meta.url),"utf8");
+  assert.match(source,/<FlightStickySearch/);
+  assert.match(source,/<FlightArrivalMarketplace context=\{arrivalContext\}/);
+  assert.match(source,/isResultsView\?decodedArrival:/);
+  assert.match(source,/<AviasalesWhiteLabel/);
+ }
+ const source=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");
+ assert.match(source,/sticky z-30/);
+ assert.match(source,/ResizeObserver/);
+ assert.match(source,/Edit search/);
+ const arrival=readFileSync(new URL("../src/components/flights/FlightArrivalMarketplace.tsx",import.meta.url),"utf8");
+ assert.match(arrival,/partnerSearchHref\("transfers",destination\)/);
+ assert.match(arrival,/partnerSearchHref\("cars",destination\)/);
+ assert.match(arrival,/\/flights\/out\/airhelp/);
+ assert.match(arrival,/\/flights\/out\/compensair/);
+});
