@@ -19,7 +19,7 @@ const pillarRules=[
  ["events",/^src\/(?:app\/(?:tickets|stadiums)\/|lib\/travel\/stadium)/],
 ];
 export function impactPlan(paths){
- if(!Array.isArray(paths)||paths.some(p=>typeof p!=="string"||!p||p.includes("..")||p.startsWith("/")||p.includes("\0")))throw Error("Invalid release paths");
+ if(!Array.isArray(paths)||paths.some(p=>typeof p!=="string"||!p||p.startsWith("/")||p.includes("\\")||p.includes("\0")||p.split("/").some(part=>part===""||part==="."||part==="..")))throw Error("Invalid release paths");
  const runtime=paths.filter(p=>!isControl(p)),domains=new Set();
  let shared=false;
  for(const path of runtime){
@@ -48,7 +48,13 @@ export function verifyMergedEvidence({commit,pr,main,files,runs,checks,required}
  if(!Array.isArray(runs)||!runs.length||runs.some(r=>r.head_sha!==pr.head.sha||r.event!=="pull_request"||r.status!=="completed"||r.conclusion!=="success"))throw Error("PR CI evidence not fully successful");
  for(const name of required)if(!runs.some(r=>r.name===name))throw Error("Missing required workflow: "+name);
  const skip=new Set(["repair","maharera-authorized-daily-ingestion","Supabase Preview"]);
- if(!checks.length||checks.some(c=>c.head_sha!==pr.head.sha||c.status!=="completed"||!(c.conclusion==="success"||c.conclusion==="skipped"&&skip.has(c.name))))throw Error("Incomplete or failed PR check evidence");
+ // This source monitor is intentionally schedule/manual-only. Its paired offline
+ // schema job and exact PR workflow must have succeeded; never accept a failure.
+ const officialMonitorSkipped=c=>c.name==="live-official-source-monitor"&&runs.some(r=>
+  r.name==="GTH Tender Official Source Diagnostics"&&r.path===".github/workflows/tender-sources-diagnostics.yml"&&
+  c.details_url?.startsWith("https://github.com/"+repo+"/actions/runs/"+r.id+"/job/")&&
+  checks.some(x=>x.name==="verify-open-source-schemas"&&x.head_sha===pr.head.sha&&x.status==="completed"&&x.conclusion==="success"&&x.details_url?.startsWith("https://github.com/"+repo+"/actions/runs/"+r.id+"/job/")));
+ if(!checks.length||checks.some(c=>c.head_sha!==pr.head.sha||c.status!=="completed"||!(c.conclusion==="success"||c.conclusion==="skipped"&&(skip.has(c.name)||officialMonitorSkipped(c)))))throw Error("Incomplete or failed PR check evidence");
  return risk;
 }
 export function assertReleaseBaseline(receipt,previousChanges){
@@ -71,4 +77,12 @@ export function verifyProtectedPreviewReceipt({pr,run,job,receipt,expectedSource
  !sha.test(expectedSource||"")||!sha.test(expectedTree||"")||
  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt?.previewVersion||""))throw Error("Exact successful protected preview receipt missing");
  return true;
+}
+
+// One-time, exact PR309 release-control recovery. No runtime or workflow delta.
+export function assertPr309Recovery({current,candidate,paths}){
+ const expected="69ab958ff324dcce9bf19327db617ff09528c138";
+ const allowed=["scripts/release-evidence.mjs","scripts/release-policy.mjs","tests/release-policy.test.mjs"];
+ if(!sha.test(current?.sha||"")||candidate?.sha!==expected||current.parents?.length!==1||current.parents[0].sha!==expected||
+ !Array.isArray(paths)||paths.length!==allowed.length||[...paths].sort().some((p,i)=>p!==allowed[i])||classifyRelease(paths)!=="none")throw Error("Unapproved PR309 recovery delta");
 }
