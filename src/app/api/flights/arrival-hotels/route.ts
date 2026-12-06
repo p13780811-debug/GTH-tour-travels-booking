@@ -2,6 +2,7 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import {parseAirportIataQuery,selectArrivalHotels} from "@/lib/flights/arrival-marketplace";
 import {getCachedFlightHotelProfiles} from "@/lib/travel/nuitee-free-hotels";
 import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
+import {createAnonymousPublicClient} from "@/lib/supabase/public-client";
 import {hotelSourceImageUrl} from "@/lib/travel/hotel-source-image";
 import {cityLabels} from "@/lib/travel/hotel-geo-bounds";
 const noStore={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
@@ -22,10 +23,13 @@ export async function GET(request:Request){
  try{const hit=await edge?.match(key);if(hit)return hit;}catch{/* optional edge cache */}
  const dbRead=async()=>{
   const db=createTravelPublicClient(),signal=AbortSignal.timeout(3500),labels=cityLabels(city);
-  const [hotels,destinations]=await Promise.all([
-   db.from("hotels").select("id,name,city,country_code,address,image_url").eq("country_code",airport.countryCode).in("city",labels).eq("is_public",true).eq("media_rights_verified",true).not("source_name","is",null).not("source_url","is",null).order("name").limit(24).abortSignal(signal),
+  const hotelQuery=(client:ReturnType<typeof createTravelPublicClient>)=>client.from("hotels").select("id,name,city,country_code,address,image_url").eq("country_code",airport.countryCode).in("city",labels).eq("is_public",true).eq("media_rights_verified",true).not("source_name","is",null).not("source_url","is",null).order("name").limit(24).abortSignal(signal);
+  let [hotels,destinations]=await Promise.all([
+   hotelQuery(db),
    db.from("destinations").select("name,country_code,nuitee_place_id").eq("country_code",airport.countryCode).in("name",labels).eq("is_active",true).limit(3).abortSignal(signal)
   ]);
+  // The existing public hotel directory may still be in Core while destinations live in Travel.
+  if(hotels.error||!hotels.data?.length){try{const directory=createAnonymousPublicClient();if(directory&&!signal.aborted){const fallback=await hotelQuery(directory);if(!fallback.error)hotels=fallback;}}catch{/* preserve current partial result */}}
   const ids=new Set((destinations.error?[]:destinations.data||[]).map(row=>row.nuitee_place_id).filter((id):id is string=>typeof id==="string"&&/^[A-Za-z0-9_-]{5,255}$/.test(id)));
   const items=(hotels.error?[]:hotels.data||[]).flatMap(row=>{const image=hotelSourceImageUrl(row.image_url);return image?[{id:row.id,name:row.name,city:row.city,country:row.country_code,address:row.address,image,latitude:null,longitude:null}]:[];});
   return {items,placeId:ids.size===1?[...ids][0]:null,partial:!!hotels.error||!!destinations.error};

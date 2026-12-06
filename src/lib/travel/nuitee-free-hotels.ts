@@ -48,7 +48,7 @@ export async function getCachedFlightHotelProfiles(country:string,city:string):P
   if(!binding)return {items:[],hasMore:false};
   const endpoint=new URL("https://hotel-content.internal/profiles");
   endpoint.search=new URLSearchParams({country:scope.country,city:scope.city,page:"1",cacheOnly:"1"}).toString();
-  const response=await binding.get(binding.idFromName("global-hotel-content-v1")).fetch(new Request(endpoint));
+  const response=await binding.get(binding.idFromName("global-hotel-content-v1")).fetch(new Request(endpoint,{signal:AbortSignal.timeout(3500)}));
   if(!response.ok)throw Error("Hotel cache unavailable");
   const result=await response.json() as HotelContentPage;
   if(!result||!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
