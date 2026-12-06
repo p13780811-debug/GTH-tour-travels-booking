@@ -34,7 +34,7 @@ test("historical root ?flightSearch= link is redirected only for safe flight tok
   assert.equal(/^[A-Za-z0-9]{10,40}$/.test("https://bad.site"),false);
 });
 
-test("provider controls Booking.com hotel option, with flight-only instruction and GTH hotel route",()=>{
+test("provider hotel option remains explicit; GTH hotel route stays separate",()=>{
   const s=read("src/components/flights/AviasalesWhiteLabel.tsx");
   const page=read("src/app/flights/page.tsx");
   assert.match(s,/Show hotels/);
@@ -44,7 +44,7 @@ test("provider controls Booking.com hotel option, with flight-only instruction a
   assert.doesNotMatch(s,/window\.open\(|booking\.com|hotellook/);
 });
 
-test("CSS and hero not changed as a workaround for routing",()=>{
+test("root typography stays unchanged while flight page keeps native result routing",()=>{
   const page=read("src/app/flights/page.tsx");
   const root=read("src/app/layout.tsx");
   assert.match(page,/Find your next flight/);
@@ -57,7 +57,7 @@ test("CSS and hero not changed as a workaround for routing",()=>{
 test("real flightSearch results suppress the host's fake loading/Retry card but leave TPWL intact", () => {
   const page = read("src/app/flights/page.tsx");
   const component = read("src/components/flights/AviasalesWhiteLabel.tsx");
-  assert.match(page, /flightSearch\?: string/);
+  assert.match(page, /FlightWorkspaceQuery/);
   assert.match(page, /const isResultsView = typeof query\.flightSearch === "string"/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
   assert.match(component, /export default function AviasalesWhiteLabel\(\{ isResultsView = false, resultsPath = "\/flights" \}/);

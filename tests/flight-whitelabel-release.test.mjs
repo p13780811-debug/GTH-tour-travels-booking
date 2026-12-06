@@ -20,7 +20,7 @@ test("real Travelpayouts White Label Web 23459 is the Flights primary UI", () =>
   assert.doesNotMatch(widget, /dangerouslySetInnerHTML|eval\(|document\.write|NEXT_PUBLIC_.*SECRET/);
 });
 
-test("flight page includes complete airport journey sections without touching other modules", () => {
+test("flight page keeps airport journey services separate without removing their integrations", () => {
   const page = read("src/app/flights/page.tsx");
   const services = read("src/components/flights/FlightJourneyServices.tsx");
   const categories = read("src/lib/flights/service-categories.ts");
@@ -35,6 +35,7 @@ test("flight page includes complete airport journey sections without touching ot
   assert.match(services, /snap-x snap-mandatory/);
   assert.match(services, /rel="noopener noreferrer sponsored"/);
   assert.match(page, /<PopularDestinations/);
+  assert.doesNotMatch(page, /<FlightJourneyServices|<FlightServiceShortcuts/);
 });
 
 test("publisher links are allowlisted, never built from visitor URLs", () => {

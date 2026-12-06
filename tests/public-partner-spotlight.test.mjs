@@ -97,3 +97,24 @@ test("the non-runtime provenance ledger retains exact origins and content hashes
   }
  }
 });
+
+
+test("customer-facing partner displays exclude internal attribution networks without changing referral destinations", () => {
+ for(const placement of registry.placements){
+  const cards=Array.from(registry.customerCampaigns(placement));
+  assert.equal(cards.length,5);
+  assert.ok(cards.every(c=>c.badge==="Booking partner"||c.badge==="Official partner"));
+  assert.ok(!cards.some(c=>c.id==="impact"||c.id==="travelpayouts"));
+  assert.equal(registry.orderedCampaigns(placement).length,7);
+ }
+ const component=readFileSync("src/components/partners/PartnerSpotlight.tsx","utf8");
+ const controls=readFileSync("src/components/partners/PromotionControls.tsx","utf8");
+ const css=readFileSync("src/components/partners/spotlight.module.css","utf8");
+ const home=component.slice(component.indexOf('if (placement === "home")'),component.indexOf("const cards = customerOffers"));
+ assert.match(home,/Our Partners/);
+ assert.doesNotMatch(home,/data-offer-rail|Affiliate disclosure|data-promotion-link|<a\b/);
+ assert.doesNotMatch(component,/data-brand-strip|styles\.cornerMark|styles\.centerMark|\{c\.badge\}/);
+ assert.doesNotMatch(controls,/data-brand-strip|Pause brand strip/);
+ assert.doesNotMatch(css,/@keyframes brands|mask-image/);
+ assert.match(component,/rel="sponsored noopener noreferrer"/);
+});

@@ -24,14 +24,14 @@ test("root body respects Noto Sans design font instead of overriding all travel 
   assert.match(flightService, /aspect-\[16\/9\]/);
 });
 
-test("flight search stays primary with human-readable premium hero and scoped nav", () => {
+test("flight search stays primary without unrelated service cards", () => {
   const page = read("src/app/flights/page.tsx");
   const widget = read("src/components/flights/AviasalesWhiteLabel.tsx");
   assert.match(page, /Find your next flight/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
-  assert.match(page, /<FlightJourneyServices mediaUrls=\{serviceMedia\} \/>/);
+  assert.doesNotMatch(page, /<FlightJourneyServices/);
   assert.match(page, /<PopularDestinations/);
-  assert.ok(page.indexOf("<AviasalesWhiteLabel isResultsView={isResultsView} />") < page.indexOf("<FlightJourneyServices mediaUrls={serviceMedia} />"));
+  assert.ok(page.indexOf("<AviasalesWhiteLabel isResultsView={isResultsView} />") < page.indexOf("<PopularDestinations"));
   assert.match(widget, /id="tpwl-search"/);
   assert.match(widget, /id="tpwl-tickets"/);
   assert.doesNotMatch(page, /Cached fares|No cached fare observations|Math\.random/i);
