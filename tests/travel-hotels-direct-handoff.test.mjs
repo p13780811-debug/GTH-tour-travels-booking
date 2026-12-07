@@ -22,12 +22,20 @@ const klook=load("src/lib/travel/klook-hotel-search.ts",{"./partner-search":part
 const booking=load("src/lib/travel/connected-hotel-handoff.ts",{
  "./hotel-whitelabel":whiteLabel,"./hotel-routing":routing,"./klook-hotel-search":klook,
 });
+// Assert the actual URL identity, not a generic supplier booking destination.
+// Preserve exact HTTPS origin checks and additionally reject userinfo.
+function assertHttpsOrigin(url,host){
+ assert.equal(url.protocol,"https:");
+ assert.equal(url.host,host);
+ assert.equal(url.username,"");
+ assert.equal(url.password,"");
+}
 const dayOffset=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const base={country:"IN",city:"Mumbai",start:dayOffset(10),end:dayOffset(13),adults:2,rooms:1,children:[],currency:"INR"};
 
 test("Travel Find stays uses exact Nuitee White Label URL for reviewed city, dates and guests",()=>{
  const target=new URL(booking.connectedHotelBookingHref(base));
- assert.equal(target.origin,"https://hotel.gthproglobal.com");
+ assertHttpsOrigin(target,"hotel.gthproglobal.com");
  assert.equal(target.pathname,"/hotels");
  assert.equal(target.searchParams.get("placeId"),"ChIJwe1EZjDG5zsRaYxkjY_tpF0");
  assert.equal(target.searchParams.get("checkin"),base.start);
@@ -40,9 +48,9 @@ test("Travel Find stays uses exact Nuitee White Label URL for reviewed city, dat
 test("Goa and Dubai Travel handoff opens hotel-only affiliate category, not second GTH page",()=>{
  for(const [city,country] of [["Goa","IN"],["Dubai","AE"]]){
    const url=new URL(booking.connectedHotelBookingHref({...base,city,country}));
-   assert.equal(url.origin,"https://tp.media");
+   assertHttpsOrigin(url,"tp.media");
    const supplier=new URL(url.searchParams.get("u"));
-   assert.equal(supplier.origin,"https://www.klook.com");
+   assertHttpsOrigin(supplier,"www.klook.com");
    assert.match(supplier.pathname,/\/3-hotel\/$/);
    assert.equal(supplier.searchParams.size,0);
  }
@@ -50,7 +58,7 @@ test("Goa and Dubai Travel handoff opens hotel-only affiliate category, not seco
 
 test("Unknown city goes straight to genuine Nuitee destination picker preserving valid dates, never fake inventory",()=>{
  const target=new URL(booking.connectedHotelBookingHref({...base,city:"Kolkata"}));
- assert.equal(target.origin,"https://hotel.gthproglobal.com");
+ assertHttpsOrigin(target,"hotel.gthproglobal.com");
  assert.equal(target.pathname,"/");
  assert.equal(target.searchParams.get("checkin"),base.start);
  assert.equal(target.searchParams.get("checkout"),base.end);
@@ -58,7 +66,7 @@ test("Unknown city goes straight to genuine Nuitee destination picker preserving
 });
 
 test("Missing dates allow genuine provider discovery; invalid, partial and stale dates never redirect",()=>{
- assert.equal(new URL(booking.connectedHotelBookingHref({...base,start:"",end:""})).origin,"https://hotel.gthproglobal.com");
+ assertHttpsOrigin(new URL(booking.connectedHotelBookingHref({...base,start:"",end:""})),"hotel.gthproglobal.com");
  assert.equal(booking.connectedHotelBookingHref({...base,start:"",end:base.end}),null);
  assert.equal(booking.connectedHotelBookingHref({...base,start:dayOffset(-2),end:dayOffset(2)}),null);
  assert.equal(booking.connectedHotelBookingHref({...base,adults:0}),null);
