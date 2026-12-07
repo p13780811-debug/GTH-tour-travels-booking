@@ -336,7 +336,7 @@ if(task05Scope){
 
 // Native Nuitee widget host geometry only: exact pinned application and QA blobs.
 const nativeWidgetScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-native-autocomplete-frame-20261207";
-const nativeWidgetSnapshot="4e759d9190a93445b7ad51c679ab8e571495b0e9";
+const nativeWidgetSnapshot="caf9962003a9ac22d23345659302be4238234f68";
 const nativeWidgetFiles=new Set(["src/components/hotel/HotelBookingExperience.tsx","scripts/qa-hotel-landing.mjs"]);
 const nativeWidgetGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
 function matchesNativeWidgetSnapshot(path){
