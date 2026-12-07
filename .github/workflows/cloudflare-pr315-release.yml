@@ -1,9 +1,9 @@
-name: GTH PR313 guarded footer and social identity production release
+name: GTH PR315 guarded Tender recovery and dual-database production release
 on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/cloudflare-pr313-release.yml'
+      - '.github/workflows/cloudflare-pr315-release.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
 env:
-  RELEASE_SOURCE: ${{ github.sha }}
+  RELEASE_SOURCE: 79f6526ef0df56628fbda542e57d838c7ed73606
 jobs:
   deploy:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
@@ -27,7 +27,7 @@ jobs:
       - name: Confirm private runtime bundle is configured
         id: gate
         env:
-          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' && secrets.GTH_TRAVEL_DB_URL != '' && secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY != '' }}
         run: |
           if [ "$READY" = true ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -36,16 +36,16 @@ jobs:
             echo "Required private deployment configuration unavailable."
             exit 1
           fi
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         if: steps.gate.outputs.ready == 'true'
         with:
           persist-credentials: false
           ref: ${{ env.RELEASE_SOURCE }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         if: steps.gate.outputs.ready == 'true'
         with:
           node-version: "24"
-      - name: Prove exact footer candidate, protected preview and all CI
+      - name: Prove exact dual-database merge, protected preview, CI and release-only delta
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -55,47 +55,170 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           def get(path):
               return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path],timeout=35))
-          baseline="7941032f8a653cea1836acae06bf3000257967b5"
+          approved="168b85a7940e8453e82892cb50f0b817c530a677"
+          baseline="40c01f17b23c3b7116acaf87186aa2fd07befa5f"
           release=os.environ["RELEASE_SOURCE"]
-          assert release==os.environ["GITHUB_SHA"]
-          assert get("git/ref/heads/main")["object"]["sha"]==release
+          control=os.environ["GITHUB_SHA"]
+          assert get("git/ref/heads/main")["object"]["sha"]==control
           assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==release
-          p=get("pulls/313")
-          assert p["merged"] and p["state"]=="closed" and p["base"]["ref"]=="main" and p["merge_commit_sha"]==release
-          assert p["head"]["repo"]["full_name"]==repo and p["head"]["ref"]=="feat/official-social-identity-20261205"
-          approved=p["head"]["sha"]
+          p=get("pulls/315")
+          assert p["merged"] and p["base"]["ref"]=="main" and p["merge_commit_sha"]==release
+          assert p["head"]["repo"]["full_name"]==repo and p["head"]["sha"]==approved
           m=get("git/commits/"+release)
           assert [x["sha"] for x in m["parents"]]==[baseline,approved]
           assert m["tree"]["sha"]==get("git/commits/"+approved)["tree"]["sha"]
-          expected=set([".github/workflows/cloudflare-pr313-preview.yml",".github/workflows/cloudflare-pr313-release.yml",".github/workflows/official-social-identity-qa.yml","scripts/qa-footer-live.py","scripts/qa-official-social-links.py","src/components/home/FlagshipHome.tsx","src/components/sections/EcosystemFooter.tsx","src/components/sections/OfficialSocialLinks.tsx","src/components/seo/SiteIdentitySchema.tsx","src/lib/social-links.ts","tests/enterprise-identity-manifest.test.mjs","tests/official-site-identity-search.test.mjs"])
-          changed=get("compare/"+baseline+"..."+approved)["files"]
-          assert len(changed)==len(expected)==p["changed_files"] and {x["filename"] for x in changed}==expected
-          # The preceding production release is the approved rollback baseline.
+          prior_control="fccee7db8276fc5891977438ce961d9808022ed3"
+          assert [x["sha"] for x in get("git/commits/"+control)["parents"]]==[prior_control]
+          assert [x["sha"] for x in get("git/commits/"+prior_control)["parents"]]==[release]
+          assert [(x["filename"],x["status"]) for x in get("compare/"+prior_control+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr315-release.yml","modified")]
+          blocked=get("actions/runs/47570646660")
+          assert blocked["head_sha"]==prior_control and blocked["head_branch"]=="main" and blocked["status"]=="completed" and blocked["conclusion"]=="failure"
+          blocked_jobs=get("actions/runs/47570646660/jobs?per_page=100")["jobs"]
+          assert {(j["id"],j["name"],j["conclusion"]) for j in blocked_jobs}=={(145832429057,"deploy","failure"),(145832838218,"post-deployment-verification","skipped")}
+          blocked_steps={s["name"]:s["conclusion"] for s in next(j for j in blocked_jobs if j["id"]==145832429057)["steps"]}
+          assert blocked_steps["Confirm previously verified production version before deployment"]=="success"
+          assert blocked_steps["Snapshot existing DNS and Worker binding metadata without values in logs"]=="failure"
+          assert blocked_steps["Deploy approved merged application to existing public Worker"]=="skipped"
+          assert blocked_steps["Roll back failed release to recorded prior version"]=="success"
+          previous_media=get("pulls/304")
+          assert previous_media["merged"] and previous_media["head"]["sha"]=="1addd3e4981cccc7d802eca51881f09d6a855081"
+          assert previous_media["merge_commit_sha"]=="efb1058597649e88bc4ab2ee66e4894a3c688659"
+          assert [(x["filename"],x["status"]) for x in get("compare/"+release+"..."+control)["files"]]==[(".github/workflows/cloudflare-pr315-release.yml","added")]
+          prev=get("pulls/306")
+          assert prev["merged"] and prev["head"]["sha"]=="8e2456942a6083c63e55a47b41369ebff183de0d"
+          assert prev["merge_commit_sha"]=="73576ff2c85386c4255f3226ddd9cc0edb8ce745"
+          prior_success=get("actions/runs/47453502193")
+          assert prior_success["head_sha"]=="78d9fa71bbe7e5849e6838696284079217860c59" and prior_success["head_branch"]=="main" and prior_success["status"]=="completed" and prior_success["conclusion"]=="success"
+          prior_jobs=get("actions/runs/47453502193/jobs?per_page=100")["jobs"]
+          assert {(j["name"],j["conclusion"]) for j in prior_jobs}=={("deploy","success"),("post-deployment-verification","success")}
+          prior_post=next(j for j in prior_jobs if j["name"]=="post-deployment-verification")
+          prior_steps={step["name"]:step["conclusion"] for step in prior_post["steps"]}
+          assert all(prior_steps.get(name)=="success" for name in ("Verify deployed version matches this run","TASK-04 live bounded sitemap and canonical monitor","Verify exact optimized JPEG bytes on the public domain","Run real production Chromium media audit (read-only, no supplier clicks)","Verify public Featured Destinations in Chromium on mobile and desktop","Reconfirm exact active version after live audits"))
+          prior_mobile=get("pulls/297")
+          assert prior_mobile["merged"] and prior_mobile["head"]["sha"]=="ffee70ff3a88bf8e45ddf10159913b5ee1b6abe7"
+          assert prior_mobile["merge_commit_sha"]=="a551857b51ea6487f02681abae8b4fbe86acb539"
+          verified_mobile=get("actions/runs/47463427546/attempts/2")
+          assert verified_mobile["head_sha"]=="73d5708f9f3adf526d79009b46dff67540f17189" and verified_mobile["head_branch"]=="main" and verified_mobile["status"]=="completed" and verified_mobile["conclusion"]=="success"
+          mobile_jobs=get("actions/runs/47463427546/attempts/2/jobs?per_page=100")["jobs"]
+          assert {(x["id"],x["name"],x["conclusion"]) for x in mobile_jobs}=={(145496232920,"deploy","success"),(145497478674,"post-deployment-verification","success")}
+          mobile_steps={t["name"]:t["conclusion"] for t in next(j for j in mobile_jobs if j["id"]==145497478674)["steps"]}
+          assert all(mobile_steps.get(t)=="success" for t in ("Verify deployed version matches this run","Verify public bottom Flights by real mobile tap","Verify public Featured Destinations in Chromium on mobile and desktop","Reconfirm exact active version after live audits"))
+          prior_locality=get("pulls/298")
+          assert prior_locality["merged"] and prior_locality["head"]["sha"]=="89c880adcc67dc2636809e2a193424a2be3d3a38"
+          assert prior_locality["merge_commit_sha"]=="d8580528c808aaa2606d9140cb991db6f9db5662"
+          verified_locality=get("actions/runs/47467204666")
+          assert verified_locality["head_sha"]=="c537fe034e19a0fc21239036f9618d4716dbb53b" and verified_locality["head_branch"]=="main" and verified_locality["status"]=="completed" and verified_locality["conclusion"]=="success"
+          locality_jobs=get("actions/runs/47467204666/jobs?per_page=100")["jobs"]
+          assert {(x["id"],x["name"],x["conclusion"]) for x in locality_jobs}=={(145506824466,"deploy","success"),(145507799774,"post-deployment-verification","success")}
+          locality_steps={t["name"]:t["conclusion"] for t in next(j for j in locality_jobs if j["id"]==145507799774)["steps"]}
+          assert all(locality_steps.get(t)=="success" for t in ("Verify deployed version matches this run","TASK-03 live directory attribution and country identity","Verify public bottom Flights by real mobile tap","Verify public Featured Destinations in Chromium on mobile and desktop","Reconfirm exact active version after live audits"))
+          prior_guides=get("pulls/307")
+          assert prior_guides["merged"] and prior_guides["head"]["sha"]=="c9a93d73558294438e55297e9eb8d76bcb94f72f"
+          assert prior_guides["merge_commit_sha"]=="c7222586bd2fd3480bff232c3b56cdd0e2c20ead"
+          verified_guides=get("actions/runs/47471323089")
+          assert verified_guides["head_sha"]=="0a9155814e94f7ea6f502c658200075b7497f0c7" and verified_guides["head_branch"]=="main" and verified_guides["status"]=="completed" and verified_guides["conclusion"]=="success"
+          guides_jobs=get("actions/runs/47471323089/jobs?per_page=100")["jobs"]
+          assert {(x["id"],x["name"],x["conclusion"]) for x in guides_jobs}=={(145520314494,"deploy","success"),(145521215838,"post-deployment-verification","success")}
+          guides_steps={t["name"]:t["conclusion"] for t in next(j for j in guides_jobs if j["id"]==145521215838)["steps"]}
+          assert all(guides_steps.get(t)=="success" for t in ("Verify deployed version matches this run","Verify public bottom Flights by real mobile tap","Verify licensed Guides and destination media in real public Chromium","Reconfirm exact active version after live audits"))
+          comparison=get("pulls/300")
+          assert comparison["merged"] and comparison["head"]["sha"]=="4ae434531370a85651dd98312dfefd9e3482cc43"
+          assert comparison["merge_commit_sha"]=="e31819865cf8ccb1e7f12f0fb8694a541233edee"
+          prior_compare_stage=get("actions/runs/47473070803")
+          assert prior_compare_stage["head_sha"]==comparison["head"]["sha"] and prior_compare_stage["conclusion"]=="success"
+          for attempt,deploy_id,post_id in ((1,145529580057,145530410672),(2,145534117759,145534898441)):
+              issue=get(f"actions/runs/47474174275/attempts/{attempt}")
+              assert issue["head_sha"]=="f44fb64251581f3f0ebbe687f5828ba134fe1724" and issue["head_branch"]=="main" and issue["status"]=="completed" and issue["conclusion"]=="failure"
+              oldjobs=get(f"actions/runs/47474174275/attempts/{attempt}/jobs?per_page=100")["jobs"]
+              assert {(j["id"],j["name"],j["conclusion"]) for j in oldjobs}=={(deploy_id,"deploy","success"),(post_id,"post-deployment-verification","failure")}
+              steps_compare={x["name"]:x["conclusion"] for x in next(j for j in oldjobs if j["id"]==post_id)["steps"]}
+              assert steps_compare["Verify public bottom Flights by real mobile tap"]=="success"
+              assert steps_compare["Verify licensed Guides and destination media in real public Chromium"]=="failure"
+              assert steps_compare["Roll back failed release to recorded prior version"]=="success"
+          native=get("pulls/308")
+          assert native["merged"] and native["head"]["sha"]=="9687f180503824b2674527124aff39e840e5667f"
+          assert native["merge_commit_sha"]=="3adebbf42221472dff4dc2823ff9a2c74b6ef1ba"
+          verified_native=get("actions/runs/47480190336")
+          assert verified_native["head_sha"]=="f111dec2c1d221562db0aeaa72a667e1e1f1aaf1" and verified_native["head_branch"]=="main" and verified_native["status"]=="completed" and verified_native["conclusion"]=="success"
+          native_jobs=get("actions/runs/47480190336/jobs?per_page=100")["jobs"]
+          assert {(x["id"],x["name"],x["conclusion"]) for x in native_jobs}=={(145549033973,"deploy","success"),(145549862236,"post-deployment-verification","success")}
+          native_steps={t["name"]:t["conclusion"] for t in next(j for j in native_jobs if j["id"]==145549862236)["steps"]}
+          assert all(native_steps.get(t)=="success" for t in ("Verify deployed version matches this run","Verify public bottom Flights by real mobile tap","Verify licensed Guides and destination media in real public Chromium","Reconfirm exact active version after live audits"))
+          hotel=get("pulls/302")
+          assert hotel["merged"] and hotel["head"]["sha"]=="af2a699886096c132ced2e9d50df8096d5a9a13b"
+          assert hotel["merge_commit_sha"]=="bd68ca6b3fa392fadfa0931bf7cad1caed7dc763"
+          verified_hotel=get("actions/runs/47484057201")
+          assert verified_hotel["head_sha"]=="f8bbd40863730ea98ec4b6c6aca071874a70f9c4" and verified_hotel["head_branch"]=="main" and verified_hotel["status"]=="completed" and verified_hotel["conclusion"]=="success"
+          hotel_jobs=get("actions/runs/47484057201/jobs?per_page=100")["jobs"]
+          assert {(x["id"],x["name"],x["conclusion"]) for x in hotel_jobs}=={(145561492089,"deploy","success"),(145562320766,"post-deployment-verification","success")}
+          hotel_steps={t["name"]:t["conclusion"] for t in next(j for j in hotel_jobs if j["id"]==145562320766)["steps"]}
+          assert all(hotel_steps.get(t)=="success" for t in ("Verify deployed version matches this run","Verify public bottom Flights by real mobile tap","Verify licensed Guides and destination media in real public Chromium","Reconfirm exact active version after live audits"))
+          previous_directory=get("pulls/305")
+          assert previous_directory["merged"] and previous_directory["merge_commit_sha"]=="03934aa4ad32ddc33e0af657f299f569b12051a8"
+          failed_reports={47427915707:"fede513f0cf51a5acfcb1c79253af679e7ba44a2",47429551984:"772f98b93d921af5e3d842377b070a6763426553",47436816135:"082bd17b1bc9a5bc2995e45debe2f959f45e7a16",47441036079:"bf01de0749225225ebe291b621da1a08899abe94",47446545759:"a93660523505ecf36c8fa4b11b8547a72c1d3673"}
+          for run_id,run_sha in failed_reports.items():
+              history=get(f"actions/runs/{run_id}")
+              assert history["head_sha"]==run_sha and history["head_branch"]=="main" and history["status"]=="completed" and history["conclusion"]=="failure"
+              rollback=get(f"actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+              assert any(j["name"]=="post-deployment-verification" and j["conclusion"]=="failure" and any(
+                  step["name"]=="Roll back failed release to recorded prior version" and step["conclusion"]=="success"
+                  for step in j["steps"]) for j in rollback)
+          assert baseline=="40c01f17b23c3b7116acaf87186aa2fd07befa5f"
+          isolated=get("pulls/314")
+          assert isolated["merged"] and isolated["head"]["sha"]=="764e80d6ef7f5dcf2551db13d9ea71c256bc27aa" and isolated["merge_commit_sha"]=="4fdfcee8b884ce7a2788cb929558422f1303f889"
+          failed_cutover=get("actions/runs/47564525637")
+          assert failed_cutover["head_sha"]==baseline and failed_cutover["head_branch"]=="main" and failed_cutover["status"]=="completed" and failed_cutover["conclusion"]=="failure"
+          cutover_jobs=get("actions/runs/47564525637/jobs?per_page=100")["jobs"]
+          assert {(j["id"],j["name"],j["conclusion"]) for j in cutover_jobs}=={(145813150795,"deploy","success"),(145814189710,"post-deployment-verification","failure")}
+          cutover_steps={s["name"]:s["conclusion"] for s in next(j for j in cutover_jobs if j["name"]=="post-deployment-verification")["steps"]}
+          assert cutover_steps["Strict live isolated Travel catalogue API and Core mobility contract"]=="success"
+          assert cutover_steps["TASK-04 live bounded sitemap and canonical monitor"]=="failure"
+          assert cutover_steps["Roll back failed release to recorded prior version"]=="success"
+          source_probe=get("actions/runs/47568224340")
+          assert source_probe["head_sha"]=="def62616b9f6821d80a636aa0fc54817225231bf" and source_probe["status"]=="completed" and source_probe["conclusion"]=="success"
+          transport=get("pulls/303")
+          assert transport["merged"] and transport["head"]["sha"]=="cd5e8b2f5f68aea6ad65f35aa2f1d5d29a822983" and transport["merge_commit_sha"]=="8e33facf5ec8bf17ce31f9d83340ff09a31abfae"
           previous=get("actions/runs/47491489600")
-          assert previous["head_sha"]==baseline and previous["head_branch"]=="main" and previous["status"]=="completed" and previous["conclusion"]=="success"
-          jobs=get("actions/runs/47491489600/jobs?per_page=100")["jobs"]
-          assert {(j["name"],j["conclusion"]) for j in jobs}=={("deploy","success"),("post-deployment-verification","success")}
-          prior_steps={x["name"]:x["conclusion"] for x in next(j for j in jobs if j["name"]=="post-deployment-verification")["steps"]}
-          assert all(prior_steps.get(n)=="success" for n in ("Verify deployed version matches this run","Reconfirm exact active version after live audits","Run real production Chromium media audit (read-only, no supplier clicks)"))
-          required={"GTH Master Consolidation — Approved Real Estate Integrity","GTH Worldwide Tours Partner Checks","Deep-link sentinel","GTH Data Identity Sentinel","GTH Supabase Sentinel","Cloudflare OpenNext compatibility build","GTH Production Check","GTH Media Sentinel","GTH Four Pillars and Editorial Media QA","GTH Context Links and Safe Sharing QA","Official social identity QA"}
+          assert previous["head_sha"]=="7941032f8a653cea1836acae06bf3000257967b5" and previous["head_branch"]=="main" and previous["status"]=="completed" and previous["conclusion"]=="success"
+          previous_jobs=get("actions/runs/47491489600/jobs?per_page=100")["jobs"]
+          assert {(j["id"],j["name"],j["conclusion"]) for j in previous_jobs}=={(145585015253,"deploy","success"),(145586068938,"post-deployment-verification","success")}
+          previous_steps={s["name"]:s["conclusion"] for s in next(j for j in previous_jobs if j["name"]=="post-deployment-verification")["steps"]}
+          assert all(previous_steps.get(n)=="success" for n in ("Verify deployed version matches this run","TASK-04 live bounded sitemap and canonical monitor","Verify public bottom Flights by real mobile tap","Verify licensed Guides and destination media in real public Chromium","Reconfirm exact active version after live audits"))
+          expected={".github/workflows/cloudflare-pr315-preview.yml", ".github/workflows/cloudflare-pr315-tender-source-probe.yml", "src/lib/tender/catalog.ts", "src/lib/tender/public-reader.ts", "src/lib/tender/read-budget.ts", "tests/tender-detail-gateway-recovery.test.mjs", "tests/tender-read-budget.test.mjs"}
+          changed=get("compare/"+baseline+"..."+approved)["files"]
+          assert len(changed)==p["changed_files"] and {x["filename"] for x in changed}==expected
+          prior_app_head="1afae700f7c4e362cfdb38c874fa9db95ad31eec"
+          prior_ci={47424048747,47424048714,47424048564,47424048769,47424048604,47424048628,47424048669,47424048635,47424048653}
+          prior_app_runs=get("actions/runs?head_sha="+prior_app_head+"&event=pull_request&per_page=100")["workflow_runs"]
+          assert {r["id"] for r in prior_app_runs}==prior_ci
+          assert all(r["head_sha"]==prior_app_head and r["status"]=="completed" and r["conclusion"]=="success" for r in prior_app_runs)
+          required=[47568988652, 47568988783, 47568988736, 47568988807, 47568988750, 47568988819, 47568988780, 47568988773, 47568988729]
+          assert len(required)==9 and len(required)==len(set(required))
           runs=get("actions/runs?head_sha="+approved+"&event=pull_request&per_page=100")["workflow_runs"]
-          assert required <= {r["name"] for r in runs}
+          assert {r["id"] for r in runs}==set(required)
+          expected_ci={"GTH Supabase Sentinel", "GTH Data Identity Sentinel", "GTH Worldwide Tours Partner Checks", "GTH Production Check", "GTH Media Sentinel", "Cloudflare OpenNext compatibility build", "GTH Tender Portal — protected UX, revenue and read-budget QA", "GTH Master Consolidation — Approved Real Estate Integrity", "Deep-link sentinel"}
+          assert expected_ci <= {r["name"] for r in runs}
           assert all(r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success" for r in runs)
-          pushes=get("actions/runs?head_sha="+approved+"&event=push&per_page=100")["workflow_runs"]
-          assert pushes and all(r["head_sha"]==approved and r["status"]=="completed" and r["conclusion"]=="success" for r in pushes)
-          preview=[r for r in pushes if r["path"].split("@")[0]==".github/workflows/cloudflare-pr313-preview.yml"]
-          assert len(preview)==1
-          stage=get("actions/runs/"+str(preview[0]["id"])+"/jobs?per_page=100")["jobs"]
-          assert len(stage)==1 and stage[0]["name"]=="stage" and stage[0]["conclusion"]=="success"
-          steps={s["name"]:s["conclusion"] for s in stage[0]["steps"]}
-          assert all(steps.get(n)=="success" for n in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated transport, hotel and flight comparison, native pagination, licensed Guides, locality, mobile Flights, Tender identities, Featured Destinations, full media and route audit","Confirm audited candidate is still the exact PR head","Reconfirm protected Worker after authenticated audit","Capture protected footer browser evidence"))
           checks=get("commits/"+approved+"/check-runs?per_page=100")
           assert 0<checks["total_count"]==len(checks["check_runs"])<100
           assert all(c["head_sha"]==approved and c["status"]=="completed" and (c["conclusion"]=="success" or (c["conclusion"]=="skipped" and c["name"] in {"repair","maharera-authorized-daily-ingestion","Supabase Preview"})) for c in checks["check_runs"])
-          artifacts=get("actions/runs/"+str(preview[0]["id"])+"/artifacts?per_page=100")["artifacts"]
-          assert any(a["name"]=="pr313-protected-footer-evidence" and not a["expired"] and a["size_in_bytes"]>0 for a in artifacts)
-          print("PR313_EXACT_TESTED_MERGE_VERIFIED",release,flush=True)
+          preview=get("actions/runs/47568983287")
+          assert preview["head_sha"]==approved and preview["event"]=="push" and preview["path"].split("@")[0]==".github/workflows/cloudflare-pr315-preview.yml" and preview["status"]=="completed" and preview["conclusion"]=="success"
+          jobs=get("actions/runs/47568983287/jobs?per_page=100")["jobs"]
+          assert len(jobs)==1 and jobs[0]["name"]=="stage" and jobs[0]["conclusion"]=="success"
+          steps={s["name"]:s["conclusion"] for s in jobs[0]["steps"]}
+          assert all(steps.get(s)=="success" for s in ("Redeploy verified owner-protected preview Worker (never production)","Authenticated native pagination, flight comparison, licensed Guides, locality, mobile Flights, Tender identities, Featured Destinations, full media and route audit","Confirm audited candidate is still the exact PR head","Reconfirm protected Worker after authenticated audit","Run exact Tender gateway, cache and shared quota regression fixtures","Verify actual protected browser evidence availability","Capture protected browser screenshots","Capture protected full media browser evidence","Capture protected exact Guides browser evidence"))
+          prior=get("actions/runs/47387932962")
+          assert prior["head_sha"]=="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a" and prior["head_branch"]=="main" and prior["status"]=="completed" and prior["conclusion"]=="success"
+          print("PR315_EXACT_TESTED_MERGE_VERIFIED",release,flush=True)
           PY
+      - name: Retrieve verified prior production receipt
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47491489600
+          artifact-ids: 15920229293
+          path: ${{ runner.temp }}/gth-pr315-prior
       - name: Confirm previously verified production version before deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -108,14 +231,89 @@ jobs:
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100
-          assert v[0]["version_id"]=="52f24c57-35f9-419a-878d-bb29eea088c6","Unexpected current production version; no upload permitted"
-          print("PR313_PRIOR_LIVE_VERSION_CONFIRMED")
+          from pathlib import Path
+          import re
+          prior=Path(os.environ["RUNNER_TEMP"])/"gth-pr315-prior"
+          receipts=list(prior.rglob("gth-release-new-version"))
+          assert len(receipts)==1
+          assert (receipts[0].parent/"source-sha").read_text()=="8e33facf5ec8bf17ce31f9d83340ff09a31abfae"
+          expected_version=receipts[0].read_text()
+          assert re.fullmatch(r"[a-f0-9-]{36}",expected_version)
+          assert v[0]["version_id"]==expected_version,"Unexpected current production version; no upload permitted"
+          print("PR315_PRIOR_LIVE_VERSION_CONFIRMED")
           PY
+      - name: Snapshot existing DNS and Worker binding metadata without values in logs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/gth-pr284-infra-audit.py" <<'PY'
+          import hashlib,json,os,sys,urllib.request,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          def get(path):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              return d
+          def digest(obj):
+              return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          zones=get("/zones?account.id="+account+"&name=gthproglobal.com")["result"]
+          assert len(zones)==1 and zones[0]["name"]=="gthproglobal.com"
+          zone=zones[0]["id"]
+          # The existing release token has zone and Worker-route read access,
+          # not DNS Records:Read. Do not change its permissions. Compare the
+          # exact authorized route inventory and stable public DNS records.
+          # No DNS write endpoint is called by this release.
+          import subprocess
+          routes=get("/zones/"+zone+"/workers/routes")
+          assert routes.get("result_info",{}).get("total_pages",1)<=1
+          records=[{k:r.get(k) for k in ("id","pattern","script")} for r in routes["result"]]
+          assert sorted(r["pattern"] for r in records if r["script"]=="gth-pro-production")==["gthproglobal.com/*","www.gthproglobal.com/*"]
+          records.sort(key=lambda x:x["id"])
+          def dig(host,kind):
+              out=subprocess.check_output(["dig","+short","+time=3","+tries=2",host,kind],text=True,timeout=12)
+              return sorted(x.strip() for x in out.splitlines() if x.strip())
+          dns={}
+          for host,kind in [("gthproglobal.com","NS"),("gthproglobal.com","MX"),("www.gthproglobal.com","CNAME"),("hotel.gthproglobal.com","CNAME"),("transport.gthproglobal.com","CNAME")]:
+              dns[host+":"+kind]=dig(host,kind)
+          assert dns["gthproglobal.com:NS"]
+          print("DNS_PRIVATE_RECORD_LIST_UNAVAILABLE; public DNS and authorized routes compared")
+
+          settings=get("/accounts/"+account+"/workers/scripts/gth-pro-production/settings")["result"]
+          bindings=settings.get("bindings")
+          assert isinstance(bindings,list) and bindings
+          safe=[{k:b.get(k) for k in ("name","type","class_name","script_name","service","environment","namespace_id","id","bucket_name","database_id","queue","index_name")} for b in bindings]
+          added={"NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED","NEXT_PUBLIC_TRAVEL_SUPABASE_URL","NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY"}
+          isolated=[b for b in safe if b["name"] in added]
+          # The verified PR314 upload added these three authorized settings.
+          # A version rollback can restore the prior application without
+          # deleting script-level binding metadata. Accept only the exact
+          # authorized set (or none); never remove or trust unknown bindings.
+          names={b["name"] for b in isolated}
+          assert len(isolated)==len(names),"Duplicate Travel binding metadata"
+          assert all(b["type"]=="secret_text" for b in isolated),"Unexpected Travel binding type"
+          if sys.argv[1]=="before":
+              assert names in (set(),added),"Unexpected partial Travel binding set; no deploy"
+              print("AUTHORIZED_TRAVEL_BINDINGS_BEFORE",len(isolated))
+          else:
+              assert names==added and len(isolated)==3,"Missing authorized Travel bindings after deployment"
+          original=[b for b in safe if b["name"] not in added]
+          state={"public_dns":digest(dns),"routes":digest(records),"bindings":digest(sorted(original,key=lambda x:x["name"]))}
+          path=root/"gth-pr284-infra-before.json"
+          if sys.argv[1]=="before":
+              path.write_text(json.dumps(state))
+              print("PROTECTED_INFRA_SNAPSHOT_RECORDED")
+          else:
+              assert json.loads(path.read_text())==state,"Public DNS, route or binding metadata changed"
+              print("PUBLIC_DNS_ROUTES_AND_EXISTING_BINDINGS_UNCHANGED; three authorized Travel env bindings verified")
+          PY
+          python3 "$RUNNER_TEMP/gth-pr284-infra-audit.py" before
       - name: Install locked app dependencies
         if: steps.gate.outputs.ready == 'true'
         run: npm ci --no-audit --no-fund
       - name: Verify cold public Tender recovery and fail-closed behavior
-        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs tests/nearby-coverage.test.mjs tests/mobile-nearby-travel-area.test.mjs tests/app-experience-locality.test.mjs tests/destination-photo-pool.test.mjs tests/guide-rail-photo-originals.test.mjs tests/task08-live-media-contract.test.mjs tests/flight-partner-comparison.test.mjs tests/destination-native-pagination.test.mjs tests/destination-directory-read-recovery.test.mjs tests/travel-tab-navigation-performance.test.mjs tests/hotel-comparison-options.test.mjs tests/transport-comparison.test.mjs
+        run: node --test tests/tender-detail-gateway-recovery.test.mjs tests/tender-read-cache.test.mjs tests/tender-read-budget.test.mjs tests/destination-text-only-cards.test.mjs tests/nearby-coverage.test.mjs tests/mobile-nearby-travel-area.test.mjs tests/app-experience-locality.test.mjs tests/destination-photo-pool.test.mjs tests/guide-rail-photo-originals.test.mjs tests/task08-live-media-contract.test.mjs tests/flight-partner-comparison.test.mjs tests/destination-native-pagination.test.mjs tests/destination-directory-read-recovery.test.mjs tests/travel-tab-navigation-performance.test.mjs tests/hotel-comparison-options.test.mjs tests/transport-comparison.test.mjs tests/travel-db-isolation.test.mjs tests/travel-db-deployment-env.test.mjs tests/cloudflare-native-public-reads.test.mjs tests/osm-place-cache.test.mjs
       - name: Install pinned adapter outside locked app dependency tree
         if: steps.gate.outputs.ready == 'true'
         shell: bash
@@ -173,63 +371,14 @@ jobs:
           EOF
           test ! -e open-next.config.ts
           printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
-      - name: Snapshot existing DNS and Worker binding metadata without values in logs
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          cat > "$RUNNER_TEMP/gth-pr284-infra-audit.py" <<'PY'
-          import hashlib,json,os,sys,urllib.request,pathlib
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
-          def get(path):
-              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
-              with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
-              assert d["success"]
-              return d
-          def digest(obj):
-              return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          zones=get("/zones?account.id="+account+"&name=gthproglobal.com")["result"]
-          assert len(zones)==1 and zones[0]["name"]=="gthproglobal.com"
-          zone=zones[0]["id"]
-          # The existing release token has zone and Worker-route read access,
-          # not DNS Records:Read. Do not change its permissions. Compare the
-          # exact authorized route inventory and stable public DNS records.
-          # No DNS write endpoint is called by this release.
-          import subprocess
-          routes=get("/zones/"+zone+"/workers/routes")
-          assert routes.get("result_info",{}).get("total_pages",1)<=1
-          records=[{k:r.get(k) for k in ("id","pattern","script")} for r in routes["result"]]
-          assert sorted(r["pattern"] for r in records if r["script"]=="gth-pro-production")==["gthproglobal.com/*","www.gthproglobal.com/*"]
-          records.sort(key=lambda x:x["id"])
-          def dig(host,kind):
-              out=subprocess.check_output(["dig","+short","+time=3","+tries=2",host,kind],text=True,timeout=12)
-              return sorted(x.strip() for x in out.splitlines() if x.strip())
-          dns={}
-          for host,kind in [("gthproglobal.com","NS"),("gthproglobal.com","MX"),("www.gthproglobal.com","CNAME"),("hotel.gthproglobal.com","CNAME"),("transport.gthproglobal.com","CNAME")]:
-              dns[host+":"+kind]=dig(host,kind)
-          assert dns["gthproglobal.com:NS"]
-          print("DNS_PRIVATE_RECORD_LIST_UNAVAILABLE; public DNS and authorized routes compared")
-
-          settings=get("/accounts/"+account+"/workers/scripts/gth-pro-production/settings")["result"]
-          bindings=settings.get("bindings")
-          assert isinstance(bindings,list) and bindings
-          safe=[{k:b.get(k) for k in ("name","type","class_name","script_name","service","environment","namespace_id","id","bucket_name","database_id","queue","index_name")} for b in bindings]
-          state={"public_dns":digest(dns),"routes":digest(records),"bindings":digest(sorted(safe,key=lambda x:x["name"]))}
-          path=root/"gth-pr284-infra-before.json"
-          if sys.argv[1]=="before":
-              path.write_text(json.dumps(state))
-              print("PROTECTED_INFRA_SNAPSHOT_RECORDED")
-          else:
-              assert json.loads(path.read_text())==state,"Public DNS, route or binding metadata changed"
-              print("PUBLIC_DNS_ROUTES_AND_BINDING_METADATA_UNCHANGED")
-          PY
-          python3 "$RUNNER_TEMP/gth-pr284-infra-audit.py" before
       - name: Deploy approved merged application to existing public Worker
         if: steps.gate.outputs.ready == 'true'
         env:
           GTH_CF_DEPLOY_TARGET: production-release
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED: 'true'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -239,8 +388,25 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-        run: GITHUB_SHA="$RELEASE_SOURCE" node scripts/cloudflare-release-pr273.mjs
-      - name: Verify unchanged DNS and Worker binding metadata
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {parse} from "dotenv";
+          import {spawnSync} from "node:child_process";
+          import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./scripts/travel-db-deployment-env.mjs";
+          const bundle=process.env.GTH_CLOUDFLARE_RUNTIME_ENV;
+          const existing=parse(bundle);
+          const extra=Object.fromEntries(TRAVEL_DB_ENV_NAMES.map(name=>[name,process.env[name]]));
+          for(const [name,value] of Object.entries(extra)){
+            if(typeof value!=="string"||!/^[A-Za-z0-9_.:/-]+$/.test(value))throw Error("Invalid isolated Travel environment");
+            if(Object.hasOwn(existing,name)&&existing[name]!==value)throw Error("Conflicting isolated Travel configuration");
+          }
+          await validateTravelDeployment({...existing,...extra});
+          const appended=Object.entries(extra).filter(([name])=>!Object.hasOwn(existing,name)).map(([name,value])=>name+"="+value).join("\n");
+          const result=spawnSync(process.execPath,["scripts/cloudflare-release-pr273.mjs"],{env:{...process.env,GITHUB_SHA:process.env.RELEASE_SOURCE,GTH_CLOUDFLARE_RUNTIME_ENV:bundle+"\n"+appended+"\n"},stdio:"inherit"});
+          process.exitCode=result.status??1;
+          JS
+      - name: Verify unchanged DNS and existing Worker binding metadata plus three authorized Travel settings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -253,7 +419,7 @@ jobs:
           cp wrangler.jsonc "$RUNNER_TEMP/gth-pr284-version/"
           printf '%s' "$RELEASE_SOURCE" > "$RUNNER_TEMP/gth-pr284-version/source-sha"
       - name: Transfer deployment receipt to post-deployment job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: pr284-production-version-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gth-pr284-version
@@ -287,7 +453,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR313 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR315 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")
@@ -298,11 +464,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
           ref: ${{ env.RELEASE_SOURCE }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: pr284-production-version-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gth-pr284-version
@@ -321,6 +487,29 @@ jobs:
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
           print("EXACT_PRODUCTION_VERSION_VERIFIED")
+          PY
+      - name: Strict live isolated Travel catalogue API and Core mobility contract
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          for endpoint in ("/api/destination","/api/mobility/cities?q=Mumbai","/api/mobility/traffic?city=mumbai"):
+              req=urllib.request.Request("https://www.gthproglobal.com"+endpoint,headers={"User-Agent":"GTH-Release-Audit/1.0","Accept":"application/json"})
+              with opener.open(req,timeout=25) as res:
+                  assert res.status==200 and res.headers.get("Content-Type","").split(";")[0]=="application/json",endpoint
+                  data=res.read(1000001)
+                  assert len(data)<=1000000,endpoint
+                  body=json.loads(data)
+              if endpoint=="/api/destination":
+                  assert isinstance(body,list) and 0<len(body)<=100 and all(isinstance(row.get("slug"),str) and isinstance(row.get("name"),str) for row in body)
+              elif "cities?" in endpoint:
+                  assert body.get("degraded") is False and any(row.get("slug")=="mumbai" for row in body.get("cities",[]))
+              else:
+                  assert isinstance(body.get("zones"),list) and isinstance(body.get("reports"),list) and body.get("degraded") is not True
+              print("PR315_LIVE_READ_OK",endpoint)
           PY
       - name: Live production metadata, robots, sitemap, private route and cache audit
         run: python3 scripts/audit-production-recovery.py
@@ -536,7 +725,7 @@ jobs:
                   assert hashlib.sha256(data).hexdigest()==a["sha256"],path
                   print("LIVE_TRANSPORT_ASSET",path,"PASS",flush=True)
           PY
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: "24"
       - name: Verify the live PR264 app and approved location photos
@@ -571,6 +760,53 @@ jobs:
               data = get(path, "image/webp", a["bytes"])
               assert len(data) == a["bytes"] and hashlib.sha256(data).hexdigest() == a["sha256"], path
           print("PR264_LIVE_APP_AND_PHOTOS_VERIFIED", len(assets), flush=True)
+          PY
+      - name: Verify the exact two previously failing Tender records on live production
+        run: |
+          python3 - <<'PY'
+          import time, urllib.request
+          from html.parser import HTMLParser
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl): return None
+          class Proof(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.canonical=[]
+                  self.robots=[]
+                  self.article=0
+                  self.heading=None
+                  self.headings=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="link" and "canonical" in (a.get("rel") or "").lower().split(): self.canonical.append(a.get("href"))
+                  if tag=="meta" and (a.get("name") or "").lower() in ("robots","googlebot"): self.robots.append(a.get("content") or "")
+                  if tag=="article": self.article+=1
+                  if tag=="h1" and self.article: self.heading=[]
+              def handle_endtag(self,tag):
+                  if tag=="article" and self.article: self.article-=1
+                  if tag=="h1" and self.heading is not None:
+                      self.headings.append(" ".join("".join(self.heading).split()))
+                      self.heading=None
+              def handle_data(self,data):
+                  if self.heading is not None: self.heading.append(data)
+          opener=urllib.request.build_opener(NoRedirect())
+          for id in ("fcc98853-fd16-47b2-9325-835c932ebeda","20a4e480-be14-4e73-9214-811bf5b5aa54"):
+              url="https://www.gthproglobal.com/tender/"+id
+              started=time.monotonic()
+              req=urllib.request.Request(url,headers={"User-Agent":"GTH-Release-Audit/1.0","Accept":"text/html"})
+              with opener.open(req,timeout=15) as response:
+                  assert response.status==200 and response.geturl()==url and response.headers.get_content_type()=="text/html"
+                  raw=response.read(4000001)
+                  robots=response.headers.get("X-Robots-Tag","")
+              assert len(raw)<=4000000
+              proof=Proof()
+              proof.feed(raw.decode("utf-8","strict"))
+              proof.close()
+              assert proof.canonical==[url],"Exact canonical missing"
+              assert all("noindex" not in v.lower() and "nofollow" not in v.lower() for v in proof.robots+[robots])
+              assert len(proof.headings)==1 and len(proof.headings[0])>=12 and not any(word in proof.headings[0].lower() for word in ("tender record unavailable","tender unavailable","find verified public tenders"))
+              print("PR315_EXACT_LIVE_TENDER_OK",id,round((time.monotonic()-started)*1000),flush=True)
+              time.sleep(max(0,3-(time.monotonic()-started)))
           PY
       - name: TASK-04 live bounded sitemap and canonical monitor
         run: |
@@ -639,6 +875,7 @@ jobs:
               print("PR299_EXACT_PUBLIC_JPEG",relative,len(got),flush=True)
           PY
       - name: Run real production Chromium media audit (read-only, no supplier clicks)
+        id: live_media
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/gth-live-browser"
@@ -662,13 +899,14 @@ jobs:
           Path(os.environ["RUNNER_TEMP"],"gth-pr284-media-live.mjs").write_text(source)
           PY
           GTH_QA_BASE=https://www.gthproglobal.com node "$RUNNER_TEMP/gth-pr284-media-live.mjs"
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.live_media.outcome == 'success'
         with:
           name: pr284-live-media-evidence-${{ github.run_attempt }}
           path: /tmp/gth-media-audit/
-          if-no-files-found: ignore
+          if-no-files-found: error
       - name: Verify public Featured Destinations in Chromium on mobile and desktop
+        id: featured_evidence
         run: |
           set -euo pipefail
           python3 -m pip install --user playwright==1.56.0
@@ -788,12 +1026,12 @@ jobs:
           verify = run_path(str(candidate))["verify_featured_destinations"]
           verify("https://www.gthproglobal.com", {}, os.environ["RUNNER_TEMP"]+"/pr299-public-browser")
           PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.featured_evidence.outcome == 'success'
         with:
           name: pr299-public-featured-destinations-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pr299-public-browser
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Verify public bottom Flights by real mobile tap
         run: |
           python3 - <<'PY'
@@ -1127,10 +1365,11 @@ jobs:
                   expect(fallback).to_have_count(0)
                   expect(region.get_by_text("No verified express booking link",exact=False)).to_be_visible()
                   assert page.url==url
-                  print("PR303_TRANSPORT_ROUTE_MODE_AND_CONTEXT_OK",width,flush=True)
+                  print("PR315_TRANSPORT_ROUTE_MODE_AND_CONTEXT_OK",width,flush=True)
           verify_mobile_flights("https://www.gthproglobal.com")
           PY
       - name: Verify licensed Guides and destination media in real public Chromium
+        id: guides_evidence
         run: |
           set -euo pipefail
           trap 'rm -f scripts/.task08-public-guides-ephemeral.mjs' EXIT
@@ -1147,23 +1386,11 @@ jobs:
           node scripts/.task08-public-guides-ephemeral.mjs
           echo PR307_PUBLIC_EXACT_GUIDE_MEDIA_GATE_PASSED
           echo PR308_PUBLIC_NATIVE_NEXT_PREVIOUS_AND_HISTORY_PASSED
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.guides_evidence.outcome == 'success'
         with:
           name: pr307-public-guides-acceptance-${{ github.run_attempt }}
           path: /tmp/gth-task08-live/
-          if-no-files-found: warn
-      - name: Verify live footer surface on all routes and themes
-        run: |
-          python3 -m pip install --user playwright==1.56.0
-          python3 -m playwright install --with-deps chromium
-          python3 scripts/qa-footer-live.py
-      - name: Capture public footer browser evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pr313-public-footer-evidence
-          path: footer-live-qa/
           if-no-files-found: error
       - name: Reconfirm exact active version after live audits
         env:
@@ -1179,7 +1406,7 @@ jobs:
           assert d["success"]
           v=d["result"]["deployments"][0]["versions"]
           assert len(v)==1 and v[0]["percentage"]==100 and v[0]["version_id"]==(root/"gth-release-new-version").read_text()
-          print("PR313_LIVE_VERIFIED",os.environ["RELEASE_SOURCE"],v[0]["version_id"],flush=True)
+          print("PR315_LIVE_VERIFIED",os.environ["RELEASE_SOURCE"],v[0]["version_id"],flush=True)
           PY
       - name: Restore guarded rollback receipt and pinned CLI if verification failed
         if: failure()
@@ -1221,7 +1448,7 @@ jobs:
           else:
               recorded=root/"gth-release-new-version"
               if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
-              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR313 release smoke rollback"],capture_output=True)
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","PR315 release smoke rollback"],capture_output=True)
               assert r.returncode==0,"Rollback command failed"
               assert active()==previous,"Rollback active version not verified"
               print("ROLLBACK_VERIFIED")

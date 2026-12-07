@@ -40,14 +40,22 @@ export function destinationCountrySuffix(slug:string,country:string):{slug:strin
  if(!code||!validatedCountry(country)||!/^([a-z0-9]+-)*[a-z0-9]+$/.test(slug)||slug.length>137||slug.endsWith("-"+code.toLowerCase()))return null;
  return {slug:slug+"-"+code.toLowerCase(),code};
 }
+// Exact, country-scoped alternate names verified against the public catalogue.
+function reviewedAlternates(slug:string, country:string):string[] {
+ return slug==="new-york" && country==="United States" ? ["new-york-city","new-york-city-us"] : [];
+}
 export async function resolveDestinationRow<T extends {slug?:unknown;country?:unknown;country_code?:unknown}>(slug:string,country:string,read:(slug:string,country:string,code?:string)=>Promise<unknown>){
  const exact=uniqueDestinationRow<T>(await read(slug,country),slug,country);
  if(exact.status!=="missing"||!country)return exact;
  const fallback=destinationCountrySuffix(slug,country);
  if(!fallback)return exact;
- const match=uniqueDestinationRow<T>(await read(fallback.slug,country,fallback.code),fallback.slug,country);
- if(match.status==="found"&&match.row.country_code!==fallback.code)return {status:"ambiguous" as const};
- return match;
+ const candidates=[fallback.slug,...reviewedAlternates(slug,country)];
+ for(const candidate of candidates){
+  const match=uniqueDestinationRow<T>(await read(candidate,country,fallback.code),candidate,country);
+  if(match.status==="found"&&match.row.country_code!==fallback.code)return {status:"ambiguous" as const};
+  if(match.status!=="missing")return match;
+ }
+ return exact;
 }
 
 /** One bounded anonymous read for both possible slugs. Exact identity wins;
@@ -56,7 +64,8 @@ export async function resolveDestinationRow<T extends {slug?:unknown;country?:un
 export async function resolveDestinationRowBatched<T extends {slug?:unknown;country?:unknown;country_code?:unknown}>(slug:string,country:string,read:(slugs:readonly string[],country:string)=>Promise<unknown>){
  const fallback=destinationCountrySuffix(slug,country);
  if(!fallback)throw Error("Country suffix unavailable");
- const rows=await read([slug,fallback.slug],country);
- if(!Array.isArray(rows)||rows.length>=5||rows.some(row=>!row||typeof row!=="object"||row.country!==country||![slug,fallback.slug].includes(row.slug)))throw Error("Destination source unavailable");
+ const candidates=[slug,fallback.slug,...reviewedAlternates(slug,country)];
+ const rows=await read(candidates,country);
+ if(!Array.isArray(rows)||rows.length>=5||rows.some(row=>!row||typeof row!=="object"||row.country!==country||!candidates.includes(row.slug)))throw Error("Destination source unavailable");
  return resolveDestinationRow<T>(slug,country,async(candidate,filter,code)=>rows.filter(row=>row.slug===candidate&&row.country===filter&&(!code||row.country_code===code)));
 }

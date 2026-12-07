@@ -13,6 +13,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -168,7 +169,7 @@ def fetch_uk(limit):
 def fetch_brazil(limit):
     until = (date.today() + timedelta(days=60)).strftime("%Y%m%d")
     url = BR_API + "?" + urlencode({"dataFinal": until, "pagina": 1, "tamanhoPagina": max(10, min(limit, 20))})
-    payload = core._http_json(url, allowed_host="pncp.gov.br")
+    payload = core._http_json(url, allowed_host="pncp.gov.br", attempts=5)
     rows = payload.get("data")
     if not isinstance(rows, list):
         raise ValueError("Brazil PNCP schema changed")
@@ -338,7 +339,15 @@ def main(argv=None):
             failures += 1
             # Optional smoke-test tolerance is only for reachability failures.
             # Unexpected source schemas and data-contract failures still fail.
-            transient = isinstance(exc, OSError) or str(exc) == "Official API temporarily unreachable"
+            # The approved helper retries these exact HTTP statuses before
+            # wrapping the typed cause. Retain the failure and status in the
+            # report; only the existing read-only smoke option can tolerate it.
+            cause = exc.__cause__
+            transient = (
+                isinstance(cause, HTTPError) and cause.code in (429, 500, 502, 503, 504)
+                if isinstance(cause, HTTPError)
+                else isinstance(exc, OSError) or str(exc) == "Official API temporarily unreachable"
+            )
             if transient:
                 transient_failures += 1
             stats["sources"][source] = {"error": str(exc), "transient": transient}

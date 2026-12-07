@@ -1,0 +1,9 @@
+# Indian Railways station picker
+
+The optional static search index contains 8,958 distinct station codes and names, not a feed of operating trains, schedules, availability or ticket prices. DataMeet's [CC0 Indian Railways Data](https://github.com/datameet/railways/tree/e0c538a1e41ae5eace454d2818902e1065608e16) is the pinned source snapshot. The data projection retains only code, station name and state/area, rejects conflicting code/name rows, and omits coordinates, precise addresses and contacts. Some snapshot records may be historical; every actual departure is confirmed by the provider. The app never invents partner mappings.
+ 
+Mumbai CSMT uses the current CSMT code in the [Central Railway system map](https://cr.indianrailways.gov.in/-/image/17803865656441705304792162-CR_System_Map_2023_Small_%281%29.pdf/OrgChart1158); the snapshot's historical CSTM must not appear as a second station. Goa's key station codes are checked against the [Konkan Railway station list](https://konkanrailway.com/en/swr_krcl). [Indian Railways](https://indianrail.gov.in/mail_express_trn_list.html) lists Mumbai CSMT to Pune Junction. Selection sends country-prefixed station IDs, not city strings. Typing ‘Goa’ prioritizes actual Goa stations without auto-selecting GOA, which is Gohad Road in Madhya Pradesh.
+ 
+Only separately reviewed 12Go station-to-station routes receive distinct outbound links. Coverage of the station lookup does not imply reseller coverage. IRCTC remains a direct rail-only option for all selected Indian stations; its dates and places are entered again manually. International rail route guides stay available; the station dataset is not sold as worldwide coverage or live availability.
+ 
+Asset: `public/data/rail-stations-in-v1.json`. SHA-256: `5fadaa34accddc4a11b21e0a9389349364e76796c9c301c35744a71ce07f8007`.

@@ -97,13 +97,45 @@ try{
   assert.ok(colors.contrast>=3,"Route heading must remain readable: "+JSON.stringify(colors));
   if(theme==="night")assert.ok(colors.background<0.5,"Night card must not be white");
   await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  // Deterministic native-widget contract fixture: no actual fare/provider calls.
+  await page.route(/https:\/\/(?:tpwidg|tpwgts)\.com\/wl_web\/main\.js/,route=>route.fulfill({contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:`document.querySelector('#tpwl-search').innerHTML='<button type="submit">Search flights</button>';document.querySelector('#tpwl-tickets').innerHTML='<button>Select</button><button>Filters</button>';`}));
   for(const flightPath of ["/flights","/app/flights"]){
    await page.goto(base+flightPath,{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),1,"one primary flight form");
-   assert.equal(await page.locator("#tpwl-search").count(),0,"alternative widget not mounted");
-   await page.goto(base+flightPath+"?engine=alternative",{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(await page.locator('form[action="/go/marketplace"]').count(),0,"primary hidden in alternative mode");
-   assert.equal(await page.locator("#tpwl-search").count(),1,"one alternative widget");
+   const nav=page.getByRole("navigation",{name:"Flight search and fare comparison",exact:true});
+   await nav.getByRole("link",{name:"Search Flights",exact:true}).waitFor();
+   assert.equal(await page.locator("#tpwl-search").count(),1);
+   assert.equal(await page.locator("#tpwl-tickets").count(),1);
+   assert.equal(await page.locator("#flight-comparison form").count(),0);
+   await page.locator("#tpwl-tickets button.gth-btn-gold").filter({hasText:"Select"}).waitFor();
+   assert.equal(await page.locator("#tpwl-tickets button.gth-btn-gold").filter({hasText:"Filters"}).count(),0);
+   const actual=await page.locator("#tpwl-tickets button.gth-btn-gold").evaluate(async node=>{
+    const probe=document.createElement("button");probe.className="gth-btn-gold";document.body.append(probe);
+    const palette=el=>{const style=getComputedStyle(el);return [style.backgroundImage,style.backgroundColor,style.color];};
+    // Force initial style calculation, then wait for real finite colour transitions.
+    // Never compare an intermediate transition colour to the settled theme.
+    try {
+     palette(node);palette(probe);
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await Promise.allSettled([...node.getAnimations(),...probe.getAnimations()].filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished));
+     return {actual:palette(node),expected:palette(probe)};
+    } finally {probe.remove();}
+   });
+   assert.deepEqual(actual.actual,actual.expected,"Native action reuses central palette");
+   await nav.getByRole("link",{name:"Compare Fares",exact:true}).click();
+   await page.locator("#flight-comparison form").waitFor();
+   assert.equal(await page.locator("#tpwl-search").count(),0,"Only one active search interface");
+   assert.equal(await page.locator("#flight-comparison form").count(),1);
+   const d=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+   const token="BOM"+d.slice(8,10)+d.slice(5,7)+"BKK1";
+   await page.goto(base+flightPath+"?flightSearch="+token,{waitUntil:"domcontentloaded",timeout:60000});
+   const target=new URL(await nav.getByRole("link",{name:"Compare Fares ↗",exact:true}).getAttribute("href"));
+   assert.equal(target.hostname,"www.trip.com");assert.equal(target.pathname,"/flights/showfarefirst");
+   assert.equal(target.searchParams.get("dcity"),"bom");assert.equal(target.searchParams.get("acity"),"bkk");
+   assert.equal(target.searchParams.get("ddate"),d);assert.ok(target.searchParams.get("Allianceid")&&target.searchParams.get("SID"));
+   assert.equal(await page.locator("#tpwl-search").count(),1);
+   assert.equal(await page.locator("#tpwl-tickets").count(),1);
+   assert.match(await nav.getByRole("link",{name:"Search Flights",exact:true}).getAttribute("href"),/flightSearch=/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,"Flight workspace must not overflow");
   }
   // Deterministic geo fixture verifies UI selection, not supplier inventory.
   await page.route("**/api/marketplace/geo",r=>r.fulfill({json:{country:"IN",city:"Mumbai"}}));
@@ -131,13 +163,14 @@ try{
   await command.getByRole("searchbox",{name:"What would you like to find?",exact:true}).fill("Mumbai to New York");
   await command.getByRole("button",{name:"Search GTH PRO",exact:true}).click();
   await page.waitForURL(url=>url.pathname==="/app/flights");
-  const market=page.locator('form[action="/go/marketplace"]');
+  const market=page.locator("#flight-comparison form");
+  if(!await market.count())await page.getByRole("navigation",{name:"Flight search and fare comparison"}).getByRole("link",{name:"Compare Fares",exact:true}).click();
   await market.getByRole("combobox",{name:"From",exact:true}).fill("BOM");
   await market.getByRole("option").filter({hasText:"BOM"}).first().click();
   await market.getByRole("combobox",{name:"To",exact:true}).fill("JFK");
   await market.getByRole("option").filter({hasText:"JFK"}).first().click();
-  assert.equal(await market.locator('input[type="hidden"][name="from"]').inputValue(),"BOM");
-  assert.equal(await market.locator('input[type="hidden"][name="to"]').inputValue(),"JFK");
+  assert.equal(await market.locator('input[type="hidden"][name="origin"]').inputValue(),"BOM");
+  assert.equal(await market.locator('input[type="hidden"][name="destination"]').inputValue(),"JFK");
   await page.unroute("**/api/marketplace/geo");
   for(const path of ["/app","/travel/deals"]){
    await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:60000});

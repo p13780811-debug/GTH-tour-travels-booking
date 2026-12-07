@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 test("featured mode is selected before directory reads; search and filters retain their routes",()=>{
  const page=readFileSync("src/app/destinations/page.tsx","utf8");
  const fallback=readFileSync("src/app/destinations/loading.tsx","utf8");
- assert.match(fallback,/<FeaturedDestinations navigation=\{<TravelSectionNav\/>\}\/>/);
+ assert.doesNotMatch(fallback,/<FeaturedDestinations|<TravelSectionNav|<form|<main/);
  assert.match(page,/redirect\("\/destinations\/search\?"/);
  assert.ok(page.indexOf('if (destinationLandingMode(params)')<page.indexOf('const mappedPromise='));
  assert.match(page,/params\.set\("sort", sort\)/);
@@ -70,8 +70,6 @@ test("featured mode renders eleven reviewed, distinct and attributable photos wi
  const fallback=renderToStaticMarkup(React.createElement(Loading));
  assert.match(fallback,/role="status" aria-live="polite"[^>]*>Loading destination view/);
  assert.match(fallback,/aria-busy="true"/);
- assert.equal([...fallback.matchAll(/aria-label="Travel categories"/g)].length,1);
- assert.match(fallback,/Featured Destinations/);
- assert.match(fallback,/action="\/destinations\/search"/);
- assert.equal(new Set([...fallback.matchAll(/<img[^>]*src="([^"]+)"/g)].map(row=>row[1])).size,11);
+ assert.doesNotMatch(fallback,/Featured Destinations|<form|<img|<main|data-travel-hero|Travel categories/);
+ assert.match(featureHtml,/href="\/destinations\/new-york-city\?country=United%20States"/);
 });

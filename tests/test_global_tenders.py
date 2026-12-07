@@ -98,6 +98,12 @@ class GlobalTenderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.normalize_sam({**item, "active": "No"})
 
+    def test_brazil_fetch_uses_bounded_retry_budget(self):
+        with patch.object(g.core, "_http_json", return_value={"data": []}) as fetch:
+            self.assertEqual(g.fetch_brazil(20), [])
+        self.assertEqual(fetch.call_args.kwargs["attempts"], 5)
+        self.assertEqual(fetch.call_args.kwargs["allowed_host"], "pncp.gov.br")
+
     def test_schema_change_is_not_replaced_with_fake_data(self):
         with patch.object(g.core, "_http_json", return_value={"unexpected": []}):
             with self.assertRaisesRegex(ValueError, "schema changed"):
@@ -135,6 +141,29 @@ class GlobalTenderTests(unittest.TestCase):
         self.assertIn("::warning::", err.getvalue())
         upload.assert_not_called()
         publish.assert_not_called()
+
+    def test_only_temporary_http_statuses_degrade_readonly_official_smoke(self):
+        from urllib.error import HTTPError
+        for code in (401, 403, 404, 429, 500, 502, 503, 504):
+            def collect(source, *args, **kwargs):
+                if source == "brazil":
+                    raise ValueError(f"Official API rejected request (HTTP {code})") from HTTPError(
+                        g.BR_API, code, "fixture", None, None)
+                return ([{"source_reference": source}], [])
+            temporary = code in (429, 500, 502, 503, 504)
+            for flag, expected in ((["--allow-transient-source-outages"], 0 if temporary else 1), ([], 1)):
+                with self.subTest(code=code, flag=flag):
+                    out, err = io.StringIO(), io.StringIO()
+                    with patch.object(g, "collect", side_effect=collect), patch.object(g.time, "sleep"), \
+                         patch.object(g, "submit") as submit, patch.object(g, "submit_official") as publish, \
+                         redirect_stdout(out), redirect_stderr(err):
+                        self.assertEqual(g.main(["--source", "all", *flag]), expected)
+                    report = json.loads(out.getvalue())
+                    self.assertEqual(report["source_health"]["failed"], 1)
+                    self.assertEqual(report["sources"]["brazil"]["transient"], temporary)
+                    self.assertIn(f"HTTP {code}", report["sources"]["brazil"]["error"])
+                    submit.assert_not_called()
+                    publish.assert_not_called()
 
     def test_schema_errors_and_total_outages_still_fail_smoke(self):
         cases = [

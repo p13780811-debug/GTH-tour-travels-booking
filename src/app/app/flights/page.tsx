@@ -1,31 +1,39 @@
-import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
-import {MODULE_HEROES} from "@/lib/destinations/visual-media";
-import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
+import {redirect} from "next/navigation";
 import type {Metadata} from "next";
 import Link from "next/link";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
-import {tripDirectHref} from "@/lib/travel/trip-direct-affiliate";
+import {MODULE_HEROES} from "@/lib/destinations/visual-media";
+import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
+import FlightStickySearch from "@/components/flights/FlightStickySearch";
+import FlightArrivalMarketplace from "@/components/flights/FlightArrivalMarketplace";
+import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
+import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
+import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
-import GTHTransportSearchWidget from "@/components/travel/GTHTransportSearchWidget";
-import FlightJourneyServices from "@/components/flights/FlightJourneyServices";
-import FlightServiceShortcuts from "@/components/flights/FlightServiceShortcuts";
+import {readFlightWorkspace,flightContextFromWhiteLabel,tripContextFromWhiteLabel,type FlightWorkspaceQuery} from "@/lib/flights/partner-comparison";
 export const metadata:Metadata={title:"Flights | GTH PRO App"};
-export default async function AppFlights({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+export default async function AppFlights({searchParams}:{searchParams:Promise<FlightWorkspaceQuery>}){
  const query=await searchParams;
+ const view=readFlightWorkspace(query,undefined,"app");
  const isResultsView=typeof query.flightSearch==="string"&&/^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
- const useAlternative=isResultsView||query.engine==="alternative";
- return <main className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
+ if(view.redirectHref)redirect(view.redirectHref);
+ const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
+ const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
+ const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
+ const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
+ const originAirport=resolveWorldwideAirport(arrivalContext?.origin);
+ const hasArrival=Boolean(arrivalAirport);
+ return <main className="min-h-dvh min-w-0 bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
-  <ModuleHomeHero compact module="Flights" title="Flights" subtitle="Compare routes and travel dates through existing booking services." image={MODULE_HEROES.flights.image} links={[["Stays","/app/hotels"],["Packages","/app/packages"],["Destinations","/app/destinations"]]}>
-   <h1 className="sr-only">Flights</h1>
-   {!useAlternative && <div><GTHTransportSearchWidget mode="flight" flightOnly /><Link href="/app/flights?engine=alternative#flight-search" className="gth-btn inline-flex min-h-11 items-center">Compare another flight option</Link></div>}
-
-  </ModuleHomeHero>
-  <div className="mx-auto w-full max-w-7xl pt-3">
-   <FlightServiceShortcuts/>
-   {useAlternative && <><div className="px-4 sm:px-6"><Link href="/app/flights#journey-search" className="gth-btn inline-flex min-h-11 items-center">Return to primary flight search</Link></div><AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/><div className="mx-auto max-w-7xl px-4 py-3 sm:px-6"><a href={tripDirectHref("flights")??"/flights"} rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-4">Search another flight network</a><p className="mt-2 text-xs text-[var(--text-soft)]">Enter your itinerary on the booking site to check current options.</p></div></>}
-   <div className="px-4 sm:px-6"><FlightPartnerComparison query={query} surface="app" /></div>
-   <div className="px-4 sm:px-6"><FlightJourneyServices/></div>
+  {!isResultsView&&<ModuleHomeHero compact module="Flights" title="Flights" subtitle="Find and compare flights for your next journey." image={MODULE_HEROES.flights.image}><h1 className="sr-only">Flights</h1></ModuleHomeHero>}
+  <div className="mx-auto w-full max-w-7xl min-w-0 px-3 pt-4 sm:px-6">
+   {isResultsView&&<h1 className="mb-3 text-xl font-semibold">Flight results</h1>}
+   {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/app/flights" hasArrival={hasArrival} originName={originAirport?.city||originAirport?.name} destinationName={arrivalAirport?.city||arrivalAirport?.name}/>}
+   <FlightSupplierTabs surface="app" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
+   {view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
+   <FlightArrivalMarketplace context={arrivalContext} surface="app"/>
+   {view.prefill&&<p className="mt-4 text-sm"><Link href="/app/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
+   <p className="mt-5 text-xs text-[var(--text-soft)]">Check final fares and baggage rules with the booking provider. <Link href="/affiliate-disclosure" className="underline">Booking disclosure</Link>.</p>
   </div>
  </main>;
 }

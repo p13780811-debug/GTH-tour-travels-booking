@@ -76,5 +76,18 @@
     "modifications": "Wikimedia thumbnail; displayed with a centre crop.",
     "sha256": "451e51897711df8bd092defe9bfdb2a38760cd53c9b1441d2e0b872dccf30bc1",
     "reviewedOn": "2026-11-05"
+  },
+  "disney-adventure-tokyo-angle": {
+    "path": "/images/cruises/disney-adventure-tokyo-angle.jpg",
+    "alt": "Disney Adventure viewed from the pier at Tokyo International Cruise Terminal",
+    "author": "nagi usano from Tokyo, Japan",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Disney_Adventure_Disney_Cruise_Line_(55114132566).jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Disney_Adventure_Disney_Cruise_Line_%2855114132566%29.jpg/960px-Disney_Adventure_Disney_Cruise_Line_%2855114132566%29.jpg",
+    "caption": "Disney Adventure · Tokyo port photograph",
+    "modifications": "Wikimedia thumbnail, displayed with a centre crop; not a photograph of the advertised Singapore sailing.",
+    "sha256": "f348cc294d10bbc43f1f897221cbf89de427e5699ff1db50bf5fd775bcb8b78a",
+    "reviewedOn": "2026-12-05"
   }
 }

@@ -26,7 +26,7 @@ test("Booking intent stays with Nuitee and only an explicitly chosen directory u
  assert.match(hotel,/const chooseHotelMode=/);
  assert.match(hotel,/name="view" value="booking"/);
  assert.match(read("src/middleware.ts"),/isAppHotelDirectory\(pathname,_request.nextUrl.searchParams\)/);
- assert.match(read("src/app/app/hotels/directory/page.tsx"),/MobileAppSection/);
+ assert.match(read("src/app/app/hotels/directory/page.tsx"),/<HotelWorkspace\/>/);
  assert.match(provider,/hotelWhiteLabelUrl/);
  assert.match(provider,/Choose the destination in the genuine worldwide hotel search below/);
  assert.doesNotMatch(provider,/NEXT_PUBLIC_NUITEE.*API_KEY|SUPABASE_SERVICE_ROLE_KEY/);

@@ -1,0 +1,32 @@
+name: GTH reusable release offline policy QA
+on:
+  pull_request:
+    paths:
+      - 'scripts/release-*.mjs'
+      - 'scripts/reuse-main-ci.mjs'
+      - 'scripts/release-infra-snapshot.py'
+      - 'tests/release-policy.test.mjs'
+      - '.github/workflows/gth-reusable-cloudflare-release.yml'
+      - '.github/workflows/gth-reusable-release-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - run: node --test tests/release-policy.test.mjs
+      - run: node --check scripts/release-evidence.mjs && node --check scripts/reuse-main-ci.mjs && python3 -m py_compile scripts/release-infra-snapshot.py
+      - name: Guard exact operational script isolation from Worker runtime
+        run: |
+          set -euo pipefail
+          if git grep -n -E 'monitor-seo|seo-audit-checkpoint|public_read_keepalive|global_ingestion' -- src packages next.config.ts 'scripts/cloudflare-*.mjs'; then
+            echo "Operational script referenced by runtime; review release classification."
+            exit 1
+          fi

@@ -1,0 +1,33 @@
+name: GTH scheduled reliability regression
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/gth-osm-bulk-hotels.yml'
+      - '.github/workflows/tenders-sync.yml'
+      - '.github/workflows/gth-public-read-keepalive.yml'
+      - '.github/workflows/gth-scheduled-reliability-qa.yml'
+      - 'scripts/public_read_keepalive.py'
+      - 'scripts/tenders/**'
+      - 'tests/test_public_read_keepalive.py'
+      - 'tests/test_global_tenders.py'
+permissions:
+  contents: read
+jobs:
+  read-only-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Offline regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_public_read_keepalive.py'
+          python -m unittest discover -s tests -p 'test_global_tenders.py'
+          python -m unittest discover -s tests -p 'test_open_tenders.py'
+          python -m unittest discover -s tests -p 'test_hotel_import.py'
+      - name: Keep production endpoint monitoring separate
+        run: echo "The existing scheduled public read keep-alive owns live probes; PR regression is offline."

@@ -1,4 +1,8 @@
-import {destinationVisual,isIllustrativeVisual,destinationServicePhoto} from "@/lib/destinations/visual-media";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
+import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
+import PhotoCredits from "@/components/media/PhotoCredits";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {resolveLocationPhoto} from "@/lib/media/locationMedia";
 import CityMobility from "@/components/mobility/CityMobility";
 import {mobilityCity} from "@/lib/mobility/city";
 import DestinationTravelSearch from "@/components/destination/DestinationTravelSearch";
@@ -22,7 +26,8 @@ import { siteUrl,isPublicLaunch,destinationCanonicalPath } from "@/lib/seo/site"
 import {isIndexableDestination} from "@/lib/seo/large-sitemaps";
 import JsonLd from "@/components/seo/JsonLd";
 import { destinationGeography } from "@/lib/destinations/geography";
-import {parseDestinationCountry,resolveDestinationRow} from "@/lib/destinations/country";
+import {reviewedDestinationGuide} from "@/lib/destinations/editorial-guide";
+import {destinationCountrySuffix,parseDestinationCountry,resolveDestinationRow,resolveDestinationRowBatched} from "@/lib/destinations/country";
 import CitySpineHub from "@/components/destination/CitySpineHub";
 import DestinationSupplierPicks from "@/components/destination/DestinationSupplierPicks";
 import { unifiedCityRouterEnabled } from "@/lib/router/affiliateRouter";
@@ -43,16 +48,24 @@ type DestinationDetail = DestinationOverview & { description: string; country: s
 
 // Cache successful anonymous reads by both route slug and validated country.
 const readDestination = unstable_cache(async (slug: string, countryFilter: string) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const {url,key} = configuredTravelPublicDb();
     if (!url || !key) throw new Error("Public destination catalog is unavailable");
     const client = createClient(url, key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const signal=AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:5_000);
     // Shared deadline across exact and country-suffixed lookup. Errors never trigger fallback.
     type Row={id:string;slug:string;name:string;description:string|null;country:string|null;country_code:string|null;is_active:boolean;media_rights_verified:boolean;source_name:string|null;source_url:string|null;seo_title:string|null;seo_description:string|null};
+    const columns="id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description";
+    if(countryFilter && destinationCountrySuffix(slug,countryFilter)) {
+      return resolveDestinationRowBatched<Row>(slug,countryFilter,async(candidates,country)=>{
+        const {data,error}=await client.from("destinations").select(columns).eq("is_active",true)
+          .in("slug",[...candidates]).eq("country",country).limit(5).abortSignal(signal);
+        if(error)throw new Error("Destination could not be read");
+        return data;
+      });
+    }
     return resolveDestinationRow<Row>(slug,countryFilter,async(candidate,countryFilter,code)=>{
       let lookup=client.from("destinations")
-        .select("id,slug,name,description,country,country_code,is_active,media_rights_verified,source_name,source_url,seo_title,seo_description")
+        .select(columns)
         .eq("slug",candidate).eq("is_active",true);
       if(countryFilter)lookup=lookup.eq("country", countryFilter);
       if(code)lookup=lookup.eq("country_code",code);
@@ -60,20 +73,20 @@ const readDestination = unstable_cache(async (slug: string, countryFilter: strin
       if (error) throw new Error("Destination could not be read");
       return data;
     });
-}, ["gth-destination-public-metadata-identity-v4"], { revalidate: 3600 });
+}, ["gth-destination-public-metadata-identity-v5"], { revalidate: 3600 });
 
 const getDestination=cache(async function getDestination(slug: string, countryFilter = ""): Promise<DestinationDetail | null> {
   const worldSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 140;
   // Public city identity pages are independent of the opt-in unified booking router.
   // Supplier-side city-spine behavior remains feature-gated below.
   if (!worldSlug) return null;
-  const editorialBase = destinations.find((item) => item.slug === slug) ?? null;
-  const editorial: DestinationDetail | null = editorialBase && (!countryFilter || destinationGeography(slug).country === countryFilter) ? { ...editorialBase, ...destinationGeography(slug), seoApproved:true,countryCode:null } : null;
+  const guide = reviewedDestinationGuide(slug,countryFilter);
+  const editorial: DestinationDetail | null = guide ? { ...guide, seoApproved:true, countryCode:null } : null;
 
   try {
     const match = await readDestination(slug, countryFilter);
     if(match.status==="ambiguous")return null;
-    if(match.status!=="found")return countryFilter?null:editorial;
+    if(match.status!=="found")return editorial;
     const data=match.row;
     const matchingEditorial=editorial&&(!data.country||data.country===editorial.country)?editorial:null;
     const approved=isIndexableDestination(data as unknown as Record<string,unknown>);
@@ -107,7 +120,7 @@ const getDestination=cache(async function getDestination(slug: string, countryFi
         : matchingEditorial?.description || "Explore destination information and confirm planning details with providers.",
     };
   } catch {
-    return countryFilter?null:editorial;
+    return editorial;
   }
 });
 
@@ -152,7 +165,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   if(countryFilter===null)notFound();
   const destination = await getDestination(slug,countryFilter);
   if (!destination) notFound();
-  const visual=destinationVisual(slug,destinationCountryCode(destination.country,destination.countryCode),destination.image_url);
+  const mediaSession=createMediaResolverSession();
+  const photoCountry=destinationCountryCode(destination.country,destination.countryCode);
+  const detailPhoto=photoCountry?resolveLocationPhoto(mediaSession,"detail:"+slug,{city:destination.name,country:photoCountry}):null;
   const mobility=mobilityCity({name:destination.name,slug,country:destination.country,
     countryCode:destination.countryCode??countryCodeForDestinationName(destination.country)});
 
@@ -160,13 +175,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   // country labels, stadium flightCity or an OSM hotel ID.
   const enabled = unifiedCityRouterEnabled();
   let city: CityContext | null = null;
-  if (enabled && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (enabled) {
     try {
-      const db = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-        {auth:{persistSession:false,autoRefreshToken:false}},
-      );
+      const db = createTravelPublicClient();
       // Reuse the exact UUID from the country-filtered public destination lookup.
       // Looking up slug alone could bind the wrong country to a supplier hub.
       if (destination.cityId) {
@@ -205,15 +216,19 @@ export default async function DestinationPage({ params, searchParams }: Props) {
   const morePlaces = destinations.filter((item) => item.slug !== slug)
     .sort((a,b) => Number(destinationGeography(b.slug).region === destination.region) - Number(destinationGeography(a.slug).region === destination.region))
     .slice(0, 6);
+  const relatedPlaces=morePlaces.map(place=>{
+    const geography=destinationGeography(place.slug);
+    const countryCode=destinationCountryCode(geography.country);
+    const photo=countryCode?resolveLocationPhoto(mediaSession,"related:"+place.slug,{city:place.name,country:countryCode}):null;
+    return {place,geography,countryCode,photo};
+  });
   const suggestedGuides = blogs.filter((blog) => blog.category === "Planning" || blog.category === "Safety").slice(0, 3);
 
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved?"1":undefined}>
       <JsonLd data={breadcrumbData}/>
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
-        <Image src={destinationServicePhoto("destination-overview")} alt="" fill priority unoptimized sizes="100vw"
-          className="absolute -z-20 object-cover opacity-25" />
-        <div className="absolute inset-0 -z-10 bg-[var(--bg)]/80"/>
+
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_.75fr]">
           <div>
             <Link href="/destinations" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline">
@@ -238,7 +253,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
             </nav>
           </div>
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
-            <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-xl"><Image src={visual} alt={isIllustrativeVisual(visual)?"":destination.name+" destination scenery"} fill unoptimized={isIllustrativeVisual(visual)} sizes="(max-width:1024px) 100vw,40vw" className="object-cover"/>{isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--card)] px-2 py-1 text-xs">Illustrative visual</span>}</div>
+            {detailPhoto&&<div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-xl"><Image src={detailPhoto.url} alt={detailPhoto.alt} fill priority unoptimized sizes="(max-width:1024px) 100vw,40vw" className="object-cover"/></div>}
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]"><Sparkles size={17}/> One destination · four pillars</p>
             <h2 className="mt-4 text-xl font-semibold">Plan, stay, invest and discover.</h2>
             <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">
@@ -261,8 +276,8 @@ export default async function DestinationPage({ params, searchParams }: Props) {
 
       {mobility&&<CityMobility city={mobility} compact/>}
 
-      {city ? <CitySpineHub city={city} locale={locale} travelParams={stayParams}/> :
-        <DestinationEcosystem slug={slug} name={destination.name} country={destination.country} countryCode={destination.countryCode}/>}
+      {city ? <CitySpineHub city={city} locale={locale} travelParams={stayParams} compactLinks/> :
+        <DestinationEcosystem slug={slug} name={destination.name} country={destination.country} countryCode={destination.countryCode} compactLinks/>}
       {city&&mappedAttractions&&<nav aria-label="Mapped attractions discovery" className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm sm:px-6">
         <p className="text-[var(--text-soft)]">Browse real OpenStreetMap records for {mappedAttractions.scope==="destination"?city.name:destination.country||"worldwide locations"}. Community map city tags may be incomplete.</p>
         <Link prefetch={false} href={mappedAttractions.href} className="inline-flex min-h-11 items-center gap-2 font-semibold underline">
@@ -293,11 +308,10 @@ export default async function DestinationPage({ params, searchParams }: Props) {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-14">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]">Travel knowledge</p>
           <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Guides & planning</h2>
-          <div role="region" aria-label="Travel guides horizontal cards" tabIndex={0}
-            className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+          <div role="region" aria-label="Travel planning links" className="mt-5 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
             {suggestedGuides.map((article)=>(
               <Link href={"/blog/"+article.slug} key={article.slug}
-                className="flex h-64 w-60 shrink-0 snap-start flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 transition hover:-translate-y-1 hover:shadow-lg">
+                className="flex flex-col border-b border-[var(--border)] px-1 py-3 hover:underline">
                 <BookOpen size={21} aria-hidden="true"/>
                 <h3 className="mt-3 line-clamp-2 text-base font-semibold">{article.title}</h3>
                 <p className="mt-2 line-clamp-2 text-xs text-[var(--text-soft)]">{article.description}</p>
@@ -315,11 +329,12 @@ export default async function DestinationPage({ params, searchParams }: Props) {
         </div>
         <div role="region" aria-label="More destinations horizontal cards" tabIndex={0}
           className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
-          {morePlaces.map((place)=><DestinationCard key={place.slug} destination={{
-            slug:place.slug,title:place.name,image:place.image_url,description:place.description,
-            location:"Editorial destination guide",...destinationGeography(place.slug)
+          {relatedPlaces.map(({place,geography,countryCode,photo})=><DestinationCard key={place.slug} destination={{
+            slug:place.slug,title:place.name,image:"",description:place.description,
+            location:"Editorial destination guide",...geography,countryCode,resolvedVisual:photo?.url??null
           }}/>)}
         </div>
+        <PhotoCredits photos={[detailPhoto?.credit,...relatedPlaces.map(item=>item.photo?.credit)]}/>
         <p className="mt-7 flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-xs leading-6 text-[var(--text-soft)]">
           <ShieldCheck size={18} className="mt-1 shrink-0"/>
           GTH PRO provides discovery and research. Approved providers independently handle final reservations, fares, bookings, payments and policies.

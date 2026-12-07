@@ -25,6 +25,8 @@ const destinationHotelPaths:Readonly<Record<string,string>>=Object.freeze({
  "IN:gwalior":"/hotels/gwalior-hotels-list-60089/",
  "IN:goa":"/hotels/province/in-goa.html",
  "IN:mumbai":"/hotels/mumbai-hotels-list-724/",
+ "NL:rotterdam":"/hotels/rotterdam-hotels-list-718/",
+ "NZ:auckland":"/hotels/auckland-hotels-list-678/",
  "IN:kolkata":"/hotels/kolkata-hotels-list-756/",
  "US:new-york":"/hotels/new-york-hotels-list-633/",
  "US:los-angeles":"/hotels/los-angeles-hotels-list-347/",
@@ -59,5 +61,22 @@ export function tripFlightSearchHref(from:string,to:string,date:string,people:st
  const base=tripDirectHref("flights");if(!base)return null;
  const url=new URL(base);url.pathname="/flights/showfarefirst";
  for(const [key,value] of Object.entries({dcity:from.toLowerCase(),acity:to.toLowerCase(),ddate:date,triptype:"ow",class:"y",quantity:people}))url.searchParams.set(key,value);
+ return url.href;
+}
+
+/** Public hotel search URL, no supplier API call. Numeric city IDs are taken only
+ * from the reviewed public city paths above. Other cities carry the exact
+ * city/country as search text; hosted prefill still needs browser acceptance. */
+export function tripArrivalHotelHref(city:string,country:string,checkin:string,checkout:string,adults:string,rooms:string,currency:string,now=new Date()):string|null{
+ if(!/^[A-Z]{2}$/.test(country)||city.length<2||city.length>80||!/^[\p{L}\p{M}\p{N} .’'-]+$/u.test(city)||!/^[1-8]$/.test(adults)||!/^[1-8]$/.test(rooms)||Number(rooms)>Number(adults)||!["INR","USD","EUR","GBP","AED","SGD","AUD","CAD","JPY"].includes(currency))return null;
+ const date=(value:string)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return NaN;const ms=Date.parse(value+"T00:00:00Z");return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value?ms:NaN;};
+ const start=date(checkin),end=date(checkout),today=date(now.toISOString().slice(0,10)),day=86400000;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<today||start>today+730*day||end-start<day||end-start>90*day)return null;
+ const slug=city.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const landing=tripDestinationHotelHref(slug,country),id=landing?/-hotels-list-(\d+)\/$/.exec(new URL(landing).pathname)?.[1]:undefined;
+ const base=tripDirectHref("hotels");if(!base)return null;
+ const url=new URL(base);url.pathname="/hotels/list";
+ const values={...(id?{city:id}:{}),searchWord:city+", "+country,checkin:checkin.replaceAll("-","/"),checkout:checkout.replaceAll("-","/"),adult:adults,crn:rooms,children:"0",curr:currency};
+ for(const [key,value] of Object.entries(values))url.searchParams.set(key,value);
  return url.href;
 }

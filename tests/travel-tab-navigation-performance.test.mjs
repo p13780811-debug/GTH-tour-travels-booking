@@ -15,7 +15,10 @@ test("adjacent slow destination routes have streaming loading fallbacks",()=>{
  for(const route of ["attractions","activities","destinations","guides"]){
   const loading=read("src/app/"+route+"/loading.tsx");
   assert.ok(loading.includes('aria-busy="true"'),route);
-  assert.ok(loading.includes("<TravelSectionNav/>"),route);
+  if(route==="destinations"){
+   assert.match(loading,/role="status" aria-live="polite"/);
+   assert.doesNotMatch(loading,/<FeaturedDestinations|<TravelSectionNav|<main|<form/);
+  }else assert.ok(loading.includes("<TravelSectionNav/>"),route);
  }
 });
 test("public OSM summaries are cached, not mocked or fetched for each page visit",()=>{

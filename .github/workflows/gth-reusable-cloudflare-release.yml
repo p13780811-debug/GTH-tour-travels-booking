@@ -1,0 +1,210 @@
+name: GTH reusable Cloudflare production release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: gth-cloudflare-public-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Install locked app dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install pinned adapter outside locked app dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+      - name: Generate production configuration preserving dashboard routes
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-production",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": false,
+            "preview_urls": false,
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-production"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}],
+            "observability": {
+              "enabled": true,
+              "head_sampling_rate": 1,
+              "redact_query_string": false,
+              "logs": {
+                "enabled": true,
+                "head_sampling_rate": 1,
+                "invocation_logs": true,
+                "persist": true
+              },
+              "traces": {
+                "enabled": false,
+                "head_sampling_rate": 1,
+                "persist": true
+              },
+              "issues": {
+                "enabled": true
+              }
+            }
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Confirm main has not advanced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+      - name: Snapshot existing DNS and bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/release-infra-snapshot.py before
+      - name: Deploy merged application to existing public Worker
+        env:
+          GTH_CF_DEPLOY_TARGET: production-release
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED: 'true'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {parse} from "dotenv";
+          import {spawnSync} from "node:child_process";
+          import {TRAVEL_DB_ENV_NAMES} from "./scripts/travel-db-deployment-env.mjs";
+          const bundle=process.env.GTH_CLOUDFLARE_RUNTIME_ENV;
+          const existing=parse(bundle);
+          const extra=Object.fromEntries(TRAVEL_DB_ENV_NAMES.map(name=>[name,process.env[name]]));
+          for(const [name,value] of Object.entries(extra)){
+            if(typeof value!=="string"||!/^[A-Za-z0-9_.:/-]+$/.test(value))throw Error("Invalid isolated Travel environment");
+            if(Object.hasOwn(existing,name)&&existing[name]!==value)throw Error("Conflicting isolated Travel configuration");
+          }
+          const appended=Object.entries(extra).filter(([name])=>!Object.hasOwn(existing,name)).map(([name,value])=>name+"="+value).join("\n");
+          const result=spawnSync(process.execPath,["scripts/cloudflare-release-pr273.mjs"],{env:{...process.env,GTH_CLOUDFLARE_RUNTIME_ENV:bundle+"\n"+appended+"\n"},stdio:"inherit"});
+          process.exitCode=result.status??1;
+          JS
+      - name: Verify protected infrastructure unchanged
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/release-infra-snapshot.py after
+      - name: Minimal first-party availability check (no supplier or catalogue calls)
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect)
+          request=urllib.request.Request("https://www.gthproglobal.com/robots.txt",headers={"User-Agent":"GTH-Release-Audit/1.0"})
+          with opener.open(request,timeout=15) as response:
+              assert response.status==200
+              body=response.read(65537)
+              assert len(body)<=65536 and b"User-agent:" in body
+          PY
+      - name: Confirm exact deployed version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,urllib.request
+          expected=(pathlib.Path(os.environ["RUNNER_TEMP"])/"gth-release-new-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+          with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+          assert d["success"]
+          versions=d["result"]["deployments"][0]["versions"]
+          assert len(versions)==1 and versions[0]["percentage"]==100 and versions[0]["version_id"]==expected
+          print("Exact production version confirmed")
+          PY
+      - name: Record non-secret verified production checkpoint
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          version=(root/"gth-release-new-version").read_text()
+          path=root/"gth-production-receipt"
+          path.mkdir()
+          (path/"receipt.json").write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"version":version}))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gth-production-release-receipt
+          path: ${{ runner.temp }}/gth-production-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Roll back failed release to recorded prior version
+        if: failure()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/gth-release-upload-attempted" ]; then
+            echo "No upload attempted; existing production unchanged."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          previous=(root/"gth-release-previous-version").read_text()
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/scripts/gth-pro-production/deployments"
+          def active():
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]}),timeout=25) as r: d=json.load(r)
+              assert d["success"]
+              v=d["result"]["deployments"][0]["versions"]
+              assert len(v)==1 and v[0]["percentage"]==100
+              return v[0]["version_id"]
+          current=active()
+          if current==previous:
+              print("Prior version still active; no rollback needed.")
+          else:
+              recorded=root/"gth-release-new-version"
+              if recorded.exists(): assert current==recorded.read_text(),"Concurrent deployment detected; refuse rollback"
+              r=subprocess.run(["./node_modules/.bin/wrangler","rollback",previous,"--name","gth-pro-production","--message","Reusable release smoke rollback"],capture_output=True)
+              assert r.returncode==0,"Rollback command failed"
+              assert active()==previous,"Rollback active version not verified"
+              print("ROLLBACK_VERIFIED")
+          PY

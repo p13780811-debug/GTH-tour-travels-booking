@@ -28,6 +28,108 @@ if(process.env.GITHUB_EVENT_NAME==="pull_request" &&
  const base=migrationScope?migrationSnapshot:git("merge-base","HEAD","origin/main").trim();
  if(!/^[0-9a-f]{40}$/.test(base))throw Error("Could not verify the target main commit");
  const changed=new Set(git("diff","--name-only",base,"HEAD").trim().split("\n").filter(Boolean));
+
+// PR320: owner-requested customer-facing partner/flight UI redesign.
+// Allow only immutable, enumerated candidate blobs in this exact PR.
+// This is not a general supplier, CSS, test or deployment exception.
+const flight320Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/320/merge"&&
+ process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/customer-facing-partners-20261206";
+const flight320Snapshot="b614a07043ada8374e07e7229f6c08b068c00c53";
+const flight320Base="74fb935c1b2b20b3f3aede55bc5d2b91cab0f03f";
+const flight320Files=new Set(["scripts/link-sentinel-audit.mjs","scripts/qa-connected-travel.mjs","scripts/qa-trip-affiliate-widgets.mjs","src/app/app/flights/page.tsx","src/app/flights/layout.tsx","src/app/flights/page.tsx","src/components/flights/AviasalesWhiteLabel.tsx","src/components/flights/FlightPartnerComparison.tsx","src/components/flights/FlightSearchFormGate.tsx","src/components/flights/FlightSupplierTabs.tsx","src/components/partners/PartnerSpotlight.tsx","src/components/partners/PromotionControls.tsx","src/components/partners/spotlight.module.css","src/lib/flights/partner-comparison.ts","src/lib/partners/spotlight.ts","tests/12go-official-search.test.mjs","tests/flight-marketplace.test.mjs","tests/flight-partner-comparison.test.mjs","tests/flight-search-results-routing.test.mjs","tests/flight-visual-recovery.test.mjs","tests/flight-whitelabel-release.test.mjs","tests/public-partner-spotlight.test.mjs"]);
+const flight320Guards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesFlight320Snapshot(path){
+ if(!flight320Scope||!flight320Files.has(path))return false;
+ return git("rev-parse",flight320Snapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(flight320Scope){
+ if(git("rev-parse","origin/main").trim()!==flight320Base||
+    git("rev-parse","HEAD^1").trim()!==flight320Base)throw Error("PR320 target advanced; require review of rebased candidate");
+ git("merge-base","--is-ancestor",flight320Snapshot,"HEAD^2");
+ const actual=git("diff","--name-only",flight320Base,"HEAD").trim().split("\n").filter(Boolean);
+ if(actual.length!==flight320Files.size+flight320Guards.size||
+    actual.some(path=>!flight320Files.has(path)&&!flight320Guards.has(path)))throw Error("PR320 diff differs from exact authorized scope");
+ for(const path of flight320Files)if(!matchesFlight320Snapshot(path))throw Error("PR320 candidate blob drift: "+path);
+ const drift=[git("diff","--name-only",flight320Snapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(path=>!flight320Guards.has(path)))throw Error("PR320 unexpected runtime or worktree changes");
+ git("diff","--exit-code",flight320Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router/deepLinkFactory.ts","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","supabase","wrangler.toml","wrangler.jsonc");
+}
+
+
+ // Flight arrival marketplace: exact owner-requested UI candidate only.
+ const arrivalScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/mobile-flight-arrival-marketplace-20261207"&&/^refs\/pull\/[1-9][0-9]*\/merge$/.test(process.env.GITHUB_REF||"");
+ const arrivalBase="feb9e7bbfcdab6decf0be2ec684f6ec639d80da0",arrivalSnapshot="f15a892646cfe54fcceb85abef48ce2d2d7d06e7";
+ const arrivalFiles=new Set(["src/app/flights/page.tsx","src/app/app/flights/page.tsx","src/components/flights/FlightPartnerComparison.tsx","src/components/mobile/MarketplacePlaceField.tsx","src/components/flights/FlightStickySearch.tsx","src/components/flights/FlightArrivalMarketplace.tsx","src/components/flights/FlightAirportHotels.tsx","src/lib/flights/arrival-marketplace.ts","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","src/data/worldwide-airports.json","scripts/build-worldwide-airports.mjs","src/lib/flights/worldwide-airports.server.ts","src/app/api/flights/airport/route.ts","src/app/api/flights/airport-search/route.ts","tests/worldwide-airports.test.mjs"]);
+ const arrivalGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+ function matchesArrivalSnapshot(path){
+  return arrivalScope&&arrivalFiles.has(path)&&git("rev-parse",arrivalSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+ }
+ if(arrivalScope){
+  if(git("rev-parse","origin/main").trim()!==arrivalBase||git("rev-parse","HEAD^1").trim()!==arrivalBase)throw Error("Flight marketplace base advanced; re-review candidate");
+  git("merge-base","--is-ancestor",arrivalSnapshot,"HEAD^2");
+  const actual=git("diff","--name-only",arrivalBase,"HEAD").trim().split("\n").filter(Boolean);
+  if(actual.length!==arrivalFiles.size+arrivalGuards.size||actual.some(p=>!arrivalFiles.has(p)&&!arrivalGuards.has(p)))throw Error("Flight marketplace scope differs");
+  for(const p of arrivalFiles)if(!matchesArrivalSnapshot(p))throw Error("Unreviewed flight marketplace blob: "+p);
+  const drift=[git("diff","--name-only",arrivalSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+  if(drift.some(p=>!arrivalGuards.has(p)))throw Error("Unreviewed flight marketplace drift");
+  git("diff","--exit-code",arrivalBase,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/lib/router","src/lib/security","src/lib/travel","src/app/api","src/components/hotel","src/components/flights/AviasalesWhiteLabel.tsx","supabase",".github/workflows",":(exclude)src/app/api/flights/airport/route.ts",":(exclude)src/app/api/flights/airport-search/route.ts");
+ }
+
+
+// PR323: exact flight-only cache reader and sticky-summary bugfix.
+// Preserve every other supplier, security, theme and deployment boundary.
+const arrival323Scope=process.env.GITHUB_EVENT_NAME==="pull_request"&&
+ process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&
+ process.env.GITHUB_REF==="refs/pull/323/merge"&&process.env.GITHUB_BASE_REF==="main"&&
+ process.env.GITHUB_HEAD_REF==="fix/flight-arrival-zero-quota-sticky-20261207";
+const arrival323Base="2a417e358a2424649a91408c1e8cc4fbc4d4f1f6";
+const arrival323Snapshot="0c1e680ef044f1ad59c043f229ba0c90975cba74";
+const arrival323Files=new Set(["scripts/cloudflare-hotel-content.mjs","scripts/qa-connected-travel.mjs","src/app/api/flights/arrival-hotels/route.ts","src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightStickySearch.tsx","src/lib/flights/arrival-marketplace.ts","src/lib/travel/nuitee-free-hotels.ts","src/lib/travel/trip-direct-affiliate.ts","tests/cloudflare-hotel-content.test.mjs","tests/flight-partner-comparison.test.mjs"]);
+const arrival323Guard="scripts/check-connected-travel-boundaries.mjs";
+function matchesArrival323Snapshot(path){
+ return arrival323Scope&&arrival323Files.has(path)&&git("rev-parse",arrival323Snapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(arrival323Scope){
+ if(git("rev-parse","HEAD^1").trim()!==arrival323Base)throw Error("PR323 base differs from the scoped candidate");
+ git("merge-base","--is-ancestor",arrival323Snapshot,"HEAD^2");
+ const actual=git("diff","--name-only",arrival323Base,"HEAD").trim().split("\n").filter(Boolean);
+ if(actual.length!==arrival323Files.size+1||actual.some(p=>p!==arrival323Guard&&!arrival323Files.has(p)))throw Error("PR323 scope drift");
+ for(const p of arrival323Files)if(!matchesArrival323Snapshot(p))throw Error("PR323 candidate blob drift: "+p);
+ const drift=[git("diff","--name-only",arrival323Snapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(p=>p!==arrival323Guard))throw Error("PR323 unexpected runtime or worktree changes");
+ git("diff","--exit-code",arrival323Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/lib/router","src/lib/security","src/components/hotel","src/app/api/hotels","src/components/flights/AviasalesWhiteLabel.tsx","src/lib/flights/partner-comparison.ts","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
+
+// Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
+const hotelParityScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/shared-hotel-workspace-parity-20261207";
+const hotelParitySnapshot="c37764b0f58b64cd94b6876358769335992eda44";
+const hotelParityFiles=new Set(["scripts/qa-app-unified-journey.mjs","scripts/qa-hotel-landing.mjs","src/app/app/hotels/directory/page.tsx","src/app/app/hotels/page.tsx","src/app/hotels/page.tsx","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/HotelsDiscoveryPlacement.tsx","tests/app-hotel-nearby-parity.test.mjs","tests/app-hotel-static-shell.test.mjs","tests/consolidated-pr204-206-207-release.test.mjs","tests/hotel-booking-intent-regression.test.mjs","tests/hotel-comparison-options.test.mjs","tests/hotel-date-free-discovery.test.mjs","tests/hotel-marketplace.test.mjs","tests/hotel-storefront-hopegoo-style.test.mjs"]);
+const hotelParityGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesHotelParitySnapshot(path){
+ return hotelParityScope&&hotelParityFiles.has(path)&&git("rev-parse",hotelParitySnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(hotelParityScope){
+ git("merge-base","--is-ancestor",hotelParitySnapshot,"HEAD");
+ const drift=[git("diff","--name-only",hotelParitySnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ // PR325 was merged after this hotel snapshot. Only its exact three non-guard
+ // blobs are inherited, and they must remain identical to the current main.
+ const inheritedFlightMain="9c154df55dbe43a235e25b7d68388e02a3e72a88";
+ git("merge-base","--is-ancestor",inheritedFlightMain,"origin/main");
+ const inheritedFlightPaths=new Set(["scripts/qa-connected-travel.mjs","src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs"]);
+ for(const p of inheritedFlightPaths){
+  if(git("rev-parse",inheritedFlightMain+":"+p).trim()!==git("rev-parse","origin/main:"+p).trim()||
+     git("rev-parse","origin/main:"+p).trim()!==git("hash-object","--",p).trim())throw Error("Inherited PR325 flight blob changed: "+p);
+ }
+ if(drift.some(p=>!hotelParityGuards.has(p)&&!inheritedFlightPaths.has(p)))throw Error("Unreviewed hotel parity candidate drift");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.some(p=>!hotelParityFiles.has(p)&&!hotelParityGuards.has(p)))throw Error("Unrelated hotel parity changes");
+ for(const p of hotelParityFiles)if(!matchesHotelParitySnapshot(p))throw Error("Hotel parity candidate blob drift: "+p);
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/app/api","src/lib/router","src/lib/security","src/lib/travel","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
  const flightHandoffScope=process.env.GITHUB_HEAD_REF==="feat/travel-flights-12go-primary-avia-fallback-20261119";
  const hotelHandoffScope=process.env.GITHUB_HEAD_REF==="fix/hotel-goa-dubai-booking-and-directory-20261119";
  const hotelDirectScope=process.env.GITHUB_HEAD_REF==="fix/travel-hotels-nuitee-direct-20261119";
@@ -198,6 +300,23 @@ if(task05Scope){
   }
  }
 
+ // Owner-authorized mobile-only summary visibility. Keep the desktop
+ // geometry and links byte-identical; permit only these two source edits.
+ const mobileSummaryScope=process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/mobile-flight-summary-visibility-20261207";
+ const mobileSummaryPath="src/components/flights/FlightStickySearch.tsx";
+ const mobileSummaryFiles=new Set(["src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ function matchesMobileSummary(path){
+  if(!mobileSummaryScope||path!==mobileSummaryPath)return false;
+  const original=git("show",base+":"+path);
+  const anchorBefore="<div ref={anchor} style={pinned?{minHeight:pinned.height+12}:undefined}>",anchorAfter="<div ref={anchor} className=\"hidden md:block\" style={pinned?{minHeight:pinned.height+12}:undefined}>";
+  const updateBefore="   frame=0;\n   const rect=header?.getBoundingClientRect();",updateAfter="   frame=0;\n   // A display:none anchor has no layout box; never reserve mobile space.\n   if(!anchor.current?.getClientRects().length){setPinned(null);setOffset(0);return;}\n   const rect=header?.getBoundingClientRect();";
+  return original.split(anchorBefore).length===2&&original.split(updateBefore).length===2&&
+   readFileSync(path,"utf8")===original.replace(anchorBefore,anchorAfter).replace(updateBefore,updateAfter);
+ }
+ if(mobileSummaryScope){
+  if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
+ }
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -208,6 +327,11 @@ if(task05Scope){
   !matchesTask03Snapshot(path) &&
   !matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path) &&
   !matchesTask06Snapshot(path) &&
+  !matchesFlight320Snapshot(path) &&
+  !matchesArrivalSnapshot(path) &&
+  !matchesArrival323Snapshot(path) &&
+  !matchesMobileSummary(path) &&
+  !matchesHotelParitySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
@@ -266,7 +390,7 @@ if(task05Scope){
    .replace('import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";','import ShareFeedbackActions from "@/components/engagement/ShareFeedbackActions";\nimport ShareTripPlanButton from "@/components/engagement/ShareTripPlanButton";')
    .replace('      <TravelSectionNav />','      <TravelSectionNav />\n      {city&&<div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><ShareTripPlanButton title={"Flight trip to "+city} city={city} airportCode={destination} path="/flights"/></div>}');
   const approvedFlightPage=worldwideScope?original("src/app/flights/page.tsx").replace('import AviasalesWhiteLabel',"import {tripDirectHref} from \"@/lib/travel/trip-direct-affiliate\";\nimport AviasalesWhiteLabel").replace('<AviasalesWhiteLabel isResultsView={isResultsView} />',"<AviasalesWhiteLabel isResultsView={isResultsView} /><div className=\"mx-auto max-w-7xl px-4 py-3 sm:px-6\"><a href={tripDirectHref(\"flights\")??\"/flights\"} rel=\"sponsored noopener noreferrer\" className=\"gth-btn inline-flex min-h-11 items-center rounded-xl px-4\">Search another flight network</a><p className=\"mt-2 text-xs text-[var(--text-soft)]\">Enter your itinerary on the booking site to check current options.</p></div>"):expected;
-  if(read("src/app/flights/page.tsx")!==approvedFlightPage&&!matchesPageMediaSnapshot("src/app/flights/page.tsx"))throw Error("Flight page may add only the reviewed non-provider trip share entry");
+  if(read("src/app/flights/page.tsx")!==approvedFlightPage&&!matchesPageMediaSnapshot("src/app/flights/page.tsx")&&!matchesFlight320Snapshot("src/app/flights/page.tsx")&&!matchesArrivalSnapshot("src/app/flights/page.tsx"))throw Error("Flight page may add only the reviewed non-provider trip share entry");
  }
  if(hotelHandoffScope){
   // This branch repairs explicitly reviewed hotel handoffs only. Protect the

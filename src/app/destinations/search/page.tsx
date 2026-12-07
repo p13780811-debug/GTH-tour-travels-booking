@@ -1,3 +1,4 @@
+import PhotoCredits from "@/components/media/PhotoCredits";
 import type { Metadata } from "next";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
@@ -6,7 +7,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationGeography } from "@/lib/destinations/geography";
 import { destinationDetailHref } from "@/lib/destinations/detail-link";
@@ -41,7 +42,7 @@ function curatedMatches(search: string, country: string): DestinationCardInfo[] 
 const searchDirectory = unstable_cache(async (search: string, country: string, exact: boolean) => {
   // Escape LIKE operators so the query remains a bounded literal search.
   const escaped = search.replace(/[\\%_]/g, "\\$&");
-  const query = supabase.from("destinations")
+  const query = createTravelPublicClient().from("destinations")
     .select("slug,name,description,country")
     .is("is_active", true)
     .ilike("name", exact ? escaped : "%" + escaped + "%");
@@ -153,6 +154,7 @@ export default async function DestinationSearchPage({ searchParams }: Props) {
         <div className="mt-6 flex flex-wrap gap-4">
           {mediaPlaces.map(place => <DestinationCard key={identity(place)} destination={place}/>)}
         </div>
+        <PhotoCredits photos={mediaPlaces.map(place=>place.resolvedPhoto)}/>
         {places.length === MAX_RESULTS && <p className="mt-5 text-sm text-[var(--text-soft)]">
           Showing the first {MAX_RESULTS} matches. Refine your search to narrow the results.
         </p>}

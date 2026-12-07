@@ -1,3 +1,4 @@
+import PhotoCredits from "@/components/media/PhotoCredits";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
@@ -12,7 +13,7 @@ import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Compass, Globe2, Hotel
 import DestinationCard from "@/components/destination/DestinationCard";
 import DestinationExplorerResults from "@/components/destination/DestinationExplorerResults";
 import DestinationDiscoveryScroll from "@/components/destination/DestinationDiscoveryScroll";
-import { supabase } from "@/lib/supabase";
+import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import { destinations as curatedDestinations } from "@/data/destinations";
 import { destinationCountriesForRegion, destinationGeography, destinationRegions } from "@/lib/destinations/geography";
 import {validatedCountry} from "@/lib/destinations/country";
@@ -70,7 +71,7 @@ function directoryQuery(country: string, region: string, countOnly = false) {
   // Some original editorial rows predate the database country field.
   const legacySlugs = curatedDirectory.filter(item => item.country && scopeCountries.includes(item.country))
     .map(item => item.slug);
-  const query = supabase.from("destinations")
+  const query = createTravelPublicClient().from("destinations")
     .select("name,slug,description,country,country_code", countOnly ? { count: "exact", head: true } : undefined)
     .is("is_active", true);
   if (legacySlugs.length) {
@@ -344,6 +345,9 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </div>
      </section>)}
     </section>}
+    <div className="mx-auto max-w-7xl px-4 sm:px-6"><PhotoCredits photos={[
+     ...mediaVisible, ...mediaFeatured, ...mediaRails.flatMap(rail=>rail.items),
+    ].map(item=>item.resolvedPhoto)}/></div>
     <MappedCityDiscovery cities={mapped?.items??[]} title="Cities recently mapped by contributors" mediaSession={mediaSession}/>
 
     <section className="border-t border-[var(--border)] bg-[var(--card)]">

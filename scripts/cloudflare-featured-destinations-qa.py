@@ -46,7 +46,17 @@ def verify_featured_destinations(origin, headers, directory):
             assert len(photos) == len(FEATURED) == len({i["src"] for i in photos})
             assert all(i["width"] >= 640 and i["height"] >= 350 and i["alt"] for i in photos), photos
             assert all(re.fullmatch(r"/images/[^?#]+\.webp", i["src"]) for i in photos), photos
-            assert cards.locator("a[href*='creativecommons.org'],a[href*='wikimedia.org']").count() >= len(FEATURED)
+            credits = featured.locator("details[data-photo-credits]")
+            assert credits.count() == 1 and credits.get_attribute("open") is None
+            assert cards.get_by_text("Cropped to", exact=False).count() == 0
+            credits.locator("summary").click()
+            for card in cards.all():
+                source = card.get_attribute("data-photo-source")
+                assert source and source.startswith("https://")
+                entry = credits.locator("li").filter(has=page.locator(f'a[href="{source}"]'))
+                assert entry.count() == 1 and entry.is_visible()
+                assert entry.locator("a").count() == 2 and entry.locator("a").nth(1).get_attribute("href").startswith("https://")
+            credits.locator("summary").click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
             page.screenshot(path=str(output / f"featured-{width}.png"), full_page=True, timeout=25000)
             browse = page.get_by_role("link", name="Browse all cities A–Z")
