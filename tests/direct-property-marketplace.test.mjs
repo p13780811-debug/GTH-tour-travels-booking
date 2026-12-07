@@ -19,6 +19,9 @@ test("exact selection survives first-party page",()=>{
  assert.equal(m.directPropertyBookingHref("lp655d4960",q),"https://gryfino.rentumi.pl/rezerwacje/?przyjazd=2027-01-15&wyjazd=2027-01-18&osoby=2&utm_source=gthproglobal&utm_medium=referral&gth_ref=GTH-DEMO-GRY-001");
  assert.equal(m.directPropertyPageHref("lp655d4960",q),"/hotels/direct/lp655d4960?checkin=2027-01-15&checkout=2027-01-18&adults=2&children=0");
 });
+test("marketplace navigation retains only selected stay values",()=>{
+ assert.equal(m.directMarketplaceHref(new URLSearchParams("checkin=2027-01-15&checkout=2027-01-18&adults=2&email=x")),"/hotels/direct?checkin=2027-01-15&checkout=2027-01-18&adults=2&children=0");
+});
 test("room occupancy sums adults and children",()=>{
  const q=new URLSearchParams({occupancies:btoa(JSON.stringify([{adults:1,children:[4,8],rooms:2},{adults:2,children:[]}]))});
  const url=new URL(m.directPropertyBookingHref("lp242d15",q));assert.equal(url.searchParams.get("osoby"),"8");assert.equal(url.searchParams.has("occupancies"),false);
@@ -30,5 +33,5 @@ test("invalid duplicate selections and PII omitted",()=>{
 test("direct CTA independent of inventory, shared responsive UI",()=>{
  assert.equal(new URL(m.directPropertyOtaHref("lp655d4960",new URLSearchParams())).pathname,"/hotels/lp655d4960");
  const page=read("src/app/hotels/direct/[id]/page.tsx");assert.match(page,/if\(!property\)notFound\(\)/);assert.match(page,/\{direct&&<div/);assert.match(page,/data-testid="direct-property-booking" href=\{direct\}/);assert.match(page,/\{ota&&<div/);assert.doesNotMatch(page,/fetch\(|inventory\.length|rooms\.length/);assert.match(page,/sm:grid-cols-2/);assert.match(page,/referrerPolicy="no-referrer"/);
- assert.match(read("src/app/hotels/page.tsx"),/href="\/hotels\/direct"/);assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/directPropertyPageHref\(hotel.id/);
+ assert.match(read("src/app/hotels/page.tsx"),/href=\{directMarketplaceHref\(/);assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/directPropertyPageHref\(hotel.id/);
 });

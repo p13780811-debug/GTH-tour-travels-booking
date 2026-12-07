@@ -38,6 +38,9 @@ export function directStayQuery(s:Stay){
  else if(s.adults!==undefined){q.set("adults",String(s.adults));q.set("children",String(s.children??0));}
  if(s.currency)q.set("currency",s.currency);return q;
 }
+export function directMarketplaceHref(p=new URLSearchParams()):string{
+ const q=directStayQuery(directStay(p)).toString();return "/hotels/direct"+(q?"?"+q:"");
+}
 export function directPropertyPageHref(id:string,p=new URLSearchParams()):string|null{
  if(!directProperty(id))return null;const q=directStayQuery(directStay(p)).toString();return "/hotels/direct/"+encodeURIComponent(id)+(q?"?"+q:"");
 }

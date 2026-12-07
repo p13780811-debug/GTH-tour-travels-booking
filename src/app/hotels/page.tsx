@@ -21,6 +21,7 @@ import Image from "next/image";
 import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
 import HotelPropertyImage from "@/components/hotel/HotelPropertyImage";
+import {directMarketplaceHref} from "@/lib/travel/direct-property-marketplace";
 import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
 import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";
 import HotelDiscoveryShowcase from "@/components/hotel/HotelDiscoveryShowcase";
@@ -455,7 +456,7 @@ function HotelsContent() {
                 </div>
             </section>
             <TravelSectionNav />
-<section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href="/hotels/direct" className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
+<section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
               {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />}
