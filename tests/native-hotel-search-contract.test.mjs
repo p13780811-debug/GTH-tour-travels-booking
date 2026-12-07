@@ -8,10 +8,13 @@ test("hotel workspaces use the documented original SearchBar default behavior",(
  assert.match(source,/sdk\.SearchBar\.create\(/);
  assert.doesNotMatch(source,/onSearchClick\s*:|<iframe|window\.location\.|fetch\(|hotelWidgetSearchParams/);
  assert.match(source,/gth-nuitee-hotels-list-sdk/);
- assert.match(read("src/app/hotels/page.tsx"),/directHandoff nativeSearch/);
+ assert.match(read("src/app/hotels/page.tsx"),/searchPath=\{workspacePath\} directHandoff \/>/);
  assert.match(read("src/app/app/hotels/page.tsx"),/<HotelWorkspace\/>/);
  const wrapper=read("src/components/hotel/HotelBookingExperience.tsx");
+ assert.match(wrapper,/nativeSearch = true/);
  assert.match(wrapper,/nativeSearch \? <NativeHotelSearch/);
+ assert.doesNotMatch(source,/connectNuiteeWidgetTheme|styles\.supplier|MutationObserver|ResizeObserver|gth-hotel-search-widget/);
+ assert.match(source,/className="min-w-0 w-full"/);
  assert.match(wrapper,/!nativeSearch && showSearch/);
- assert.match(read("src/components/travel/ConnectedTravelWorkspace.tsx"),/<HotelBookingExperience currency=\{draft.currency\} directHandoff \/>/);
+ assert.match(read("src/components/travel/ConnectedTravelWorkspace.tsx"),/<HotelBookingExperience currency=\{draft.currency\} directHandoff nativeSearch=\{false\} \/>/);
 });

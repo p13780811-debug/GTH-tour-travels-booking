@@ -68,7 +68,7 @@ test("Missing dates allow genuine provider discovery; invalid, partial and stale
 test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales untouched",()=>{
  const src=read("src/components/travel/ConnectedTravelWorkspace.tsx");
  const sdk=read("src/components/hotel/HotelBookingExperience.tsx");
- assert.match(src,/<HotelBookingExperience currency=\{draft.currency\} directHandoff \/>/);
+ assert.match(src,/<HotelBookingExperience currency=\{draft.currency\} directHandoff nativeSearch=\{false\} \/>/);
  assert.match(src,/data-gth-travel-hotel-supplier="direct"/);
  assert.match(sdk,/LiteAPI\.SearchBar\.create/);
  assert.match(sdk,/hotelWidgetSearchParams\(payload, displayCurrency\)/);

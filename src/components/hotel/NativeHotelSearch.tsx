@@ -3,8 +3,6 @@
 import {useEffect,useId,useRef,useState} from "react";
 import {HOTEL_BOOKING_ORIGIN,HOTEL_WIDGET_SCRIPT} from "@/lib/travel/hotel-whitelabel";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
-import {connectNuiteeWidgetTheme} from "./nuitee-widget-theme";
-import styles from "./NuiteeHotelsListWidget.module.css";
 
 type NativeSdk={
  init:(options:{domain:string;deepLinkParams:string})=>void;
@@ -54,7 +52,6 @@ export default function NativeHotelSearch({currency}:{currency:string}){
   let active=true;
   const deepLinkParams=new URLSearchParams({language:"en",currency:displayCurrency}).toString();
   setState("loading");
-  const disconnectTheme=connectNuiteeWidgetTheme(element);
   void loadNativeSdk().then(async sdk=>{
    if(!active||!element.isConnected)return;
    sdk.init({domain:new URL(HOTEL_BOOKING_ORIGIN).hostname,deepLinkParams});
@@ -66,12 +63,12 @@ export default function NativeHotelSearch({currency}:{currency:string}){
    });
    if(active)setState("ready");
   }).catch(()=>{if(active)setState("error");});
-  return ()=>{active=false;disconnectTheme();element.replaceChildren();};
+  return ()=>{active=false;element.replaceChildren();};
  },[mountId,displayCurrency]);
  return <>
   {state==="loading"&&<p role="status">Loading worldwide hotel search…</p>}
   <div key={mountId} ref={root} id={mountId} data-gth-native-hotel-search="true"
-    className={"gth-hotel-search-widget min-w-0 w-full "+styles.supplier}
+    className="min-w-0 w-full"
     aria-label="Worldwide hotel destination, dates and guests" />
   {state==="error"&&<div role="alert" className="gth-hotel-booking-error">
    <p>Hotel search could not load. Retry or use our secure booking site below.</p>
