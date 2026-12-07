@@ -14,7 +14,10 @@ function buildGraph(){
   }}).outputText;
   const mod={exports:{}};
   const origin="https://www.gthproglobal.com/";
+  const social={exports:{}};
+  vm.runInNewContext(ts.transpileModule(read("src/lib/social-links.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:social.exports,module:social},{timeout:2000});
   const modules={
+    "@/lib/social-links":social.exports,
     "@/lib/site-config":{SITE_CONFIG:{contactEmail:"official@gthproglobal.com"}},
     "@/lib/seo/site":{
       siteUrl:p=>new URL(p,origin).toString(),

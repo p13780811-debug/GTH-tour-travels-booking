@@ -105,24 +105,6 @@ if(arrival323Scope){
 
 // Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
 
-// Owner-authorized direct property marketplace: exact, immutable reviewed source only.
-const directMarketplaceScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/rentumi-demo-direct-handoff";
-const directMarketplaceSnapshot="d2853464ee6ea6f4237e6758a4446c085bcef409";
-const directMarketplaceFiles=new Set(["docs/direct-property-marketplace.md","scripts/qa-direct-property-marketplace.mjs","scripts/qa-hotel-landing.mjs","src/app/api/hotels/partner/direct-checkout/route.ts","src/app/hotels/direct/[id]/page.tsx","src/app/hotels/direct/page.tsx","src/app/hotels/lp242d15/page.tsx","src/app/hotels/lp655d4960/page.tsx","src/app/hotels/page.tsx","src/app/hotels/stay/[id]/page.tsx","src/components/hotel/DirectCheckoutReview.tsx","src/components/hotel/HotelReviewDashboard.tsx","src/components/hotel/NearbyHotelDiscovery.tsx","src/lib/travel/direct-property-marketplace.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/owner-direct-checkout.ts","src/lib/travel/owner-direct-properties-server.ts","src/lib/travel/rentumi-demo-handoff.ts","supabase/migrations/20261207122000_hotel_direct_booking_connections.sql","tests/direct-property-marketplace.test.mjs","tests/owner-direct-checkout.test.mjs","tests/rentumi-demo-handoff.test.mjs"]);
-const directMarketplaceGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
-function matchesDirectMarketplaceSnapshot(path){
- return directMarketplaceScope&&directMarketplaceFiles.has(path)&&git("rev-parse",directMarketplaceSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
-}
-if(directMarketplaceScope){
- git("merge-base","--is-ancestor",directMarketplaceSnapshot,"HEAD");
- const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
- if(delta.length!==directMarketplaceFiles.size+directMarketplaceGuards.size||delta.some(p=>!directMarketplaceFiles.has(p)&&!directMarketplaceGuards.has(p)))throw Error("Direct marketplace change exceeds exact scope");
- for(const p of directMarketplaceFiles)if(!matchesDirectMarketplaceSnapshot(p))throw Error("Unreviewed direct marketplace blob: "+p);
- const drift=[git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
- if(drift.length)throw Error("Unexpected direct marketplace worktree drift: "+drift.join(", "));
- git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/components/hotel/HotelBookingExperience.tsx","src/lib/router","src/lib/security","src/app/api/hotels/booking/route.ts","src/app/api/hotels/discovery/route.ts",".github/workflows","wrangler.toml","wrangler.jsonc");
-}
-
 const hotelCountryScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/hotel-comparison-auto-country-20261207";
 const hotelCountrySnapshot="51ce6447d2835ea5e1c7b7bcf14eaef136248a80";
 const hotelCountryFiles=new Set(["src/components/hotel/HotelOptionSelector.tsx","src/components/mobile/MarketplacePlaceField.tsx","scripts/qa-hotel-landing.mjs"]);
@@ -351,8 +333,26 @@ if(task05Scope){
   if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
  }
 
+
+// Native Nuitee widget host geometry only: exact pinned application and QA blobs.
+const nativeWidgetScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-native-autocomplete-frame-20261207";
+const nativeWidgetSnapshot="2344ed77159d03818a179563c03971c66c3ad215";
+const nativeWidgetFiles=new Set(["src/components/hotel/HotelBookingExperience.tsx","scripts/qa-hotel-landing.mjs"]);
+const nativeWidgetGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesNativeWidgetSnapshot(path){
+ return nativeWidgetScope&&nativeWidgetFiles.has(path)&&git("rev-parse",nativeWidgetSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(nativeWidgetScope){
+ git("merge-base","--is-ancestor",nativeWidgetSnapshot,"HEAD");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.length!==4||delta.some(p=>!nativeWidgetFiles.has(p)&&!nativeWidgetGuards.has(p)))throw Error("Native widget change exceeds exact scope");
+ for(const p of nativeWidgetFiles)if(!matchesNativeWidgetSnapshot(p))throw Error("Native widget candidate blob drift: "+p);
+ const drift=[git("diff","--name-only",nativeWidgetSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(p=>!nativeWidgetGuards.has(p)))throw Error("Unexpected native widget drift");
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/api","src/lib/router","src/lib/travel","src/lib/security","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
  const sensitive=[...changed].filter(path=>
-  !matchesDirectMarketplaceSnapshot(path) &&
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
   path.startsWith("src/lib/flights/")||
@@ -367,6 +367,7 @@ if(task05Scope){
   !matchesArrival323Snapshot(path) &&
   !matchesMobileSummary(path) &&
   !matchesHotelParitySnapshot(path) &&
+  !matchesNativeWidgetSnapshot(path) &&
   !matchesHotelCountrySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
