@@ -1,5 +1,6 @@
 import { SITE_CONFIG } from "@/lib/site-config";
 import Link from "next/link";
+import OfficialSocialLinks from "./OfficialSocialLinks";
 import { ArrowUpRight, Globe2, ShieldCheck } from "lucide-react";
 
 const columns = [
@@ -43,11 +44,12 @@ export default function EcosystemFooter() {
             <p className="mt-5 text-sm leading-7 text-[var(--text-soft)]">
               Global Technical Hub connects Travel, Real Estate, Tender Intelligence and worldwide ticket-source discovery in one ecosystem.
             </p>
+            <OfficialSocialLinks />
             <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs text-[var(--text-soft)]">
               <ShieldCheck size={15} aria-hidden="true" /> Confirm bookings and policy terms with each provider
             </div>
           </div>
-          <nav aria-label="Ecosystem footer links" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5">
+          <nav aria-label="Ecosystem footer links" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5 bg-transparent! [box-shadow:none]! border-0! backdrop-filter-none! [-webkit-backdrop-filter:none]!">
             {columns.map(({heading,links})=>(
               <div key={heading}>
                 <h2 className="text-sm font-semibold text-[var(--text)]">{heading}</h2>
