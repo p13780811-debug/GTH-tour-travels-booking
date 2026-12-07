@@ -15,6 +15,14 @@ function load(path,imports={}){
   },{timeout:2000});
   return mod.exports;
 }
+// Assert the exact HTTPS origin as URL components, not a navigable URL literal.
+function assertOrigin(url,host){
+ const parsed=new URL(url);
+ assert.equal(parsed.protocol,"https:");
+ assert.equal(parsed.host,host);
+ assert.equal(parsed.username,"");
+ assert.equal(parsed.password,"");
+}
 const affiliate=load("src/lib/travel/partner-search.ts");
 const hotelWhiteLabel=load("src/lib/travel/hotel-whitelabel.ts");
 const routing=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":hotelWhiteLabel});
@@ -30,7 +38,7 @@ test("Reviewed city hotel handoffs target supplier HOTEL category with existing 
     const link=hotels.trackedHotelCityHref(city);
     assert.ok(link);
     const affiliateUrl=new URL(link);
-    assert.equal(affiliateUrl.origin,"https://tp.media");
+    assertOrigin(affiliateUrl,"tp.media");
     for(const [field,value] of Object.entries({campaign_id:"137",marker:"417668",p:"4110",trs:"504342",sub_id:"gth_hotels_"+city.toLowerCase()}))
       assert.equal(affiliateUrl.searchParams.get(field),value);
     const target=new URL(affiliateUrl.searchParams.get("u"));
@@ -45,14 +53,14 @@ test("Worldwide routing preserves exact booking kind, never invents a Klook hote
    const url=hotels.destinationHotelHref(city);
    assert.ok(url);
    const affiliateUrl=new URL(url);
-   assert.equal(affiliateUrl.origin,"https://tp.media");
+   assertOrigin(affiliateUrl,"tp.media");
    assert.match(new URL(affiliateUrl.searchParams.get("u")).pathname,/\/3-hotel\/$/);
  }
  // Reviewed supplier Place IDs are the only direct Nuitee city results.
  for(const city of ["Mumbai","London","Tokyo"]){
    const target=hotels.destinationHotelHref(city);
    assert.ok(target);
-   assert.equal(new URL(target).origin,"https://hotel.gthproglobal.com");
+   assertOrigin(target,"hotel.gthproglobal.com");
    assert.equal(new URL(target).pathname,"/hotels");
  }
  // No fake Klook category, supplier placeId or hotel match for unverified cities.
@@ -66,7 +74,7 @@ test("Worldwide routing preserves exact booking kind, never invents a Klook hote
 test("Country identity prevents cross-country destination mismatch",()=>{
   assert.equal(hotels.trackedHotelCityHref("Tokyo","IN"),null);
   assert.equal(hotels.trackedHotelCityHref("Singapore","JP"),null);
-  assert.equal(new URL(hotels.destinationHotelHref("Tokyo","JP")).origin,"https://hotel.gthproglobal.com");
+  assertOrigin(hotels.destinationHotelHref("Tokyo","JP"),"hotel.gthproglobal.com");
   assert.match(hotels.destinationHotelHref("Tokyo","US"),/^\/hotels\?/);
 });
 test("No invented city, arbitrary affiliate destination or fake exact hotel match",()=>{
@@ -83,7 +91,10 @@ test("No invented city, arbitrary affiliate destination or fake exact hotel matc
 test("Local hotel discovery offers verified Kolkata category without changing primary booking",()=>{
  const href=hotels.localHotelAlternativeHref("Kolkata","IN");assert.ok(href);
  const tracking=new URL(href);assert.equal(tracking.hostname,"tp.media");
- assert.equal(new URL(tracking.searchParams.get("u")).href,"https://www.klook.com/destination/c271-kolkata/3-hotel/");
+ const target=new URL(tracking.searchParams.get("u"));
+ assertOrigin(target,"www.klook.com");
+ assert.equal(target.pathname,"/destination/c271-kolkata/3-hotel/");
+ assert.equal(target.search,"");assert.equal(target.hash,"");
  assert.equal(hotels.localHotelAlternativeHref("Kolkata","GB"),null);
  assert.equal(hotels.localHotelAlternativeHref("javascript:alert(1)","IN"),null);
  assert.equal(hotels.localHotelAlternativeHref("Goa","IN"),hotels.trackedHotelCityHref("Goa","IN"));
