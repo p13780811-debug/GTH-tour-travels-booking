@@ -3,7 +3,7 @@
 import {createRequire} from "node:module";
 import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
-import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
+import {HOTEL_BOOKING_ORIGIN,HOTEL_WIDGET_SCRIPT} from "../src/lib/travel/hotel-whitelabel.ts";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.GTH_HOTEL_QA_ORIGIN||"http://127.0.0.1:4211";
 assert.equal(new URL(origin).hostname,"127.0.0.1");
@@ -211,7 +211,39 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route("**/*",route);await page.goto(origin+"/hotels",{waitUntil:"networkidle"});await page.getByRole("button",{name:"Retry hotel search",exact:true}).waitFor();await page.getByText(/Supplier hotel cards are unavailable/).waitFor();
  assert.match(await page.getByRole("link",{name:"Open secure booking site",exact:true}).getAttribute("href"),/^https:\/\/hotel\.gthproglobal\.com\//);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:evidence+"/supplier-unavailable.png",fullPage:true});
- blockSdk=false;await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();await page.locator('[data-gth-native-hotel-search="true"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ // Reproduce a stale failed shared script left by a sibling list loader:
+ // its error event has already fired before the user clicks Retry.
+ await page.evaluate(async src=>{
+  if(window.LiteAPI?.SearchBar?.create)throw Error("Blocked fixture unexpectedly loaded SDK");
+  document.getElementById("gth-nuitee-hotels-list-sdk")?.remove();
+  const stale=document.createElement("script");
+  stale.id="gth-nuitee-hotels-list-sdk";stale.src=src;stale.async=true;
+  await new Promise((resolve,reject)=>{
+   stale.addEventListener("error",resolve,{once:true});
+   stale.addEventListener("load",()=>reject(Error("Expected blocked SDK fixture")),{once:true});
+   document.head.appendChild(stale);
+  });
+ },HOTEL_WIDGET_SCRIPT);
+ blockSdk=false;
+ const retryRequest=page.waitForRequest(req=>req.url()===HOTEL_WIDGET_SCRIPT&&req.resourceType()==="script");
+ await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();
+ await retryRequest;
+ const recovered=page.locator('[data-gth-native-hotel-search="true"]');
+ await recovered.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ assert.equal(await page.locator("script#gth-nuitee-hotels-list-sdk").count(),1);
+ assert.equal(await page.getByRole("button",{name:"Retry hotel search",exact:true}).count(),0);
+ // Recovery must restore a working pointer selection and default booking handoff.
+ await page.locator("html").evaluate((_,p)=>{window.__hotelFixture.autocompletePayload=p;},payload);
+ await recovered.locator(".search-input").fill("Lon");
+ await recovered.getByRole("option",{name:"London, United Kingdom",exact:true}).click();
+ const retryNavigation=page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
+ await recovered.getByRole("button",{name:"Find rooms",exact:true}).click();
+ await retryNavigation;
+ const retryTarget=new URL(page.url());
+ assert.equal(retryTarget.searchParams.get("placeId"),payload.place.place_id);
+ assert.equal(retryTarget.searchParams.get("checkin"),start);
+ assert.equal(retryTarget.searchParams.get("checkout"),end);
+ console.log("NATIVE_STALE_SDK_RETRY_AND_HANDOFF_FIXTURE_PASS");
  const result={status:"PASS",fixtureOnly:true,nativeAutocompleteFixtureCases,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
