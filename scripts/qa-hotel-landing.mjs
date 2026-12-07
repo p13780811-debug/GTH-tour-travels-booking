@@ -136,7 +136,7 @@ try{
   await page.getByRole("button",{name:"Hotel directory",exact:true}).click();await page.getByText("Fixture directory hotel",{exact:true}).first().waitFor();
   const country=page.getByRole("combobox",{name:"Country",exact:true});assert.equal(await country.evaluate(s=>getComputedStyle(s).colorScheme),theme==="night"?"dark":"light");
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
-  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.searches),2);
+  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.searches),2);assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.inits),1);
   await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,theme!=="night");
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }

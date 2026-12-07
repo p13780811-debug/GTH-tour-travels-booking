@@ -1,6 +1,6 @@
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {enforceRateLimit} from "@/lib/security/rate-limit";
-import {readBytes,RequestError,requestError} from "@/lib/security/request";
+import {RequestError,requestError} from "@/lib/security/request";
 
 export const dynamic="force-dynamic";
 const PATH="/v1/places/search";
@@ -10,6 +10,15 @@ type CacheStore=Pick<Cache,"match"|"put">;
 function edgeCache():CacheStore|undefined{
  if(process.env.GTH_CLOUDFLARE_INGRESS!=="1")return undefined;
  return (globalThis as typeof globalThis & {caches?:CacheStorage&{default?:CacheStore}}).caches?.default;
+}
+async function boundedJson(response:Response):Promise<unknown>{
+ const reader=response.body?.getReader();
+ if(!reader)throw new RequestError("Hotel place search unavailable",502);
+ const decoder=new TextDecoder("utf-8",{fatal:true});let size=0,body="",finished=false;
+ try{
+  for(;;){const {done,value}=await reader.read();if(done){finished=true;break;}size+=value.byteLength;if(size>MAX_BYTES)throw new RequestError("Hotel place search unavailable",502);body+=decoder.decode(value,{stream:true});}
+  return JSON.parse(body+decoder.decode());
+ }finally{if(!finished)void reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 export async function GET(request:Request):Promise<Response>{
  try{
@@ -30,7 +39,7 @@ export async function GET(request:Request):Promise<Response>{
   upstream.searchParams.set("query",query);upstream.searchParams.set("language",language);
   const response=await fetch(upstream,{method:"GET",headers:{Accept:"application/json",Origin:HOTEL_BOOKING_ORIGIN},credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
   if(!response.ok||!/^application\/(?:json|[\w.+-]+\+json)(?:\s*;|$)/i.test(response.headers.get("content-type")??"")||Number(response.headers.get("content-length"))>MAX_BYTES||response.headers.has("set-cookie"))throw new RequestError("Hotel place search unavailable",502);
-  const body=JSON.parse(new TextDecoder().decode(await readBytes(response as unknown as Request,MAX_BYTES)));
+  const body=await boundedJson(response);
   if(!body||typeof body!=="object")throw new RequestError("Hotel place search unavailable",502);
   const result=Response.json(body,{headers:{"Cache-Control":CACHE_CONTROL,"X-Content-Type-Options":"nosniff"}});
   try{await cache?.put(new Request(key),result.clone());}catch{/* Cache is optional. */}
