@@ -46,13 +46,16 @@ test("Nuitee SDK alone creates authoritative placeId and supplier results handof
  const builder=read("src/lib/travel/hotel-whitelabel.ts");
  const ui=read("src/components/hotel/HotelBookingExperience.tsx");
  const provider=read("src/lib/travel/hotel-provider-search.ts");
+ const native=read("src/components/hotel/NativeHotelSearch.tsx");
  assert.match(builder,/HOTEL_BOOKING_ORIGIN = "https:\/\/hotel\.gthproglobal\.com"/);
  assert.match(builder,/place\.place_id/);
  assert.match(builder,/parseHotelBookingSearch\(params\)/);
  assert.match(ui,/<NativeHotelSearch/);
  assert.match(ui,/hotelWhiteLabelUrl\(selectedStay\)/);
- assert.match(ui,/<NativeHotelSearch/);
- assert.match(ui,/if \(!params\)/);
+ assert.match(native,/sdk\.SearchBar\.create\(/);
+ assert.match(native,/mountNuiteePlacesTransport\(\)/);
+ assert.doesNotMatch(native,/onSearchClick|srcDoc|parseHotelBookingSearch/);
+ assert.match(ui,/bookingQuery \? parseHotelBookingSearch\(new URLSearchParams\(bookingQuery\)\) : null/);
  assert.match(provider,/contextualHotelHref/);
  for(const src of [globSafe(read("src/app/app/hotels/page.tsx")),read("src/lib/mobile/universal-search.ts")]){
   assert.doesNotMatch(src,/NUITEE_API_KEY|SUPABASE_SERVICE_ROLE_KEY|fetch\(["']https:\/\/api\.liteapi/);
@@ -72,4 +75,17 @@ test("travel city booking links preserve city without inventing supplier place I
   assert.ok(c.includes("/hotels?view=booking&city="),file);
   assert.ok(!c.includes("/hotels/results?city="),file);
  }
+});
+
+// A single current-base boundary policy must continue to reject protected paths.
+test("permanent travel boundary covers sensitive paths without historical PR exemptions",async()=>{
+ const {isProtectedPath}=await import("../scripts/check-connected-travel-boundaries.mjs");
+ for(const path of ["src/app/globals.css","src/app/layout.tsx","src/middleware.ts",
+  "src/app/hotels/direct/example/page.tsx","src/app/api/hotels/partner/direct-checkout/route.ts",
+  ".github/workflows/release.yml",".env.local","src/.env.production","supabase/migrations/example.sql",
+  "src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","wrangler.jsonc"])
+  assert.equal(isProtectedPath(path),true,path);
+ for(const path of ["src/components/hotel/NativeHotelSearch.tsx","src/app/api/hotels/places-search/route.ts",
+  "tests/hotel-booking-intent-regression.test.mjs"])
+  assert.equal(isProtectedPath(path),false,path);
 });
