@@ -114,7 +114,16 @@ function matchesHotelParitySnapshot(path){
 if(hotelParityScope){
  git("merge-base","--is-ancestor",hotelParitySnapshot,"HEAD");
  const drift=[git("diff","--name-only",hotelParitySnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
- if(drift.some(p=>!hotelParityGuards.has(p)))throw Error("Unreviewed hotel parity candidate drift");
+ // PR325 was merged after this hotel snapshot. Only its exact three non-guard
+ // blobs are inherited, and they must remain identical to the current main.
+ const inheritedFlightMain="9c154df55dbe43a235e25b7d68388e02a3e72a88";
+ git("merge-base","--is-ancestor",inheritedFlightMain,"origin/main");
+ const inheritedFlightPaths=new Set(["scripts/qa-connected-travel.mjs","src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs"]);
+ for(const p of inheritedFlightPaths){
+  if(git("rev-parse",inheritedFlightMain+":"+p).trim()!==git("rev-parse","origin/main:"+p).trim()||
+     git("rev-parse","origin/main:"+p).trim()!==git("hash-object","--",p).trim())throw Error("Inherited PR325 flight blob changed: "+p);
+ }
+ if(drift.some(p=>!hotelParityGuards.has(p)&&!inheritedFlightPaths.has(p)))throw Error("Unreviewed hotel parity candidate drift");
  const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
  if(delta.some(p=>!hotelParityFiles.has(p)&&!hotelParityGuards.has(p)))throw Error("Unrelated hotel parity changes");
  for(const p of hotelParityFiles)if(!matchesHotelParitySnapshot(p))throw Error("Hotel parity candidate blob drift: "+p);
@@ -291,6 +300,23 @@ if(task05Scope){
   }
  }
 
+ // Owner-authorized mobile-only summary visibility. Keep the desktop
+ // geometry and links byte-identical; permit only these two source edits.
+ const mobileSummaryScope=process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/mobile-flight-summary-visibility-20261207";
+ const mobileSummaryPath="src/components/flights/FlightStickySearch.tsx";
+ const mobileSummaryFiles=new Set(["src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ function matchesMobileSummary(path){
+  if(!mobileSummaryScope||path!==mobileSummaryPath)return false;
+  const original=git("show",base+":"+path);
+  const anchorBefore="<div ref={anchor} style={pinned?{minHeight:pinned.height+12}:undefined}>",anchorAfter="<div ref={anchor} className=\"hidden md:block\" style={pinned?{minHeight:pinned.height+12}:undefined}>";
+  const updateBefore="   frame=0;\n   const rect=header?.getBoundingClientRect();",updateAfter="   frame=0;\n   // A display:none anchor has no layout box; never reserve mobile space.\n   if(!anchor.current?.getClientRects().length){setPinned(null);setOffset(0);return;}\n   const rect=header?.getBoundingClientRect();";
+  return original.split(anchorBefore).length===2&&original.split(updateBefore).length===2&&
+   readFileSync(path,"utf8")===original.replace(anchorBefore,anchorAfter).replace(updateBefore,updateAfter);
+ }
+ if(mobileSummaryScope){
+  if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
+ }
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -304,6 +330,7 @@ if(task05Scope){
   !matchesFlight320Snapshot(path) &&
   !matchesArrivalSnapshot(path) &&
   !matchesArrival323Snapshot(path) &&
+  !matchesMobileSummary(path) &&
   !matchesHotelParitySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&

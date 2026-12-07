@@ -712,7 +712,16 @@ function matchesHotelParitySnapshot(path){
 if(hotelParityScope){
  git("merge-base","--is-ancestor",hotelParitySnapshot,"HEAD");
  const drift=[git("diff","--name-only",hotelParitySnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
- if(drift.some(p=>!hotelParityGuards.has(p)))throw Error("Unreviewed hotel parity candidate drift");
+ // PR325 was merged after this hotel snapshot. Only its exact three non-guard
+ // blobs are inherited, and they must remain identical to the current main.
+ const inheritedFlightMain="9c154df55dbe43a235e25b7d68388e02a3e72a88";
+ git("merge-base","--is-ancestor",inheritedFlightMain,"origin/main");
+ const inheritedFlightPaths=new Set(["scripts/qa-connected-travel.mjs","src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs"]);
+ for(const p of inheritedFlightPaths){
+  if(git("rev-parse",inheritedFlightMain+":"+p).trim()!==git("rev-parse","origin/main:"+p).trim()||
+     git("rev-parse","origin/main:"+p).trim()!==git("hash-object","--",p).trim())throw Error("Inherited PR325 flight blob changed: "+p);
+ }
+ if(drift.some(p=>!hotelParityGuards.has(p)&&!inheritedFlightPaths.has(p)))throw Error("Unreviewed hotel parity candidate drift");
  const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
  if(delta.some(p=>!hotelParityFiles.has(p)&&!hotelParityGuards.has(p)))throw Error("Unrelated hotel parity changes");
  for(const p of hotelParityFiles)if(!matchesHotelParitySnapshot(p))throw Error("Hotel parity candidate blob drift: "+p);

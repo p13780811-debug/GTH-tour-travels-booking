@@ -178,7 +178,7 @@ test("arrival rail is scroll gated and has no retry or live hotel search",()=>{
  const route=readFileSync(new URL("../src/app/api/flights/arrival-hotels/route.ts",import.meta.url),"utf8");
  assert.match(route,/getCachedFlightHotelProfiles/);assert.match(route,/crawler\.test/);assert.doesNotMatch(route,/getFreeHotelProfiles|readHotelContent|api\.liteapi\.travel|price.?index|data\/places|hotels\/rates/i);
  const worker=readFileSync(new URL("../scripts/cloudflare-hotel-content.mjs",import.meta.url),"utf8");assert.ok(worker.indexOf('if(cacheOnly==="1")')<worker.indexOf("if(!await this.reserve())"));
- const sticky=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");assert.match(sticky,/position:"fixed"/);assert.match(sticky,/Compare Fares/);assert.doesNotMatch(sticky,/md:hidden/);
+ const sticky=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");assert.match(sticky,/position:"fixed"/);assert.match(sticky,/Compare Fares/);assert.match(sticky,/<div ref=\{anchor\} className="hidden md:block"/);
 });
 
 
@@ -203,4 +203,20 @@ test("Trip.com flight hotel handoffs preserve known city identity and validated 
  for(const [city,country,id] of [["Rotterdam","NL","718"],["Dubai","AE","220"],["London","GB","338"],["Auckland","NZ","678"],["Kolkata","IN","756"]]){const url=new URL(tripArrivalHotelHref(city,country,"2026-12-16","2026-12-17","1","1","EUR",now));assert.equal(url.hostname,"www.trip.com");assert.equal(url.searchParams.get("city"),id);assert.equal(url.searchParams.get("checkin"),"2026/12/16");assert.equal(url.searchParams.get("checkout"),"2026/12/17");assert.equal(url.searchParams.get("adult"),"1");assert.ok(url.searchParams.get("Allianceid"));}
  assert.equal(tripArrivalHotelHref("Rotterdam","NL","2026-02-31","2026-12-17","1","1","EUR",now),null);
  assert.equal(tripArrivalHotelHref("<script>","NL","2026-12-16","2026-12-17","1","1","EUR",now),null);
+});
+
+
+test("shared sticky flight summary and its spacer are desktop-only",()=>{
+ const source=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");
+ assert.match(source,/<div ref=\{anchor\} className="hidden md:block" style=\{pinned\?/);
+ assert.match(source,/if\(!anchor\.current\?\.getClientRects\(\)\.length\)\{setPinned\(null\);setOffset\(0\);return;\}/);
+ assert.match(source,/position:"fixed"/);
+ assert.match(source,/window\.addEventListener\("resize",schedule\)/);
+ assert.match(source,/href=\{edit\}[^>]+>.*Edit search<\/a>/);
+ assert.match(source,/href=\{compare\}[^>]+>Compare Fares<\/a>/);
+ for(const route of ["../src/app/flights/page.tsx","../src/app/app/flights/page.tsx"]){
+  const page=readFileSync(new URL(route,import.meta.url),"utf8");
+  assert.match(page,/<FlightStickySearch/);
+  assert.match(page,/<FlightSupplierTabs/);
+ }
 });
