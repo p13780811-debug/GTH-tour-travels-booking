@@ -14,7 +14,10 @@ function identityGraph(){
  }}).outputText;
  const mod={exports:{}},origin="https://www.gthproglobal.com/";
  const fn=()=>{};
+ const social={exports:{}};
+ vm.runInNewContext(ts.transpileModule(read("src/lib/social-links.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:social.exports,module:social},{timeout:2000});
  const fake={
+  "@/lib/social-links":social.exports,
   "@/lib/site-config":{SITE_CONFIG:{contactEmail:"official@gthproglobal.com"}},
   "@/lib/seo/site":{
    siteUrl: path=>new URL(path,origin).toString(),
@@ -53,6 +56,9 @@ test("one Google-compliant identity graph exists in root HEAD and no duplicate a
  assert.deepEqual(Array.from(website.alternateName),["GTH PRO","Global Technical Hub"]);
  assert.ok(read("src/app/page.tsx").includes('title: "GTH PRO Global |'));
  assert.equal(organization.email,"official@gthproglobal.com");
+ assert.deepEqual(organization.sameAs,["https://www.youtube.com/@GTHPROGlobal","https://www.instagram.com/official.gthpro/","https://www.linkedin.com/company/gthproglobal/","https://www.facebook.com/profile.php?id=61595252305427"]);
+ assert.equal(graph["@graph"].filter(v=>v["@type"]==="Organization").length,1);
+ assert.equal(organization.logo,"https://www.gthproglobal.com/images/gth-logo.png");
  for(const value of ["real estate","travel technology","tender"])
   assert.match(organization.description.toLowerCase(),new RegExp(value));
  assert.ok(website.hasPart.some(p=>p.url==="https://www.gthproglobal.com/verification"));
