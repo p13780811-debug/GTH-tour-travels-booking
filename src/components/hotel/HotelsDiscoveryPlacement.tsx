@@ -10,5 +10,5 @@ const NuiteeHotelOffers=dynamic(()=>import("@/components/hotel/NuiteeHotelOffers
 export default function HotelsDiscoveryPlacement({currency="INR",showNearby=true,showOffers=true}:{currency?:string;showNearby?:boolean;showOffers?:boolean}){
  const pathname=usePathname();
  const [country,setCountry]=useState("");
- return pathname==="/hotels"?<>{showNearby&&<NearbyHotelDiscovery currency={currency} onCountry={setCountry}/>}{showOffers&&<NuiteeHotelOffers currency={currency} preferredCountry={country}/>}</>:null;
+ return (pathname==="/hotels"||pathname==="/app/hotels"||pathname==="/app/hotels/directory")?<>{showNearby&&<NearbyHotelDiscovery currency={currency} onCountry={setCountry}/>}{showOffers&&<NuiteeHotelOffers currency={currency} preferredCountry={country}/>}</>:null;
 }

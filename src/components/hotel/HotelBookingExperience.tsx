@@ -35,7 +35,7 @@ function serverResultsViewportSnapshot() { return false; }
 export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
   const displayCurrency=hotelCurrency(currency);
   const router = useRouter();
-  const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot);
+  const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
   const query = useSearchParams();
   // A text-only city cannot be converted to a supplier Place ID safely.
   // Carry the intent visibly, then require the official Nuitee destination picker.
@@ -284,7 +284,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
 
     {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
       <p>Still choosing where to stay? Browse the GTH PRO hotel directory without dates. Directory listings are for discovery, not proof of live rooms or prices. Exact booking links appear only for independently reviewed hotel matches.</p>
-      <a href="/hotels?view=directory" className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">
+      <a href={`${searchPath}?view=directory`} className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">
         Browse hotels without dates <ExternalLink size={16} aria-hidden="true" />
       </a>
     </aside>}
