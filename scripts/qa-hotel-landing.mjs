@@ -15,7 +15,7 @@ const sdk=String.raw`(()=>{
   window.__hotelFixture.searches++;
   const root=document.querySelector(options.selector);
   const css=document.createElement('style');css.textContent='.search-bar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;padding:12px;border:1px solid;border-radius:16px}.search-bar label{font:12px sans-serif;display:grid;gap:8px}.search-bar input{font:14px sans-serif;min-width:0;width:100%;padding:10px}.search-button{cursor:pointer;font:600 14px sans-serif}@media(max-width:640px){.search-bar{grid-template-columns:1fr 1fr;padding:10px}.search-bar label:first-child,.search-button{grid-column:1/-1}}';document.head.append(css);
-  root.innerHTML='<form class="search-bar"><label>Destination<input class="search-input" value="Mumbai, India"></label><label>Check-in<input class="date-description" type="date" value="2026-12-10"></label><label>Check-out<input type="date" value="2026-12-14"></label><button type="submit" class="search-button">Find rooms</button></form>';
+  root.innerHTML='<form class="search-bar"><label>Destination<input class="search-input" value="Mumbai, India"></label><label>Check-in<input class="date-description" type="date" value="2026-12-10"></label><label>Check-out<input type="date" value="2026-12-14"></label><button type="button" class="search-button">Find rooms</button></form>';
   const form=root.querySelector('form'),input=root.querySelector('.search-input');
   let selected=false;
   input.addEventListener('input',()=>{
@@ -35,7 +35,14 @@ const sdk=String.raw`(()=>{
    }
    root.append(list);
   });
-  form.onsubmit=e=>{e.preventDefault();if(selected&&window.__hotelFixture.autocompletePayload)options.onSearchClick(window.__hotelFixture.autocompletePayload);};
+  // The production iframe has no allow-forms permission. Exercise the SDK
+  // onSearchClick callback from a real button click, not native form submission.
+  form.querySelector('.search-button').addEventListener('click',()=>{
+   if(selected&&window.__hotelFixture.autocompletePayload){
+    window.__hotelFixture.nativeClicks=(window.__hotelFixture.nativeClicks||0)+1;
+    options.onSearchClick(window.__hotelFixture.autocompletePayload);
+   }
+  });
   window.__hotelFixture.search=options.onSearchClick;
  }},HotelsList:{create(options){
   window.__hotelFixture.lists.push(options.placeId);
@@ -174,12 +181,13 @@ try{
   await option.click();
   assert.equal(await input.inputValue(),"London, United Kingdom");
   assert.equal(await frame.getByRole("listbox").count(),0);
+  const navigation=page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
   await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
-  await page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
+  await navigation;
   const target=new URL(page.url());
   assert.equal(target.searchParams.get("placeId"),selectedPayload.place.place_id);
   assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);
-  nativeAutocompleteFixtureCases++;await page.close();
+  nativeAutocompleteFixtureCases++;console.log("NATIVE_AUTOCOMPLETE_POINTER_PASS",surface,width,theme);await page.close();
  }
  const bookingTargets=[];
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
