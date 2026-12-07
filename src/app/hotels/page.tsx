@@ -16,7 +16,7 @@ import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
@@ -95,12 +95,14 @@ type HotelListing = {
 // ============================================================================
 
 function HotelsContent() {
+    const pathname=usePathname();
+    const workspacePath=pathname.startsWith("/app/hotels")?"/app/hotels":"/hotels";
     const params = useSearchParams();
     const router=useRouter();
     const currency=hotelCurrency(params.get("currency"));
-    const changeCurrency=(value:string)=>{const next=new URLSearchParams(params.toString());next.set("currency",hotelCurrency(value));router.replace("/hotels?"+next,{scroll:false});};
+    const changeCurrency=(value:string)=>{const next=new URLSearchParams(params.toString());next.set("currency",hotelCurrency(value));router.replace(workspacePath+"?"+next,{scroll:false});};
     // Location text is a supplier booking hint; research directory is opt-in.
-    const directoryRequested = params.get("view") === "directory" || params.get("directory") === "1";
+    const directoryRequested = params.get("view") === "directory" || params.get("directory") === "1" || pathname==="/app/hotels/directory";
     const [hotelMode, setHotelMode] = useState<"booking" | "directory">(directoryRequested ? "directory" : "booking");
     useEffect(() => { setHotelMode(directoryRequested ? "directory" : "booking"); }, [directoryRequested]);
     const chooseHotelMode=(mode:"booking"|"directory")=>{
@@ -108,12 +110,17 @@ function HotelsContent() {
       const next=new URLSearchParams(params.toString());
       next.delete("directory");
       next.set("view",mode);
-      router.replace("/hotels?"+next.toString(),{scroll:false});
+      router.replace(workspacePath+"?"+next.toString(),{scroll:false});
     };
 
     const initialDestination = (params.get("destination")||"").trim().slice(0,80);
     const initialName = (params.get("name") || "").trim().slice(0, 80);
     const initialCity = params.get("city")?.trim() || (initialDestination ? initialDestination.replaceAll("-", " ") : "");
+    const countryInput=params.getAll("country").length===1?(params.get("country")||"").toUpperCase():"";
+    const initialCountry=/^[A-Z]{2}$/.test(countryInput)?countryInput:"";
+    const initialStay=validatedHotelStay(params.get("checkin")??undefined,params.get("checkout")??undefined,params.get("adults")??undefined);
+    const initialCheckin=initialStay?.checkin??"", initialCheckout=initialStay?.checkout??"";
+    const initialAdults=/^(?:[1-9]|1[0-9]|20)$/.test(params.get("adults")||"")?Number(params.get("adults")):2;
     const [search, setSearch] = useState(initialCity);
     const [requestedCity, setRequestedCity] = useState(initialCity);
     const [nameFilter, setNameFilter] = useState(initialName);
@@ -121,14 +128,15 @@ function HotelsContent() {
     const [sort, setSort] = useState<"name_asc"|"name_desc">("name_asc");
     const [sourceFilter, setSourceFilter] = useState<"all"|"partner"|"directory">("all");
     const [requestedDestination,setRequestedDestination]=useState(initialDestination);
-    const [selectedCountry,setSelectedCountry]=useState((params.get("country")||"").toUpperCase().slice(0,2));
-    const [requestedCountry,setRequestedCountry]=useState((params.get("country")||"").toUpperCase().slice(0,2));
+    const [selectedCountry,setSelectedCountry]=useState(initialCountry);
+    const [requestedCountry,setRequestedCountry]=useState(initialCountry);
     const initialCategory = ["hotel","hostel","guest_house","motel","apartment","resort"].includes(params.get("category") || "") ? params.get("category")! : "";
     const [category,setCategory]=useState(initialCategory);
     useEffect(()=>setCategory(initialCategory),[initialCategory]);
-    const [checkin,setCheckin]=useState("");
-    const [checkout,setCheckout]=useState("");
-    const [guests,setGuests]=useState(2);
+    const [checkin,setCheckin]=useState(initialCheckin);
+    const [checkout,setCheckout]=useState(initialCheckout);
+    const [guests,setGuests]=useState(initialAdults);
+    useEffect(()=>{setCheckin(initialCheckin);setCheckout(initialCheckout);setGuests(initialAdults);},[initialCheckin,initialCheckout,initialAdults]);
     const [dateError,setDateError]=useState("");
     const [mobileFiltersOpen,setMobileFiltersOpen]=useState(false);
     useEffect(()=>{
@@ -137,8 +145,9 @@ function HotelsContent() {
         window.addEventListener("keydown",dismiss);
         return ()=>window.removeEventListener("keydown",dismiss);
     },[mobileFiltersOpen]);
-    const stayParams=new URLSearchParams();
-    if(checkin&&checkout){stayParams.set("checkin",checkin);stayParams.set("checkout",checkout);}
+    const stayParams=new URLSearchParams({currency});
+    const validDates=validatedHotelStay(checkin,checkout,String(guests));
+    if(validDates){stayParams.set("checkin",validDates.checkin);stayParams.set("checkout",validDates.checkout);}
     if(Number.isSafeInteger(guests)&&guests>=1&&guests<=20)stayParams.set("adults",String(guests));
     const staySuffix=stayParams.size?"?"+stayParams.toString():"";
     const [hotels, setHotels] = useState<HotelListing[]>([]);
@@ -169,7 +178,9 @@ function HotelsContent() {
         setNameFilter(initialName);
         setSearchName(initialName);
         setRequestedDestination(initialDestination);
-    }, [initialCity, initialName,initialDestination]);
+        setSelectedCountry(initialCountry);
+        setRequestedCountry(initialCountry);
+    }, [initialCity, initialName,initialDestination,initialCountry]);
 
     useEffect(() => {
         if (hotelMode !== "directory") return;
@@ -314,12 +325,12 @@ function HotelsContent() {
             setDateError("Choose 1–20 adult guests.");
             return;
         }
-        const checkedProvider=trackedHotelCityHref(city);
+        const checkedProvider=!stay?trackedHotelCityHref(city,selectedCountry||undefined):null;
         if(checkedProvider){window.location.assign(checkedProvider);return;}
-        const next=new URLSearchParams({view:"booking",city,currency});
+        const next=new URLSearchParams({view:"booking",city,currency,...(selectedCountry?{country:selectedCountry}:{})});
         if(stay){next.set("checkin",stay.checkin);next.set("checkout",stay.checkout);}
         next.set("adults",String(guests));
-        router.push("/hotels?"+next.toString()+"#hotel-booking-experience");
+        router.push(workspacePath+"?"+next.toString()+"#hotel-booking-experience");
     };
 
     const exploreIndia = (city = "") => {
@@ -378,7 +389,7 @@ function HotelsContent() {
                     </div>{hotelMode==="booking"&&<HotelCurrencySelector value={currency} onChange={changeCurrency}/>}</div>
                     {/* Destination booking guidance is owned by the existing supplier SearchBar. */}
                     {/* SEARCH */}
-                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience key={currency} currency={currency} /><HotelOptionSelector key={"compare-"+currency} currency={currency}/></div>}
+                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience key={currency} currency={currency} searchPath={workspacePath} directHandoff /><HotelOptionSelector key={"compare-"+currency} currency={currency}/></div>}
                     {hotelMode === "directory" && <div className="mt-8 gth-glass border border-[var(--border)] rounded-3xl p-3 md:p-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] gap-3">
                             <div className="flex items-center gap-3 bg-[var(--card)] rounded-2xl px-4 py-4 min-w-0">
@@ -446,7 +457,7 @@ function HotelsContent() {
             <TravelSectionNav />
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              <HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>
@@ -732,12 +743,12 @@ function HotelsContent() {
                               className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold">
                               Retry hotel search
                             </button>
-                            <Link className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm sm:ml-3" href={trackedHotelCityHref(requestedCity)||("/hotels?"+new URLSearchParams({view:"booking",city:requestedCity}).toString())}>Find bookable hotels instead</Link>
+                            <Link className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm sm:ml-3" href={(!validDates&&trackedHotelCityHref(requestedCity,requestedCountry||undefined))||(workspacePath+"?"+new URLSearchParams({view:"booking",city:requestedCity,...(requestedCountry?{country:requestedCountry}:{}),...Object.fromEntries(stayParams)}).toString())}>Find bookable hotels instead</Link>
                           </div>}
                         {!loading && !error && hotels.length === 0 && (
                             <div role="status" className="gth-glass rounded-2xl p-6">
                               <p>No matching OSM directory records for this filter. Bookable hotels may still be available.</p>
-                              <Link href={trackedHotelCityHref(requestedCity)||("/hotels?"+new URLSearchParams({view:"booking",city:requestedCity}).toString())}
+                              <Link href={(!validDates&&trackedHotelCityHref(requestedCity,requestedCountry||undefined))||(workspacePath+"?"+new URLSearchParams({view:"booking",city:requestedCity,...(requestedCountry?{country:requestedCountry}:{}),...Object.fromEntries(stayParams)}).toString())}
                                 className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm">Find bookable stays in {requestedCity||"your destination"}</Link>
                             </div>
                         )}

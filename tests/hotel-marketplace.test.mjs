@@ -59,8 +59,8 @@ test("hotel search retains validated guest and date planning across details", ()
   const list = read("src/app/hotels/page.tsx");
   const detail = read("src/app/hotels/stay/[id]/page.tsx");
   assert.match(list,/const stayParams=new URLSearchParams/);
-  assert.match(list,/stayParams\.set\("checkin",checkin\)/);
-  assert.match(list,/stayParams\.set\("checkout",checkout\)/);
+  assert.match(list,/stayParams\.set\("checkin",validDates\.checkin\)/);
+  assert.match(list,/stayParams\.set\("checkout",validDates\.checkout\)/);
   assert.match(list,/stayParams\.set\("adults",String\(guests\)\)/);
   assert.match(list,/encodeURIComponent\(String\(hotel\.id\)\)\+staySuffix/);
   assert.match(detail,/searchParams\?:Promise/);

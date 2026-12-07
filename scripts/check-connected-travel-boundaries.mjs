@@ -102,6 +102,34 @@ if(arrival323Scope){
  git("diff","--exit-code",arrival323Base,"HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/lib/router","src/lib/security","src/components/hotel","src/app/api/hotels","src/components/flights/AviasalesWhiteLabel.tsx","src/lib/flights/partner-comparison.ts","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
 }
 
+
+// Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
+const hotelParityScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/shared-hotel-workspace-parity-20261207";
+const hotelParitySnapshot="c37764b0f58b64cd94b6876358769335992eda44";
+const hotelParityFiles=new Set(["scripts/qa-app-unified-journey.mjs","scripts/qa-hotel-landing.mjs","src/app/app/hotels/directory/page.tsx","src/app/app/hotels/page.tsx","src/app/hotels/page.tsx","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/HotelsDiscoveryPlacement.tsx","tests/app-hotel-nearby-parity.test.mjs","tests/app-hotel-static-shell.test.mjs","tests/consolidated-pr204-206-207-release.test.mjs","tests/hotel-booking-intent-regression.test.mjs","tests/hotel-comparison-options.test.mjs","tests/hotel-date-free-discovery.test.mjs","tests/hotel-marketplace.test.mjs","tests/hotel-storefront-hopegoo-style.test.mjs"]);
+const hotelParityGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesHotelParitySnapshot(path){
+ return hotelParityScope&&hotelParityFiles.has(path)&&git("rev-parse",hotelParitySnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(hotelParityScope){
+ git("merge-base","--is-ancestor",hotelParitySnapshot,"HEAD");
+ const drift=[git("diff","--name-only",hotelParitySnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ // PR325 was merged after this hotel snapshot. Only its exact three non-guard
+ // blobs are inherited, and they must remain identical to the current main.
+ const inheritedFlightMain="9c154df55dbe43a235e25b7d68388e02a3e72a88";
+ git("merge-base","--is-ancestor",inheritedFlightMain,"origin/main");
+ const inheritedFlightPaths=new Set(["scripts/qa-connected-travel.mjs","src/components/flights/FlightStickySearch.tsx","tests/flight-partner-comparison.test.mjs"]);
+ for(const p of inheritedFlightPaths){
+  if(git("rev-parse",inheritedFlightMain+":"+p).trim()!==git("rev-parse","origin/main:"+p).trim()||
+     git("rev-parse","origin/main:"+p).trim()!==git("hash-object","--",p).trim())throw Error("Inherited PR325 flight blob changed: "+p);
+ }
+ if(drift.some(p=>!hotelParityGuards.has(p)&&!inheritedFlightPaths.has(p)))throw Error("Unreviewed hotel parity candidate drift");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.some(p=>!hotelParityFiles.has(p)&&!hotelParityGuards.has(p)))throw Error("Unrelated hotel parity changes");
+ for(const p of hotelParityFiles)if(!matchesHotelParitySnapshot(p))throw Error("Hotel parity candidate blob drift: "+p);
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/app/api","src/lib/router","src/lib/security","src/lib/travel","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
  const flightHandoffScope=process.env.GITHUB_HEAD_REF==="feat/travel-flights-12go-primary-avia-fallback-20261119";
  const hotelHandoffScope=process.env.GITHUB_HEAD_REF==="fix/hotel-goa-dubai-booking-and-directory-20261119";
  const hotelDirectScope=process.env.GITHUB_HEAD_REF==="fix/travel-hotels-nuitee-direct-20261119";
@@ -289,21 +317,20 @@ if(task05Scope){
   if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
  }
 
- // Owner-authorized arrival activities handoff only. Exact component edits,
- // all other suppliers, routes, theme, security and release files protected.
- const arrivalActivitiesScope=process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/flight-arrival-direct-activities-20261207";
+ // Owner-authorized arrival activities handoff only; require the exact
+ // previously tested component blob and exact five-path scope.
+ const arrivalActivitiesScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/flight-arrival-direct-activities-20261207";
  const arrivalActivitiesPath="src/components/flights/FlightArrivalMarketplace.tsx";
- const arrivalActivitiesFiles=new Set(["src/components/flights/FlightArrivalMarketplace.tsx","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ const arrivalActivitiesSnapshot="4dfe74f5bce5ef9e82306f073eaf2cc8aed31304";
+ const arrivalActivitiesFiles=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/link-sentinel-audit.mjs","src/components/flights/FlightArrivalMarketplace.tsx","scripts/qa-connected-travel.mjs","tests/flight-partner-comparison.test.mjs"]);
  function matchesArrivalActivities(path){
-  if(!arrivalActivitiesScope||path!==arrivalActivitiesPath)return false;
-  let expected=git("show",base+":"+path);
-  for(const [before,after] of [["import {partnerSearchHref} from \"@/lib/travel/partner-search\";","import {buildPartnerSearch,partnerSearchHref,trackKlookDestination} from \"@/lib/travel/partner-search\";\nimport {destinationExperienceLinks} from \"@/lib/tours/destination-partner-catalog\";"],["export default function FlightArrivalMarketplace(","// Use a reviewed regional listing for the Bali airport; no guessed provider IDs.\nexport function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWorldwideAirport>){\n if(!airport||! /^[A-Z]{2}$/.test(airport.countryCode))return null;\n if(airport.code===\"DPS\"&&airport.countryCode===\"ID\")\n  return trackKlookDestination(new URL(\"https://www.klook.com/en-IN/destination/c8-bali/1-things-to-do/\"),\"gth_flight_arrival_activities\");\n const city=(airport.city||airport.name).replace(/[^\\p{L}\\p{M}\\p{N} .’'-]/gu,\" \").trim().replace(/\\s+/gu,\" \");\n if(!city)return null;\n const country=new Intl.DisplayNames([\"en\"],{type:\"region\"}).of(airport.countryCode);\n if(!country)return null;\n // Things-to-do destination categories cover both tours and activities.\n const reviewed=destinationExperienceLinks(city,country,\"activities\").klook;\n const target=reviewed?new URL(reviewed).searchParams.get(\"u\"):null;\n if(target&&new URL(target).pathname.endsWith(\"/1-things-to-do/\"))return reviewed;\n // Unmapped airports use one prefilled combined supplier search, not a generic page.\n return buildPartnerSearch({kind:\"activities\",destination:city+\" \"+country,category:\"tours and activities\"});\n}\nexport default function FlightArrivalMarketplace("],[" const tours=airport?.city?\"/tours?\"+new URLSearchParams({city:airport.city,country:airport.countryCode}):null;"," const tours=flightArrivalActivitiesHref(airport);"],["{airport&&tours&&<Link prefetch={false} href={tours} className={stripAction}><Compass size={20} className=\"text-[var(--gold)]\" aria-hidden=\"true\"/><span>Tours &amp; activities</span><span className=\"text-[var(--text-soft)]\">{airport.city}</span></Link>}","{airport&&tours&&<a href={tours} target=\"_blank\" rel=\"noopener noreferrer sponsored\" className={stripAction}><Compass size={20} className=\"text-[var(--gold)]\" aria-hidden=\"true\"/><span>Tours &amp; activities</span><span className=\"text-[var(--text-soft)]\">{airport.city||airport.name}</span></a>}"]]){
-   if(expected.split(before).length!==2)return false;
-   expected=expected.replace(before,after);
-  }
-  return readFileSync(path,"utf8")===expected;
+  return arrivalActivitiesScope&&path===arrivalActivitiesPath&&git("rev-parse",arrivalActivitiesSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
  }
- if(arrivalActivitiesScope&&(changed.size!==arrivalActivitiesFiles.size||[...changed].some(path=>!arrivalActivitiesFiles.has(path))||!matchesArrivalActivities(arrivalActivitiesPath)))throw Error("Arrival activities handoff differs from authorized scope");
+ if(arrivalActivitiesScope){
+  git("merge-base","--is-ancestor",arrivalActivitiesSnapshot,"HEAD");
+  if(changed.size!==arrivalActivitiesFiles.size||[...changed].some(path=>!arrivalActivitiesFiles.has(path))||!matchesArrivalActivities(arrivalActivitiesPath))throw Error("Arrival activities handoff differs from authorized scope");
+  git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/app/middleware.ts","src/app/api","src/lib/router","src/lib/travel","src/lib/security","supabase",".github/workflows");
+ }
 
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
@@ -320,6 +347,7 @@ if(task05Scope){
   !matchesArrival323Snapshot(path) &&
   !matchesMobileSummary(path) &&
   !matchesArrivalActivities(path) &&
+  !matchesHotelParitySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&

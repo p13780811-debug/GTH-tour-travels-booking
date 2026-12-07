@@ -113,7 +113,7 @@ test("options JSON is private no-store, with no availability or price fields; bo
  assert.match(read("src/app/hotels/page.tsx"),/<HotelBookingExperience[^>]*\/><HotelOptionSelector/);
  const app=read("src/app/app/hotels/page.tsx");
  assert.match(app,/force-static/);
- assert.match(app,/<AppHotelBooking compact/);
- assert.match(app,/<HotelOptionSelector/);
+ assert.match(app,/<HotelWorkspace\/>/);
+ assert.match(read("src/app/hotels/page.tsx"),/<HotelOptionSelector/);
  assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/not live prices or room availability/);
 });
