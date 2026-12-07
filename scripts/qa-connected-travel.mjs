@@ -140,22 +140,41 @@ try{
  const checkDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10),checkToken="BOM"+checkDate.slice(8,10)+checkDate.slice(5,7)+"BKK1";
  await page.goto(origin+"/flights?flightSearch="+checkToken,{waitUntil:"networkidle"});
  const tripAlternative=new URL(await flightNav.getByRole("link",{name:"Compare Fares ↗",exact:true}).getAttribute("href"));assert.equal(tripAlternative.origin,"https://www.trip.com");assert.equal(tripAlternative.pathname,"/flights/showfarefirst");assert.equal(tripAlternative.searchParams.get("ddate"),checkDate);assert.ok(tripAlternative.searchParams.get("Allianceid")&&tripAlternative.searchParams.get("SID"));
- // Both actual flight surfaces: no eager hotel request, pinned summary after scrolling,
- // and clean empty/429 fallback. All supplier traffic is intercepted above.
- for(const [width,path,status] of [[1440,"/flights",200],[390,"/app/flights",429]]){
+ // Both flight surfaces at mobile and desktop widths: no eager hotel request,
+ // desktop-only pinned summary, and clean empty/429 fallback.
+ for(const [width,path,status] of [[1440,"/flights",200],[390,"/flights",429],[1440,"/app/flights",200],[390,"/app/flights",429]]){
   arrivalStatus=status;const probe=await browser.newPage({viewport:{width,height:640}});
   probe.on("pageerror",error=>errors.push(error.message));await probe.context().route("**/*",route);
   const beforeArrival=arrivalReads,token="CCU"+checkDate.slice(8,10)+checkDate.slice(5,7)+"RTM1";
   await probe.goto(origin+path+"?flightSearch="+token,{waitUntil:"networkidle"});
-  const summary=probe.locator("[data-flight-sticky]");await summary.waitFor({state:"visible"});
-  assert.match(await summary.innerText(),/CCU → RTM/);await summary.getByRole("link",{name:"Compare Fares",exact:true}).waitFor();
+  const summary=probe.locator("[data-flight-sticky]");
+  const desktop=width>=768;
+  const assertHiddenSummary=async()=>{
+   await summary.waitFor({state:"hidden"});
+   assert.equal(await summary.evaluate(bar=>bar.parentElement.getClientRects().length),0,"hidden summary spacer must have no layout box");
+   assert.equal(await summary.evaluate(bar=>bar.parentElement.getBoundingClientRect().height),0,"hidden summary spacer must reserve zero height");
+  };
+  const assertDesktopSummary=async()=>{
+   await summary.waitFor({state:"visible"});
+   assert.match(await summary.innerText(),/CCU → RTM/);
+   await summary.getByRole("link",{name:"Edit search",exact:true}).waitFor();
+   await summary.getByRole("link",{name:"Compare Fares",exact:true}).waitFor();
+  };
+  if(desktop)await assertDesktopSummary();else await assertHiddenSummary();
   assert.equal(arrivalReads,beforeArrival,"flight arrival fetch must not start on initial load");
   await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();await probe.mouse.wheel(0,80);
-  await probe.waitForFunction(()=>{const bar=document.querySelector("[data-flight-sticky]");return bar&&getComputedStyle(bar).position==="fixed"&&bar.getBoundingClientRect().top>=0&&bar.getBoundingClientRect().top<200;});
+  if(desktop)await probe.waitForFunction(()=>{const bar=document.querySelector("[data-flight-sticky]");return bar&&getComputedStyle(bar).position==="fixed"&&bar.getBoundingClientRect().top>=0&&bar.getBoundingClientRect().top<200;});
+  else await assertHiddenSummary();
   await probe.getByText("Explore available stays with the booking providers.",{exact:false}).waitFor();
   assert.equal(arrivalReads,beforeArrival+1);assert.equal(await probe.getByText("Hotel profiles could not be checked.",{exact:false}).count(),0);
   await probe.getByRole("link",{name:"View all stays",exact:false}).waitFor();await probe.getByRole("link",{name:"Compare on Trip.com",exact:true}).waitFor();
-  await probe.screenshot({path:evidence+"/arrival-"+width+".png"});await probe.close();
+  await probe.screenshot({path:evidence+"/arrival-"+path.split("/").filter(Boolean).join("-")+"-"+width+".png"});
+  if(desktop){
+   await probe.setViewportSize({width:767,height:640});await assertHiddenSummary();
+   await probe.setViewportSize({width:768,height:640});await assertDesktopSummary();
+   await probe.setViewportSize({width:390,height:640});await assertHiddenSummary();
+  }
+  await probe.close();
  }
  arrivalStatus=200;
  await page.goto(origin+"/travel?travelMode=flights",{waitUntil:"networkidle"});

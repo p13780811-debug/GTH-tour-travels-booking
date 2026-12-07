@@ -14,6 +14,8 @@ export default function FlightStickySearch({context,path,hasArrival,originName,d
   let frame=0;
   const update=()=>{
    frame=0;
+   // A display:none anchor has no layout box; never reserve mobile space.
+   if(!anchor.current?.getClientRects().length){setPinned(null);setOffset(0);return;}
    const rect=header?.getBoundingClientRect();
    const top=rect&&rect.top<=1&&rect.bottom>0?Math.ceil(rect.bottom):0;
    setOffset(top);
@@ -31,7 +33,7 @@ export default function FlightStickySearch({context,path,hasArrival,originName,d
  const fields=context?new URLSearchParams({origin:context.origin,destination:context.destination,departDate:context.departDate,people:context.people,...(context.returnDate?{returnDate:context.returnDate}:{}),...(context.currency?{currency:context.currency}:{})}):null;
  const edit=fields?path+"?"+fields+"#flight-comparison":"#flight-search";
  const compare=fields?path+"?"+new URLSearchParams({...Object.fromEntries(fields),engine:"trip"})+"#flight-comparison":"#flight-search";
- return <div ref={anchor} style={pinned?{minHeight:pinned.height+12}:undefined}><div ref={ref} data-flight-sticky="true" style={pinned?{position:"fixed",top:offset,left:pinned.left,width:pinned.width}:{top:offset}} className="sticky z-30 mb-3 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-sm sm:p-3">
+ return <div ref={anchor} className="hidden md:block" style={pinned?{minHeight:pinned.height+12}:undefined}><div ref={ref} data-flight-sticky="true" style={pinned?{position:"fixed",top:offset,left:pinned.left,width:pinned.width}:{top:offset}} className="sticky z-30 mb-3 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-sm sm:p-3">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:flex-nowrap">
    <div className="min-w-0 flex-1">
     <p className="flex items-center gap-2 text-sm font-bold"><Plane size={16} aria-hidden="true" className="shrink-0 text-[var(--gold)]"/><span title={[originName,destinationName].filter(Boolean).join(" → ")}>{context?context.origin+" → "+context.destination:"Your flight search"}</span></p>
