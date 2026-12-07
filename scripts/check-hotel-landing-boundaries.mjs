@@ -706,8 +706,8 @@ function matchesConsolidatedSnapshot(path){
 // Owner-authorized direct property marketplace: exact, immutable reviewed source only.
 // Owner-requested restoration of the documented native hotel SearchBar mount.
 const originalHotelSearchScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-original-native-search-20261207";
-const originalHotelSearchSnapshot="21c48eeca6aa5dbca733ae02cfd16fe37242b388";
-const originalHotelSearchFiles=new Set(["scripts/qa-hotel-landing.mjs","src/app/hotels/page.tsx","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NativeHotelSearch.tsx","tests/native-hotel-search-contract.test.mjs"]);
+const originalHotelSearchSnapshot="6bc0e7d985064cec703d90cf5d40a9ce1ffc7d95";
+const originalHotelSearchFiles=new Set(["scripts/qa-hotel-landing.mjs","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NativeHotelSearch.tsx","src/components/travel/ConnectedTravelWorkspace.tsx","tests/native-hotel-search-contract.test.mjs","tests/travel-hotels-direct-handoff.test.mjs"]);
 const originalHotelSearchGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
 function matchesOriginalHotelSearch(path){
  return originalHotelSearchScope&&originalHotelSearchFiles.has(path)&&git("rev-parse",originalHotelSearchSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
@@ -719,7 +719,11 @@ if(originalHotelSearchScope){
  for(const path of originalHotelSearchFiles)if(!matchesOriginalHotelSearch(path))throw Error("Unreviewed native hotel restoration blob: "+path);
  const drift=[git("diff","--name-only",originalHotelSearchSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
  if(drift.some(path=>!originalHotelSearchGuards.has(path)))throw Error("Unexpected native hotel restoration drift");
- git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/middleware.ts","src/app/middleware.ts","src/lib/security","src/lib/router","src/lib/travel/hotel-whitelabel.ts","src/components/hotel/NuiteeHotelsListWidget.tsx","src/components/travel/ConnectedTravelWorkspace.tsx","src/app/hotels/direct",".github/workflows");
+ const travelPath="src/components/travel/ConnectedTravelWorkspace.tsx";
+ const priorTravel=git("show","origin/main:"+travelPath).trimEnd();
+ const currentTravel=readFileSync(travelPath,"utf8").trimEnd();
+ if(currentTravel!==priorTravel.replace("currency={draft.currency} directHandoff />","currency={draft.currency} directHandoff nativeSearch={false} />"))throw Error("Travel workspace may only explicitly preserve its existing mount");
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/middleware.ts","src/app/middleware.ts","src/lib/security","src/lib/router","src/lib/travel/hotel-whitelabel.ts","src/components/hotel/NuiteeHotelsListWidget.tsx","src/app/hotels/direct",".github/workflows");
 }
 
 if(originalHotelSearchScope){for(const path of originalHotelSearchFiles)allowed.add(path);for(const path of originalHotelSearchGuards)allowed.add(path);}
