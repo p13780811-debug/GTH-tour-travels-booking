@@ -10,3 +10,5 @@ Browser regression command (requires Playwright and running local/preview site):
 
 Exact existing first-party ID demo entry: /hotels/lp655d4960?directPreview=1 and /hotels/lp242d15?directPreview=1. The flag is allowed only for those two IDs and is preserved by the date/guest form. Ordinary first-party supplier redirects and the actual external Nuitee-hosted property pages are unchanged; this is a GTH-rendered preview, not a button inserted into the supplier-owned site. Unknown IDs cannot opt in. No middleware file changes.
 Optional owner registry: missing relation, no environment, invalid client or query failure returns no additional owners, not a pilot crash. Executable mocked fallback tests added. The admin save endpoint returns a controlled error if the optional table is absent; apply reviewed migration before activating new owner checkout configurations. No live migration performed.
+
+Existing hotel browser QA invokes the direct marketplace test on the local fixture server (including marketplace/admin page render, both exact GTH ID previews, both marketplace property routes, and ordinary supplier redirects). No workflow edits.

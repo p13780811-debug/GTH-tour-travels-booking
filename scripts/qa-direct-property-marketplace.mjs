@@ -19,6 +19,11 @@ try{
    return route.abort();
   });
   const page=await context.newPage();
+  const market=await page.goto(new URL("/hotels/direct",base).href,{waitUntil:"domcontentloaded"});
+  assert.equal(market?.status(),200);
+  for(const f of fixtures)assert.equal(await page.locator('a[href="/hotels/direct/'+f.id+'"]').count(),1);
+  const admin=await context.request.get(new URL("/admin/hotels",base).href,{maxRedirects:0});
+  assert.equal(admin.status(),200);
   for(const f of fixtures)for(const path of ["/hotels/direct/"+f.id,"/hotels/"+f.id+"?directPreview=1"]){
    const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded"});assert.equal(response?.status(),200);
    const direct=page.getByRole("link",{name:"Book Direct with Property",exact:true});
