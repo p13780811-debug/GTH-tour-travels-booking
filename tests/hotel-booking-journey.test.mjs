@@ -12,7 +12,7 @@ test("hotel directory never exposes a guessed booking link; exact partner readin
 });
 test("GTH booking starts only on hotel details after the source-to-property mapping has been approved",()=>{
  const detail=read("src/app/hotels/stay/[id]/page.tsx");
- const list=read("src/app/hotels/HotelWorkspace.tsx");
+ const list=read("src/app/hotels/page.tsx");
  const results=read("src/app/hotels/results/HotelResults.tsx");
  assert.match(detail,/from\("hotel_booking_links"\)/);
  assert.match(detail,/\.eq\("exact_property_verified",true\)/);

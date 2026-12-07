@@ -49,7 +49,7 @@ test("airport city routes use existing supplier/discovery pages and never fabric
   assert.equal("/tickets?"+new URLSearchParams({q:"London"}),"/tickets?q=London");
   const tourFilters=read("src/lib/tours/discovery.ts");
   const ticketPage=read("src/app/tickets/page.tsx");
-  const hotelsPage=read("src/app/hotels/HotelWorkspace.tsx");
+  const hotelsPage=read("src/app/hotels/page.tsx");
   assert.match(tourFilters,/const keys = \["city", "category"/);
   assert.match(ticketPage,/<WorldwideTicketExplorer syncUrlQuery\/>/);
   const ticketExplorer=read("src/app/tickets/WorldwideTicketExplorer.tsx");

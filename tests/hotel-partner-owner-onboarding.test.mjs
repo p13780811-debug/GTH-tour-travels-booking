@@ -72,7 +72,7 @@ test("Reviewed owner inventory appears in hotel filters, detail photo gallery, S
  const seo=read("src/lib/seo/public-listings.ts");
  const sitemap=read("src/app/sitemap.ts");
  const ownerPage=read("src/app/hotels/list-your-property/page.tsx");
- const hotelPage=read("src/app/hotels/HotelWorkspace.tsx");
+ const hotelPage=read("src/app/hotels/page.tsx");
  assert.match(api,/supplierCountQuery\.eq\("country_code",country\)/);
  assert.match(api,/supplierCountQuery\.eq\("category",category\)/);
  assert.match(api,/category:hotel\.category\|\|"hotel"/);

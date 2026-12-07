@@ -33,7 +33,7 @@ test("Page ranges are bounded and no other query changes",()=>{
  ]);
 });
 test("Main page shows API total matching records instead of calling 24 the entire catalog",()=>{
- const ui=read("src/app/hotels/HotelWorkspace.tsx");
+ const ui=read("src/app/hotels/page.tsx");
  assert.match(ui,/setTotal\(Number\.isSafeInteger\(apiTotal\)/);
  assert.match(ui,/const hotelParams = hotelParamsFor\(nextPage\)/);
  assert.match(ui,/activeQueryRef\.current !== startedFor/);
@@ -43,7 +43,7 @@ test("Main page shows API total matching records instead of calling 24 the entir
  assert.doesNotMatch(ui,/filteredHotels\.length\.toLocaleString\(\)\} Hotel/);
 });
 test("No repeated stock property image and no generic partner label on unbookable records",()=>{
- const ui=read("src/app/hotels/HotelWorkspace.tsx");
+ const ui=read("src/app/hotels/page.tsx");
  const image=read("src/components/hotel/HotelPropertyImage.tsx");
  assert.match(ui,/HotelPropertyImage/);
  assert.match(image,/src!=="\/placeholder\.jpg"/);

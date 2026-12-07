@@ -47,7 +47,7 @@ test("India cloud import rotates six official zone extracts and preserves node a
 });
 
 test("Hotels UI reuses global CSS, never invents room inventory or prices",()=>{
- const page=read("src/app/hotels/HotelWorkspace.tsx");
+ const page=read("src/app/hotels/page.tsx");
  assert.match(page,/Explore India hotels/);
  assert.match(page,/Sort hotel listings/);
  assert.match(page,/Hotel name \(optional\)/);

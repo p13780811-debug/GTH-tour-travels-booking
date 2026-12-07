@@ -45,7 +45,7 @@ test("Catalog API uses country, category, safe links and no fabricated ratings o
  assert.doesNotMatch(api,/Math\.random|generateHotels\(/);
 });
 test("Hotel pages offer source-backed details and country-first filter without inventing bookings",()=>{
- const page=f("src/app/hotels/HotelWorkspace.tsx");
+ const page=f("src/app/hotels/page.tsx");
  const details=f("src/app/hotels/stay/[id]/page.tsx");
  assert.match(page,/HotelCatalogPulse/);
  assert.match(page,/setCategory/);
