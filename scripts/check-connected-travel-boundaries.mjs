@@ -108,7 +108,7 @@ if(arrival323Scope){
 // Owner-authorized direct property marketplace: exact, immutable reviewed source only.
 // Owner-requested restoration of the documented native hotel SearchBar mount.
 const originalHotelSearchScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-original-native-search-20261207";
-const originalHotelSearchSnapshot="6bc0e7d985064cec703d90cf5d40a9ce1ffc7d95";
+const originalHotelSearchSnapshot="1c3d0cbaf8431ededa9013d957de3d16a22a8ce2";
 const originalHotelSearchFiles=new Set(["scripts/qa-hotel-landing.mjs","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NativeHotelSearch.tsx","src/components/travel/ConnectedTravelWorkspace.tsx","tests/native-hotel-search-contract.test.mjs","tests/travel-hotels-direct-handoff.test.mjs"]);
 const originalHotelSearchGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
 function matchesOriginalHotelSearch(path){
