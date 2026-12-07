@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("city/hotel URLs default to Nuitee booking, local directory only explicitly selected",()=>{
- const hotel=read("src/app/hotels/HotelWorkspace.tsx");
+ const hotel=read("src/app/hotels/page.tsx");
  const app=read("src/app/app/hotels/page.tsx")+read("src/components/mobile/AppHotelBooking.tsx");
  // The landing itself now selects booking for city/name inputs; Next config
  // continues to support old links. Only explicit directory mode opens OSM.
@@ -25,7 +25,7 @@ test("city/hotel URLs default to Nuitee booking, local directory only explicitly
  assert.match(hotel,/HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff/);
  const booking=read("src/components/hotel/HotelBookingExperience.tsx");
  assert.match(booking,/Choose the destination in the genuine worldwide hotel search below/);
- assert.match(app,/<HotelWorkspace surface="app"\/>/);
+ assert.match(app,/<HotelWorkspace\/>/);
  assert.match(app,/HotelBookingExperience searchPath="\/app\/hotels" currency=\{currency\} compact=\{compact\}/);
  assert.match(hotel,/workspacePath\+"\?"/);
 });

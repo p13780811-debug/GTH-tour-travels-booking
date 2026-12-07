@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 
 test("date-free hotel discovery is visible without changing the booking provider", () => {
   const booking = read("src/components/hotel/HotelBookingExperience.tsx");
-  const hotels = read("src/app/hotels/HotelWorkspace.tsx");
+  const hotels = read("src/app/hotels/page.tsx");
   assert.match(booking, /href=\{`\$\{searchPath\}\?view=directory`\}/);
   assert.match(booking, /Browse hotels without dates/);
   assert.match(booking, /Directory listings are for discovery, not proof of live rooms or prices/);

@@ -91,7 +91,7 @@ test("ticket explorer must show only matching reviewed sources or an honest no-r
 });
 
 test("city hotel CTAs lead to the Nuitee widget with explicit city, never OSM as bookable inventory",()=>{
- const landing=read("src/app/hotels/HotelWorkspace.tsx");
+ const landing=read("src/app/hotels/page.tsx");
  const detail=read("src/app/destinations/[slug]/page.tsx");
  const market=read("src/app/hotels/explore/[slug]/page.tsx");
  const offers=read("src/components/hotel/NuiteeHotelOffers.tsx");
@@ -106,7 +106,7 @@ test("city hotel CTAs lead to the Nuitee widget with explicit city, never OSM as
  assert.match(supplierPicks,/Search stays with dates/);
  assert.match(landing,/<HotelBookingExperience key=\{currency\}/);
  assert.match(booking,/Choose the destination in the genuine worldwide hotel search below/);
- assert.match(landing,/showOffers=\{!initialCity\} showNearby=\{!initialCity\}/);
+ assert.match(landing,/showOffers=\{!initialCity&&!initialName&&!params.has\("placeId"\)&&!params.has\("hotelId"\)\} showNearby=\{!initialCity&&!initialName&&!params.has\("placeId"\)&&!params.has\("hotelId"\)\}/);
  assert.match(read("src/components/hotel/HotelsDiscoveryPlacement.tsx"),/showOffers&&<NuiteeHotelOffers/);
  assert.match(booking,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
  assert.match(booking,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
