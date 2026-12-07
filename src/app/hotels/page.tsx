@@ -457,7 +457,7 @@ function HotelsContent() {
             <TravelSectionNav />
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              <HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity&&!initialName&&!params.has("placeId")&&!params.has("hotelId")} showNearby={!initialCity&&!initialName&&!params.has("placeId")&&!params.has("hotelId")} />
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>

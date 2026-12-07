@@ -114,10 +114,10 @@ try{
  // The same existing service engines must handle global search: no endless
  // Explore re-render and no non-bookable hotel directory for "Goa hotel".
  await page.goto(base+"/app/search?q=Goa+hotel",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Find hotels",level:1,exact:true}).waitFor({timeout:25000});
+ await page.getByRole("heading",{name:/Discover Hotels\s*Around the World/,level:1}).waitFor({timeout:25000});
  assert.ok(page.url().includes("/app/hotels?view=booking&city=Goa"),page.url());
  await page.goto(base+"/app/explore?q=hotels+in+Goa",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Find hotels",level:1,exact:true}).waitFor({timeout:25000});
+ await page.getByRole("heading",{name:/Discover Hotels\s*Around the World/,level:1}).waitFor({timeout:25000});
  assert.ok(page.url().includes("view=booking&city=Goa"),page.url());
  await page.goto(base+"/app/search?q=road+construction+tender",{waitUntil:"domcontentloaded",timeout:60000});
  await page.getByRole("heading",{name:"Open tenders"}).waitFor({timeout:25000});

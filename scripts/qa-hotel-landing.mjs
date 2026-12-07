@@ -3,6 +3,7 @@
 import {createRequire} from "node:module";
 import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
+import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.GTH_HOTEL_QA_ORIGIN||"http://127.0.0.1:4211";
 assert.equal(new URL(origin).hostname,"127.0.0.1");
@@ -21,7 +22,7 @@ const sdk=String.raw`(()=>{
   const root=document.querySelector(options.selector);root.dataset.fixture='true';
   const city=options.placeId==='ChIJwe1EZjDG5zsRaYxkjY_tpF0'?'Mumbai':'London';
   const grid=document.createElement('div');grid.setAttribute('aria-label',city+' fixture supplier cards');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px';
-  for(let i=1;i<=3;i++){const card=document.createElement('a');card.href='https://hotel.gthproglobal.com/hotels/fixture-'+i+'?currency='+options.currency;card.style.cssText='display:block;min-height:180px;padding:24px;border:1px solid #ddd;border-radius:16px;background:white;font-size:14px';card.innerHTML='<h3>'+city+' fixture hotel '+i+'</h3><p style="color:#999">QA data, not live inventory</p><strong style="color:black">Fixture price '+options.currency+'</strong><span data-fixture-badge style="display:block;background:rgb(76,175,80);color:white">Supplier badge</span>';grid.append(card);}root.append(grid);
+  for(let i=1;i<=3;i++){const card=document.createElement('a');card.href='${HOTEL_BOOKING_ORIGIN}/hotels/fixture-'+i+'?currency='+options.currency;card.style.cssText='display:block;min-height:180px;padding:24px;border:1px solid #ddd;border-radius:16px;background:white;font-size:14px';card.innerHTML='<h3>'+city+' fixture hotel '+i+'</h3><p style="color:#999">QA data, not live inventory</p><strong style="color:black">Fixture price '+options.currency+'</strong><span data-fixture-badge style="display:block;background:rgb(76,175,80);color:white">Supplier badge</span>';grid.append(card);}root.append(grid);
  }}};
 })();`;
 const fixtures=[{id:"osm-12345",name:"Fixture directory hotel",city:"Mumbai",country:"India",image:"/placeholder.jpg",stars:null,affiliate_link:null,source:"OpenStreetMap",booking_ready:false,category:"hotel"}];
