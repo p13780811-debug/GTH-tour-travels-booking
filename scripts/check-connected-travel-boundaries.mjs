@@ -106,6 +106,24 @@ if(arrival323Scope){
 // Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
 
 // Owner-authorized direct property marketplace: exact, immutable reviewed source only.
+// Exact reviewed city comparison repair; no widget or infrastructure changes.
+const exactHotelConnectorScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/hotel-exact-trip-comparison-20261207";
+const exactHotelConnectorSnapshot="f76c6427a76d7dc7bd11c81e6d188be264f1f5fa";
+const exactHotelConnectorFiles=new Set(["src/lib/travel/hotel-comparison.ts","tests/hotel-comparison-options.test.mjs"]);
+const exactHotelConnectorGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesExactHotelConnector(path){
+ return exactHotelConnectorScope&&exactHotelConnectorFiles.has(path)&&git("rev-parse",exactHotelConnectorSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(exactHotelConnectorScope){
+ git("merge-base","--is-ancestor",exactHotelConnectorSnapshot,"HEAD");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.length!==exactHotelConnectorFiles.size+exactHotelConnectorGuards.size||delta.some(path=>!exactHotelConnectorFiles.has(path)&&!exactHotelConnectorGuards.has(path)))throw Error("Hotel connector change exceeds exact scope");
+ for(const path of exactHotelConnectorFiles)if(!matchesExactHotelConnector(path))throw Error("Unreviewed hotel connector blob: "+path);
+ const drift=[git("diff","--name-only",exactHotelConnectorSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(path=>!exactHotelConnectorGuards.has(path)))throw Error("Unexpected hotel connector drift");
+ git("diff","--exit-code","origin/main","HEAD","--","src/components/hotel/HotelBookingExperience.tsx","src/app/globals.css","src/middleware.ts","src/app/middleware.ts","src/lib/security","src/lib/router","src/lib/travel/trip-direct-affiliate.ts",".github/workflows");
+}
+
 const directMarketplaceScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/rentumi-demo-direct-handoff";
 const directMarketplaceSnapshot="d923508ab32315b41a19ab1f54796be301d823aa";
 const directMarketplaceFiles=new Set(["docs/direct-property-marketplace.md","scripts/qa-direct-property-marketplace.mjs","scripts/qa-hotel-landing.mjs","src/app/api/hotels/partner/direct-checkout/route.ts","src/app/hotels/direct/[id]/page.tsx","src/app/hotels/direct/page.tsx","src/app/hotels/lp242d15/page.tsx","src/app/hotels/lp655d4960/page.tsx","src/app/hotels/page.tsx","src/app/hotels/stay/[id]/page.tsx","src/components/hotel/DirectCheckoutReview.tsx","src/components/hotel/HotelReviewDashboard.tsx","src/components/hotel/NearbyHotelDiscovery.tsx","src/lib/travel/direct-property-marketplace.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/owner-direct-checkout.ts","src/lib/travel/owner-direct-properties-server.ts","src/lib/travel/rentumi-demo-handoff.ts","supabase/migrations/20261207122000_hotel_direct_booking_connections.sql","tests/direct-property-marketplace.test.mjs","tests/owner-direct-checkout.test.mjs","tests/rentumi-demo-handoff.test.mjs"]);
@@ -372,6 +390,7 @@ if(nativeWidgetScope){
 }
 
  const sensitive=[...changed].filter(path=>
+  !matchesExactHotelConnector(path) &&
   !matchesDirectMarketplaceSnapshot(path) &&
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
