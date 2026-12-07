@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import type {Session} from "@supabase/supabase-js";
 import {supabase} from "@/lib/supabase";
 import Link from "next/link";
+import DirectCheckoutReview from "./DirectCheckoutReview";
 import {ShieldCheck,Image as ImageIcon,CheckCircle2,XCircle} from "lucide-react";
 
 type Review={
@@ -118,6 +119,7 @@ export default function HotelReviewDashboard(){
       </div>
      </fieldset>
     </article>)}
+    <section aria-label="Direct checkout review" className="space-y-4"><h2 className="text-xl font-semibold">Reviewed property direct checkout</h2><p className="text-sm text-[var(--text-soft)]">Configure only approved owner listings. Commission is not enabled.</p>{items.filter(item=>item.status==="approved"&&item.published_hotel_id).map(item=><article key={item.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5"><h3 className="font-semibold">{item.hotel_name}</h3><DirectCheckoutReview id={item.published_hotel_id!} token={session.access_token}/></article>)}</section>
     <Link href="/hotels" className="inline-block text-sm underline">Return to hotel marketplace</Link>
    </>}
    {message&&<p role="status" className="rounded-xl border border-[var(--border)] p-4 text-sm">{message}</p>}
