@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {useSearchParams} from "next/navigation";
 import {MapPin,ArrowUpRight,RotateCcw} from "lucide-react";
 import HotelPropertyImage from "./HotelPropertyImage";
+import {directPropertyPageHref} from "@/lib/travel/direct-property-marketplace";
 import {hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whitelabel";
 import {resolveHotelDates} from "@/lib/travel/hotel-routing";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
@@ -94,6 +95,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
     <div className="flex flex-1 flex-col gap-2 p-4"><p className="flex items-center gap-1 text-xs text-[var(--text-soft)]"><MapPin size={13} aria-hidden="true"/>{hotel.city||name}</p><h3 className="text-base font-semibold">{hotel.name}</h3>
       {hotel.stars&&<p className="text-xs text-[var(--text-soft)]">{hotel.stars}-star hotel · Supplier classification</p>}
       <p className="line-clamp-2 text-xs leading-5 text-[var(--text-soft)]">{hotel.address}</p>
+      {directPropertyPageHref(hotel.id,new URLSearchParams(stayQuery??params.toString()))&&<a href={directPropertyPageHref(hotel.id,new URLSearchParams(stayQuery??params.toString()))!} className="gth-btn inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-xs font-semibold">View direct property options</a>}
       <a href={href(hotel)} target="_blank" rel="noopener noreferrer sponsored" className="mt-auto inline-flex min-h-11 items-center gap-2 pt-2 text-sm font-semibold underline underline-offset-4">See rooms &amp; availability <ArrowUpRight size={15} aria-hidden="true"/></a>
     </div>
   </article>)}</div>;
