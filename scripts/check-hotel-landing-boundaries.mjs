@@ -703,6 +703,28 @@ function matchesConsolidatedSnapshot(path){
 
 // Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
 
+// Owner-authorized direct property marketplace: exact, immutable reviewed source only.
+const directMarketplaceScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/rentumi-demo-direct-handoff";
+const directMarketplaceSnapshot="1de4b3f3c4b80ec4f7de56b26dddb1208e966742";
+const directMarketplaceFiles=new Set(["docs/direct-property-marketplace.md","scripts/qa-direct-property-marketplace.mjs","scripts/qa-hotel-landing.mjs","src/app/api/hotels/partner/direct-checkout/route.ts","src/app/hotels/direct/[id]/page.tsx","src/app/hotels/direct/page.tsx","src/app/hotels/lp242d15/page.tsx","src/app/hotels/lp655d4960/page.tsx","src/app/hotels/page.tsx","src/app/hotels/stay/[id]/page.tsx","src/components/hotel/DirectCheckoutReview.tsx","src/components/hotel/HotelReviewDashboard.tsx","src/components/hotel/NearbyHotelDiscovery.tsx","src/lib/travel/direct-property-marketplace.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/owner-direct-checkout.ts","src/lib/travel/owner-direct-properties-server.ts","src/lib/travel/rentumi-demo-handoff.ts","supabase/migrations/20261207122000_hotel_direct_booking_connections.sql","tests/direct-property-marketplace.test.mjs","tests/owner-direct-checkout.test.mjs","tests/rentumi-demo-handoff.test.mjs"]);
+const directMarketplaceGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesDirectMarketplaceSnapshot(path){
+ return directMarketplaceScope&&directMarketplaceFiles.has(path)&&git("rev-parse",directMarketplaceSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(directMarketplaceScope){
+ git("merge-base","--is-ancestor",directMarketplaceSnapshot,"HEAD");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.length!==directMarketplaceFiles.size+directMarketplaceGuards.size||delta.some(p=>!directMarketplaceFiles.has(p)&&!directMarketplaceGuards.has(p)))throw Error("Direct marketplace change exceeds exact scope");
+ for(const p of directMarketplaceFiles)if(!matchesDirectMarketplaceSnapshot(p))throw Error("Unreviewed direct marketplace blob: "+p);
+ const drift=[git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.length)throw Error("Unexpected direct marketplace worktree drift: "+drift.join(", "));
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/components/hotel/HotelBookingExperience.tsx","src/lib/router","src/lib/security","src/app/api/hotels/booking/route.ts","src/app/api/hotels/discovery/route.ts",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
+if(directMarketplaceScope){
+ for(const p of directMarketplaceFiles)allowed.add(p);
+ for(const p of directMarketplaceGuards)allowed.add(p);
+}
 const hotelCountryScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/hotel-comparison-auto-country-20261207";
 const hotelCountrySnapshot="51ce6447d2835ea5e1c7b7bcf14eaef136248a80";
 const hotelCountryFiles=new Set(["src/components/hotel/HotelOptionSelector.tsx","src/components/mobile/MarketplacePlaceField.tsx","scripts/qa-hotel-landing.mjs"]);
@@ -749,7 +771,15 @@ if(outside.length)throw Error("Unreviewed integration changes or unrelated paths
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
 const rate=readFileSync("src/lib/security/rate-limit.ts","utf8").replace(' | "hotel_content"','').replace('  hotel_content: { minute: 30, day: 1000, globalMinute: 30, globalDay: 1000 },\n','');
-if(tenderRuntimeScope){
+if(directMarketplaceScope){
+ const limiter="src/lib/security/rate-limit.ts";
+ const current=readFileSync(limiter,"utf8");
+ const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
+ if(current!==git("show","origin/main:"+limiter)||current!==git("show",reviewedLimiterParent+":"+limiter))throw Error("Direct marketplace cannot modify audited limiter");
+ const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
+ const historical=policies(git("show",baseline+":"+limiter));
+ if(!historical||policies(rate)!==historical)throw Error("Direct marketplace cannot change historical limiter policies");
+}else if(tenderRuntimeScope){
  const current=readFileSync("src/lib/security/rate-limit.ts","utf8");
  if(current!==git("show","origin/main:src/lib/security/rate-limit.ts")||current!==git("show",tenderRuntimeSnapshot+":src/lib/security/rate-limit.ts"))throw Error("Tender runtime correction cannot change approved or current main limiter");
 }else if(task06Scope){
