@@ -6,6 +6,7 @@ import { ExternalLink, Globe2, RotateCcw, ShieldCheck } from "lucide-react";
 import { HOTEL_BOOKING_ORIGIN, HOTEL_WIDGET_SCRIPT, hotelBookingParams,
   hotelWidgetSearchParams, hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
+import NativeHotelSearch from "./NativeHotelSearch";
 import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
 import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
 
@@ -32,7 +33,7 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, nativeSearch = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;nativeSearch?:boolean }) {
   const displayCurrency=hotelCurrency(currency);
   const router = useRouter();
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
@@ -255,8 +256,8 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   // visit. Bootstrap the already-ready document as well as listening to load.
   // The document guard makes those two paths share one SDK initialization.
   useEffect(() => {
-    if (showSearch && searchFrame.current?.contentDocument?.readyState === "complete") void loadSearch();
-  }, [loadSearch, showSearch, attempt]);
+    if (!nativeSearch && showSearch && searchFrame.current?.contentDocument?.readyState === "complete") void loadSearch();
+  }, [loadSearch, showSearch, attempt, nativeSearch]);
 
   const searchToggle = bookingQuery ? <button type="button" className="gth-btn gth-hotel-booking-action" aria-expanded={showSearch}
       aria-controls="hotel-live-search" onClick={() => setShowSearch(value => !value)}>
@@ -292,10 +293,12 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
     {showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
+      {nativeSearch ? <NativeHotelSearch key={displayCurrency} currency={displayCurrency}/> : <>
       {loading && <p role="status">Loading worldwide hotel search…</p>}
       <iframe key={attempt} ref={searchFrame} srcDoc={searchDocument} onLoad={() => void loadSearch()}
         title="Worldwide hotel destination, dates and guests" className="gth-hotel-search-frame" height="110"
         aria-describedby="hotel-room-occupancy-help" sandbox="allow-scripts allow-same-origin" />
+      </>}
       <p id="hotel-room-occupancy-help">Guests and child ages apply to each room. For rooms with different guests, use the secure booking site.</p>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}

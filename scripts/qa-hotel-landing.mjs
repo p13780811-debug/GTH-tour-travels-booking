@@ -11,9 +11,11 @@ const evidence="/tmp/gth-hotel-landing-qa";await mkdir(evidence,{recursive:true}
 // Only test code supplies this DOM. Production continues loading the original SDK.
 const sdk=String.raw`(()=>{
  window.__hotelFixture={searches:0,lists:[]};
- window.LiteAPI={init(options){window.__hotelFixture.currency=new URLSearchParams(options.deepLinkParams).get('currency');},SearchBar:{async create(options){
+ window.LiteAPI={init(options){window.__hotelFixture.currency=new URLSearchParams(options.deepLinkParams).get('currency');window.__hotelFixture.domain=options.domain;},SearchBar:{async create(options){
   window.__hotelFixture.searches++;
   const root=document.querySelector(options.selector);
+  const isNative=root.hasAttribute('data-gth-native-hotel-search');
+  if(isNative&&options.onSearchClick)throw Error('Native SearchBar must not override the supplier default');
   const css=document.createElement('style');css.textContent='.search-bar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;padding:12px;border:1px solid;border-radius:16px}.search-bar label{font:12px sans-serif;display:grid;gap:8px}.search-bar input{font:14px sans-serif;min-width:0;width:100%;padding:10px}.search-button{cursor:pointer;font:600 14px sans-serif}@media(max-width:640px){.search-bar{grid-template-columns:1fr 1fr;padding:10px}.search-bar label:first-child,.search-button{grid-column:1/-1}}';document.head.append(css);
   root.innerHTML='<form class="search-bar"><label>Destination<input class="search-input" value="Mumbai, India"></label><label>Check-in<input class="date-description" type="date" value="2026-12-10"></label><label>Check-out<input type="date" value="2026-12-14"></label><button type="button" class="search-button">Find rooms</button></form>';
   const form=root.querySelector('form'),input=root.querySelector('.search-input');
@@ -21,15 +23,15 @@ const sdk=String.raw`(()=>{
   input.addEventListener('input',()=>{
    selected=false;
    root.querySelector('.simple-typeahead-list')?.remove();
-   if(input.value.toLowerCase()!=='lon')return;
+   const query=input.value.toLowerCase(),city=query==='lon'?'London':query==='tok'?'Tokyo':null;if(!city)return;
    // Deliberately out of normal flow: reproduce the host iframe clipping risk
    // without calling any real supplier endpoint or faking production inventory.
    const list=document.createElement('div');list.className='simple-typeahead-list';list.setAttribute('role','listbox');
-   list.style.cssText='position:fixed;left:0;right:0;z-index:100;top:'+Math.ceil(input.getBoundingClientRect().bottom)+'px';
+   list.style.cssText=isNative?'position:absolute;left:0;right:0;z-index:100;top:100%;max-height:240px;overflow:auto':'position:fixed;left:0;right:0;z-index:100;top:'+Math.ceil(input.getBoundingClientRect().bottom)+'px';if(isNative)form.style.position='relative';
    for(let i=0;i<8;i++){
     const option=document.createElement('button');option.type='button';option.className='simple-typeahead-list-item';option.setAttribute('role','option');
     option.style.cssText='display:block;width:100%;height:48px;text-align:left';
-    option.textContent=i===7?'London, United Kingdom':'London fixture '+(i+1);
+    option.textContent=i===7?(city==='Tokyo'?'Tokyo, Japan':'London, United Kingdom'):city+' fixture '+(i+1);
     option.onclick=()=>{input.value=option.textContent;selected=i===7;list.remove();};
     list.append(option);
    }
@@ -87,23 +89,23 @@ try{
   await page.route("**/*",route);await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
   const before=apiCalls;
   await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
-  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');
+  const frame=page.locator('[data-gth-native-hotel-search="true"]');
   await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
   await page.locator('[data-gth-nuitee-supplier-hotels="true"] [data-fixture], [data-gth-nuitee-supplier-hotels="true"][data-fixture]').waitFor();
   assert.equal(apiCalls,before,"booking landing must not query Supabase hotel directory");
-  assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),1);
-  assert.equal(await frame.locator("html").evaluate(()=>window.__hotelFixture.searches),1,"one SDK initialization after hydration");
+  assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),1);
+  assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.searches),1,"one SDK initialization after hydration");
   assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),1,"only the selected supplier list is mounted");
   const palette=await page.locator('[data-gth-nuitee-supplier-hotels="true"] a').first().evaluate(card=>({background:getComputedStyle(card).backgroundColor,title:getComputedStyle(card.querySelector('h3')).color,price:getComputedStyle(card.querySelector('strong')).color,badge:getComputedStyle(card.querySelector('[data-fixture-badge]')).backgroundColor,expectedBackground:getComputedStyle(document.documentElement).getPropertyValue('--bg-soft').trim()}));
   assert.equal(palette.title,palette.price,"SDK black prices and inherited titles share readable theme text");
   assert.equal(palette.badge,"rgb(76, 175, 80)","keep supplier badge colours");
   assert.equal(palette.title,theme==="night"?"rgb(243, 244, 246)":"rgb(17, 24, 39)");
   assert.equal(palette.background,theme==="night"?"rgb(15, 23, 42)":"rgb(242, 245, 250)");
-  const inHero=await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').evaluate(e=>!!e.closest('[data-travel-hero="true"]'));assert.equal(inHero,true);
+  const inHero=await page.locator('[data-gth-native-hotel-search="true"]').evaluate(e=>!!e.closest('[data-travel-hero="true"]'));assert.equal(inHero,true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme} overflow`);
   const buttonBox=await frame.getByRole("button",{name:"Find rooms",exact:true}).boundingBox();
   if(width<768)assert.ok(buttonBox.y+buttonBox.height<760,`${width}: primary search must be visible above bottom navigation`);
-  assert.equal(await frame.locator("html").evaluate(e=>e.classList.contains("dark")),theme==="night");
+  assert.equal(await page.locator("html").evaluate(e=>e.classList.contains("dark")),theme==="night");
   await page.getByRole("heading",{name:"Around Mumbai",exact:true}).waitFor();
   const localBox=await page.getByRole("heading",{name:"Around Mumbai",exact:true}).boundingBox(),countryBox=await page.getByRole("heading",{name:"More stays in India",exact:true}).boundingBox();assert.ok(localBox.y<countryBox.y);
   const supplierBox=await page.getByRole("heading",{name:"Find your kind of stay.",exact:true}).boundingBox(),guideBox=await page.getByRole("heading",{name:"Where will you wake up next?",exact:true}).boundingBox();assert.ok(supplierBox.y<guideBox.y,"real supplier hotels appear before destination inspiration");
@@ -119,9 +121,9 @@ try{
   await page.getByText("The complete price",{exact:true}).click();await page.getByText(/Compare the total for your dates/).waitFor();
   await page.getByRole("button",{name:"Hotel directory",exact:true}).click();await page.getByText("Fixture directory hotel",{exact:true}).first().waitFor();
   const country=page.getByRole("combobox",{name:"Country",exact:true});assert.equal(await country.evaluate(s=>getComputedStyle(s).colorScheme),theme==="night"?"dark":"light");
-  assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
-  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();assert.equal(await frame.locator("html").evaluate(()=>window.__hotelFixture.searches),1);
-  await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]').contentDocument.documentElement.classList.contains('dark')===expected,theme!=="night");
+  assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
+  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.searches),2);
+  await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,theme!=="night");
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }
  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
@@ -151,35 +153,25 @@ try{
   assert.equal(await country.inputValue(),"United Kingdom (GB)");
   await page.close();
  }
- // Native widget host geometry: a floating supplier-style dropdown must stay
- // fully clickable inside the iframe, on both routes and viewport widths.
+ // Native default navigation contract: real pointer interaction on both hotel routes.
+ // This fixture does not establish live supplier availability.
  let nativeAutocompleteFixtureCases=0;
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440])for(const theme of ["day","night"]){
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/*",route);await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
   await page.goto(origin+surface,{waitUntil:"networkidle"});
-  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');
-  const input=frame.getByRole("textbox",{name:"Worldwide hotel destination",exact:true});
-  const selectedPayload={...payload,place:{place_id:"ChIJdd4hrwug2EcRmSrV3Vo6llI"}};
-  await frame.locator("html").evaluate((_,p)=>{window.__hotelFixture.autocompletePayload=p;},selectedPayload);
-  await input.fill("Lon");
-  const option=frame.getByRole("option",{name:"London, United Kingdom",exact:true});
+  const frame=page.locator('[data-gth-native-hotel-search="true"]');
+  const input=frame.locator(".search-input");
+  const selectedPayload={...payload,place:{place_id:width===390?"ChIJ51cu8IcbXWARiRtXIothAS4":"ChIJdd4hrwug2EcRmSrV3Vo6llI"}};
+  await page.locator("html").evaluate((_,p)=>{window.__hotelFixture.autocompletePayload=p;},selectedPayload);
+  await input.fill(width===390?"Tok":"Lon");
+  const destination=width===390?"Tokyo, Japan":"London, United Kingdom";
+  const option=frame.getByRole("option",{name:destination,exact:true});
   await option.waitFor();
-  await page.waitForFunction(()=>{
-   const iframe=document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]');
-   const list=iframe?.contentDocument?.querySelector('.simple-typeahead-list');
-   return !!list&&list.getBoundingClientRect().bottom<=iframe.contentWindow.innerHeight;
-  });
-  // Assert outer viewport geometry before a real pointer click.
-  await page.waitForFunction(()=>{
-   const iframe=document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]');
-   const item=iframe?.contentDocument?.querySelector('.simple-typeahead-list-item:last-child');
-   if(!iframe||!item)return false;
-   const outer=iframe.getBoundingClientRect(),inner=item.getBoundingClientRect();
-   return outer.top+inner.top>=0&&outer.top+inner.bottom<=window.innerHeight;
-  });
+  await option.scrollIntoViewIfNeeded();
+  const rect=await option.boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=900);
   await option.click();
-  assert.equal(await input.inputValue(),"London, United Kingdom");
+  assert.equal(await input.inputValue(),destination);
   assert.equal(await frame.getByRole("listbox").count(),0);
   const navigation=page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
   await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
@@ -187,17 +179,20 @@ try{
   const target=new URL(page.url());
   assert.equal(target.searchParams.get("placeId"),selectedPayload.place.place_id);
   assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);
-  nativeAutocompleteFixtureCases++;console.log("NATIVE_AUTOCOMPLETE_POINTER_PASS",surface,width,theme);await page.close();
+  nativeAutocompleteFixtureCases++;console.log("NATIVE_DEFAULT_NAVIGATION_FIXTURE_PASS",surface,width,theme);await page.close();
  }
  const bookingTargets=[];
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/*",route);await page.goto(origin+surface,{waitUntil:"networkidle"});
   await page.getByRole("combobox",{name:"Hotel display currency",exact:true}).selectOption("USD");await page.waitForURL(/currency=USD/);
-  await page.waitForFunction(()=>document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]')?.contentWindow?.__hotelFixture?.currency==="USD");
-  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');
+  await page.waitForFunction(()=>window.__hotelFixture?.currency==="USD");
+  const frame=page.locator('[data-gth-native-hotel-search="true"]');
   await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
-  await frame.locator("html").evaluate((_,p)=>window.__hotelFixture.search(p),payload);
+  await page.locator("html").evaluate((_,p)=>{window.__hotelFixture.autocompletePayload=p;}, {...payload,occupancies:btoa(JSON.stringify([{adults:2,children:[6]},{adults:2,children:[6]}]))});
+  await frame.locator(".search-input").fill("Lon");
+  await frame.getByRole("option",{name:"London, United Kingdom",exact:true}).click();
+  await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
   await page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
   const u=new URL(page.url());assert.equal(u.searchParams.get("currency"),"USD");assert.equal(u.searchParams.get("checkin"),start);assert.equal(u.searchParams.get("checkout"),end);assert.equal(u.searchParams.get("placeId"),payload.place.place_id);
   const occupancies=JSON.parse(Buffer.from(u.searchParams.get("occupancies"),"base64").toString());assert.equal(occupancies.length,2);assert.deepEqual(occupancies[1].children,[6]);
@@ -209,7 +204,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route("**/*",route);await page.goto(origin+"/hotels",{waitUntil:"networkidle"});await page.getByRole("button",{name:"Retry hotel search",exact:true}).waitFor();await page.getByText(/Supplier hotel cards are unavailable/).waitFor();
  assert.match(await page.getByRole("link",{name:"Open secure booking site",exact:true}).getAttribute("href"),/^https:\/\/hotel\.gthproglobal\.com\//);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:evidence+"/supplier-unavailable.png",fullPage:true});
- blockSdk=false;await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();await page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ blockSdk=false;await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();await page.locator('[data-gth-native-hotel-search="true"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
  const result={status:"PASS",fixtureOnly:true,nativeAutocompleteFixtureCases,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
