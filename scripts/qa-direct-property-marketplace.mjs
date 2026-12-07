@@ -37,7 +37,9 @@ try{
    if(path.includes("directPreview=1"))assert.equal(new URL(page.url()).searchParams.get("directPreview"),"1");
    assert.equal(await page.getByRole("link",{name:"See rooms & availability"}).count(),1);
    const [popup]=await Promise.all([page.waitForEvent("popup"),direct.click()]);
-   await popup.waitForLoadState("domcontentloaded");assert.equal(popup.url(),f.expected);
+   // The popup event may arrive before its first navigation commits.
+   await popup.waitForURL(f.expected,{waitUntil:"domcontentloaded"});
+   assert.equal(popup.url(),f.expected);
    assert.equal(await popup.title(),"Direct booking QA fixture");await popup.close();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    console.log("PASS",width,path,"direct CTA visible/clickable, exact URL, no supplier inventory or live reservation");
