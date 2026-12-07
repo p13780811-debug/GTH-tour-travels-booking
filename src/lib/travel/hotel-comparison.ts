@@ -1,11 +1,12 @@
 import "server-only";
-import {configuredProviderUrl,isHopeGooCountry,isSafeProviderOutboundUrl} from "../router/providerRegistry";
+import {isSafeProviderOutboundUrl} from "../router/providerRegistry";
 import {preferredCurrencyForCountry} from "../router/edgeGeoAutoDetect";
 import {validCountry} from "../tender/localization";
 import {HOTEL_CURRENCY_OPTIONS} from "./hotel-currency";
 import {cleanHotelDestination,resolveHotelRoute} from "./hotel-routing";
 import {normalizeHotelOccupancies,type HotelOccupancy} from "./hotel-whitelabel";
 import {localHotelAlternativeHref} from "./klook-hotel-search";
+import {tripDestinationHotelHref} from "./trip-direct-affiliate";
 
 export type HotelComparisonOption={
  id:"primary"|"city-network"|"market-network";
@@ -40,7 +41,10 @@ export function hotelComparisonOptions(query:URLSearchParams,now=new Date()):Hot
   href:primary.url,carriesStay:suppliedDate||!!occupancies||query.has("adults")||query.has("rooms")}];
  const cityNetwork=localHotelAlternativeHref(city,country);
  if(cityNetwork&&isSafeProviderOutboundUrl("klook",cityNetwork))options.push({id:"city-network",capability:"city-browse",href:cityNetwork,carriesStay:false});
- const marketNetwork=isHopeGooCountry(country)?configuredProviderUrl("hopegoo"):null;
- if(marketNetwork)options.push({id:"market-network",capability:"hosted-market-search",href:marketNetwork,carriesStay:false});
+ // Use only the existing country-scoped, reviewed Trip.com hotel paths.
+ // HopeGoo's generic campaign URL has no verified destination contract.
+ const slug=city.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const marketNetwork=tripDestinationHotelHref(slug,country);
+ if(marketNetwork)options.push({id:"market-network",capability:"city-browse",href:marketNetwork,carriesStay:false});
  return options;
 }
