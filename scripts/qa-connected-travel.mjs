@@ -165,7 +165,7 @@ try{
   const trackedActivities=new URL(await activities.getAttribute("href"));
   assert.equal(trackedActivities.origin,"https://tp.media");
   assert.equal(trackedActivities.searchParams.get("marker"),"417668");
-  assert.equal(new URL(trackedActivities.searchParams.get("u")).searchParams.get("query"),"Rotterdam Netherlands activities");
+  assert.equal(new URL(trackedActivities.searchParams.get("u")).searchParams.get("query"),"Rotterdam Netherlands tours and activities");
   assert.equal(await activities.getAttribute("target"),"_blank");
   assert.equal(await activities.getAttribute("rel"),"noopener noreferrer sponsored");
   assert.equal(arrivalReads,beforeArrival,"flight arrival fetch must not start on initial load");

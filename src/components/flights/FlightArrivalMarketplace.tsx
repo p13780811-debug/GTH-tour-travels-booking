@@ -2,7 +2,7 @@ import Link from "next/link";
 import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
-import {partnerSearchHref,trackKlookDestination} from "@/lib/travel/partner-search";
+import {buildPartnerSearch,partnerSearchHref,trackKlookDestination} from "@/lib/travel/partner-search";
 import {destinationExperienceLinks} from "@/lib/tours/destination-partner-catalog";
 import {resolveLinkPreferences} from "@/lib/router/deepLinkFactory";
 
@@ -18,7 +18,13 @@ export function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWor
  const city=(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().replace(/\s+/gu," ");
  if(!city)return null;
  const country=new Intl.DisplayNames(["en"],{type:"region"}).of(airport.countryCode);
- return country?destinationExperienceLinks(city,country,"activities").klook:null;
+ if(!country)return null;
+ // Things-to-do destination categories cover both tours and activities.
+ const reviewed=destinationExperienceLinks(city,country,"activities").klook;
+ const target=reviewed?new URL(reviewed).searchParams.get("u"):null;
+ if(target&&new URL(target).pathname.endsWith("/1-things-to-do/"))return reviewed;
+ // Unmapped airports use one prefilled combined supplier search, not a generic page.
+ return buildPartnerSearch({kind:"activities",destination:city+" "+country,category:"tours and activities"});
 }
 export default function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
  const airport=resolveWorldwideAirport(context?.destination);

@@ -227,8 +227,8 @@ test("arrival activities use tracked exact Bali listing or destination-qualified
  const factory=await import("../src/lib/router/deepLinkFactory.ts");
  const catalog=loadTenderTs("src/lib/tours/destination-partner-catalog.ts",{
   "server-only":{},"../router/deepLinkFactory":factory,"@supabase/supabase-js":{},
-  "next/cache":{unstable_cache:fn=>fn},"@/lib/travel/partner-search":partner,
-  "@/lib/travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"}
+  "next/cache":{unstable_cache:fn=>fn},"@/lib/travel/partner-search":partner,"../travel/partner-search":partner,
+  "@/lib/travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"},"../travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"}
  });
  const jsx=(type,props)=>({type,props});
  const {flightArrivalActivitiesHref,default:Marketplace}=loadTenderTs("src/components/flights/FlightArrivalMarketplace.tsx",{
@@ -249,8 +249,8 @@ test("arrival activities use tracked exact Bali listing or destination-qualified
  };
  assert.equal(target(flightArrivalActivitiesHref(resolver.get("DPS"))).pathname,"/en-IN/destination/c8-bali/1-things-to-do/");
  assert.equal(target(flightArrivalActivitiesHref(resolver.get("DXB"))).pathname,"/en-IN/destination/c78-dubai/1-things-to-do/");
- assert.equal(target(flightArrivalActivitiesHref(resolver.get("RTM"))).searchParams.get("query"),"Rotterdam Netherlands activities");
- assert.equal(target(flightArrivalActivitiesHref({code:"YXU",city:"London",countryCode:"CA",name:"London"})).searchParams.get("query"),"London Canada activities");
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("RTM"))).searchParams.get("query"),"Rotterdam Netherlands tours and activities");
+ assert.equal(target(flightArrivalActivitiesHref({code:"YXU",city:"London",countryCode:"CA",name:"London"})).searchParams.get("query"),"London Canada tours and activities");
  assert.equal(flightArrivalActivitiesHref(null),null);
  assert.equal(flightArrivalActivitiesHref({code:"DPS",city:"Bali",countryCode:"<script>"}),null);
  const find=(node,predicate)=>Array.isArray(node)?node.flatMap(n=>find(n,predicate)):node&&typeof node==="object"?[...(predicate(node)?[node]:[]),...find(node.props?.children,predicate)]:[];
