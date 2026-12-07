@@ -107,7 +107,7 @@ if(arrival323Scope){
 
 // Owner-authorized direct property marketplace: exact, immutable reviewed source only.
 const directMarketplaceScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="feat/rentumi-demo-direct-handoff";
-const directMarketplaceSnapshot="1de4b3f3c4b80ec4f7de56b26dddb1208e966742";
+const directMarketplaceSnapshot="d2853464ee6ea6f4237e6758a4446c085bcef409";
 const directMarketplaceFiles=new Set(["docs/direct-property-marketplace.md","scripts/qa-direct-property-marketplace.mjs","scripts/qa-hotel-landing.mjs","src/app/api/hotels/partner/direct-checkout/route.ts","src/app/hotels/direct/[id]/page.tsx","src/app/hotels/direct/page.tsx","src/app/hotels/lp242d15/page.tsx","src/app/hotels/lp655d4960/page.tsx","src/app/hotels/page.tsx","src/app/hotels/stay/[id]/page.tsx","src/components/hotel/DirectCheckoutReview.tsx","src/components/hotel/HotelReviewDashboard.tsx","src/components/hotel/NearbyHotelDiscovery.tsx","src/lib/travel/direct-property-marketplace.ts","src/lib/travel/hotel-whitelabel.ts","src/lib/travel/owner-direct-checkout.ts","src/lib/travel/owner-direct-properties-server.ts","src/lib/travel/rentumi-demo-handoff.ts","supabase/migrations/20261207122000_hotel_direct_booking_connections.sql","tests/direct-property-marketplace.test.mjs","tests/owner-direct-checkout.test.mjs","tests/rentumi-demo-handoff.test.mjs"]);
 const directMarketplaceGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
 function matchesDirectMarketplaceSnapshot(path){
