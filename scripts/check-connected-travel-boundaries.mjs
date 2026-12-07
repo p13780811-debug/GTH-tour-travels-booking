@@ -106,6 +106,22 @@ if(arrival323Scope){
 // Shared hotel workspace: retain the existing guard, accepting only this immutable candidate.
 
 // Owner-authorized direct property marketplace: exact, immutable reviewed source only.
+// Exact owner-authorized native places transport and dead search cleanup.
+const placesCorsScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-native-places-cors-20261208";
+const placesCorsSnapshot="7f0ff7570da15f14f567b627bad2e26099f05d11";
+const placesCorsFiles=new Set(["scripts/qa-connected-travel.mjs","scripts/qa-hotel-landing.mjs","src/app/api/hotels/places-search/route.ts","src/components/hotel/HotelBookingExperience.tsx","src/components/hotel/NativeHotelSearch.tsx","src/components/hotel/NuiteeHotelsListWidget.tsx","src/components/hotel/nuitee-places-transport.ts","src/components/hotel/nuitee-sdk.ts","src/components/travel/ConnectedTravelWorkspace.tsx","tests/hotel-booking-fallback-cities.test.mjs","tests/hotel-booking-intent-regression.test.mjs","tests/hotel-date-free-discovery.test.mjs","tests/hotel-integrated-handoff.test.mjs","tests/hotel-storefront-hopegoo-style.test.mjs","tests/hotels-mobile-whitelabel-width.test.mjs","tests/native-hotel-search-contract.test.mjs","tests/pr204-handoff-integrity.test.mjs","tests/super-app-home-supplier-ux.test.mjs","tests/travel-hotels-direct-handoff.test.mjs"]);
+const placesCorsGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesPlacesCors(path){return placesCorsScope&&placesCorsFiles.has(path)&&git("rev-parse",placesCorsSnapshot+":"+path).trim()===git("hash-object","--",path).trim();}
+if(placesCorsScope){
+ git("merge-base","--is-ancestor",placesCorsSnapshot,"HEAD");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.length!==placesCorsFiles.size+placesCorsGuards.size||delta.some(p=>!placesCorsFiles.has(p)&&!placesCorsGuards.has(p)))throw Error("Native places change exceeds exact scope");
+ for(const p of placesCorsFiles)if(!matchesPlacesCors(p))throw Error("Unreviewed places blob: "+p);
+ const drift=[git("diff","--name-only",placesCorsSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(p=>!placesCorsGuards.has(p)))throw Error("Unexpected places scope drift");
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/app/middleware.ts","src/lib/security","src/lib/router","src/lib/travel","src/app/hotels/direct",".github/workflows","supabase","wrangler.toml","wrangler.jsonc");
+}
+
 // Owner-requested restoration of the documented native hotel SearchBar mount.
 const originalHotelSearchScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-original-native-search-20261207";
 const originalHotelSearchSnapshot="4c3d6e88d340028367681c4b5edcb427ed6650f8";
@@ -394,6 +410,7 @@ if(nativeWidgetScope){
 }
 
  const sensitive=[...changed].filter(path=>
+  !matchesPlacesCors(path) &&
   !matchesOriginalHotelSearch(path) &&
   !matchesDirectMarketplaceSnapshot(path) &&
   (path.startsWith("src/components/hotel/")||
