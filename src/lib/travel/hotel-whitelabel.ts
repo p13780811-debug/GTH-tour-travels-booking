@@ -91,6 +91,11 @@ export function hotelWidgetSearchParams(value: unknown, currency = "INR"): URLSe
 export function hotelSupplierPathRedirect(pathname: string, params: URLSearchParams, now = new Date()): string | null {
   const match = /^\/hotels\/(?:stay\/)?(lp[0-9a-f]{5,32})\/?$/.exec(pathname);
   if (!match) return null;
+  // Exact opt-in first-party demo preview only. The ordinary supplier route,
+  // other properties and the hosted Nuitee booking origin remain unchanged.
+  if ((match[1] === "lp655d4960" || match[1] === "lp242d15") &&
+      pathname.replace(/\/$/, "") === "/hotels/" + match[1] &&
+      params.getAll("directPreview").length === 1 && params.get("directPreview") === "1") return null;
   const hasStay = ["checkin", "checkout", "occupancies", "adults", "children", "rooms"].some(key => params.has(key));
   if (hasStay) {
     const fields = new URLSearchParams(params);

@@ -215,3 +215,7 @@ try{
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
  throw error;
 }finally{await browser.close();}
+
+// Run the exact property CTA regressions in the existing local browser workflow.
+process.env.GTH_QA_BASE=origin;
+await import("./qa-direct-property-marketplace.mjs");

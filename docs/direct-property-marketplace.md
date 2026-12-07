@@ -1,0 +1,14 @@
+# Direct property marketplace pilot
+First-party routes: /hotels/direct and /hotels/direct/{reviewed-id}. Existing supplier pages remain unchanged.
+Two Rentumi demo entries only; no commission or conversion callbacks. Pilot pages noindex. No invented prices, inventory or photos.
+Reuse /hotels/list-your-property and /admin/hotels for owner submission and review.
+For Digha and other partners verify identity, owner authority, HTTPS checkout origin/path, parameter contract, date and guest semantics, test reference and agreement. Add a reviewed adapter and registry entry with tests. Never infer a checkout from a name or auto-publish submitted URLs.
+Rentumi remains code-reviewed. For future approved owner listings, /admin/hotels now offers a direct checkout review form; the admin-only API checks the approved published hotel, independently reviewed identity and checkout contract, and records reviewer/time. Apply the additive hotel_direct_booking_connections migration before enabling this feature; it has NOT been applied by this PR. RLS exposes only enabled public reviewed hotels, with no reviewer details. Standard YYYY-MM-DD + total guest query adapters or link-only checkout require no new code. Different checkout contracts require an adapter. No commission is enabled.
+QA: desktop and mobile widths, apply dates/guests, inspect exact link and click through without reservation, verify direct CTA with no inventory and independent supplier action. Unknown IDs 404. Browser and deployment checks separate.
+
+Browser regression command (requires Playwright and running local/preview site): GTH_QA_BASE=<verified-preview-origin> node scripts/qa-direct-property-marketplace.mjs. Uses an intercepted Rentumi page (no real reservation or paid supplier requests). Use the partner's supplied examples for a separate real prefill check without submitting booking.
+
+Exact existing first-party ID demo entry: /hotels/lp655d4960?directPreview=1 and /hotels/lp242d15?directPreview=1. The flag is allowed only for those two IDs and is preserved by the date/guest form. Ordinary first-party supplier redirects and the actual external Nuitee-hosted property pages are unchanged; this is a GTH-rendered preview, not a button inserted into the supplier-owned site. Unknown IDs cannot opt in. No middleware file changes.
+Optional owner registry: missing relation, no environment, invalid client or query failure returns no additional owners, not a pilot crash. Executable mocked fallback tests added. The admin save endpoint returns a controlled error if the optional table is absent; apply reviewed migration before activating new owner checkout configurations. No live migration performed.
+
+Existing hotel browser QA invokes the direct marketplace test on the local fixture server (including marketplace/admin page render, both exact GTH ID previews, both marketplace property routes, and ordinary supplier redirects). No workflow edits.

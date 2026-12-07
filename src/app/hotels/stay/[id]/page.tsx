@@ -1,3 +1,6 @@
+import {getOwnerDirectProperty} from "@/lib/travel/owner-direct-properties-server";
+import {ownerDirectBookingHref} from "@/lib/travel/owner-direct-checkout";
+import {directStay,directStayQuery} from "@/lib/travel/direct-property-marketplace";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type {Metadata} from "next";
 import {cache} from "react";
@@ -125,6 +128,11 @@ export default async function HotelStay({params,searchParams}:PageProps){
    <p className="mt-4 text-sm text-[var(--text-soft)]">This listing may have changed or is not approved for publication.</p>
    <Link className="mt-5 inline-flex gap-2 underline" href="/hotels"><ArrowLeft size={16}/> Back to hotel search</Link>
  </main>;
+ const ownerDirect=hotel.source==="GTH PRO Reviewed Hotel Partner"?await getOwnerDirectProperty(id):null;
+ const directParams=new URLSearchParams();
+ for(const [key,value] of Object.entries(requested)){if(typeof value==="string")directParams.append(key,value);else if(Array.isArray(value))for(const item of value)directParams.append(key,item);}
+ const directQuery=directStayQuery(directStay(directParams)).toString();
+ const ownerDirectHref=ownerDirect?ownerDirectBookingHref(ownerDirect.config,directParams):null;
  const canonical=siteUrl(`/hotels/stay/${encodeURIComponent(id)}`);
  const gallery:string[]=[];
  if(hotel.source==="GTH PRO Reviewed Hotel Partner"){
@@ -206,6 +214,8 @@ export default async function HotelStay({params,searchParams}:PageProps){
      </div>
     </section>
     <div className="mt-7 flex flex-wrap gap-3">
+     {ownerDirectHref&&<a href={ownerDirectHref} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" className="gth-btn gth-btn-gold inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-semibold">Book Direct with Property <ArrowUpRight size={16}/></a>}
+     {ownerDirectHref&&<Link href={"/hotels/direct/"+encodeURIComponent(id)+(directQuery?"?"+directQuery:"")} className="gth-btn inline-flex min-h-12 items-center px-4">Choose direct booking dates and guests</Link>}
      {hotel.partner&&<a className="gth-btn-gold inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
        href={hotel.partner} target="_blank" rel="noopener noreferrer sponsored">
        <BedDouble size={17}/> Continue booking <ArrowUpRight size={16}/></a>}
