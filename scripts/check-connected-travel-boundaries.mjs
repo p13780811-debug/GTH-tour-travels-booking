@@ -289,6 +289,22 @@ if(task05Scope){
   if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
  }
 
+ // Owner-authorized arrival activities handoff only. Exact component edits,
+ // all other suppliers, routes, theme, security and release files protected.
+ const arrivalActivitiesScope=process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/flight-arrival-direct-activities-20261207";
+ const arrivalActivitiesPath="src/components/flights/FlightArrivalMarketplace.tsx";
+ const arrivalActivitiesFiles=new Set(["src/components/flights/FlightArrivalMarketplace.tsx","tests/flight-partner-comparison.test.mjs","scripts/qa-connected-travel.mjs","scripts/check-connected-travel-boundaries.mjs"]);
+ function matchesArrivalActivities(path){
+  if(!arrivalActivitiesScope||path!==arrivalActivitiesPath)return false;
+  let expected=git("show",base+":"+path);
+  for(const [before,after] of [["import {partnerSearchHref} from \"@/lib/travel/partner-search\";","import {partnerSearchHref,trackKlookDestination} from \"@/lib/travel/partner-search\";\nimport {destinationExperienceLinks} from \"@/lib/tours/destination-partner-catalog\";"],["export default function FlightArrivalMarketplace(","// Use a reviewed regional listing for the Bali airport; no guessed provider IDs.\nexport function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWorldwideAirport>){\n if(!airport||! /^[A-Z]{2}$/.test(airport.countryCode))return null;\n if(airport.code===\"DPS\"&&airport.countryCode===\"ID\")\n  return trackKlookDestination(new URL(\"https://www.klook.com/en-IN/destination/c8-bali/1-things-to-do/\"),\"gth_flight_arrival_activities\");\n const city=(airport.city||airport.name).replace(/[^\\p{L}\\p{M}\\p{N} .’'-]/gu,\" \").trim().replace(/\\s+/gu,\" \");\n if(!city)return null;\n const country=new Intl.DisplayNames([\"en\"],{type:\"region\"}).of(airport.countryCode);\n return country?destinationExperienceLinks(city,country,\"activities\").klook:null;\n}\nexport default function FlightArrivalMarketplace("],[" const tours=airport?.city?\"/tours?\"+new URLSearchParams({city:airport.city,country:airport.countryCode}):null;"," const tours=flightArrivalActivitiesHref(airport);"],["{airport&&tours&&<Link prefetch={false} href={tours} className={stripAction}><Compass size={20} className=\"text-[var(--gold)]\" aria-hidden=\"true\"/><span>Tours &amp; activities</span><span className=\"text-[var(--text-soft)]\">{airport.city}</span></Link>}","{airport&&tours&&<a href={tours} target=\"_blank\" rel=\"noopener noreferrer sponsored\" className={stripAction}><Compass size={20} className=\"text-[var(--gold)]\" aria-hidden=\"true\"/><span>Tours &amp; activities</span><span className=\"text-[var(--text-soft)]\">{airport.city||airport.name}</span></a>}"]]){
+   if(expected.split(before).length!==2)return false;
+   expected=expected.replace(before,after);
+  }
+  return readFileSync(path,"utf8")===expected;
+ }
+ if(arrivalActivitiesScope&&(changed.size!==arrivalActivitiesFiles.size||[...changed].some(path=>!arrivalActivitiesFiles.has(path))||!matchesArrivalActivities(arrivalActivitiesPath)))throw Error("Arrival activities handoff differs from authorized scope");
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -303,6 +319,7 @@ if(task05Scope){
   !matchesArrivalSnapshot(path) &&
   !matchesArrival323Snapshot(path) &&
   !matchesMobileSummary(path) &&
+  !matchesArrivalActivities(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
   !(sentinelScope&&sentinelApproved.has(path)&&git("show",sentinelSnapshot+":"+path)===readFileSync(path,"utf8")) &&
