@@ -10,32 +10,36 @@ assert.equal(new URL(origin).hostname,"127.0.0.1");
 const evidence="/tmp/gth-hotel-landing-qa";await mkdir(evidence,{recursive:true});
 // Only test code supplies this DOM. Production continues loading the original SDK.
 const sdk=String.raw`(()=>{
- window.__hotelFixture={searches:0,lists:[]};
- window.LiteAPI={init(options){window.__hotelFixture.currency=new URLSearchParams(options.deepLinkParams).get('currency');window.__hotelFixture.domain=options.domain;},SearchBar:{async create(options){
-  window.__hotelFixture.searches++;
+ window.__hotelFixture={searches:0,lists:[],inits:0};
+ window.LiteAPI={init(options){if(++window.__hotelFixture.inits!==1)throw Error('Duplicate SDK init');window.__hotelFixture.domain=options.domain;},SearchBar:{async create(options){
+  window.__hotelFixture.searches++;window.__hotelFixture.currency=new URLSearchParams(options.deepLinkParams).get('currency');
   const root=document.querySelector(options.selector);
   const isNative=root.hasAttribute('data-gth-native-hotel-search');
   if(isNative&&options.onSearchClick)throw Error('Native SearchBar must not override the supplier default');
   const css=document.createElement('style');css.textContent='.search-bar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;padding:12px;border:1px solid;border-radius:16px}.search-bar label{font:12px sans-serif;display:grid;gap:8px}.search-bar input{font:14px sans-serif;min-width:0;width:100%;padding:10px}.search-button{cursor:pointer;font:600 14px sans-serif}@media(max-width:640px){.search-bar{grid-template-columns:1fr 1fr;padding:10px}.search-bar label:first-child,.search-button{grid-column:1/-1}}';document.head.append(css);
   root.innerHTML='<form class="search-bar"><label>Destination<input class="search-input" value="Mumbai, India"></label><label>Check-in<input class="date-description" type="date" value="2026-12-10"></label><label>Check-out<input type="date" value="2026-12-14"></label><button type="button" class="search-button">Find rooms</button></form>';
   const form=root.querySelector('form'),input=root.querySelector('.search-input');
-  let selected=false;
+  let selected=null,sequence=0;
   input.addEventListener('input',()=>{
-   selected=false;
+   selected=null;const ticket=++sequence;
    root.querySelector('.simple-typeahead-list')?.remove();
-   const query=input.value.toLowerCase(),city=query==='lon'?'London':query==='tok'?'Tokyo':null;if(!city)return;
-   // Deliberately out of normal flow: reproduce the host iframe clipping risk
-   // without calling any real supplier endpoint or faking production inventory.
-   const list=document.createElement('div');list.className='simple-typeahead-list';list.setAttribute('role','listbox');
-   list.style.cssText=isNative?'position:absolute;left:0;right:0;z-index:100;top:100%;max-height:240px;overflow:auto':'position:fixed;left:0;right:0;z-index:100;top:'+Math.ceil(input.getBoundingClientRect().bottom)+'px';if(isNative)form.style.position='relative';
-   for(let i=0;i<8;i++){
-    const option=document.createElement('button');option.type='button';option.className='simple-typeahead-list-item';option.setAttribute('role','option');
-    option.style.cssText='display:block;width:100%;height:48px;text-align:left';
-    option.textContent=i===7?(city==='Tokyo'?'Tokyo, Japan':'London, United Kingdom'):city+' fixture '+(i+1);
-    option.onclick=()=>{input.value=option.textContent;selected=i===7;list.remove();};
-    list.append(option);
-   }
-   (isNative?form:root).append(list);
+   if(input.value.trim().length<2)return;
+   const xhr=new XMLHttpRequest();
+   const endpoint=new URL('/v1/places/search','https://'+window.__hotelFixture.domain);
+   endpoint.searchParams.set('query',input.value);endpoint.searchParams.set('language','en');
+   xhr.open('GET',endpoint.href);
+   xhr.onload=()=>{
+    if(ticket!==sequence||xhr.status!==200)return;
+    const places=JSON.parse(xhr.responseText);
+    const list=document.createElement('div');list.className='simple-typeahead-list';list.setAttribute('role','listbox');
+    list.style.cssText='position:absolute;left:0;right:0;z-index:100;top:100%;max-height:240px;overflow:auto';form.style.position='relative';
+    for(const place of places){
+     const option=document.createElement('button');option.type='button';option.setAttribute('role','option');
+     option.style.cssText='display:block;width:100%;height:48px;text-align:left';
+     option.textContent=place.name;option.onclick=()=>{input.value=place.name;selected=place;list.remove();};list.append(option);
+    }
+    form.append(list);
+   };xhr.send();
   });
   // Simulate the documented supplier click behavior, not a native form submission.
   form.querySelector('.search-button').addEventListener('click',()=>{
@@ -46,7 +50,7 @@ const sdk=String.raw`(()=>{
      // Model the documented default navigation; production supplies no callback.
      const url=new URL('/hotels','https://'+window.__hotelFixture.domain);
      const params=new URLSearchParams(options.deepLinkParams);
-     params.set('placeId',payload.place.place_id);params.set('checkin',payload.checkin);
+     params.set('placeId',selected.place_id);params.set('checkin',payload.checkin);
      params.set('checkout',payload.checkout);params.set('occupancies',payload.occupancies);
      url.search=params.toString();window.location.assign(url.href);
     }else options.onSearchClick(payload);
@@ -62,14 +66,17 @@ const sdk=String.raw`(()=>{
  }}};
 })();`;
 const fixtures=[{id:"osm-12345",name:"Fixture directory hotel",city:"Mumbai",country:"India",image:"/placeholder.jpg",stars:null,affiliate_link:null,source:"OpenStreetMap",booking_ready:false,category:"hotel"}];
-let blockSdk=false;let apiCalls=0;
+let blockSdk=false;let apiCalls=0;let proxyCalls=0;const unproxied=[];
 const browser=await chromium.launch({headless:true,executablePath:process.env.GTH_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 const route=async r=>{
  const url=new URL(r.request().url());
  if(url.hostname==="components.liteapi.travel")return blockSdk?r.abort():r.fulfill({contentType:"application/javascript",body:sdk});
+ if(url.hostname==="hotel.gthproglobal.com"&&url.pathname==="/v1/places/search"){unproxied.push(url.href);return r.abort();}
  if(url.hostname==="hotel.gthproglobal.com")return r.fulfill({contentType:"text/html",body:"<title>Supplier navigation fixture</title><p>QA handoff target. No booking or payment.</p>"});
  if(url.hostname==="fixture-hotel-photos.invalid")return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" fill="#26354c"/><text x="25" y="125" font-family="sans-serif" font-size="22" fill="white">QA fixture photo</text></svg>'});
  if(url.origin===origin){
+  if(url.pathname==="/api/hotels/places-search"){proxyCalls++;assert.equal(r.request().resourceType(),"xhr");assert.equal(url.searchParams.get("language"),"en");const query=url.searchParams.get("query").toLowerCase();const places=[{name:"Tokyo, Japan",place_id:"ChIJ51cu8IcbXWARiRtXIothAS4"},{name:"London, United Kingdom",place_id:"ChIJdd4hrwug2EcRmSrV3Vo6llI"}].filter(p=>p.name.toLowerCase().startsWith(query));return r.fulfill({contentType:"application/json",body:JSON.stringify(places)});}
+
   if(url.pathname==="/api/hotels/discovery")return r.continue({headers:{...r.request().headers(),"x-vercel-ip-country":"IN","x-vercel-ip-city":"Mumbai","x-vercel-ip-latitude":"19.01","x-vercel-ip-longitude":"72.8"}});
   if(url.pathname==="/api/hotels"){apiCalls++;return r.fulfill({contentType:"application/json",headers:{"X-GTH-Total":"1","X-GTH-Has-More":"false"},body:JSON.stringify(fixtures)});}
   if(url.pathname==="/api/hotels/stats")return r.fulfill({contentType:"application/json",body:JSON.stringify({country:"IN",total:1,categories:{hotel:1},latest_imported_at:null})});
@@ -244,7 +251,7 @@ try{
  assert.equal(retryTarget.searchParams.get("checkin"),start);
  assert.equal(retryTarget.searchParams.get("checkout"),end);
  console.log("NATIVE_STALE_SDK_RETRY_AND_HANDOFF_FIXTURE_PASS");
- const result={status:"PASS",fixtureOnly:true,nativeAutocompleteFixtureCases,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ assert.equal(unproxied.length,0);assert.ok(proxyCalls>=13);const result={status:"PASS",fixtureOnly:true,proxyCalls,nativeAutocompleteFixtureCases,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
  throw error;

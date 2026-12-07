@@ -33,7 +33,7 @@ test("All booking handoffs preserve existing supplier search and explicit date s
   assert.match(page, /<HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff \/>/);
   assert.match(page, /id="hotel-booking-experience"/);
   assert.match(booking, /HOTEL_BOOKING_ORIGIN/);
-  assert.match(booking, /hotelWhiteLabelUrl\(stay\)/);
+  assert.match(booking,/hotelWhiteLabelUrl\(selectedStay\)/);
   assert.match(page, /directoryRequested = params\.get\("view"\) === "directory"/);
   assert.match(handoff, /https:\/\//);
 });

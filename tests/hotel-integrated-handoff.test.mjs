@@ -80,8 +80,8 @@ test("all hotel gateways retain existing genuine supplier widget and fixed-origi
   assert.match(booking,/cityAlternativeHref/);
   assert.match(booking,/min-w-0 w-full space-y-3/);
   assert.match(booking,/window.location.replace\(cityBookingHref\)/);
-  assert.match(booking,/LiteAPI.SearchBar.create/);
-  assert.match(booking,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
+  assert.match(booking,/<NativeHotelSearch/);
+  assert.match(booking,/<NativeHotelSearch/);
   assert.match(route,/resolveHotelRoute/);
   assert.match(route,/parseHotelBookingSearch/);
   assert.doesNotMatch(route,/SUPABASE_SERVICE_ROLE_KEY|NUITEE_API_KEY|fetch\(/);

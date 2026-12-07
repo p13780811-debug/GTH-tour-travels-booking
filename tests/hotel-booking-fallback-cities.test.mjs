@@ -73,7 +73,7 @@ test("No invented city, arbitrary affiliate destination or fake exact hotel matc
   for(const city of ["evil.example","javascript:alert(1)","東京",42,null])assert.equal(hotels.trackedHotelCityHref(city),null);
   const booking=read("src/components/hotel/HotelBookingExperience.tsx");
   const page=read("src/app/hotels/page.tsx");
-  assert.match(booking,/LiteAPI.SearchBar.create/);
+  assert.match(booking,/<NativeHotelSearch/);
   assert.match(booking,/cityAlternativeHref/);
   assert.match(page,/Search bookable hotels/);
   assert.match(page,/Search OSM directory/);

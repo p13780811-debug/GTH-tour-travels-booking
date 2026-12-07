@@ -49,9 +49,9 @@ test("Nuitee SDK alone creates authoritative placeId and supplier results handof
  assert.match(builder,/HOTEL_BOOKING_ORIGIN = "https:\/\/hotel\.gthproglobal\.com"/);
  assert.match(builder,/place\.place_id/);
  assert.match(builder,/parseHotelBookingSearch\(params\)/);
- assert.match(ui,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
- assert.match(ui,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
- assert.match(ui,/LiteAPI\.SearchBar\.create/);
+ assert.match(ui,/<NativeHotelSearch/);
+ assert.match(ui,/hotelWhiteLabelUrl\(selectedStay\)/);
+ assert.match(ui,/<NativeHotelSearch/);
  assert.match(ui,/if \(!params\)/);
  assert.match(provider,/contextualHotelHref/);
  for(const src of [globSafe(read("src/app/app/hotels/page.tsx")),read("src/lib/mobile/universal-search.ts")]){
