@@ -20,6 +20,7 @@ export default async function DirectPropertyPage({params,searchParams}:Props){
    <header data-travel-hero="true"><p className="text-sm text-[var(--text-soft)]">GTH PRO · {pilot?"Direct booking pilot · Demo only":"Reviewed direct property"}</p><h1 className="mt-2 text-3xl font-semibold md:text-4xl">{property.name}</h1><p className="mt-2 text-sm">{property.city}, {property.country} · {property.category}</p></header>
    <section className="mt-6" aria-labelledby="direct-stay-heading"><h2 id="direct-stay-heading" className="text-xl font-semibold">Plan your stay</h2>
     <form method="GET" className="mt-4 grid gap-3 sm:grid-cols-2">
+     {pilot&&q.getAll("directPreview").length===1&&q.get("directPreview")==="1"&&<input type="hidden" name="directPreview" value="1"/>}
      {stay.currency&&<input type="hidden" name="currency" value={stay.currency}/>}
      <label className="text-sm font-medium">Check-in<input name="checkin" type="date" defaultValue={stay.checkin??""} className={field}/></label>
      <label className="text-sm font-medium">Check-out<input name="checkout" type="date" defaultValue={stay.checkout??""} className={field}/></label>

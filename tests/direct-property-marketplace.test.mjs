@@ -35,3 +35,17 @@ test("direct CTA independent of inventory, shared responsive UI",()=>{
  const page=read("src/app/hotels/direct/[id]/page.tsx");assert.match(page,/if\(!property\)notFound\(\)/);assert.match(page,/\{direct&&<div/);assert.match(page,/data-testid="direct-property-booking" href=\{direct\}/);assert.match(page,/\{ota&&<div/);assert.doesNotMatch(page,/fetch\(|inventory\.length|rooms\.length/);assert.match(page,/sm:grid-cols-2/);assert.match(page,/referrerPolicy="no-referrer"/);
  assert.match(read("src/app/hotels/page.tsx"),/href=\{directMarketplaceHref\(/);assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/directPropertyPageHref\(hotel.id/);
 });
+
+test("exact existing GTH property IDs support opt-in demo preview without changing ordinary supplier redirects",()=>{
+ for(const p of m.directProperties()){
+  const normal=new URL(wl.hotelSupplierPathRedirect("/hotels/"+p.id,new URLSearchParams()));
+  assert.equal(normal.origin,wl.HOTEL_BOOKING_ORIGIN);
+  assert.equal(normal.pathname,"/hotels/"+p.id);
+  assert.equal(wl.hotelSupplierPathRedirect("/hotels/"+p.id,new URLSearchParams("directPreview=1")),null);
+  assert.notEqual(wl.hotelSupplierPathRedirect("/hotels/"+p.id,new URLSearchParams("directPreview=1&directPreview=1")),null);
+  const alias=read("src/app/hotels/"+p.id+"/page.tsx");
+  assert.match(alias,/hotelSupplierPathRedirect/);assert.match(alias,/return DirectPropertyPage/);assert.match(alias,/index:false,follow:false/);
+ }
+ assert.notEqual(wl.hotelSupplierPathRedirect("/hotels/lp00000",new URLSearchParams("directPreview=1")),null);
+ assert.match(read("src/app/hotels/direct/[id]/page.tsx"),/name="directPreview" value="1"/);
+});

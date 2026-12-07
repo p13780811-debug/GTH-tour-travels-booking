@@ -18,12 +18,10 @@ function toProperty(row:unknown):OwnerProperty|null{
 }
 export async function getOwnerDirectProperty(id:string):Promise<OwnerProperty|null>{
  if(!isOwnerPropertyId(id))return null;
- const db=reader();if(!db)return null;
- try{const {data,error}=await db.from("hotel_direct_booking_connections").select(projection).eq("hotel_id",id).eq("enabled",true).abortSignal(AbortSignal.timeout(2500)).maybeSingle();
+ try{const db=reader();if(!db)return null;const {data,error}=await db.from("hotel_direct_booking_connections").select(projection).eq("hotel_id",id).eq("enabled",true).abortSignal(AbortSignal.timeout(2500)).maybeSingle();
  return error?null:toProperty(data);}catch{return null;}
 }
 export async function listOwnerDirectProperties():Promise<OwnerProperty[]>{
- const db=reader();if(!db)return [];
- try{const {data,error}=await db.from("hotel_direct_booking_connections").select(projection).eq("enabled",true).order("hotel_id").limit(100).abortSignal(AbortSignal.timeout(2500));
+ try{const db=reader();if(!db)return [];const {data,error}=await db.from("hotel_direct_booking_connections").select(projection).eq("enabled",true).order("hotel_id").limit(100).abortSignal(AbortSignal.timeout(2500));
  return error?[]:(data??[]).map(toProperty).filter((p):p is OwnerProperty=>p!==null);}catch{return [];}
 }
