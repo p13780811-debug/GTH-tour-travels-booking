@@ -38,7 +38,7 @@ test("One source-scoped Pexels query per visible destination, not per hotel",()=
 });
 test("Hotel cards and detail never repeat shared illustrative photos",()=>{
  const image=read("src/components/hotel/HotelPropertyImage.tsx");
- const list=read("src/app/hotels/page.tsx");
+ const list=read("src/app/hotels/HotelWorkspace.tsx");
  const results=read("src/app/hotels/results/HotelResults.tsx");
  const detail=read("src/app/hotels/stay/[id]/page.tsx");
  const visual=read("src/components/hotel/HotelStayVisual.tsx");

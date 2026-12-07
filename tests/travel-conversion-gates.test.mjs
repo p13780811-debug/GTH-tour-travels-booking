@@ -32,7 +32,7 @@ test("Unknown hotel identity cannot create a fabricated supplier search or affil
  assert.equal(invalid,link);
 });
 test("Hotels planning controls and fallback routes work without changing global styling",()=>{
-  const page=read("src/app/hotels/page.tsx");
+  const page=read("src/app/hotels/HotelWorkspace.tsx");
   assert.match(page,/id="hotel-checkin"/);
   assert.match(page,/id="hotel-checkout"/);
   assert.match(page,/id="hotel-guests"/);

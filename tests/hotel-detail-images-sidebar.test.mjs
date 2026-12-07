@@ -25,7 +25,7 @@ test("Hotel detail can resolve encoded OSM card IDs and reuse sourced image",()=
  assert.match(image,/onError=\{\(\)=>setFailed\(true\)\}/);
 });
 test("Left sidebar has functioning data-backed accommodation categories",()=>{
- const ui=read("src/app/hotels/page.tsx");
+ const ui=read("src/app/hotels/HotelWorkspace.tsx");
  assert.match(ui,/Accommodation categories/);
  for(const category of ["hotel","resort","guest_house","apartment","hostel","motel"])assert.ok(ui.includes('["'+category+'",'));
  assert.match(ui,/checked=\{category===value\}/);

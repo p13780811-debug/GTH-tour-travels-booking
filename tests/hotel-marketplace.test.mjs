@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("hotel landing never fabricates nightly rates or ratings", () => {
-  const page = read("src/app/hotels/page.tsx");
+  const page = read("src/app/hotels/HotelWorkspace.tsx");
   assert.doesNotMatch(page, /Math\.random|generateHotels\(/);
   assert.match(page, /hotelSearchParams/);
   assert.match(page, /const hotelParams = hotelParamsFor\(1\)/);
@@ -56,7 +56,7 @@ test("hotel results always open GTH details before optional provider booking", (
 });
 
 test("hotel search retains validated guest and date planning across details", () => {
-  const list = read("src/app/hotels/page.tsx");
+  const list = read("src/app/hotels/HotelWorkspace.tsx");
   const detail = read("src/app/hotels/stay/[id]/page.tsx");
   assert.match(list,/const stayParams=new URLSearchParams/);
   assert.match(list,/stayParams\.set\("checkin",checkin\)/);
@@ -71,7 +71,7 @@ test("hotel search retains validated guest and date planning across details", ()
 });
 
 test("hotel search and result pages recover from API failures without fake records", () => {
-  const landing=read("src/app/hotels/page.tsx");
+  const landing=read("src/app/hotels/HotelWorkspace.tsx");
   const results=read("src/app/hotels/results/HotelResults.tsx");
   const image=read("src/components/hotel/HotelPropertyImage.tsx");
   assert.match(landing,/Retry hotel search/);
@@ -85,7 +85,7 @@ test("hotel search and result pages recover from API failures without fake recor
 });
 
 test("hotel discovery has real linked destination imagery separate from property media", () => {
-  const page=read("src/app/hotels/page.tsx");
+  const page=read("src/app/hotels/HotelWorkspace.tsx");
   assert.match(page,/featuredDestinations/);
   assert.match(page,/image:"\/images\/cities\/mumbai\.jpg"/);
   assert.match(page,/image:"\/images\/cities\/goa\.jpg"/);
@@ -96,14 +96,14 @@ test("hotel discovery has real linked destination imagery separate from property
 });
 
 test("hotel sidebar does not present generic amenities as verified property features", () => {
-  const page=read("src/app/hotels/page.tsx");
+  const page=read("src/app/hotels/HotelWorkspace.tsx");
   assert.match(page,/General planning checklist only/);
   assert.match(page,/not verified amenities of any specific hotel/);
   assert.doesNotMatch(page,/Infinity Pool|Breakfast Included|Fitness Club/);
 });
 
 test("Booking-style responsive hotel list uses desktop filter sidebar and mobile filter drawer",()=>{
- const page=read("src/app/hotels/page.tsx");
+ const page=read("src/app/hotels/HotelWorkspace.tsx");
  const results=read("src/app/hotels/results/HotelResults.tsx");
  assert.match(page,/lg:grid-cols-\[260px_minmax\(0,1fr\)\]/);
  assert.match(page,/aria-controls="hotel-filter-panel"/);
@@ -132,7 +132,7 @@ test("dedicated hotel results maintain source-backed sidebar and mobile category
 test("OSM exact partner route requires an approved verified property and never guesses a Klook hotel from its name",()=>{
  const exit=read("src/app/hotels/partner/[id]/route.ts");
  const api=read("src/app/api/hotels/route.ts");
- const cards=read("src/app/hotels/page.tsx");
+ const cards=read("src/app/hotels/HotelWorkspace.tsx");
  assert.match(exit,/exact_property_verified/);
  assert.match(exit,/program_approved/);
  assert.match(exit,/safeVerifiedHotelAffiliateUrl/);
