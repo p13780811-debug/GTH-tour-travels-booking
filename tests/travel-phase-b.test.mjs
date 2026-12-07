@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("hotel landing page never manufactures hotel data or rates", () => {
-  const page = read("src/app/hotels/HotelWorkspace.tsx");
+  const page = read("src/app/hotels/page.tsx");
   assert.doesNotMatch(page, /Math\.random|generateHotels|price\.toLocaleString\(\)/);
   assert.match(page, /hotelParamsFor\(1\)/);
   assert.match(page, /hotelParamsFor\(nextPage\)/);

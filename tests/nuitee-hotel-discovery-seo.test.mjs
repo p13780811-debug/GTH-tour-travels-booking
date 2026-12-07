@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 
 const read=path=>readFileSync(path,"utf8");
 const layout=read("src/app/hotels/layout.tsx");
-const original=read("src/app/hotels/HotelWorkspace.tsx");
+const original=read("src/app/hotels/page.tsx");
 const markets=read("src/lib/travel/nuitee-hotel-markets.ts");
 const offers=read("src/components/hotel/NuiteeHotelOffers.tsx");
 const widget=read("src/components/hotel/NuiteeHotelsListWidget.tsx");
