@@ -163,6 +163,14 @@ try{
    const list=iframe?.contentDocument?.querySelector('.simple-typeahead-list');
    return !!list&&list.getBoundingClientRect().bottom<=iframe.contentWindow.innerHeight;
   });
+  // Assert outer viewport geometry before a real pointer click.
+  await page.waitForFunction(()=>{
+   const iframe=document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]');
+   const item=iframe?.contentDocument?.querySelector('.simple-typeahead-list-item:last-child');
+   if(!iframe||!item)return false;
+   const outer=iframe.getBoundingClientRect(),inner=item.getBoundingClientRect();
+   return outer.top+inner.top>=0&&outer.top+inner.bottom<=window.innerHeight;
+  });
   await option.click();
   assert.equal(await input.inputValue(),"London, United Kingdom");
   assert.equal(await frame.getByRole("listbox").count(),0);

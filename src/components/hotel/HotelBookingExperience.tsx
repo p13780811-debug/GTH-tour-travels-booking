@@ -140,18 +140,34 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     const deadline = window.setTimeout(() => {
       if (active) { setLoading(false); setError("Hotel search is taking longer than expected. Retry or open our secure booking site below."); }
     }, 20000);
+    let revealedPopup: HTMLElement | null = null;
+    let revealedBottom = 0;
     const resize = () => {
       // Dynamic content height is layout state. Visual styles stay in globals.css.
       if (!active) return;
-      // The native typeahead may float outside normal document flow.
-      // Include its visible bounds so the iframe cannot clip selectable options.
       let bottom = doc.body.scrollHeight;
+      let visiblePopup: HTMLElement | null = null;
       for (const popup of doc.querySelectorAll<HTMLElement>(".simple-typeahead-list")) {
         if (!popup.getClientRects().length || win.getComputedStyle(popup).visibility === "hidden") continue;
         bottom = Math.max(bottom, popup.getBoundingClientRect().bottom + win.scrollY);
+        visiblePopup = popup;
       }
       const height = String(Math.min(1200, Math.max(110, Math.ceil(bottom) + 24)));
       if (frame.height !== height) frame.height = height;
+      // A fixed dropdown can fit its iframe yet still be below the outer viewport.
+      // Reveal only a newly opened/growing popup while the visitor is interacting.
+      // Never steal scroll on unrelated mutations or after the visitor scrolls.
+      if (!visiblePopup) { revealedPopup = null; revealedBottom = 0; return; }
+      const bounds = visiblePopup.getBoundingClientRect();
+      const changed = revealedPopup !== visiblePopup || bounds.bottom > revealedBottom + 1;
+      revealedPopup = visiblePopup;
+      revealedBottom = bounds.bottom;
+      if (changed && (doc.activeElement === doc.querySelector(".search-input") || visiblePopup.contains(doc.activeElement))) {
+        const frameBounds = frame.getBoundingClientRect();
+        if (frameBounds.top + bounds.bottom > window.innerHeight - 24 || frameBounds.top + bounds.top < 24) {
+          frame.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        }
+      }
     };
     dispose.current = () => {
       active = false; window.clearTimeout(deadline);
