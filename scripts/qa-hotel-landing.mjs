@@ -98,21 +98,28 @@ try{
  }
  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
  const payload={place:{place_id:"ChIJwe1EZjDG5zsRaYxkjY_tpF0"},checkin:start,checkout:end,occupancies:Buffer.from(JSON.stringify([{adults:2,rooms:2,children:[6]}])).toString("base64")};
- for(const width of [390,1440]){
-  const page=await browser.newPage({viewport:{width,height:900}});await page.route("**/*",route);await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
+ const bookingTargets=[];
+ for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",route);await page.goto(origin+surface,{waitUntil:"networkidle"});
   await page.getByRole("combobox",{name:"Hotel display currency",exact:true}).selectOption("USD");await page.waitForURL(/currency=USD/);
   await page.waitForFunction(()=>document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]')?.contentWindow?.__hotelFixture?.currency==="USD");
-  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await frame.locator("html").evaluate((_,p)=>window.__hotelFixture.search(p),payload);
-  if(width<1024){await page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);const u=new URL(page.url());assert.equal(u.searchParams.get("currency"),"USD");assert.equal(u.searchParams.get("checkin"),start);const occupancies=JSON.parse(Buffer.from(u.searchParams.get("occupancies"),"base64").toString());assert.equal(occupancies.length,2);assert.deepEqual(occupancies[1].children,[6]);}
-  else{await page.waitForURL(/view=booking/);await page.locator('iframe[title="GTH PRO hotel availability, amenities and room booking"]').waitFor();assert.match(await page.getByRole("link",{name:/Continue on secure booking site/}).getAttribute("href"),/^https:\/\/hotel\.gthproglobal\.com\/hotels\?/);}
+  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');
+  await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+  await frame.locator("html").evaluate((_,p)=>window.__hotelFixture.search(p),payload);
+  await page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
+  const u=new URL(page.url());assert.equal(u.searchParams.get("currency"),"USD");assert.equal(u.searchParams.get("checkin"),start);assert.equal(u.searchParams.get("checkout"),end);assert.equal(u.searchParams.get("placeId"),payload.place.place_id);
+  const occupancies=JSON.parse(Buffer.from(u.searchParams.get("occupancies"),"base64").toString());assert.equal(occupancies.length,2);assert.deepEqual(occupancies[1].children,[6]);
+  bookingTargets.push(u.href);
   await page.close();
  }
+ assert.equal(new Set(bookingTargets).size,1,"all desktop/mobile paths must produce the identical supplier URL");
  blockSdk=true;
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route("**/*",route);await page.goto(origin+"/hotels",{waitUntil:"networkidle"});await page.getByRole("button",{name:"Retry hotel search",exact:true}).waitFor();await page.getByText(/Supplier hotel cards are unavailable/).waitFor();
  assert.match(await page.getByRole("link",{name:"Open secure booking site",exact:true}).getAttribute("href"),/^https:\/\/hotel\.gthproglobal\.com\//);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:evidence+"/supplier-unavailable.png",fullPage:true});
  blockSdk=false;await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();await page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
- const result={status:"PASS",fixtureOnly:true,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: existing embedded supplier results",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ const result={status:"PASS",fixtureOnly:true,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
  throw error;
