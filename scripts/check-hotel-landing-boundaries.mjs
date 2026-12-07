@@ -744,7 +744,26 @@ if(hotelParityScope){
  git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/middleware.ts","src/middleware.ts","src/app/api","src/lib/router","src/lib/security","src/lib/travel","src/data/worldwide-airports.json","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
 }
 
-const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path)&&!matchesFlight320Snapshot(path)&&!(flight320Scope&&flight320Guards.has(path))&&!matchesArrivalSnapshot(path)&&!(arrivalScope&&arrivalGuards.has(path))&&!matchesHotelParitySnapshot(path)&&!(hotelParityScope&&hotelParityGuards.has(path))&&!matchesHotelCountrySnapshot(path)&&!(hotelCountryScope&&hotelCountryGuards.has(path)));
+
+// Native Nuitee widget host geometry only: exact pinned application and QA blobs.
+const nativeWidgetScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/nuitee-native-autocomplete-frame-20261207";
+const nativeWidgetSnapshot="2344ed77159d03818a179563c03971c66c3ad215";
+const nativeWidgetFiles=new Set(["src/components/hotel/HotelBookingExperience.tsx","scripts/qa-hotel-landing.mjs"]);
+const nativeWidgetGuards=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/check-hotel-landing-boundaries.mjs"]);
+function matchesNativeWidgetSnapshot(path){
+ return nativeWidgetScope&&nativeWidgetFiles.has(path)&&git("rev-parse",nativeWidgetSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+}
+if(nativeWidgetScope){
+ git("merge-base","--is-ancestor",nativeWidgetSnapshot,"HEAD");
+ const delta=git("diff","--name-only","origin/main","HEAD").trim().split("\n").filter(Boolean);
+ if(delta.length!==4||delta.some(p=>!nativeWidgetFiles.has(p)&&!nativeWidgetGuards.has(p)))throw Error("Native widget change exceeds exact scope");
+ for(const p of nativeWidgetFiles)if(!matchesNativeWidgetSnapshot(p))throw Error("Native widget candidate blob drift: "+p);
+ const drift=[git("diff","--name-only",nativeWidgetSnapshot,"HEAD"),git("diff","--name-only","HEAD"),git("ls-files","--others","--exclude-standard")].flatMap(s=>s.trim().split("\n").filter(Boolean));
+ if(drift.some(p=>!nativeWidgetGuards.has(p)))throw Error("Unexpected native widget drift");
+ git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/app/api","src/lib/router","src/lib/travel","src/lib/security","supabase",".github/workflows","wrangler.toml","wrangler.jsonc");
+}
+
+const outside=[...new Set(paths)].filter(path=>!allowed.has(path)&&!reviewedPublicHandoffs.has(path)&&!reviewedGrowthFiles.has(path)&&!isExactReviewedBrandBlob(path)&&!matchesPinnedIntegrationSnapshot(path)&&!matchesPinnedSeoBlob(path)&&!matchesDeepLinkSnapshot(path)&&!matchesTask03Snapshot(path)&&!matchesTask03IdentitySnapshot(path)&&!matchesTask03CanonicalSnapshot(path)&&!matchesTask05Snapshot(path)&&!matchesTask06Snapshot(path)&&!matchesTenderRuntimeSnapshot(path)&&!matchesHotelComparisonSnapshot(path)&&!matchesConsolidatedSnapshot(path)&&!matchesFlight320Snapshot(path)&&!(flight320Scope&&flight320Guards.has(path))&&!matchesArrivalSnapshot(path)&&!(arrivalScope&&arrivalGuards.has(path))&&!matchesHotelParitySnapshot(path)&&!(hotelParityScope&&hotelParityGuards.has(path))&&!matchesHotelCountrySnapshot(path)&&!(hotelCountryScope&&hotelCountryGuards.has(path))&&!matchesNativeWidgetSnapshot(path)&&!(nativeWidgetScope&&nativeWidgetGuards.has(path)));
 if(outside.length)throw Error("Unreviewed integration changes or unrelated paths:\n"+outside.join("\n"));
 const reviewed=git("show","42c7141a73131b42a02e1be2d530ef676d813da0:src/app/globals.css").replace(/^(html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar ):is\(([^)]+)\)/gm,(_,prefix,selectors)=>selectors.split(",").map(selector=>prefix+selector.trim()).join(",\n"));
 if(readFileSync("src/app/globals.css","utf8")!==reviewed)throw Error("Shared CSS must match PR #181 with its two selector lists expanded for the unchanged scope checker");
@@ -780,7 +799,7 @@ if(tenderRuntimeScope){
  const policies=s=>s.slice(s.indexOf("const POLICIES:"),s.indexOf("export const LIMIT_SCRIPT"));
  if(!policies(mainRate)||policies(current)!==policies(mainRate))
   throw Error("Migration cannot change existing rate limit policies");
-}else if(hotelComparisonScope||consolidatedScope||flight320Scope||arrivalScope||hotelParityScope||hotelCountryScope){
+}else if(hotelComparisonScope||consolidatedScope||flight320Scope||arrivalScope||hotelParityScope||hotelCountryScope||nativeWidgetScope){
  const limiter="src/lib/security/rate-limit.ts";
  const reviewedLimiterParent="9b5eda2edf1893fd2dbdb48ee3ec3584c1daa26a";
  const current=readFileSync(limiter,"utf8");
