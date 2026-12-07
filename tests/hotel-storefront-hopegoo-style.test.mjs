@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const ui = read("src/components/hotel/HotelDiscoveryShowcase.tsx");
-const page = read("src/app/hotels/page.tsx");
+const page = read("src/app/hotels/HotelWorkspace.tsx");
 const booking = read("src/components/hotel/HotelBookingExperience.tsx");
 const handoff = read("src/lib/travel/hotel-whitelabel.ts");
 
@@ -30,7 +30,7 @@ test("Accessible date-free destination search goes to booking, not the failing O
 });
 test("All booking handoffs preserve existing supplier search and explicit date selection", () => {
   assert.match(ui, /destinationHotelHref\(place\.city\)/);
-  assert.match(page, /<HotelBookingExperience key=\{currency\} currency=\{currency\} \/>/);
+  assert.match(page, /<HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff \/>/);
   assert.match(page, /id="hotel-booking-experience"/);
   assert.match(booking, /HOTEL_BOOKING_ORIGIN/);
   assert.match(booking, /hotelWhiteLabelUrl\(stay\)/);

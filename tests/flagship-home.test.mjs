@@ -200,7 +200,7 @@ test("phone or virtual tablet viewport cannot squeeze three pillar columns", () 
 test("entity master search returns real hotel name matches and verified-source tender details", () => {
   const search = source("src/app/search/page.tsx");
   const hotelApi = source("src/app/api/hotels/route.ts");
-  const hotelPage = source("src/app/hotels/page.tsx");
+  const hotelPage = source("src/app/hotels/HotelWorkspace.tsx");
   assert.match(search, /const knownCity = destinations\.some/);
   assert.match(search, /knownCity \|\| after \|\| before \? "city" : "name"/);
   assert.match(search, /db\.from\("hotels"\)/);

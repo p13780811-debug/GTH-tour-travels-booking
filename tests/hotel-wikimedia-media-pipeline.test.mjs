@@ -34,7 +34,7 @@ test("GitHub identity and media source are verified server-side without public c
 
 test("Hotel catalog cards and details show actual Commons author/file/license, not fake photos",()=>{
  const api=read("src/app/api/hotels/route.ts");
- const list=read("src/app/hotels/page.tsx");
+ const list=read("src/app/hotels/HotelWorkspace.tsx");
  const detail=read("src/app/hotels/stay/[id]/page.tsx");
  assert.match(api,/hotel_catalog_media/);
  assert.match(api,/\.in\("source_id",candidates\.slice\(0,24\)\)/);

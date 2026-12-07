@@ -38,7 +38,7 @@ test("unmapped hotel uses existing GTH Nuitee booking search, never a guessed li
 });
 test("API stays anon-read-only and hotels use a detail-first booking flow",()=>{
   const api=read("src/app/api/hotels/route.ts");
-  const page=read("src/app/hotels/page.tsx");
+  const page=read("src/app/hotels/HotelWorkspace.tsx");
   const rail=read("src/app/hotels/results/HotelResults.tsx");
   assert.match(api,/hotelLocationFilter\(cityLike,nearCity\)/);
   assert.match(api,/isInHotelBounds/);

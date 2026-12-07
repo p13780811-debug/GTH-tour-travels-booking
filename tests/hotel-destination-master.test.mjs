@@ -39,7 +39,7 @@ test("No synthetic hotels or borrowed property photos when matching destination 
  assert.match(ui,/hasMore|setMore/);
 });
 test("Destination context survives filters and main hotel search",()=>{
- const ui=read("src/app/hotels/page.tsx");
+ const ui=read("src/app/hotels/HotelWorkspace.tsx");
  assert.match(ui,/initialDestination/);
  assert.match(ui,/requestedDestination/);
  assert.match(ui,/destination:requestedDestination/);

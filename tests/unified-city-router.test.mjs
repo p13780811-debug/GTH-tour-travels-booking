@@ -366,7 +366,7 @@ test("Step 1 remains isolated from protected UI, widgets, CSS and all database w
     "src/components/hotel/NuiteeHotelsListWidget.tsx",
     "src/components/flights/AviasalesWhiteLabel.tsx",
     "src/components/travel/GTHTransportSearchWidget.tsx",
-    "src/app/hotels/page.tsx",
+    "src/app/hotels/HotelWorkspace.tsx",
     "src/app/flights/page.tsx",
     "src/app/go/transport/search/route.ts",
     "src/lib/travel/hotel-whitelabel.ts",

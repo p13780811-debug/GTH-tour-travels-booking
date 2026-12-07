@@ -439,7 +439,7 @@ test("Step 2 remains isolated: no UI imports, no DB writes, flag false, no new t
     "src/components/flights/AviasalesWhiteLabel.tsx",
     "src/components/hotel/NuiteeHotelsListWidget.tsx",
     "src/components/travel/GTHTransportSearchWidget.tsx",
-    "src/app/hotels/page.tsx", "src/app/flights/page.tsx",
+    "src/app/hotels/HotelWorkspace.tsx", "src/app/flights/page.tsx",
   ]) {
     const source = readFileSync(resolve(root, path), "utf8");
     assert.doesNotMatch(source, /router\/affiliateRouter|router\/edgeGeoAutoDetect/);
