@@ -60,7 +60,7 @@ export function selectArrivalHotels(raw:unknown,airport:ArrivalAirport):{nearby:
  if(!scope||scope.country!==airport.countryCode||normal(scope.city)!==normal(airport.city)||scope.page!==1||response.available!==true||
   !Array.isArray(response.nearby)||!Array.isArray(response.items))return null;
  const origin=airportPoint(airport),seen=new Set<string>(),nearby:ArrivalHotel[]=[],city:ArrivalHotel[]=[];
- for(const value of [...response.nearby.slice(0,24),...response.items.slice(0,24)]){
+ for(const value of [...response.nearby.slice(0,24),...response.items.slice(0,48)]){
   if(!value||typeof value!=="object")continue;
   const p=value as Record<string,unknown>;
   if(typeof p.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(p.id)||seen.has(p.id)||p.country!==airport.countryCode||
@@ -68,7 +68,8 @@ export function selectArrivalHotels(raw:unknown,airport:ArrivalAirport):{nearby:
   const distanceKm=origin?arrivalDistanceKm(origin,p.latitude,p.longitude):null;
   if(!(distanceKm!==null&&distanceKm<=10)&&(!airport.city||normal(p.city)!==normal(airport.city)))continue;
   let image:string|null=null;
-  if(typeof p.image==="string"&&p.image.length<=2048)try{
+  if(typeof p.image==="string"&&!/(?:placeholder|no[-_]?image|default[-_]?hotel)/i.test(p.image)&&/^\/images\/[A-Za-z0-9/_-]+\.(?:jpe?g|png|webp|avif)$/i.test(p.image))image=p.image;
+  else if(typeof p.image==="string"&&p.image.length<=2048&&!/(?:placeholder|no[-_]?image|default[-_]?hotel)/i.test(p.image))try{
    const u=new URL(p.image);
    if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")&&!/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname))image=u.href;
   }catch{}
@@ -78,7 +79,7 @@ export function selectArrivalHotels(raw:unknown,airport:ArrivalAirport):{nearby:
   else city.push(item);
  }
  const order=(a:ArrivalHotel,b:ArrivalHotel)=>(a.distanceKm??Infinity)-(b.distanceKm??Infinity);
- return {nearby:nearby.sort(order).slice(0,5),city:city.sort(order).slice(0,5),partial:response.partial===true||response.stale===true};
+ return {nearby:nearby.sort(order).slice(0,24),city:city.sort(order).slice(0,24),partial:response.partial===true||response.stale===true};
 }
 export function nextArrivalDay(date:string):string{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return "";

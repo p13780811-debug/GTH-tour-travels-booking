@@ -170,3 +170,37 @@ test("flight cross-sells remain one lazy photo rail and compact link strip",()=>
  assert.match(services,/data-flight-addon-strip/);
  assert.doesNotMatch(services,/<article|<img|<Image|fetch\(/);
 });
+
+
+test("arrival rail is scroll gated and has no retry or live hotel search",()=>{
+ const source=readFileSync(new URL("../src/components/flights/FlightAirportHotels.tsx",import.meta.url),"utf8");
+ assert.match(source,/api\/flights\/arrival-hotels/);assert.match(source,/inView&&scrolled/);assert.doesNotMatch(source,/Hotel profiles could not be checked|setRetry|api\/hotels\/discovery/);
+ const route=readFileSync(new URL("../src/app/api/flights/arrival-hotels/route.ts",import.meta.url),"utf8");
+ assert.match(route,/getCachedFlightHotelProfiles/);assert.match(route,/crawler\.test/);assert.doesNotMatch(route,/getFreeHotelProfiles|readHotelContent|api\.liteapi\.travel|price.?index|data\/places|hotels\/rates/i);
+ const worker=readFileSync(new URL("../scripts/cloudflare-hotel-content.mjs",import.meta.url),"utf8");assert.ok(worker.indexOf('if(cacheOnly==="1")')<worker.indexOf("if(!await this.reserve())"));
+ const sticky=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");assert.match(sticky,/position:"fixed"/);assert.match(sticky,/Compare Fares/);assert.doesNotMatch(sticky,/md:hidden/);
+});
+
+
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
+test("flight arrival route resolves five global airports and degrades safely without supplier calls",async()=>{
+ const rows=JSON.parse(readFileSync(new URL("../src/data/worldwide-airports.json",import.meta.url),"utf8"));
+ const resolver=createWorldwideAirportResolver(rows),arrival=await import("../src/lib/flights/arrival-marketplace.ts");
+ const bounds=loadTenderTs("src/lib/travel/hotel-geo-bounds.ts"),images=loadTenderTs("src/lib/travel/hotel-source-image.ts");
+ let calls=0,dbCalls=0,mode="normal";
+ const db={from(table){dbCalls++;const filters={};const query={select(){return this},eq(key,value){filters[key]=value;return this},in(key,value){filters[key]=value;return this},not(){return this},order(){return this},limit(){return this},abortSignal(){return this},then(resolve,reject){const city=(filters.city||filters.name)[0],country=filters.country_code;return Promise.resolve({error:mode==="429"?{message:"fixture limit"}:null,data:mode==="empty"||mode==="429"?[]:table==="hotels"?[{id:"12345678-1234-1234-1234-123456789012",name:"Fixture hotel",city,country_code:country,address:"Fixture",image_url:"https://images.example.com/hotel.jpg"}]:[{name:city,country_code:country,nuitee_place_id:"ChIJfixtureOnly"}]}).then(resolve,reject)}};return query}};
+ const handler=loadTenderTs("src/app/api/flights/arrival-hotels/route.ts",{"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:resolver.get},"@/lib/flights/arrival-marketplace":arrival,"@/lib/travel/nuitee-free-hotels":{getCachedFlightHotelProfiles:async()=>{calls++;if(mode==="429")throw Error("429");return {items:[],hasMore:false}}},"@/lib/supabase/travel-public-client":{createTravelPublicClient:()=>db},"@/lib/supabase/public-client":{createAnonymousPublicClient:()=>null},"@/lib/travel/hotel-source-image":images,"@/lib/travel/hotel-geo-bounds":bounds});
+ const request=(iata,ua="Mozilla/5.0")=>new Request("https://www.gthproglobal.com/api/flights/arrival-hotels?iata="+iata,{headers:{"user-agent":ua}});
+ for(const [code,city,country] of [["RTM","Rotterdam","NL"],["DXB","Dubai","AE"],["LHR","London","GB"],["AKL","Auckland","NZ"],["CCU","Kolkata","IN"]]){
+  const res=await handler.GET(request(code)),body=await res.json();assert.equal(res.status,200);assert.deepEqual(body.scope,{country,city,page:1});assert.equal(body.placeId,"ChIJfixtureOnly");assert.equal(arrival.selectArrivalPhotoRail(arrival.selectArrivalHotels(body,resolver.get(code))).items.length,1);assert.match(res.headers.get("cache-control"),/s-maxage=604800/);
+ }
+ for(const value of ["rtm","RTM&iata=DXB","%3Cscript%3E"])assert.equal((await handler.GET(request(value))).status,400);
+ const count=calls,dbCount=dbCalls;const bot=await handler.GET(request("RTM","Googlebot"));assert.equal((await bot.json()).items.length,0);assert.equal(calls,count);assert.equal(dbCalls,dbCount);
+ for(const state of ["empty","429"]){mode=state;const res=await handler.GET(request("RTM")),body=await res.json();assert.equal(res.status,200);assert.equal(body.available,true);assert.equal(body.items.length,0);assert.match(res.headers.get("cache-control"),/s-maxage=300/);}
+});
+test("Trip.com flight hotel handoffs preserve known city identity and validated stay parameters",()=>{
+ const {tripArrivalHotelHref}=loadTenderTs("src/lib/travel/trip-direct-affiliate.ts");const now=new Date("2026-12-07T00:00:00Z");
+ for(const [city,country,id] of [["Rotterdam","NL","718"],["Dubai","AE","220"],["London","GB","338"],["Auckland","NZ","678"],["Kolkata","IN","756"]]){const url=new URL(tripArrivalHotelHref(city,country,"2026-12-16","2026-12-17","1","1","EUR",now));assert.equal(url.hostname,"www.trip.com");assert.equal(url.searchParams.get("city"),id);assert.equal(url.searchParams.get("checkin"),"2026/12/16");assert.equal(url.searchParams.get("checkout"),"2026/12/17");assert.equal(url.searchParams.get("adult"),"1");assert.ok(url.searchParams.get("Allianceid"));}
+ assert.equal(tripArrivalHotelHref("Rotterdam","NL","2026-02-31","2026-12-17","1","1","EUR",now),null);
+ assert.equal(tripArrivalHotelHref("<script>","NL","2026-12-16","2026-12-17","1","1","EUR",now),null);
+});

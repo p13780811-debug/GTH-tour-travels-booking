@@ -78,3 +78,13 @@ test("Cloudflare hotel discovery trusts edge geo only, retains explicit URL and 
 });
 
 test("dated preview snapshot renders real scoped cards without supplier refresh or budget mutation",async()=>{now=Date.parse("2026-11-30T12:00:00Z");const a=fixture({runtime:{VERCEL_ENV:"preview"}});const res=await a.object.fetch(req());assert.equal(res.status,200);assert.equal((await res.json()).items.length,4);assert.equal(a.calls.length,0);assert.equal(await a.storage.get("budget"),undefined);assert.equal((await a.object.fetch(req("Mumbai"))).status,503);now=Date.parse("2026-12-07T00:00:00Z");assert.equal((await a.object.fetch(req())).status,503);});
+
+
+test("flight-only cache reads never refill or reserve on cold, stale, expired or exhausted scopes",async()=>{
+ now=Date.parse("2026-11-27T04:00:00Z");const a=fixture();
+ const flightReq=()=>new Request("https://hotel-content.internal/profiles?country=IN&city=Kolkata&page=1&cacheOnly=1");
+ const cold=await a.object.fetch(flightReq());assert.equal(cold.status,200);assert.equal((await cold.json()).items.length,0);assert.equal(a.calls.length,0);assert.equal(await a.storage.get("budget"),undefined);
+ await a.object.fetch(req());assert.equal(a.calls.length,1);const budget=await a.storage.get("budget");
+ now+=2*86400000;const stale=await a.object.fetch(flightReq());assert.equal((await stale.json()).items.length,1);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
+ now+=7*86400000;const expired=await a.object.fetch(flightReq());assert.equal((await expired.json()).items.length,0);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
+});

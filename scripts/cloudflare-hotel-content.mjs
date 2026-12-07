@@ -23,13 +23,16 @@ export class HotelContentCache extends DurableObject {
   async fetch(request){
     const u=new URL(request.url);
     if(request.method!=="GET"||u.hostname!=="hotel-content.internal"||u.pathname!=="/profiles"||u.search.length>500||
-      [...u.searchParams.keys()].some(k=>!["country","city","page"].includes(k)||u.searchParams.getAll(k).length!==1)||
+      [...u.searchParams.keys()].some(k=>!["country","city","page","cacheOnly"].includes(k)||u.searchParams.getAll(k).length!==1)||
       !/^[1-9][0-9]{0,2}$/.test(u.searchParams.get("page")||""))return new Response(null,{status:400});
+    const cacheOnly=u.searchParams.get("cacheOnly");if(cacheOnly!==null&&cacheOnly!=="1")return new Response(null,{status:400});
     let scope;try{scope=hotelContentScope(u.searchParams.get("country"),u.searchParams.get("city")??"",Number(u.searchParams.get("page")));}catch{return new Response(null,{status:400});}
     const cacheKey="profile:"+scope.key;
     let cached;try{cached=await this.store.get(cacheKey);}catch{return unavailable();}
     const age=cached?Date.now()-cached.checkedAt:Infinity;
     if(age>=0&&age<FRESH)return ok(cached.page);
+    // Flight cross-sells are strictly read-only: never reserve or refill supplier quota.
+    if(cacheOnly==="1")return age>=0&&age<STALE?ok(cached.page,true):ok({items:[],hasMore:false});
     const stale=()=>{
       if(age>=0&&age<STALE)return ok(cached.page,true);
       const snapshot=this.runtime.VERCEL_ENV==="preview"?previewHotelSnapshot(scope):null;
