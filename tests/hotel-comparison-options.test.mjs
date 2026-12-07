@@ -23,10 +23,11 @@ const partner=load("src/lib/travel/partner-search.ts");
 const klook=load("src/lib/travel/klook-hotel-search.ts",{"./partner-search":partner,"./hotel-routing":router});
 const preferences=load("src/lib/router/edgeGeoAutoDetect.ts",{"server-only":{},"./deepLinkFactory":{},"./cityContext":{}});
 const countries=load("src/lib/tender/localization.ts",{"server-only":{},"next/headers":{}});
+const trip=load("src/lib/travel/trip-direct-affiliate.ts");
 const options=load("src/lib/travel/hotel-comparison.ts",{
  "server-only":{},"../router/providerRegistry":providers,"../router/edgeGeoAutoDetect":preferences,
  "../tender/localization":countries,"./hotel-currency":load("src/lib/travel/hotel-currency.ts"),
- "./hotel-routing":router,"./hotel-whitelabel":whiteLabel,"./klook-hotel-search":klook
+ "./hotel-routing":router,"./hotel-whitelabel":whiteLabel,"./klook-hotel-search":klook,"./trip-direct-affiliate":trip
 });
 const api=load("src/app/api/hotels/options/route.ts",{"@/lib/travel/hotel-comparison":options});
 const now=new Date("2026-12-04T12:00:00Z");
@@ -35,7 +36,7 @@ const ids=value=>Array.from(value||[],item=>item.id);
 const affiliateFixture=new URL("/click-123456-987654","https://affiliate.test");
 affiliateFixture.hostname=providers.PROVIDER_REGISTRY.hopegoo.allowedHosts[0];
 
-test("Tokyo returns primary, exact city hotel category, followed by explicitly generic eligible market",()=>{
+test("Tokyo returns Nuitee, exact Klook city category and reviewed Trip.com city listing",()=>{
  env.GTH_HOPEGOO_AFFILIATE_URL=affiliateFixture.href;
  try{
   const result=search({city:"Tokyo",country:"JP",currency:"GBP",checkin:"2026-12-08",checkout:"2026-12-11",adults:"3",rooms:"2"});
@@ -55,8 +56,10 @@ test("Tokyo returns primary, exact city hotel category, followed by explicitly g
   assert.equal(destination.pathname,"/destination/c28-tokyo/3-hotel/");
   assert.equal(destination.searchParams.size,0);
   assert.equal(city.carriesStay,false);
-  assert.equal(market.capability,"hosted-market-search");
-  assert.equal(market.href,affiliateFixture.href);
+  assert.equal(market.capability,"city-browse");
+  assert.equal(market.href,trip.tripDestinationHotelHref("tokyo","JP"));
+  assert.equal(new URL(market.href).hostname,"www.trip.com");
+  assert.equal(new URL(market.href).pathname,"/hotels/tokyo-hotels-list-228/");
   assert.equal(market.carriesStay,false);
  }finally{delete env.GTH_HOPEGOO_AFFILIATE_URL;}
 });
@@ -69,14 +72,15 @@ test("unconfigured, invalid, ineligible and cross-country options fail closed",(
  finally{delete env.GTH_HOPEGOO_AFFILIATE_URL;}
  env.NEXT_PUBLIC_HOPEGOO_AFFILIATE_URL=affiliateFixture.href;
  try{
-  assert.deepEqual(ids(search(singapore)),["primary","city-network","market-network"]);
+  assert.deepEqual(ids(search(singapore)),["primary","city-network"]);
   assert.deepEqual(ids(search({city:"Tokyo",country:"IN"})),["primary"]);
   assert.deepEqual(ids(search({city:"Lyon",country:"FR"})),["primary"]);
  }finally{delete env.NEXT_PUBLIC_HOPEGOO_AFFILIATE_URL;}
 });
 test("unmapped Kolkata does not fake a GTH provider match, exact hotel category remains available",()=>{
  const result=search({city:"Kolkata",country:"IN"});
- assert.deepEqual(ids(result),["primary","city-network"]);
+ assert.deepEqual(ids(result),["primary","city-network","market-network"]);
+ assert.equal(new URL(result[2].href).pathname,"/hotels/kolkata-hotels-list-756/");
  assert.equal(result[0].capability,"destination-picker");
  const first=new URL(result[0].href);
  assert.equal(first.pathname,"/");
@@ -116,4 +120,16 @@ test("options JSON is private no-store, with no availability or price fields; bo
  assert.match(app,/<HotelWorkspace\/>/);
  assert.match(read("src/app/hotels/page.tsx"),/<HotelOptionSelector/);
  assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/not live prices or room availability/);
+});
+
+test("generic HopeGoo never substitutes an exact hotel city connector; reviewed Trip.com paths preserve country scope",()=>{
+ env.GTH_HOPEGOO_AFFILIATE_URL=affiliateFixture.href;
+ try{
+  for(const [city,country,slug] of [["Tokyo","JP","tokyo"],["London","GB","london"],["Mumbai","IN","mumbai"],["Rotterdam","NL","rotterdam"]]){
+   const option=search({city,country}).find(x=>x.id==="market-network");
+   assert.equal(option.href,trip.tripDestinationHotelHref(slug,country));assert.equal(option.carriesStay,false);
+  }
+  assert.equal(search({city:"Tokyo",country:"IN"}).some(x=>x.id==="market-network"),false);
+  assert.equal(search({city:"Singapore",country:"SG"}).some(x=>x.id==="market-network"),false);
+ }finally{delete env.GTH_HOPEGOO_AFFILIATE_URL;}
 });
