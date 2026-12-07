@@ -220,3 +220,43 @@ test("shared sticky flight summary and its spacer are desktop-only",()=>{
   assert.match(page,/<FlightSupplierTabs/);
  }
 });
+
+
+test("arrival activities use tracked exact Bali listing or destination-qualified provider results on both surfaces",async()=>{
+ const partner=loadTenderTs("src/lib/travel/partner-search.ts");
+ const factory=await import("../src/lib/router/deepLinkFactory.ts");
+ const catalog=loadTenderTs("src/lib/tours/destination-partner-catalog.ts",{
+  "server-only":{},"../router/deepLinkFactory":factory,"@supabase/supabase-js":{},
+  "next/cache":{unstable_cache:fn=>fn},"@/lib/travel/partner-search":partner,"../travel/partner-search":partner,
+  "@/lib/travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"},"../travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"}
+ });
+ const jsx=(type,props)=>({type,props});
+ const {flightArrivalActivitiesHref,default:Marketplace}=loadTenderTs("src/components/flights/FlightArrivalMarketplace.tsx",{
+  "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"next/link":{default:"link"},
+  "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:code=>resolver.get(code),nearbyWorldwideAirports:()=>[]},
+  "@/lib/travel/nuiteeAirportDirectory":{airportByCode:()=>null},
+  "@/lib/travel/partner-search":partner,"@/lib/tours/destination-partner-catalog":catalog,
+  "@/lib/router/deepLinkFactory":factory,"./FlightAirportHotels":{default:"hotel-rail"}
+ });
+ const rows=JSON.parse(readFileSync(new URL("../src/data/worldwide-airports.json",import.meta.url),"utf8"));
+ const resolver=createWorldwideAirportResolver(rows);
+ const target=href=>{
+  const tracked=new URL(href);
+  assert.equal(tracked.origin,"https://tp.media");
+  assert.equal(tracked.searchParams.get("marker"),"417668");
+  assert.equal(tracked.searchParams.get("campaign_id"),"137");
+  const url=new URL(tracked.searchParams.get("u"));assert.equal(url.origin,"https://www.klook.com");return url;
+ };
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("DPS"))).pathname,"/en-IN/destination/c8-bali/1-things-to-do/");
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("DXB"))).pathname,"/en-IN/destination/c78-dubai/1-things-to-do/");
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("RTM"))).searchParams.get("query"),"Rotterdam Netherlands tours and activities");
+ assert.equal(target(flightArrivalActivitiesHref({code:"YXU",city:"London",countryCode:"CA",name:"London"})).searchParams.get("query"),"London Canada tours and activities");
+ assert.equal(flightArrivalActivitiesHref(null),null);
+ assert.equal(flightArrivalActivitiesHref({code:"DPS",city:"Bali",countryCode:"<script>"}),null);
+ const find=(node,predicate)=>Array.isArray(node)?node.flatMap(n=>find(n,predicate)):node&&typeof node==="object"?[...(predicate(node)?[node]:[]),...find(node.props?.children,predicate)]:[];
+ for(const surface of ["web","app"]){
+  const tree=Marketplace({surface,context:{origin:"CCU",destination:"DPS",departDate:"2026-12-11",people:"1",currency:"INR"}});
+  const [link]=find(tree,n=>n.type==="a"&&n.props?.href===flightArrivalActivitiesHref(resolver.get("DPS")));
+  assert.ok(link);assert.equal(link.props.target,"_blank");assert.equal(link.props.rel,"noopener noreferrer sponsored");
+ }
+});

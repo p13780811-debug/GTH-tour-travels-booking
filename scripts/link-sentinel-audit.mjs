@@ -119,6 +119,21 @@ function collectLiteralRoles(file,ast){
      if(Object.hasOwn(expected,u.hostname)&&expected[u.hostname]===u.pathname&&p.parent.statement.getText(ast).includes("assert.ok(programs.includes(affiliate), affiliate)"))setRole(n,"verified-qa-publisher-contract");
     }
    }
+   // Exact arrival activities category, only inside the tracked adapter call.
+   // The fixed Bali destination is verified; no general provider URL allowance.
+   if(file==="src/components/flights/FlightArrivalMarketplace.tsx"&&u&&u.origin==="https:"+"/"+"/www.klook.com"&&u.pathname==="/en-IN/destination/c8-bali/1-things-to-do/"&&!u.search&&!u.hash&&!u.username&&!u.password&&ts.isNewExpression(p)&&p.expression.getText(ast)==="URL"&&p.arguments?.length===1&&p.arguments[0]===n){
+    const call=p.parent;
+    if(ts.isCallExpression(call)&&call.expression.getText(ast)==="trackKlookDestination"&&call.arguments.length===2&&call.arguments[0]===p&&ts.isStringLiteral(call.arguments[1])&&call.arguments[1].text==="gth_flight_arrival_activities"&&ts.isReturnStatement(call.parent)){
+     const cond=call.parent.parent;
+     if(ts.isIfStatement(cond)&&cond.expression.getText(ast)==='airport.code==="DPS"&&airport.countryCode==="ID"')setRole(n,"verified-contextual-adapter");
+    }
+   }
+   // These are assertions of the tracked arrival contract, never navigations.
+   if(u&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.pathname==="/"&&ts.isCallExpression(p)&&p.expression.getText(ast)==="assert.equal"&&p.arguments.length===2&&p.arguments[1]===n){
+    const operand=p.arguments[0].getText(ast);
+    if((file==="scripts/qa-connected-travel.mjs"&&operand==="trackedActivities.origin"&&u.hostname==="tp.media")||
+       (file==="tests/flight-partner-comparison.test.mjs"&&((operand==="tracked.origin"&&u.hostname==="tp.media")||(operand==="url.origin"&&u.hostname==="www.klook.com"))))setRole(n,"verified-qa-origin-assertion");
+   }
    if(file===factoryPath&&ts.isArrayLiteralExpression(p)&&discoveryUrls.has(n.text)){
     const container=ts.isAsExpression(p.parent)?p.parent.parent:p.parent;
     if(ts.isVariableDeclaration(container)&&container.name.getText(ast)==="APPROVED_DISCOVERY_URLS")setRole(n,"approved-discovery-contract");

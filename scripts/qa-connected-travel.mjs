@@ -161,6 +161,13 @@ try{
    await summary.getByRole("link",{name:"Compare Fares",exact:true}).waitFor();
   };
   if(desktop)await assertDesktopSummary();else await assertHiddenSummary();
+  const activities=probe.getByRole("link",{name:/Tours & activities/});
+  const trackedActivities=new URL(await activities.getAttribute("href"));
+  assert.equal(trackedActivities.origin,"https://tp.media");
+  assert.equal(trackedActivities.searchParams.get("marker"),"417668");
+  assert.equal(new URL(trackedActivities.searchParams.get("u")).searchParams.get("query"),"Rotterdam Netherlands tours and activities");
+  assert.equal(await activities.getAttribute("target"),"_blank");
+  assert.equal(await activities.getAttribute("rel"),"noopener noreferrer sponsored");
   assert.equal(arrivalReads,beforeArrival,"flight arrival fetch must not start on initial load");
   await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();await probe.mouse.wheel(0,80);
   if(desktop)await probe.waitForFunction(()=>{const bar=document.querySelector("[data-flight-sticky]");return bar&&getComputedStyle(bar).position==="fixed"&&bar.getBoundingClientRect().top>=0&&bar.getBoundingClientRect().top<200;});

@@ -2,20 +2,37 @@ import Link from "next/link";
 import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
-import {partnerSearchHref} from "@/lib/travel/partner-search";
+import {buildPartnerSearch,partnerSearchHref,trackKlookDestination} from "@/lib/travel/partner-search";
+import {destinationExperienceLinks} from "@/lib/tours/destination-partner-catalog";
 import {resolveLinkPreferences} from "@/lib/router/deepLinkFactory";
 
 import type {FlightComparison,ComparisonSurface} from "@/lib/flights/partner-comparison";
 import FlightAirportHotels from "./FlightAirportHotels";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 const stripAction="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-xs font-semibold hover:bg-[var(--bg-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
+// Use a reviewed regional listing for the Bali airport; no guessed provider IDs.
+export function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWorldwideAirport>){
+ if(!airport||! /^[A-Z]{2}$/.test(airport.countryCode))return null;
+ if(airport.code==="DPS"&&airport.countryCode==="ID")
+  return trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/c8-bali/1-things-to-do/"),"gth_flight_arrival_activities");
+ const city=(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().replace(/\s+/gu," ");
+ if(!city)return null;
+ const country=new Intl.DisplayNames(["en"],{type:"region"}).of(airport.countryCode);
+ if(!country)return null;
+ // Things-to-do destination categories cover both tours and activities.
+ const reviewed=destinationExperienceLinks(city,country,"activities").klook;
+ const target=reviewed?new URL(reviewed).searchParams.get("u"):null;
+ if(target&&new URL(target).pathname.endsWith("/1-things-to-do/"))return reviewed;
+ // Unmapped airports use one prefilled combined supplier search, not a generic page.
+ return buildPartnerSearch({kind:"activities",destination:city+" "+country,category:"tours and activities"});
+}
 export default function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
  const airport=resolveWorldwideAirport(context?.destination);
  const other=airport?nearbyWorldwideAirports(airport.code):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;
- const tours=airport?.city?"/tours?"+new URLSearchParams({city:airport.city,country:airport.countryCode}):null;
+ const tours=flightArrivalActivitiesHref(airport);
  const prefs=resolveLinkPreferences({selected:{currency:context?.currency||undefined},destinationCountry:airport?.countryCode});
  return <section id="flight-arrival-marketplace" aria-labelledby="flight-arrival-title" className="mt-8 min-w-0 scroll-mt-36 space-y-4 sm:mt-10">
   <header><p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Complete your journey</p>
@@ -27,7 +44,7 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    <div className="grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
     {airport&&<a href={transfer??"/transfers"} target={transfer?"_blank":undefined} rel={transfer?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Airport transfers</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
     {airport&&<a href={cars??"/cars"} target={cars?"_blank":undefined} rel={cars?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Car rentals</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
-    {airport&&tours&&<Link prefetch={false} href={tours} className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Tours &amp; activities</span><span className="text-[var(--text-soft)]">{airport.city}</span></Link>}
+    {airport&&tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Tours &amp; activities</span><span className="text-[var(--text-soft)]">{airport.city||airport.name}</span></a>}
     <a href="#flight-protection-title" className={stripAction}><ShieldCheck size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Flight protection</span><span className="text-[var(--text-soft)]">Delay &amp; cancellation</span></a>
    </div>
   </nav>

@@ -317,6 +317,21 @@ if(task05Scope){
   if(changed.size!==mobileSummaryFiles.size||[...changed].some(path=>!mobileSummaryFiles.has(path))||!matchesMobileSummary(mobileSummaryPath))throw Error("Mobile flight summary differs from exact authorized scope");
  }
 
+ // Owner-authorized arrival activities handoff only; require the exact
+ // previously tested component blob and exact five-path scope.
+ const arrivalActivitiesScope=process.env.GITHUB_EVENT_NAME==="pull_request"&&process.env.GITHUB_REPOSITORY==="p13780811-debug/GTH-tour-travels-booking"&&process.env.GITHUB_BASE_REF==="main"&&process.env.GITHUB_HEAD_REF==="fix/flight-arrival-direct-activities-20261207";
+ const arrivalActivitiesPath="src/components/flights/FlightArrivalMarketplace.tsx";
+ const arrivalActivitiesSnapshot="4dfe74f5bce5ef9e82306f073eaf2cc8aed31304";
+ const arrivalActivitiesFiles=new Set(["scripts/check-connected-travel-boundaries.mjs","scripts/link-sentinel-audit.mjs","src/components/flights/FlightArrivalMarketplace.tsx","scripts/qa-connected-travel.mjs","tests/flight-partner-comparison.test.mjs"]);
+ function matchesArrivalActivities(path){
+  return arrivalActivitiesScope&&path===arrivalActivitiesPath&&git("rev-parse",arrivalActivitiesSnapshot+":"+path).trim()===git("hash-object","--",path).trim();
+ }
+ if(arrivalActivitiesScope){
+  git("merge-base","--is-ancestor",arrivalActivitiesSnapshot,"HEAD");
+  if(changed.size!==arrivalActivitiesFiles.size||[...changed].some(path=>!arrivalActivitiesFiles.has(path))||!matchesArrivalActivities(arrivalActivitiesPath))throw Error("Arrival activities handoff differs from authorized scope");
+  git("diff","--exit-code","origin/main","HEAD","--","src/app/globals.css","src/app/layout.tsx","src/middleware.ts","src/app/middleware.ts","src/app/api","src/lib/router","src/lib/travel","src/lib/security","supabase",".github/workflows");
+ }
+
  const sensitive=[...changed].filter(path=>
   (path.startsWith("src/components/hotel/")||
   (path.startsWith("src/lib/travel/")&&!(flightHandoffScope&&path==="src/lib/travel/connected-trip.ts"))||
@@ -331,6 +346,7 @@ if(task05Scope){
   !matchesArrivalSnapshot(path) &&
   !matchesArrival323Snapshot(path) &&
   !matchesMobileSummary(path) &&
+  !matchesArrivalActivities(path) &&
   !matchesHotelParitySnapshot(path) &&
   !(mediaApproved.has(path)&&matchesMediaSnapshot(path)) &&
   !matchesPageMediaSnapshot(path) &&
