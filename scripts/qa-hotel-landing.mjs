@@ -16,7 +16,27 @@ const sdk=String.raw`(()=>{
   const root=document.querySelector(options.selector);
   const css=document.createElement('style');css.textContent='.search-bar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;padding:12px;border:1px solid;border-radius:16px}.search-bar label{font:12px sans-serif;display:grid;gap:8px}.search-bar input{font:14px sans-serif;min-width:0;width:100%;padding:10px}.search-button{cursor:pointer;font:600 14px sans-serif}@media(max-width:640px){.search-bar{grid-template-columns:1fr 1fr;padding:10px}.search-bar label:first-child,.search-button{grid-column:1/-1}}';document.head.append(css);
   root.innerHTML='<form class="search-bar"><label>Destination<input class="search-input" value="Mumbai, India"></label><label>Check-in<input class="date-description" type="date" value="2026-12-10"></label><label>Check-out<input type="date" value="2026-12-14"></label><button type="submit" class="search-button">Find rooms</button></form>';
-  root.querySelector('form').onsubmit=e=>e.preventDefault();window.__hotelFixture.search=options.onSearchClick;
+  const form=root.querySelector('form'),input=root.querySelector('.search-input');
+  let selected=false;
+  input.addEventListener('input',()=>{
+   selected=false;
+   root.querySelector('.simple-typeahead-list')?.remove();
+   if(input.value.toLowerCase()!=='lon')return;
+   // Deliberately out of normal flow: reproduce the host iframe clipping risk
+   // without calling any real supplier endpoint or faking production inventory.
+   const list=document.createElement('div');list.className='simple-typeahead-list';list.setAttribute('role','listbox');
+   list.style.cssText='position:fixed;left:0;right:0;z-index:100;top:'+Math.ceil(input.getBoundingClientRect().bottom)+'px';
+   for(let i=0;i<8;i++){
+    const option=document.createElement('button');option.type='button';option.className='simple-typeahead-list-item';option.setAttribute('role','option');
+    option.style.cssText='display:block;width:100%;height:48px;text-align:left';
+    option.textContent=i===7?'London, United Kingdom':'London fixture '+(i+1);
+    option.onclick=()=>{input.value=option.textContent;selected=i===7;list.remove();};
+    list.append(option);
+   }
+   root.append(list);
+  });
+  form.onsubmit=e=>{e.preventDefault();if(selected&&window.__hotelFixture.autocompletePayload)options.onSearchClick(window.__hotelFixture.autocompletePayload);};
+  window.__hotelFixture.search=options.onSearchClick;
  }},HotelsList:{create(options){
   window.__hotelFixture.lists.push(options.placeId);
   const root=document.querySelector(options.selector);root.dataset.fixture='true';
@@ -124,6 +144,35 @@ try{
   assert.equal(await country.inputValue(),"United Kingdom (GB)");
   await page.close();
  }
+ // Native widget host geometry: a floating supplier-style dropdown must stay
+ // fully clickable inside the iframe, on both routes and viewport widths.
+ let nativeAutocompleteFixtureCases=0;
+ for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440])for(const theme of ["day","night"]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",route);await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
+  await page.goto(origin+surface,{waitUntil:"networkidle"});
+  const frame=page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]');
+  const input=frame.getByRole("textbox",{name:"Worldwide hotel destination",exact:true});
+  const selectedPayload={...payload,place:{place_id:"ChIJdd4hrwug2EcRmSrV3Vo6llI"}};
+  await frame.locator("html").evaluate((_,p)=>{window.__hotelFixture.autocompletePayload=p;},selectedPayload);
+  await input.fill("Lon");
+  const option=frame.getByRole("option",{name:"London, United Kingdom",exact:true});
+  await option.waitFor();
+  await page.waitForFunction(()=>{
+   const iframe=document.querySelector('iframe[title="Worldwide hotel destination, dates and guests"]');
+   const list=iframe?.contentDocument?.querySelector('.simple-typeahead-list');
+   return !!list&&list.getBoundingClientRect().bottom<=iframe.contentWindow.innerHeight;
+  });
+  await option.click();
+  assert.equal(await input.inputValue(),"London, United Kingdom");
+  assert.equal(await frame.getByRole("listbox").count(),0);
+  await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
+  await page.waitForURL(/hotel\.gthproglobal\.com\/hotels/);
+  const target=new URL(page.url());
+  assert.equal(target.searchParams.get("placeId"),selectedPayload.place.place_id);
+  assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);
+  nativeAutocompleteFixtureCases++;await page.close();
+ }
  const bookingTargets=[];
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
@@ -145,7 +194,7 @@ try{
  assert.match(await page.getByRole("link",{name:"Open secure booking site",exact:true}).getAttribute("href"),/^https:\/\/hotel\.gthproglobal\.com\//);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:evidence+"/supplier-unavailable.png",fullPage:true});
  blockSdk=false;await page.getByRole("button",{name:"Retry hotel search",exact:true}).click();await page.frameLocator('iframe[title="Worldwide hotel destination, dates and guests"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
- const result={status:"PASS",fixtureOnly:true,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ const result={status:"PASS",fixtureOnly:true,nativeAutocompleteFixtureCases,scenarios,mobileHandoff:"PASS: USD, dates, two rooms and child ages retained",desktopResults:"PASS: identical direct hosted handoff on both routes and viewports",fallbackAndRetry:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
  throw error;

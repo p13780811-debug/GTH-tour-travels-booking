@@ -142,7 +142,16 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     }, 20000);
     const resize = () => {
       // Dynamic content height is layout state. Visual styles stay in globals.css.
-      if (active) frame.height = String(Math.min(1200, Math.max(110, doc.body.scrollHeight + 24)));
+      if (!active) return;
+      // The native typeahead may float outside normal document flow.
+      // Include its visible bounds so the iframe cannot clip selectable options.
+      let bottom = doc.body.scrollHeight;
+      for (const popup of doc.querySelectorAll<HTMLElement>(".simple-typeahead-list")) {
+        if (!popup.getClientRects().length || win.getComputedStyle(popup).visibility === "hidden") continue;
+        bottom = Math.max(bottom, popup.getBoundingClientRect().bottom + win.scrollY);
+      }
+      const height = String(Math.min(1200, Math.max(110, Math.ceil(bottom) + 24)));
+      if (frame.height !== height) frame.height = height;
     };
     dispose.current = () => {
       active = false; window.clearTimeout(deadline);
