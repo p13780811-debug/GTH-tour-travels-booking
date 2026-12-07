@@ -20,6 +20,21 @@ async function boundedJson(response:Response):Promise<unknown>{
   return JSON.parse(body+decoder.decode());
  }finally{if(!finished)void reader.cancel().catch(()=>{});reader.releaseLock();}
 }
+// Preserve the supplier envelope and metadata. An application error must never
+// be cached as a successful suggestion response.
+function validPlacesEnvelope(value:unknown):boolean{
+ if(!value||typeof value!=="object"||Array.isArray(value))return false;
+ const body=value as Record<string,unknown>;
+ if(!Array.isArray(body.predictions)||body.predictions.length>50)return false;
+ if(body.status==="ZERO_RESULTS")return body.predictions.length===0;
+ if(body.status!=="OK")return false;
+ return body.predictions.every(item=>{
+  if(!item||typeof item!=="object"||Array.isArray(item))return false;
+  const p=item as Record<string,unknown>;
+  return typeof p.place_id==="string"&&/^[A-Za-z0-9_-]{1,256}$/.test(p.place_id)&&
+   typeof p.description==="string"&&p.description.trim().length>0&&p.description.length<=1000;
+ });
+}
 export async function GET(request:Request):Promise<Response>{
  try{
   const url=new URL(request.url),params=url.searchParams;
@@ -28,7 +43,7 @@ export async function GET(request:Request):Promise<Response>{
   const query=(params.get("query")??"").normalize("NFKC").trim().replace(/ +/g," ");
   const language=params.get("language")??"en";
   if(query.length<2||query.length>100||!/^[\p{L}\p{M}\p{N} .,'’&()\-]+$/u.test(query)||language!=="en")throw new RequestError("Invalid place search",400);
-  const key=new URL("/__gth_public_places_v1",url.origin);
+  const key=new URL("/__gth_public_places_v2",url.origin);
   key.searchParams.set("query",query);key.searchParams.set("language",language);
   const cache=edgeCache();
   let cached:Response|undefined;
@@ -40,7 +55,7 @@ export async function GET(request:Request):Promise<Response>{
   const response=await fetch(upstream,{method:"GET",headers:{Accept:"application/json",Origin:HOTEL_BOOKING_ORIGIN},credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
   if(!response.ok||!/^application\/(?:json|[\w.+-]+\+json)(?:\s*;|$)/i.test(response.headers.get("content-type")??"")||Number(response.headers.get("content-length"))>MAX_BYTES||response.headers.has("set-cookie"))throw new RequestError("Hotel place search unavailable",502);
   const body=await boundedJson(response);
-  if(!body||typeof body!=="object")throw new RequestError("Hotel place search unavailable",502);
+  if(!validPlacesEnvelope(body))throw new RequestError("Hotel place search unavailable",502);
   const result=Response.json(body,{headers:{"Cache-Control":CACHE_CONTROL,"X-Content-Type-Options":"nosniff"}});
   try{await cache?.put(new Request(key),result.clone());}catch{/* Cache is optional. */}
   return result;
