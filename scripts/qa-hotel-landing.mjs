@@ -35,14 +35,21 @@ const sdk=String.raw`(()=>{
     option.onclick=()=>{input.value=option.textContent;selected=i===7;list.remove();};
     list.append(option);
    }
-   root.append(list);
+   (isNative?form:root).append(list);
   });
-  // The production iframe has no allow-forms permission. Exercise the SDK
-  // onSearchClick callback from a real button click, not native form submission.
+  // Simulate the documented supplier click behavior, not a native form submission.
   form.querySelector('.search-button').addEventListener('click',()=>{
    if(selected&&window.__hotelFixture.autocompletePayload){
     window.__hotelFixture.nativeClicks=(window.__hotelFixture.nativeClicks||0)+1;
-    options.onSearchClick(window.__hotelFixture.autocompletePayload);
+    const payload=window.__hotelFixture.autocompletePayload;
+    if(isNative){
+     // Model the documented default navigation; production supplies no callback.
+     const url=new URL('/hotels','https://'+window.__hotelFixture.domain);
+     const params=new URLSearchParams(options.deepLinkParams);
+     params.set('placeId',payload.place.place_id);params.set('checkin',payload.checkin);
+     params.set('checkout',payload.checkout);params.set('occupancies',payload.occupancies);
+     url.search=params.toString();window.location.assign(url.href);
+    }else options.onSearchClick(payload);
    }
   });
   window.__hotelFixture.search=options.onSearchClick;
@@ -127,7 +134,7 @@ try{
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }
  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
- const payload={place:{place_id:"ChIJwe1EZjDG5zsRaYxkjY_tpF0"},checkin:start,checkout:end,occupancies:Buffer.from(JSON.stringify([{adults:2,rooms:2,children:[6]}])).toString("base64")};
+ const payload={place:{place_id:"ChIJdd4hrwug2EcRmSrV3Vo6llI"},checkin:start,checkout:end,occupancies:Buffer.from(JSON.stringify([{adults:2,rooms:2,children:[6]}])).toString("base64")};
  // User-driven comparison: city selection owns the country, including on app routes.
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
