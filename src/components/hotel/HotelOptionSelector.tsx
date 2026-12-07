@@ -3,6 +3,8 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useSearchParams} from "next/navigation";
 import {ExternalLink} from "lucide-react";
+import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
+import {localMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
 import type {HotelComparisonOption} from "@/lib/travel/hotel-comparison";
 
@@ -33,6 +35,15 @@ function HotelOptionForm({currency,current}:{currency?:string;current:ReturnType
  function initial(key:string){
   return current.getAll(key).length===1?(current.get(key)||""):"";
  }
+ const cityHint=initial("city")||initial("destination");
+ const countryHint=initial("country").toUpperCase();
+ const matches=localMarketplacePlaces(cityHint,false).filter(place=>place.name.toLowerCase()===cityHint.toLowerCase()&&(!countryHint||place.countryCode===countryHint));
+ const initialPlace:MarketplacePlace|undefined=cityHint&&/^[A-Z]{2}$/.test(countryHint)?{name:cityHint,countryCode:countryHint}:matches.length===1?matches[0]:undefined;
+ const [place,setPlace]=useState<MarketplacePlace|null>(initialPlace??null);
+ function changePlace(value:MarketplacePlace|null){
+  active.current?.abort();setPending(false);setSelection(null);setError("");setPlace(value);
+ }
+ const countryName=place?new Intl.DisplayNames(["en"],{type:"region"}).of(place.countryCode)||place.countryCode:"";
  const occupancies=initial("occupancies");
  const savedParty=reuseGuests&&!!occupancies&&occupancies.length<=1500;
  const defaultCurrency=initial("currency")||currency||"";
@@ -52,7 +63,7 @@ function HotelOptionForm({currency,current}:{currency?:string;current:ReturnType
   try{
    const response=await fetch("/api/hotels/options?"+params,{cache:"no-store",signal:controller.signal});
    if(controller.signal.aborted)return;
-   if(response.status===400){setError("Check the city, two-letter country code, and any dates or guests.");return;}
+   if(response.status===400){setError("Check the selected city and any dates or guests.");return;}
    if(!response.ok)throw new Error("Hotel comparison unavailable");
    const data:{options:HotelComparisonOption[]}=await response.json();
    if(!controller.signal.aborted)setSelection({city:params.get("city")||"",country:(params.get("country")||"").toUpperCase(),options:data.options});
@@ -60,13 +71,13 @@ function HotelOptionForm({currency,current}:{currency?:string;current:ReturnType
   finally{if(!controller.signal.aborted)setPending(false);}
  }
  const field="gth-input mt-1 block w-full min-w-0";
- return <section id="compare-hotel-options" aria-labelledby="compare-hotel-heading" className="my-5 scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
+ return <section id="compare-hotel-options" aria-labelledby="compare-hotel-heading" className="gth-glass my-5 scroll-mt-24 !overflow-visible rounded-2xl border border-[var(--border)] p-4 sm:p-6">
   <h2 id="compare-hotel-heading" className="text-xl font-semibold">Compare ways to book a stay</h2>
   <p className="mt-2 text-sm text-[var(--text-soft)]">Choose a destination to see supported booking options. These are booking links, not live prices or room availability.</p>
   <form onSubmit={compare} className="mt-4 space-y-4">
    <div className="grid min-w-0 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-    <label className="min-w-0 text-sm">City<input name="city" maxLength={80} required defaultValue={initial("city")||initial("destination")} autoComplete="address-level2" className={field}/></label>
-    <label className="min-w-0 text-sm">Country or region code<input name="country" className={field} maxLength={2} minLength={2} pattern="[A-Za-z]{2}" placeholder="e.g. IN or JP" autoComplete="country" defaultValue={initial("country")} required/></label>
+    <MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} onPlaceChange={changePlace}/>
+    <label className="min-w-0 text-sm">Country or region<input className={field} value={place?countryName+" ("+place.countryCode+")":""} placeholder="Selected automatically" readOnly aria-live="polite"/></label>
     <label className="min-w-0 text-sm">Currency<select name="currency" className={field} defaultValue={HOTEL_CURRENCY_OPTIONS.some(item=>item.code===defaultCurrency)?defaultCurrency:""}><option value="">Destination default</option>{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>
    </div>
    <details className="rounded-xl border border-[var(--border)] p-3">

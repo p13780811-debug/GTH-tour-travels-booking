@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useId,useState} from "react";
 import {localMarketplacePlaces,mergeMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
-export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null}){
- const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
+export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation,onPlaceChange,initialText}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null;onPlaceChange?:(place:MarketplacePlace|null)=>void;initialText?:string}){
+ const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":initialText??""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
  const items=mergeMarketplacePlaces(worldwideAirport?[]:localMarketplacePlaces(text,airport),remote);
  const suggested=suggestedLocation?localMarketplacePlaces(suggestedLocation.city,airport).filter(p=>p.countryCode===suggestedLocation.country&&p.name.toLowerCase()===suggestedLocation.city.toLowerCase()):[];
  useEffect(()=>{
@@ -14,12 +14,12 @@ export default function MarketplacePlaceField({name,label,airport=false,worldwid
    }catch{}finally{clearTimeout(deadline);}},300);
   return()=>{clearTimeout(timer);controller.abort();};
  },[text,open,picked,airport,worldwideAirport]);
- function select(item:MarketplacePlace){setPicked(item);setText(item.name+" ("+(item.code||item.countryCode)+")");setOpen(false);setActive(-1);}
+ function select(item:MarketplacePlace){setPicked(item);setText(item.name+" ("+(item.code||item.countryCode)+")");setOpen(false);setActive(-1);onPlaceChange?.(item);}
  return <div className="relative min-w-0">
   <label htmlFor={id} className="block text-xs font-semibold">{label}</label>
   <input id={id} role="combobox" aria-autocomplete="list" aria-expanded={open&&items.length>0} aria-controls={id+"-options"} aria-activedescendant={open&&items[active]?id+"-"+active:undefined}
    className={field} value={text} maxLength={100} autoComplete="off" required placeholder={placeholder??(airport?"City or airport":"Search city")} aria-describedby={id+"-hint"} onFocus={()=>{if(!picked)setOpen(true);}} onBlur={()=>setOpen(false)}
-   onChange={e=>{setText(e.target.value);setPicked(null);setRemote([]);setOpen(true);setActive(-1);}}
+   onChange={e=>{setText(e.target.value);setPicked(null);onPlaceChange?.(null);setRemote([]);setOpen(true);setActive(-1);}}
    onKeyDown={e=>{if(e.key==="Escape"){setOpen(false);return;}if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();setOpen(true);setActive(i=>items.length?(i<0?(e.key==="ArrowDown"?0:items.length-1):(i+(e.key==="ArrowDown"?1:items.length-1))%items.length):-1);}if(e.key==="Enter"&&open&&items[active]){e.preventDefault();select(items[active]);}}}
    onInvalid={e=>{if(!picked)e.currentTarget.setCustomValidity("Choose a location from the suggestions.");}}
    ref={node=>{if(node)node.setCustomValidity(picked?"":"Choose a location from the suggestions.");}}/>

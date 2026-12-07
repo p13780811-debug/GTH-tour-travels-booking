@@ -99,6 +99,31 @@ try{
  }
  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
  const payload={place:{place_id:"ChIJwe1EZjDG5zsRaYxkjY_tpF0"},checkin:start,checkout:end,occupancies:Buffer.from(JSON.stringify([{adults:2,rooms:2,children:[6]}])).toString("base64")};
+ // User-driven comparison: city selection owns the country, including on app routes.
+ for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",route);
+  await page.goto(origin+surface,{waitUntil:"networkidle"});
+  const comparison=page.locator("#compare-hotel-options");
+  const city=comparison.getByRole("combobox",{name:"City",exact:true});
+  const country=comparison.getByRole("textbox",{name:"Country or region",exact:true});
+  for(const [name,code,label] of [["Mumbai","IN","India"],["Tokyo","JP","Japan"]]){
+   await city.fill(name.slice(0,3));
+   await comparison.getByRole("option",{name:new RegExp(name+" · "+code,"i")}).first().click();
+   assert.equal(await country.inputValue(),label+" ("+code+")");
+   assert.equal(await comparison.locator('input[name="country"]').inputValue(),code);
+   const request=page.waitForRequest(req=>new URL(req.url()).pathname==="/api/hotels/options");
+   await comparison.getByRole("button",{name:"Show booking options",exact:true}).click();
+   const params=new URL((await request).url()).searchParams;
+   assert.equal(params.get("city"),name);assert.equal(params.get("country"),code);
+   await comparison.getByRole("heading",{name:"Booking options for "+name+", "+code,exact:true}).waitFor();
+  }
+  await city.fill("Lon");assert.equal(await country.inputValue(),"");
+  assert.equal(await comparison.locator('input[name="country"]').inputValue(),"");
+  await comparison.getByRole("option",{name:/London · GB/i}).first().click();
+  assert.equal(await country.inputValue(),"United Kingdom (GB)");
+  await page.close();
+ }
  const bookingTargets=[];
  for(const surface of ["/hotels","/app/hotels"])for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
