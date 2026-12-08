@@ -20,7 +20,8 @@ test("hotel Suspense fallback delivers truthful, usable first-render search and 
 
 test("hotel catalog still uses actual API data and source-backed partner handoff",()=>{
  const s=read("src/app/hotels/page.tsx");
- assert.match(s, /useSearchParams/);
+ assert.match(s, /useHotelSearchParams/);
+ assert.match(read("src/components/hotel/useHotelSearchParams.ts"), /useSearchParams\(\)/);
  assert.match(s, /const hotelParams = hotelParamsFor\(1\)/);
  assert.match(s, /fetch\(\`\/api\/hotels\?\$\{hotelParams\}\`/);
  assert.match(s, /<HotelsContent \/>/);
