@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import {useHotelSearchParams} from "./useHotelSearchParams";
+import {usePathname} from "next/navigation";
+import {isHotelSearchPath,useHotelSearchParams} from "./useHotelSearchParams";
 import { ExternalLink, Globe2, ShieldCheck } from "lucide-react";
 import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
   hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
@@ -22,9 +23,10 @@ function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMed
 function serverResultsViewportSnapshot() { return false; }
 
 export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string }) {
-  const displayCurrency=hotelCurrency(currency);
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
   const query = useHotelSearchParams();
+  const pathname=usePathname();
+  const displayCurrency=hotelCurrency(isHotelSearchPath(pathname)?query.get("currency")??currency:currency);
   // A text-only city cannot be converted to a supplier Place ID safely.
   // Carry the intent visibly, then require the official Nuitee destination picker.
   const countryHint = query.get("country") ?? undefined;
