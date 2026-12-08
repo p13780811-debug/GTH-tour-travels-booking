@@ -83,3 +83,13 @@ test("airport extras connect only known internal routes, approved affiliate URLs
   assert.match(source, /rel=\{service\.kind === "partner" \? "noopener noreferrer sponsored"/);
   assert.doesNotMatch(source, /Math\.random|live guaranteed|booked successfully/i);
 });
+
+
+test("lazy transfer mount cancels discarded effect work before inserting supplier script", () => {
+  const code = read("src/components/travel/TransferProviderWidgets.tsx");
+  assert.match(code, /const current = \(\) => !disposed && host\.current === mount && activeRef\.current === active/);
+  assert.match(code, /queueMicrotask\(\(\) => \{\s*if \(!current\(\)\) return;[^]+mount\.appendChild\(script\);/);
+  assert.match(code, /return \(\) => \{\s*disposed = true;[^]+observer\.disconnect\(\);[^]+mount\.replaceChildren\(\);/);
+  assert.match(code, /<div key=\{active\} ref=\{host\}/);
+  assert.match(code, /if \(current\(\) && !hasSupplierContent\(\)\) setLoadState\("error"\);\s*\}, 15000\)/);
+});

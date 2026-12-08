@@ -84,22 +84,34 @@ export default function TransferProviderWidgets() {
     script.charset = "utf-8";
     // Loading a script is not proof that its form appeared. Detect the actual
     // supplier content and surface alternatives instead of an endless spinner.
+    let disposed = false;
+    let timeout: number | undefined;
+    const current = () => !disposed && host.current === mount && activeRef.current === active;
     const hasSupplierContent = () => [...mount.children].some(node => node !== script);
-    const observer = new MutationObserver(() => {
-      if (hasSupplierContent()) setLoadState("loaded");
-    });
-    observer.observe(mount, { childList: true, subtree: true });
-    const timeout = window.setTimeout(() => {
-      if (!hasSupplierContent()) setLoadState("error");
-    }, 15000);
-    script.onload = () => {
-      if (hasSupplierContent()) setLoadState("loaded");
+    const inspect = () => {
+      if (current() && hasSupplierContent()) setLoadState("loaded");
     };
-    script.onerror = () => setLoadState("error");
-    mount.appendChild(script);
+    const observer = new MutationObserver(inspect);
+    observer.observe(mount, { childList: true, subtree: true });
+    script.onload = inspect;
+    script.onerror = () => {
+      if (current()) setLoadState("error");
+    };
+
+    // A client-only lazy mount may replay effects in React Strict Mode.
+    // Defer the insertion until synchronous setup/cleanup has settled so a
+    // discarded effect cannot start a supplier request against a stale host.
+    queueMicrotask(() => {
+      if (!current()) return;
+      timeout = window.setTimeout(() => {
+        if (current() && !hasSupplierContent()) setLoadState("error");
+      }, 15000);
+      mount.appendChild(script);
+    });
 
     return () => {
-      window.clearTimeout(timeout);
+      disposed = true;
+      if (timeout !== undefined) window.clearTimeout(timeout);
       observer.disconnect();
       script.onload = null;
       script.onerror = null;
@@ -171,7 +183,7 @@ export default function TransferProviderWidgets() {
             The search form could not display. Try another search option or continue to a listed booking service below.
           </p>
         )}
-        <div ref={host} aria-label={widgets[active].title} className="mx-auto mt-4 w-full min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full [&_iframe]:w-full" />
+        <div key={active} ref={host} aria-label={widgets[active].title} className="mx-auto mt-4 w-full min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full [&_iframe]:w-full" />
         {active === "airport" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
             <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-soft)]">
