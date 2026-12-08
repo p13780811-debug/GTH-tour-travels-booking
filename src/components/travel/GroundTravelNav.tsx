@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {Plane,Hotel,TrainFront,BusFront,CarFront,Ship,Route} from "lucide-react";
-const links=[["/flights","Flights",Plane],["/hotels","Hotels",Hotel],["/train","Trains",TrainFront],["/bus","Buses",BusFront],["/cars","Car rentals",CarFront],["/ferry","Ferries",Ship],["/transfers","Transfers",Route]] as const;
+const links=[["/transport","All transport",Route],["/flights","Flights",Plane],["/hotels","Hotels",Hotel],["/train","Trains",TrainFront],["/bus","Buses",BusFront],["/cars","Car rentals",CarFront],["/ferry","Ferries",Ship],["/transfers","Transfers",Route]] as const;
 export default function GroundTravelNav(){
  const path=usePathname();
  return <nav aria-label="Connected travel search" className="flex min-w-0 flex-wrap gap-2 py-3">

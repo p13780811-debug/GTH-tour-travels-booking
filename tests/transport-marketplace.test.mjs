@@ -52,7 +52,12 @@ test("car rental widget keeps exact markers and verified provider routes without
   const oldCard = read("src/components/hotel/CarRental.tsx");
   const footer = read("src/components/sections/EcosystemFooter.tsx");
   assert.match(widget,/trs=504342&shmarker=417668/);
-  assert.match(widget,/country=153&city=68511/);
+  const localrent = new URL(widget.match(/export const CAR_WIDGET_URL = "([^"]+)"/)[1]);
+  assert.deepEqual(Object.fromEntries(localrent.searchParams), {
+    trs:"504342", shmarker:"417668.gth_car_rent", locale:"en", country:"14", city:"76611",
+    powered_by:"true", campaign_id:"87", promo_id:"2466",
+  });
+  assert.doesNotMatch(widget,/country=153&city=68511/);
   assert.match(widget,/campaign_id=87&promo_id=2466/);
   assert.match(widget,/document.createElement\("script"\)/);
   assert.match(widget,/mount.appendChild\(script\)/);

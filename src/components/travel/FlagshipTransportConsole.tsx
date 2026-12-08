@@ -58,7 +58,7 @@ function pill(selected: boolean) {
   return selected ? "gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-semibold" : outline;
 }
 
-export default function FlagshipTransportConsole({initialMode,headingClass,enableComparison=false,railOnly=false}:{initialMode:TransportConsoleMode;headingClass:string;enableComparison?:boolean;railOnly?:boolean}) {
+export default function FlagshipTransportConsole({initialMode,headingClass,enableComparison=false,railOnly=false,fixedMode=false}:{initialMode:TransportConsoleMode;headingClass:string;enableComparison?:boolean;railOnly?:boolean;fixedMode?:boolean}) {
   // Prevent pre-hydration clicks being lost when the interactive console mounts.
   const ready = useSyncExternalStore(subscribeToLocation,()=>true,()=>false);
   const [mode,setMode] = useState(initialMode);
@@ -91,7 +91,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
   useEffect(()=>{
     const p=new URLSearchParams(window.location.search);
     const one=(key:string)=>p.getAll(key).length===1?p.get(key):null;
-    const kind=one("mode");if(!railOnly&&(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer")){setMode(kind);setRegion(regionFor(kind));}
+    const kind=one("mode");if(!fixedMode&&!railOnly&&(kind==="train"||kind==="bus"||kind==="ferry"||kind==="transfer")){setMode(kind);setRegion(regionFor(kind));}
     setRailResults(kind==="train"&&one("railSearch")==="1");
     const origin=cleanLinkPlace(one("from"),80),destination=cleanLinkPlace(one("to"),80);
     if(origin)setFrom(origin);if(destination)setTo(destination);
@@ -100,10 +100,10 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
     setRequestedCurrency(cleanLinkCurrency(one("currency")));setRequestedLocale(cleanLinkLocale(one("locale")));
     setRailFallback(kind==="train"&&one("railFallback")==="1");
     if(kind==="train"&&one("railFallback")==="1")setInternationalRail(true);
-  },[railOnly]);
+  },[railOnly,fixedMode]);
   const invalid = useSyncExternalStore(subscribeToLocation,
     () => new URLSearchParams(window.location.search).get("search")==="invalid", () => false);
-  const routes = transportRoutes.filter(route=>(!railOnly||route.mode==="train")&&route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
+  const routes = transportRoutes.filter(route=>(!railOnly||route.mode==="train")&&(!fixedMode||mode==="pass"||route.mode===mode)&&route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
     (preference!=="Direct"||route.direct));
   if (preference==="Fastest") routes.sort((a,b)=>a.minutes-b.minutes);
   if (preference==="Cheapest" && new Set(routes.map(route=>route.currency)).size===1) routes.sort((a,b)=>a.fare-b.fare);
@@ -118,7 +118,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
         <h2 id="transport-console-title" className={headingClass+" text-xl font-semibold sm:text-2xl"}>Find your journey</h2>
         <a href="#route-explorer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--text)] underline-offset-4 hover:underline">Explore routes <ArrowRight size={16}/></a>
       </div>
-      {!railOnly&&<div role="group" aria-label="Transport mode" className="flex flex-wrap gap-2">
+      {!fixedMode&&!railOnly&&<div role="group" aria-label="Transport mode" className="flex flex-wrap gap-2">
         {transportModes.map(([value,label])=>{
           const Icon=icons[value];
           return <button type="button" key={value} disabled={!ready} aria-pressed={mode===value} className={pill(mode===value)} onClick={()=>selectMode(value)}><Icon size={16} aria-hidden="true"/>{label}</button>;
@@ -237,7 +237,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
                 if(route.mode==="train"&&route.region==="India"){
                   // City cards are hints, not exact station identities.
-                  const railPath=window.location.pathname==="/app/train"?"/app/train":"/train";
+                  const railPath=fixedMode?"/transport":window.location.pathname==="/app/train"?"/app/train":"/train";
                   window.location.assign(railPath+"?"+params.toString()+"#journey-search");
                 }
                 else window.location.assign("/go/transport/reserve?"+params.toString());

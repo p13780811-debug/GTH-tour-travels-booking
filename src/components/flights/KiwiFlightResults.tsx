@@ -8,7 +8,7 @@ export const KIWI_RESULTS_WIDGET_URL = "https://tpwidg.com/content?currency=inr&
 
 type LoadState = "loading" | "rendered" | "failed";
 
-export default function KiwiFlightResults({ returnPath }: { returnPath: "/flights" | "/app/flights" }) {
+export default function KiwiFlightResults({ returnPath, transportReturnHref }: { returnPath: "/flights" | "/app/flights" | "/transport"; transportReturnHref?: string }) {
   const [state, setState] = useState<LoadState>("loading");
   const [attempt, setAttempt] = useState(0);
   const host = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export default function KiwiFlightResults({ returnPath }: { returnPath: "/flight
         Explore supplier-provided flight options and confirm the itinerary, currency, baggage and final fare with the booking provider.
         This search uses its own selection and configured INR display.
       </p>
-      <a href={returnPath + "#flight-search"} className="gth-btn mt-3 inline-flex items-center">Return to main flight search</a>
+      <a href={returnPath === "/transport" ? (transportReturnHref ?? "/transport?mode=flight#transport-workspace") : returnPath + "#flight-search"} className="gth-btn mt-3 inline-flex items-center">Return to main flight search</a>
       {state === "loading" && <p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Loading additional flight options…</p>}
       {state === "failed" && <div className="mt-3">
         <p role="alert" className="text-sm text-[var(--text-soft)]">The additional search could not display. Retry or return to the main flight search.</p>
