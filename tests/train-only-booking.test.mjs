@@ -48,7 +48,9 @@ test("city-only, wrong-country and invalid inputs never make a partner route",()
  const railPage=read("src/components/travel/FlagshipTransportConsole.tsx");
  assert.match(railPage,/RailStationInput name="from"/);
  assert.match(railPage,/RailStationInput name="to"/);
- assert.match(railPage,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
+ assert.match(railPage,/formAction=\{mode==="train"\?"\/go\/transport\/search":undefined\}/);
+ assert.doesNotMatch(railPage,/formAction=\{mode==="train"\?"\/train#journey-search"/);
+ assert.match(read("src/app/app/train/page.tsx"),/FlagshipTransportPage mode="train" railOnly/);
 });
 
 test("Find Trains directly submits reviewed station pairs and retains official-only options without a reload",()=>{
@@ -81,4 +83,29 @@ test("Find Trains directly submits reviewed station pairs and retains official-o
   assert.deepEqual(actual.states,[["fallback",false],["results",true]]);
  }
  const invalidDate=submit({date:"2026-12-32"});assert.deepEqual(invalidDate.navigations,[]);
+});
+
+test("native train form sends reviewed exact stations to the secure train-only provider and keeps unknown pairs local",async()=>{
+ const mod={exports:{}};
+ const source=ts.transpileModule(read("src/app/go/transport/search/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+ vm.runInNewContext(source,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:n=>{
+  if(n==="next/server")return {NextResponse:{redirect:(target,status)=>new Response(null,{status,headers:{location:String(target)}})}};
+  if(n==="@/lib/travel/rail-booking-choices")return {railBookingChoices};
+  throw Error(n);
+ }});
+ async function submit(to,extra=""){
+  const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"train",from:"IN-CSMT",to,date:tomorrow,people:"2",railSearch:"1"})+extra;
+  const result=await mod.exports.GET({nextUrl:new URL(url),url});
+  assert.equal(result.status,303);assert.match(result.headers.get("cache-control"),/no-store/);
+  return new URL(result.headers.get("location"));
+ }
+ for(const [to,path] of [["IN-PUNE","/en/train/mumbai-cst/pune-jn"],["IN-MAO","/en/train/mumbai-cst/madgaon"]]){
+  const url=await submit(to);assert.equal(url.hostname,"12go.asia");assert.equal(url.pathname,path);
+  assert.equal(url.searchParams.get("date"),tomorrow);assert.equal(url.searchParams.get("people"),"2");assert.equal(url.searchParams.get("z"),"17380992");
+ }
+ const unknown=await submit("IN-KRMI");assert.equal(unknown.pathname,"/train");assert.equal(unknown.searchParams.get("to"),"IN-KRMI");
+ for(const [to,extra] of [["IN-CSMT",""],["IN-PUNE","&redirect=bad"],["IN-PUNE","&people=4"]]){
+  const invalid=await submit(to,extra);assert.equal(invalid.pathname,"/train");assert.equal(invalid.searchParams.get("search"),"invalid");
+ }
 });
