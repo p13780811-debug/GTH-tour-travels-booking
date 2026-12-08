@@ -6,8 +6,9 @@ test("unified transport hub mounts exactly the selected existing booking surface
  const page=read("src/app/transport/page.tsx");
  for(const mode of ["flight","train","bus","ferry","transfer","cars","cruise","pass"])assert.ok(page.includes('mode:"'+mode+'"'),mode);
  assert.match(page,/mode==="flight"\?<FlightPartnerComparison[^]+:<KiwiFlightResults/);
- assert.match(page,/mode==="transfer"&&<><TransferProviderWidgets\/><AirportJourneyServices\/>/);
- assert.match(page,/mode==="cars"&&<><TravelpayoutsCarWidget\/>/);
+ assert.match(page,/mode==="transfer"&&<>{!dedicated&&<TransferProviderWidgets\/>}<AirportJourneyServices\/>/);
+ assert.match(page,/dedicated&&mode==="transfer"&&<TransferProviderWidgets initialWidget=\{initialTransfer\} dedicated\/>/);
+ assert.match(page,/mode==="cars"&&<>{dedicated\?<TravelpayoutsCarWidget initialSupplier=\{initialCar\} dedicated\/>:<TravelpayoutsCarWidget\/>}/);
  assert.match(page,/<FlagshipTransportConsole[^>]+fixedMode/);
  assert.match(page,/action="\/cruises#cruise-options"/);
  assert.doesNotMatch(page,/tpwidg\.com|Math\.random|dangerouslySetInnerHTML/);

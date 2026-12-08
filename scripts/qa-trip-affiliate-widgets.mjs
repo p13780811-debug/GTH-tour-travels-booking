@@ -72,16 +72,20 @@ try{
   // response. This proves rendering and tracking, not live provider inventory.
   const transferRequests=[];
   const transferScript=url=>url.protocol==="https:"&&url.hostname==="tpwidg.com"&&url.pathname==="/content"&&url.searchParams.get("promo_id")==="3879";
-  await page.route(transferScript,route=>{
+  await page.context().route(transferScript,route=>{
    transferRequests.push(route.request().url());
    return route.fulfill({contentType:"application/javascript",body:`const form=document.createElement("form");form.setAttribute("aria-label","Transfer provider fixture");const pickup=document.createElement("input");pickup.setAttribute("aria-label","Pickup location");const dropoff=document.createElement("input");dropoff.setAttribute("aria-label","Drop-off location");const button=document.createElement("button");button.type="button";button.textContent="Search transfers";form.append(pickup,dropoff,button);document.currentScript.after(form);`});
   });
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
   const transferNav=page.getByRole("navigation",{name:"Choose transport service",exact:true}).getByRole("link",{name:"Airport transfers",exact:true});
+  const popupPromise=page.waitForEvent("popup");
   await transferNav.click();
-  await page.waitForURL(url=>url.pathname==="/transport"&&url.searchParams.get("mode")==="transfer");
-  assert.equal(await transferNav.getAttribute("aria-current"),"page");
-  const transferWidget=page.locator('section[aria-labelledby="transfer-provider-heading"]');
+  const bookingPage=await popupPromise;
+  await bookingPage.waitForURL(url=>url.pathname==="/transport/book/transfer");
+  assert.equal(await transferNav.getAttribute("target"),"_blank");
+  assert.equal(await bookingPage.locator('[data-transport-booking="true"]').count(),1);
+  assert.equal(await page.locator('section[aria-labelledby="transfer-provider-heading"]').count(),0);
+  const transferWidget=bookingPage.locator('section[aria-labelledby="transfer-provider-heading"]');
   await transferWidget.getByRole("heading",{name:"Search transfer options",exact:true}).waitFor({state:"visible"});
   const supplierForm=transferWidget.getByRole("form",{name:"Transfer provider fixture",exact:true});
   await supplierForm.getByRole("button",{name:"Search transfers",exact:true}).waitFor({state:"visible"});
@@ -95,10 +99,10 @@ try{
   assert.equal(supplierUrl.searchParams.get("shmarker"),"417668.gth_transfers_kiwitaxi");
   assert.equal(supplierUrl.searchParams.get("campaign_id"),"1");
   assert.equal(supplierUrl.searchParams.get("promo_id"),"3879");
-  await page.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();
-  const transferForm=page.locator('#journey-search form[action="/go/transport/reserve"]');
+  await bookingPage.getByRole("button",{name:"Find Transfers",exact:true}).waitFor();
+  const transferForm=bookingPage.locator('#journey-search form[action="/go/transport/reserve"]');
   assert.equal(await transferForm.locator('input[name="mode"]').inputValue(),"transfer");
-  await page.waitForFunction(mode=>document.documentElement.classList.contains("dark")===(mode==="night"),theme);
+  await bookingPage.waitForFunction(mode=>document.documentElement.classList.contains("dark")===(mode==="night"),theme);
   assert.equal(await transferForm.locator('button[type="submit"]').count(),1);
   await transferForm.locator('input[name="from"]').fill("Mumbai");await transferForm.locator('input[name="to"]').fill("Pune");
   await transferForm.getByRole("button",{name:"Tomorrow",exact:true}).click();
@@ -108,7 +112,7 @@ try{
   const target=new URL(handoff.headers().location);
   assert.deepEqual([target.protocol,target.host],["https:","transport.gthproglobal.com"]);assert.equal(target.pathname,"/en/taxi/mumbai/pune");assert.equal(target.searchParams.get("date"),departure);assert.equal(target.searchParams.get("people"),"1");
   const jr=await page.request.get(base+"/go/transport/reserve?pass=japan",{maxRedirects:0});assert.equal(jr.status(),303);assert.ok(["tp.media","www.klook.com"].includes(new URL(jr.headers().location).hostname));
-  const card=page.locator("#route-explorer article").first();
+  const card=bookingPage.locator("#route-explorer article").first();
   await card.waitFor();
   const colors=await card.evaluate(el=>{
     const canvas=document.createElement("canvas");canvas.width=canvas.height=1;const ctx=canvas.getContext("2d");
@@ -122,8 +126,9 @@ try{
   });
   assert.ok(colors.contrast>=3,"Route heading must remain readable: "+JSON.stringify(colors));
   if(theme==="night")assert.ok(colors.background<0.5,"Night card must not be white");
-  await page.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
-  await page.unroute(transferScript);
+  await bookingPage.screenshot({path:folder+"/transport-"+width+"-"+theme+".png",fullPage:true,timeout:20000});
+  await bookingPage.close();
+  await page.context().unroute(transferScript);
   // Deterministic native-widget contract fixture: no actual fare/provider calls.
   await page.route(/https:\/\/(?:tpwidg|tpwgts)\.com\/wl_web\/main\.js/,route=>route.fulfill({contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:`document.querySelector('#tpwl-search').innerHTML='<button type="submit">Search flights</button>';document.querySelector('#tpwl-tickets').innerHTML='<button>Select</button><button>Filters</button>';`}));
   for(const flightPath of ["/flights","/app/flights"]){
