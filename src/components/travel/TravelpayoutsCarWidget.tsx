@@ -35,6 +35,7 @@ export default function TravelpayoutsCarWidget() {
   const [active, setActive] = useState<Supplier>("qeeq");
   const [status, setStatus] = useState<Status>("loading");
   const mountRef = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -47,21 +48,53 @@ export default function TravelpayoutsCarWidget() {
     script.src = suppliers[active].script;
     script.async = true;
     script.charset = "utf-8";
-    script.onload = () => setStatus("loaded");
-    script.onerror = () => setStatus("failed");
+    // Downloading a script is not proof that a booking surface appeared.
+    let disposed = false;
+    const hasBookingSurface = () => {
+      const hasFrame = Array.from(mount.querySelectorAll("iframe")).some(frame => {
+        const src = frame.getAttribute("src")?.trim();
+        return Boolean(src && src !== "about:blank" && !frame.hidden &&
+          frame.getAttribute("aria-hidden") !== "true");
+      });
+      const hasInlineForm = Boolean(mount.querySelector("form input:not([type=hidden]), form select")) &&
+        Boolean(mount.querySelector("form button, form input[type=submit]"));
+      return hasFrame || hasInlineForm;
+    };
+    const inspect = () => {
+      if (!disposed && hasBookingSurface()) setStatus("loaded");
+    };
+    const observer = new MutationObserver(inspect);
+    observer.observe(mount, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ["src", "hidden", "aria-hidden"] });
+    const timeout = window.setTimeout(() => {
+      if (!disposed) setStatus(hasBookingSurface() ? "loaded" : "failed");
+    }, 15000);
+    script.onload = inspect;
+    script.onerror = () => {
+      if (!disposed && !hasBookingSurface()) setStatus("failed");
+    };
     mount.appendChild(script);
+    inspect();
 
     return () => {
+      disposed = true;
+      window.clearTimeout(timeout);
+      observer.disconnect();
       script.onload = null;
       script.onerror = null;
       mount.replaceChildren();
     };
-  }, [active]);
+  }, [active, attempt]);
 
   function selectSupplier(next: Supplier) {
     if (next === active) return;
     setStatus("loading");
     setActive(next);
+  }
+
+  function retrySupplier() {
+    setStatus("loading");
+    setAttempt(value => value + 1);
   }
 
   return (
@@ -85,21 +118,35 @@ export default function TravelpayoutsCarWidget() {
       <div className="mt-5 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 sm:p-5">
         <h3 className="font-semibold">{suppliers[active].title}</h3>
 
-        <a href={suppliers[active].website} target="_blank" rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">
-          Open provider website (untracked) <ExternalLink size={15} aria-hidden="true" />
-        </a>
         {status === "loading" && <p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Loading supplier tool…</p>}
         {status === "failed" && (
-          <p role="alert" className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
-            This supplier tool could not load. Browser privacy settings or the partner network may block scripts.
-            You can still visit the independent provider site below.
-          </p>
+          <div className="mt-3 space-y-3">
+            <p role="alert" className="text-sm leading-6 text-[var(--text-soft)]">
+              The booking form could not display. Retry the connected search or switch to the other connected rental search.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={retrySupplier}
+                className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold">
+                Retry booking search
+              </button>
+              <button type="button" onClick={() => selectSupplier(active === "qeeq" ? "localrent" : "qeeq")}
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">
+                Try another connected search
+              </button>
+            </div>
+            <details className="text-xs leading-6 text-[var(--text-soft)]">
+              <summary className="cursor-pointer">Independent website (untracked)</summary>
+              <a href={suppliers[active].website} target="_blank" rel="noopener noreferrer"
+                className="mt-2 inline-flex min-h-11 items-center gap-2 underline">
+                Open independent provider website <ExternalLink size={15} aria-hidden="true" />
+              </a>
+              <p>This direct website link is not an affiliate-tracked handoff.</p>
+            </details>
+          </div>
         )}
-        <div ref={mountRef} className="mt-5 min-h-24 min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full"
+        <div key={active + ":" + attempt} ref={mountRef} className="mt-5 min-h-24 min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full"
           aria-label={suppliers[active].title} />
         <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">{suppliers[active].description}</p>
-        <p className="mt-2 text-xs text-[var(--text-soft)]">The website link is a direct provider link, not an affiliate-tracked handoff.</p>
       </div>
 
       <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">

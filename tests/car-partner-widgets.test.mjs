@@ -37,3 +37,18 @@ test("existing worldwide car marketplace and transfer separation are retained", 
   assert.match(page, /affiliate-disclosure/);
   assert.doesNotMatch(page, /redirect\("\/transfers"\)|mock prices|reservation confirmed/);
 });
+
+test("car widget waits for supplier surface and offers connected retry before independent fallback", () => {
+  const widget = read("src/components/travel/TravelpayoutsCarWidget.tsx");
+  assert.match(widget, /script\.onload = inspect/);
+  assert.doesNotMatch(widget, /script\.onload = \(\) => setStatus\("loaded"\)/);
+  assert.match(widget, /mount\.querySelectorAll\("iframe"\)/);
+  assert.match(widget, /new MutationObserver\(inspect\)/);
+  assert.match(widget, /window\.clearTimeout\(timeout\)/);
+  assert.match(widget, /observer\.disconnect\(\)/);
+  assert.match(widget, /key=\{active \+ ":" \+ attempt\}/);
+  assert.match(widget, /onClick=\{retrySupplier\}/);
+  assert.match(widget, /Try another connected search/);
+  assert.ok(widget.indexOf('status === "failed" &&') < widget.indexOf('href={suppliers[active].website}'));
+  assert.match(widget, /Independent website \(untracked\)/);
+});
