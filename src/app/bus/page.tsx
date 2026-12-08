@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function BusPage() {
-  return <FlagshipTransportPage mode="bus"/>;
+  return <FlagshipTransportPage mode="bus" enableComparison/>;
 }

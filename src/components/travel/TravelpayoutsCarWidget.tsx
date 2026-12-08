@@ -9,16 +9,18 @@ import { CarFront, ExternalLink, ShieldCheck } from "lucide-react";
 export const CAR_WIDGET_URL = "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&country=153&city=68511&powered_by=true&campaign_id=87&promo_id=2466";
 export const QEEQ_WIDGET_URL = "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&powered_by=true&campaign_id=172&promo_id=4850";
 
+// Add future approved supplier widgets here, never from visitor-supplied URLs.
+// Keep reviewed campaign parameters and each supplier capability explicit.
 const suppliers = {
   qeeq: {
-    label: "QEEQ",
+    label: "Worldwide car search",
     title: "QEEQ car-rental search",
     description: "Search for car rentals with the QEEQ affiliate widget. Availability, costs, deposit terms and geographic coverage depend on the provider.",
     script: QEEQ_WIDGET_URL,
     website: approvedDiscoveryHref("https://www.qeeq.com/"),
   },
   localrent: {
-    label: "Localrent",
+    label: "Regional car search",
     title: "Localrent featured city search",
     description: "This Localrent affiliate widget includes a specific country and city preset (country=153, city=68511). It is not an all-countries inventory feed; change location inside the supplier widget if supported.",
     script: CAR_WIDGET_URL,
@@ -66,7 +68,7 @@ export default function TravelpayoutsCarWidget() {
     <section id="car-rental-offers" aria-labelledby="car-widget-heading"
       className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7">
       <p className="hidden sm:block text-xs font-bold uppercase tracking-widest text-[var(--gold)]">GTH Mobility · Rental Search Options</p>
-      <h2 id="car-widget-heading" className="mt-0 sm:mt-3 text-xl sm:text-2xl font-semibold">Compare rental-car providers</h2>
+      <h2 id="car-widget-heading" className="mt-0 sm:mt-3 text-xl sm:text-2xl font-semibold">Find car rentals</h2>
 
 
       <div role="group" aria-label="Car rental suppliers" className="mt-5 flex flex-wrap gap-2">
@@ -85,7 +87,7 @@ export default function TravelpayoutsCarWidget() {
 
         <a href={suppliers[active].website} target="_blank" rel="noopener noreferrer"
           className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">
-          Open {suppliers[active].label} search <ExternalLink size={15} aria-hidden="true" />
+          Open provider website (untracked) <ExternalLink size={15} aria-hidden="true" />
         </a>
         {status === "loading" && <p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Loading supplier tool…</p>}
         {status === "failed" && (
@@ -101,7 +103,7 @@ export default function TravelpayoutsCarWidget() {
       </div>
 
       <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">
-        Choose the QEEQ or Localrent partner search. Only the selected provider widget loads,
+        Choose a rental search. Only the selected provider widget loads,
         avoiding duplicate third-party tools. Bookings, vehicle availability, payment and support remain with the supplier.
       </p>
 
