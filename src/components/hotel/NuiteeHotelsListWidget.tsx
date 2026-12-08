@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState} from "react";
-import {HOTEL_BOOKING_ORIGIN,HOTEL_WIDGET_SCRIPT} from "@/lib/travel/hotel-whitelabel";
+import {loadNuiteeSdk,initializeNuiteeSdk} from "./nuitee-sdk";
 import {hotelWhiteLabelSearchUrl,resolveHotelDates} from "@/lib/travel/hotel-routing";
 import {connectNuiteeWidgetTheme} from "./nuitee-widget-theme";
 import styles from "./NuiteeHotelsListWidget.module.css";
@@ -17,41 +17,6 @@ type LiteHotelsListOptions={
   deepLinkParams:string;
   labelsOverride:{searchAction:string;placePlaceholderText:string};
 };
-type LiteHotelsListSdk={
-  init:(options:{domain:string;deepLinkParams:string})=>void;
-  HotelsList:{create:(options:LiteHotelsListOptions)=>unknown};
-};
-type LiteWindow=Window & {LiteAPI?:LiteHotelsListSdk};
-
-const DOMAIN=new URL(HOTEL_BOOKING_ORIGIN).hostname;
-const SCRIPT_ID="gth-nuitee-hotels-list-sdk";
-
-function loadNuiteeHotelsSdk():Promise<LiteHotelsListSdk>{
-  const loaded=(window as LiteWindow).LiteAPI;
-  if(loaded?.HotelsList?.create)return Promise.resolve(loaded);
-  return new Promise((resolve,reject)=>{
-    let script=document.getElementById(SCRIPT_ID) as HTMLScriptElement|null;
-    const finish=()=>{
-      const sdk=(window as LiteWindow).LiteAPI;
-      if(sdk?.HotelsList?.create)resolve(sdk);
-      else reject(new Error("Nuitee Hotels List SDK is unavailable"));
-    };
-    const fail=()=>reject(new Error("Could not load Nuitee Hotels List SDK"));
-    if(script){
-      script.addEventListener("load",finish,{once:true});
-      script.addEventListener("error",fail,{once:true});
-      return;
-    }
-    script=document.createElement("script");
-    script.id=SCRIPT_ID;
-    script.src=HOTEL_WIDGET_SCRIPT;
-    script.async=true;
-    script.addEventListener("load",finish,{once:true});
-    script.addEventListener("error",fail,{once:true});
-    document.head.appendChild(script);
-  });
-}
-
 /** Official first-party Nuitee SDK: real supplier imagery and exact hotel
  * booking click-through to our configured White Label. No catalogue API key.
  * Never intercept supplier hotel clicks or substitute an OSM identity.
@@ -83,11 +48,11 @@ export default function NuiteeHotelsListWidget({
     if(initialized.current)return;
     if(!/^ChIJ[A-Za-z0-9_-]{12,80}$/.test(placeId))return;
     let live=true;
-    void loadNuiteeHotelsSdk().then(sdk=>{
+    void loadNuiteeSdk("HotelsList").then(sdk=>{
       if(!live||initialized.current)return;
       initialized.current=true;
       try{
-        sdk.init({domain:DOMAIN,deepLinkParams});
+        initializeNuiteeSdk(sdk);
         const color=getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
         const options:LiteHotelsListOptions={
           selector:"#"+id,

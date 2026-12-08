@@ -1,26 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ExternalLink, Globe2, RotateCcw, ShieldCheck } from "lucide-react";
-import { HOTEL_BOOKING_ORIGIN, HOTEL_WIDGET_SCRIPT, hotelBookingParams,
-  hotelWidgetSearchParams, hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { ExternalLink, Globe2, ShieldCheck } from "lucide-react";
+import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
+  hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import NativeHotelSearch from "./NativeHotelSearch";
 import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
 import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
-
-type SearchSDK = {
-  init: (options: { domain: string; deepLinkParams: string }) => void;
-  SearchBar: { create: (options: {
-    selector: string; primaryColor: string;
-    labelsOverride: { searchAction: string; placePlaceholderText: string };
-    onSearchClick: (value: unknown) => void;
-  }) => Promise<void> };
-};
-type WidgetWindow = Window & { LiteAPI?: SearchSDK };
-// Vendor styles/listeners are confined to a disposable document, not the GTH shell.
-const searchDocument = '<!doctype html><html lang="en" class="gth-hotel-widget-root"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Search worldwide hotels</title></head><body class="gth-hotel-search-widget"><main id="gth-hotel-search"></main></body></html>';
 
 // A hosted cross-origin booking page cannot inherit our responsive card styles.
 // Keep it embedded only when the viewport has room for the supplier layout.
@@ -33,9 +21,8 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, nativeSearch = true }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;nativeSearch?:boolean }) {
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
   const displayCurrency=hotelCurrency(currency);
-  const router = useRouter();
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
   const query = useSearchParams();
   // A text-only city cannot be converted to a supplier Place ID safely.
@@ -49,16 +36,8 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   const restoredQuery = restored ? hotelBookingParams(restored).toString() : "";
   const [bookingQuery, setBookingQuery] = useState(restoredQuery);
   const [showSearch, setShowSearch] = useState(!restoredQuery);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const searchFrame = useRef<HTMLIFrameElement>(null);
-  const dispose = useRef<(() => void) | null>(null);
-  const initializedDocument = useRef<Document | null>(null);
-  const resultSection = useRef<HTMLDivElement>(null);
-  const scrollToResults = useRef(false);
   // Public supplier URLs work independently of GTH redirect-route deployment/protection.
-  // The same strict allowlist validates both SDK callbacks and restored query strings.
+  // Saved booking URLs continue through the existing strict allowlist.
   const selectedStay = bookingQuery ? parseHotelBookingSearch(new URLSearchParams(bookingQuery)) : null;
   const handoff = selectedStay ? hotelWhiteLabelUrl(selectedStay) : "";
   // When a first-party card/master search explicitly supplied a city, use
@@ -100,165 +79,6 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     setBookingQuery(restoredQuery);
     if (restoredQuery) setShowSearch(false);
   }, [restoredQuery]);
-  useEffect(() => () => { dispose.current?.(); }, []);
-  useEffect(() => {
-    if (!bookingQuery || showSearch || !scrollToResults.current) return;
-    scrollToResults.current = false;
-    resultSection.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [bookingQuery, showSearch]);
-
-  const search = useCallback((payload: unknown) => {
-    const params = hotelWidgetSearchParams(payload, displayCurrency);
-    if (!params) {
-      setError("Please select a destination, valid stay dates and guest ages, then search again.");
-      return;
-    }
-    const stay = parseHotelBookingSearch(params);
-    if (!stay) return;
-    if (directHandoff || !window.matchMedia(embeddedResultsMedia).matches) {
-      // Same-tab navigation gives the supplier the actual phone viewport and
-      // leaves Back pointing to the search, rather than a redirect loop.
-      window.location.assign(hotelWhiteLabelUrl(stay));
-      return;
-    }
-    const value = params.toString();
-    dispose.current?.();
-    scrollToResults.current = true;
-    setError(""); setBookingQuery(value); setShowSearch(false);
-    router.replace(`${searchPath}?view=booking&${value}`, { scroll: false });
-  }, [router, searchPath, displayCurrency, directHandoff]);
-
-  const loadSearch = useCallback(async () => {
-    const frame = searchFrame.current, doc = frame?.contentDocument;
-    const win = frame?.contentWindow as WidgetWindow | null;
-    if (!frame || !doc || !win || initializedDocument.current === doc) return;
-    dispose.current?.();
-    initializedDocument.current = doc;
-    let active = true;
-    let layoutObserver: MutationObserver | undefined;
-    let themeObserver: MutationObserver | undefined;
-    let resizeObserver: ResizeObserver | undefined;
-    const deadline = window.setTimeout(() => {
-      if (active) { setLoading(false); setError("Hotel search is taking longer than expected. Retry or open our secure booking site below."); }
-    }, 20000);
-    let revealedPopup: HTMLElement | null = null;
-    let revealedBottom = 0;
-    const resize = () => {
-      // Dynamic content height is layout state. Visual styles stay in globals.css.
-      if (!active) return;
-      let bottom = doc.body.scrollHeight;
-      let visiblePopup: HTMLElement | null = null;
-      for (const popup of doc.querySelectorAll<HTMLElement>(".simple-typeahead-list")) {
-        if (!popup.getClientRects().length || win.getComputedStyle(popup).visibility === "hidden") continue;
-        bottom = Math.max(bottom, popup.getBoundingClientRect().bottom + win.scrollY);
-        visiblePopup = popup;
-      }
-      const height = String(Math.min(1200, Math.max(110, Math.ceil(bottom) + 24)));
-      if (frame.height !== height) frame.height = height;
-      // A fixed dropdown can fit its iframe yet still be below the outer viewport.
-      // Reveal only a newly opened/growing popup while the visitor is interacting.
-      // Never steal scroll on unrelated mutations or after the visitor scrolls.
-      if (!visiblePopup) { revealedPopup = null; revealedBottom = 0; return; }
-      const bounds = visiblePopup.getBoundingClientRect();
-      const changed = revealedPopup !== visiblePopup || bounds.bottom > revealedBottom + 1;
-      revealedPopup = visiblePopup;
-      revealedBottom = bounds.bottom;
-      if (changed && (doc.activeElement === doc.querySelector(".search-input") || visiblePopup.contains(doc.activeElement))) {
-        const frameBounds = frame.getBoundingClientRect();
-        if (frameBounds.top + bounds.bottom > window.innerHeight - 24 || frameBounds.top + bounds.top < 24) {
-          frame.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-        }
-      }
-    };
-    dispose.current = () => {
-      active = false; window.clearTimeout(deadline);
-      layoutObserver?.disconnect(); themeObserver?.disconnect(); resizeObserver?.disconnect();
-      win.removeEventListener("resize", resize);
-    };
-    setLoading(true); setError("");
-    const syncTheme = () => {
-      doc.documentElement.className = `${document.documentElement.className} gth-hotel-widget-root`;
-    };
-    syncTheme();
-    themeObserver = new MutationObserver(syncTheme);
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const script = doc.createElement("script");
-        script.src = HOTEL_WIDGET_SCRIPT;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Hotel search unavailable"));
-        doc.head.appendChild(script);
-      });
-      if (!active) return;
-      if (!win.LiteAPI) throw new Error("Hotel search unavailable");
-      const color = getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
-      win.LiteAPI.init({ domain: new URL(HOTEL_BOOKING_ORIGIN).hostname, deepLinkParams: `language=en&currency=${displayCurrency}` });
-      await win.LiteAPI.SearchBar.create({
-        selector: "#gth-hotel-search", primaryColor: color,
-        labelsOverride: { searchAction: "Find rooms", placePlaceholderText: "City, airport or landmark worldwide" },
-        onSearchClick: value => { if (active) search(value); },
-      });
-      if (!active) return;
-      // The supplier may inject its light-theme CSS while creating SearchBar.
-      // Apply the existing GTH global stylesheet LAST inside this isolated frame;
-      // do not add a second theme or alter the booking/provider callbacks.
-      for (const sheet of document.querySelectorAll('link[rel="stylesheet"], style')) {
-        doc.head.appendChild(sheet.cloneNode(true));
-      }
-      const enhanced = new WeakSet<HTMLElement>();
-      const enhanceSearchControls = () => {
-        const destination = doc.querySelector<HTMLInputElement>(".search-input");
-        destination?.setAttribute("aria-label", "Worldwide hotel destination");
-        const controls: [string, string][] = [
-          [".desktop-dates .date-description", "Choose check-in and checkout dates"],
-          [".mobile-checkin .date-description", "Choose check-in date"],
-          [".mobile-checkout .date-description", "Choose checkout date"],
-          [".field.last > span", "Choose guests and rooms; guest counts apply per room"],
-        ];
-        for (const [selector, label] of controls) {
-          const control = doc.querySelector<HTMLElement>(selector);
-          if (!control) continue;
-          control.setAttribute("role", "button"); control.tabIndex = 0;
-          control.setAttribute("aria-label", label);
-          if (!enhanced.has(control)) control.addEventListener("keydown", event => {
-            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); control.click(); }
-          });
-          enhanced.add(control);
-        }
-      };
-      enhanceSearchControls();
-      const labelGuestControls = () => {
-        for (const row of doc.querySelectorAll(".guest-control")) {
-          const label = row.querySelector("label")?.textContent?.trim();
-          if (!label) continue;
-          const buttons = row.querySelectorAll("button");
-          buttons[0]?.setAttribute("aria-label", `Decrease ${label.toLowerCase()}`);
-          buttons[1]?.setAttribute("aria-label", `Increase ${label.toLowerCase()}`);
-          row.querySelector("input")?.setAttribute("aria-label", label);
-        }
-      };
-      layoutObserver = new MutationObserver(() => { enhanceSearchControls(); labelGuestControls(); resize(); });
-      layoutObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-      resizeObserver = new ResizeObserver(resize);
-      resizeObserver.observe(doc.body);
-      win.addEventListener("resize", resize);
-      resize(); window.clearTimeout(deadline); setLoading(false);
-    } catch {
-      if (active) {
-        window.clearTimeout(deadline); setLoading(false);
-        setError("Hotel search could not load. Retry or use our secure booking site below.");
-      }
-    }
-  }, [search, displayCurrency]);
-
-  // A streamed srcDoc can finish loading before React hydrates on a direct
-  // visit. Bootstrap the already-ready document as well as listening to load.
-  // The document guard makes those two paths share one SDK initialization.
-  useEffect(() => {
-    if (!nativeSearch && showSearch && searchFrame.current?.contentDocument?.readyState === "complete") void loadSearch();
-  }, [loadSearch, showSearch, attempt, nativeSearch]);
-
   const searchToggle = bookingQuery ? <button type="button" className="gth-btn gth-hotel-booking-action" aria-expanded={showSearch}
       aria-controls="hotel-live-search" onClick={() => setShowSearch(value => !value)}>
       {showSearch ? "Hide new search" : "Start a new hotel search"}
@@ -293,20 +113,10 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
     {showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
-      {nativeSearch ? <NativeHotelSearch key={displayCurrency} currency={displayCurrency}/> : <>
-      {loading && <p role="status">Loading worldwide hotel search…</p>}
-      <iframe key={attempt} ref={searchFrame} srcDoc={searchDocument} onLoad={() => void loadSearch()}
-        title="Worldwide hotel destination, dates and guests" className="gth-hotel-search-frame" height="110"
-        aria-describedby="hotel-room-occupancy-help" sandbox="allow-scripts allow-same-origin" />
-      </>}
+      <NativeHotelSearch key={displayCurrency} currency={displayCurrency}/>
       <p id="hotel-room-occupancy-help">Guests and child ages apply to each room. For rooms with different guests, use the secure booking site.</p>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}
-    {error && <div role="alert" className="gth-hotel-booking-error"><p>{error}</p>
-      <button type="button" className="gth-btn gth-hotel-booking-action" onClick={() => {
-        dispose.current?.(); setLoading(true); setError(""); setShowSearch(true); setAttempt(value => value + 1);
-      }}><RotateCcw size={16} aria-hidden="true" /> Retry hotel search</button>
-    </div>}
     {!handoff && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
@@ -317,7 +127,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       </a>
     </aside>}
 
-    <div ref={resultSection} className="gth-hotel-booking-results">
+    <div className="gth-hotel-booking-results">
       {handoff && <>
         <div className="gth-hotel-booking-heading"><div><h3>{embedResults ? "Your stay, rooms and booking options" : "Your hotel results"}</h3>
           <p>{embedResults ? "Explore hotel details below. Use the secure booking site for a full-window experience and payment." : "View hotels, total prices and room options on our secure booking site."}</p></div>

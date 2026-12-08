@@ -22,30 +22,11 @@ test("mobile hotel search occupies available screen width using existing central
  assert.doesNotMatch(mobile,/#fff|#ffffff|background:\s*white|color:\s*white/);
 });
 
-test("isolated vendor search, theme sync, mobile full-window handoff remain functional",()=>{
- assert.match(search,/HOTEL_WIDGET_SCRIPT/);
- assert.match(search,/win\.LiteAPI\.SearchBar\.create/);
- assert.match(search,/onSearchClick: value => \{ if \(active\) search\(value\); \}/);
- assert.match(search,/hotelWidgetSearchParams\(payload, displayCurrency\)/);
- assert.match(search,/window\.location\.assign\(hotelWhiteLabelUrl\(stay\)\)/);
- assert.match(search,/new MutationObserver\(syncTheme\)/);
- assert.match(search,/srcDoc=\{searchDocument\}/);
+test("native supplier search has no legacy iframe or GTH DOM mutation",()=>{
+ const native=readFileSync("src/components/hotel/NativeHotelSearch.tsx","utf8");
+ assert.match(search,/<NativeHotelSearch/);
+ assert.doesNotMatch(search,/srcDoc|searchDocument|loadSearch/);
+ assert.match(native,/sdk\.SearchBar\.create/);
+ assert.doesNotMatch(native,/MutationObserver|styles\.supplier|connectNuiteeWidgetTheme/);
  assert.match(supplier,/https:\/\/hotel\.gthproglobal\.com/);
-});
-
-test("supplier hotel search respects global dark tokens and loads them after vendor CSS",()=>{
- const dark=css.slice(css.indexOf("/* Supplier SearchBar can inject white field surfaces"));
- assert.ok(dark.includes("html.gth-hotel-widget-root.dark body.gth-hotel-search-widget"));
- for(const token of ["--card","--text","--text-soft","--border","--btn-bg","--btn-text"]){
-   assert.ok(dark.includes("var("+token+")"),"reuse global token "+token);
- }
- assert.match(dark,/html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar \.field/);
- assert.match(dark,/html\.gth-hotel-widget-root\.dark body\.gth-hotel-search-widget \.search-bar \.mobile-checkin/);
- assert.match(dark,/\.search-bar input::placeholder/);
- assert.match(dark,/color-scheme: dark/);
- assert.doesNotMatch(dark,/background:\s*(?:white|#fff(?:fff)?)\b/i);
- const sdkCreation=search.indexOf("await win.LiteAPI.SearchBar.create(");
- const stylesheetCopy=search.indexOf('for (const sheet of document.querySelectorAll');
- assert.ok(sdkCreation>0 && stylesheetCopy>sdkCreation,"GTH CSS must follow injected vendor styling");
- assert.match(search,/doc\.documentElement\.className =/);
 });

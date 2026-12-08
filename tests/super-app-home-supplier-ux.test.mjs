@@ -36,7 +36,7 @@ test("Home uses geo-scoped genuine Nuitee content while the existing booking SDK
  assert.match(discovery,/rootMargin:"160px"/);
  assert.match(sdk,/sdk\.HotelsList\.create\(options\)/);
  assert.match(read("src/components/mobile/AppHotelBooking.tsx"),/HotelBookingExperience/);
- assert.match(read("src/components/hotel/HotelBookingExperience.tsx"),/LiteAPI.SearchBar.create/);
+ assert.match(read("src/components/hotel/HotelBookingExperience.tsx"),/<NativeHotelSearch/);
  assert.doesNotMatch(source,/gth-home-nuitee-mumbai|ChIJwe1EZjDG5zsRaYxkjY_tpF0|HomeHotelBookingPreview|data-gth-compact-hotel-booking|NUITEE_PRODUCTION_API_KEY|createClient\(/);
 });
 test("Home never substitutes a fixed-city widget or unrelated supplier inventory for a user's area",()=>{
