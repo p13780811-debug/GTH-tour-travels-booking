@@ -220,7 +220,7 @@ def verify_transport(origin, headers, output):
             # these requests. Require actual booking UI below, not a cache hit.
             print("HOTEL_BROWSER_RENDER", label, "build" if hotel_response.headers.get("x-gth-static-shell")=="build" else "framework", flush=True)
             expect(page.get_by_role("heading", name="Find hotels", level=1)).to_be_visible()
-            frame = page.locator('[data-gth-hosted-hotel-search="true"]')
+            frame = page.locator('iframe[title="Worldwide hotel destination, dates and guests"]')
             expect(frame).to_have_count(1)
             expect(frame).to_be_visible(timeout=25000)
             expect(page.get_by_role("link", name="Browse hotel directory")).to_have_attribute("href", "/app/hotels?directory=1")
@@ -233,12 +233,11 @@ def verify_transport(origin, headers, output):
             expect(page.get_by_text("Check the selected rate’s cancellation deadline", exact=False)).to_be_visible()
             page.evaluate("window.scrollTo(0, 0)")
             try:
-                expect(frame.get_by_role("link", name="Find rooms", exact=True)).to_be_visible(timeout=25000)
-                assert urllib.parse.urlparse(frame.get_by_role("link", name="Find rooms", exact=True).get_attribute("href")).hostname == "hotel.gthproglobal.com"
+                expect(frame.content_frame.get_by_role("button", name="Find rooms", exact=True)).to_be_visible(timeout=25000)
                 expect(page.get_by_role("link", name="Beach breaks Goa, India")).to_have_attribute(
                     "href", "/app/hotels?city=Goa&country=IN")
                 verify_photo_cards(page, '[aria-labelledby="app-stay-collections"] img, [aria-labelledby="app-hotel-cities"] img', 7)
-                print("HOTEL_HOSTED_SEARCH_ENTRY", label, width, "PASS", flush=True)
+                print("HOTEL_SEARCH_SDK", label, width, "PASS", flush=True)
             finally:
                 page.screenshot(path=str(destination / f"gth-hotel-{label}-{width}.png"),
                                 full_page=True, animations="disabled", timeout=25000)

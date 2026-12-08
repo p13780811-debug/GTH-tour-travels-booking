@@ -58,6 +58,9 @@ try{
   assert.equal(await page.locator("#travel-search [role=tab]").evaluateAll(tabs=>tabs.every(tab=>document.getElementById(tab.getAttribute('aria-controls')))),true,"all tabs control an existing panel");
   assert.equal(await page.locator('[data-gth-hosted-hotel-search="true"]').count(),1,"Hotels tab exposes one genuine hosted search entry");
   await page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true}).waitFor();
+  assert.equal(await page.locator('[data-gth-native-hotel-search="true"], iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
+  const searchHref=new URL(await page.locator('[data-gth-hosted-hotel-search="true"] a').getAttribute("href"));
+  assert.equal(searchHref.hostname,"hotel.gthproglobal.com");assert.equal(searchHref.searchParams.get("language"),"en");assert.equal(searchHref.searchParams.get("currency"),"USD");
   assert.equal(await page.locator('script[data-gth-white-label]').count(),0,"hub must not duplicate the existing flight widget");
   const roomHref=await page.getByRole("link",{name:/See rooms & availability/}).first().getAttribute("href"),hotel=new URL(roomHref);
   assert.equal(hotel.hostname,"hotel.gthproglobal.com");assert.match(hotel.pathname,/lpfixtureIN/);assert.equal(hotel.searchParams.get("checkin"),"2026-12-10");assert.equal(hotel.searchParams.get("currency"),"USD");assert.equal(JSON.parse(atob(hotel.searchParams.get("occupancies"))).length,2);

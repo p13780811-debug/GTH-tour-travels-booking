@@ -85,7 +85,7 @@ test("permanent travel boundary covers sensitive paths without historical PR exe
   ".github/workflows/release.yml",".env.local","src/.env.production","supabase/migrations/example.sql",
   "src/lib/security/rate-limit.ts","src/lib/router/deepLinkFactory.ts","wrangler.jsonc"])
   assert.equal(isProtectedPath(path),true,path);
- for(const path of ["src/components/hotel/NativeHotelSearch.tsx","src/app/api/hotels/places-search/route.ts",
+ for(const path of ["src/components/hotel/NativeHotelSearch.tsx",
   "tests/hotel-booking-intent-regression.test.mjs"])
   assert.equal(isProtectedPath(path),false,path);
 });

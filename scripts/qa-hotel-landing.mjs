@@ -130,6 +130,8 @@ try{
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route("**/*",route);await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
   await page.goto(origin+surface+"?currency=USD",{waitUntil:"networkidle"});
+  assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
+  assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
   const link=page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true});
   const target=new URL(await link.getAttribute("href"));assert.equal(target.origin,HOTEL_BOOKING_ORIGIN);assert.equal(target.pathname,"/");
   assert.equal(target.searchParams.get("currency"),"USD");assert.equal(target.searchParams.get("language"),"en");
@@ -159,6 +161,7 @@ try{
  await page.screenshot({path:evidence+"/supplier-unavailable.png",fullPage:true});
  const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);await direct.click();await navigation;await page.close();
  assert.equal(unproxied.length,0);assert.equal(proxyCalls,0);
+ const retired=await fetch(origin+"/api/hotels/places-search?query=Dubai&language=en",{redirect:"manual"});assert.equal(retired.status,404,"retired API must not return the old 502");
  const result={status:"PASS",fixtureOnly:true,proxyCalls,hostedHandoffCases,scenarios,mobileHandoff:"PASS: hosted search entry and saved stay currency, dates, rooms and child ages retained",desktopResults:"PASS: identical saved stay href",sdkIndependentHandoff:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){
  for(const context of browser.contexts())for(const page of context.pages()){await page.screenshot({path:evidence+"/failure.png",fullPage:true}).catch(()=>{});await writeFile(evidence+"/failure.txt",(await page.locator("body").innerText().catch(()=>"Unavailable")).slice(0,16000));}
