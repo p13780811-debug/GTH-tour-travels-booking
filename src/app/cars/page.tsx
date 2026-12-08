@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, BadgeInfo, BriefcaseBusiness, CalendarCheck, CarFront, CircleHelp, CreditCard, Fuel, Globe2, KeyRound, Luggage, MapPinned, Route, ShieldCheck, Users } from "lucide-react";
 import CarRentalPlanner from "@/components/travel/CarRentalPlanner";
-import TravelpayoutsCarWidget from "@/components/travel/TravelpayoutsCarWidget";
+import {TravelpayoutsCarWidget} from "@/components/travel/TransportClientSurfaces";
 import TravelPartnerSearch from "@/components/travel/TravelPartnerSearch";
 import GroundTravelNav from "@/components/travel/GroundTravelNav";
 

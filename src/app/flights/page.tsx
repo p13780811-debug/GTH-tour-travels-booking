@@ -10,7 +10,7 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
-import KiwiFlightResults from "@/components/flights/KiwiFlightResults";
+import {KiwiFlightResults} from "@/components/travel/TransportClientSurfaces";
 import PopularDestinations from "@/components/flights/PopularDestinations";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";

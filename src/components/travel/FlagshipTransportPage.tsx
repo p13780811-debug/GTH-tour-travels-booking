@@ -3,7 +3,7 @@ import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
 import localFont from "next/font/local";
-import FlagshipTransportConsole from "./FlagshipTransportConsole";
+import {FlagshipTransportConsole} from "./TransportClientSurfaces";
 import TransportRouteDiscovery from "./TransportRouteDiscovery";
 import GroundTravelNav from "./GroundTravelNav";
 import type { TransportConsoleMode } from "@/lib/travel/transport-console-data";

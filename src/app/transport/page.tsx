@@ -1,13 +1,9 @@
 import type {Metadata} from "next";
 import Link from "next/link";
 import {Plane,TrainFront,BusFront,Ship,CarFront,Route,Ticket,MapPin,Hotel,Compass,ArrowRight} from "lucide-react";
-import TransportJourneyFields from "@/components/travel/TransportJourneyFields";
-import FlagshipTransportConsole from "@/components/travel/FlagshipTransportConsole";
-import TravelpayoutsCarWidget from "@/components/travel/TravelpayoutsCarWidget";
-import TransferProviderWidgets from "@/components/travel/TransferProviderWidgets";
+import {TransportJourneyFields,FlagshipTransportConsole,TravelpayoutsCarWidget,TransferProviderWidgets,KiwiFlightResults} from "@/components/travel/TransportClientSurfaces";
 import AirportJourneyServices from "@/components/travel/AirportJourneyServices";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
-import KiwiFlightResults from "@/components/flights/KiwiFlightResults";
 import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import {readTransportMarketplace,transportMarketplaceHref,type MarketplaceMode} from "@/lib/travel/transport-marketplace-context";
 

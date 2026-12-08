@@ -3,16 +3,18 @@
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
-import TransportComparison from "./TransportComparison";
-import RailBookingOptions from "./RailBookingOptions";
+import dynamic from "next/dynamic";
 import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
 import RailStationInput from "./RailStationInput";
 import GroundCityInput from "./GroundCityInput";
-import InternationalRailSearch from "./InternationalRailSearch";
 import {isTerminalMode,transportTerminals,terminalSearchHref} from "@/lib/travel/transport-terminals";
 import {railStationSeeds,railStationIndexPath,readRailStationIndex,type RailStation} from "@/lib/travel/rail-stations";
 import { ArrowLeftRight, ArrowRight, BusFront, CarFront, ChevronDown, Clock3, Globe2, Headphones, Minus, Plus, ShieldCheck, Ship, Ticket, TrainFront } from "lucide-react";
 import { railPasses, transportModes, transportRegions, transportRoutes, type TransportConsoleMode, type TransportRegion } from "@/lib/travel/transport-console-data";
+
+const TransportComparison=dynamic(()=>import("./TransportComparison"),{ssr:false});
+const RailBookingOptions=dynamic(()=>import("./RailBookingOptions"),{ssr:false});
+const InternationalRailSearch=dynamic(()=>import("./InternationalRailSearch"),{ssr:false});
 
 const icons = {train:TrainFront,bus:BusFront,ferry:Ship,transfer:CarFront,pass:Ticket};
 const modeLabel = {train:"Train",bus:"Bus",ferry:"Ferry",transfer:"Transfer"};

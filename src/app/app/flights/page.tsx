@@ -10,7 +10,7 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
-import KiwiFlightResults from "@/components/flights/KiwiFlightResults";
+import {KiwiFlightResults} from "@/components/travel/TransportClientSurfaces";
 import {readFlightWorkspace,flightContextFromWhiteLabel,tripContextFromWhiteLabel,type FlightWorkspaceQuery} from "@/lib/flights/partner-comparison";
 export const metadata:Metadata={title:"Flights | GTH PRO App"};
 export default async function AppFlights({searchParams}:{searchParams:Promise<FlightWorkspaceQuery>}){
