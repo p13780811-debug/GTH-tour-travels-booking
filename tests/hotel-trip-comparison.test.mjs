@@ -29,5 +29,7 @@ test("single booking card contains the actual comparison form, direct search and
  const ui=readFileSync("src/components/hotel/HotelOptionSelector.tsx","utf8"),booking=readFileSync("src/components/hotel/HotelBookingExperience.tsx","utf8");
  assert.match(ui,/value="trip"/);assert.match(ui,/tripHotelComparisonHref\(params,primary.href\)/);assert.match(ui,/if\(trip\)\{window.location.assign\(trip\)/);
  assert.match(ui,/setComparisonFallback\(true\)/);assert.match(ui,/value="direct"/);
- assert.match(booking,/\{children\}\s*\{!compact && <aside/);
+ assert.equal((ui.match(/<button type="submit"/g)||[]).length,2);assert.doesNotMatch(ui,/Show booking options|Find rooms for selected stay|Compare ways to book a stay/);
+ assert.match(booking,/!children && showSearch && !cityBookingHref/);
+ assert.match(booking,/\{children\}\s*\{!compact && !children && <aside/);
 });

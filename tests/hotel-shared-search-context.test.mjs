@@ -10,6 +10,10 @@ test("shared hotel workspace owns currency, without a second booking currency sn
  assert.match(booking,/<NativeHotelSearch key=\{displayCurrency\} currency=\{displayCurrency\}/);
  assert.match(comparison,/const current=useHotelSearchParams\(\)/);
  assert.match(comparison,/defaultCurrency=currency\|\|initial\("currency"\)/);
+ assert.match(comparison,/stayKey\.delete\("currency"\)/);
+ assert.match(comparison,/<HotelCurrencySelector value=\{hotelCurrency\(defaultCurrency\)\} onChange=\{replaceHotelSearchCurrency\}/);
+ assert.doesNotMatch(page,/HotelBookingExperience key=\{currency\}/);
+ assert.equal((comparison.match(/<button type="submit"/g)||[]).length,2);
 });
 test("direct hotel search keeps server validation, fixed origin and honest unmapped fallback",()=>{
  const source=read("src/components/hotel/HotelOptionSelector.tsx");
