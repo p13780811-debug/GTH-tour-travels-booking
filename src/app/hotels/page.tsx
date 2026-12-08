@@ -17,7 +17,7 @@ import TravelSectionNav from "@/components/travel/TravelSectionNav";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import {useHotelSearchParams,replaceHotelSearchCurrency,HOTEL_SEARCH_QUERY_EVENT} from "@/components/hotel/useHotelSearchParams";
+import {useHotelSearchParams,HOTEL_SEARCH_QUERY_EVENT} from "@/components/hotel/useHotelSearchParams";
 import Image from "next/image";
 import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
@@ -27,7 +27,6 @@ import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
 import HotelOptionSelector from "@/components/hotel/HotelOptionSelector";
 import HotelDiscoveryShowcase from "@/components/hotel/HotelDiscoveryShowcase";
 import HotelsDiscoveryPlacement from "@/components/hotel/HotelsDiscoveryPlacement";
-import HotelCurrencySelector from "@/components/hotel/HotelCurrencySelector";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import {hotelSearchParams,validatedHotelStay} from "@/lib/travel/hotel-search-params";
 import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
@@ -102,7 +101,6 @@ function HotelsContent() {
     const params = useHotelSearchParams();
     const router=useRouter();
     const currency=hotelCurrency(params.get("currency"));
-    const changeCurrency=(value:string)=>replaceHotelSearchCurrency(value);
     // Location text is a supplier booking hint; research directory is opt-in.
     const directoryRequested = params.get("view") === "directory" || params.get("directory") === "1" || pathname==="/app/hotels/directory";
     // One URL-owned mode, not an optimistic state competing with a delayed
@@ -394,10 +392,10 @@ function HotelsContent() {
                             onClick={() => chooseHotelMode("booking")}><BedDouble size={17} aria-hidden="true" /> Book a stay</button>
                         <button type="button" className={styles.modeButton} aria-pressed={hotelMode === "directory"}
                             onClick={() => chooseHotelMode("directory")}><Globe2 size={17} aria-hidden="true" /> Hotel directory</button>
-                    </div>{hotelMode==="booking"&&<HotelCurrencySelector value={currency} onChange={changeCurrency}/>}</div>
+                    </div></div>
                     {/* Destination booking guidance is owned by the existing supplier SearchBar. */}
                     {/* SEARCH */}
-                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience key={currency} currency={currency} searchPath={workspacePath} directHandoff><HotelOptionSelector key={"compare-"+currency} currency={currency} embedded/></HotelBookingExperience></div>}
+                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience currency={currency} searchPath={workspacePath} directHandoff><HotelOptionSelector currency={currency} embedded/></HotelBookingExperience></div>}
                     {hotelMode === "directory" && <div className="mt-8 gth-glass border border-[var(--border)] rounded-3xl p-3 md:p-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] gap-3">
                             <div className="flex items-center gap-3 bg-[var(--card)] rounded-2xl px-4 py-4 min-w-0">
