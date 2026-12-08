@@ -37,7 +37,7 @@ test("Goa and Pune links retain the station pair and selected date and travelers
  const parse=part=>Object.fromEntries(new URL(part,"https://www.gthproglobal.com").searchParams);
  assert.deepEqual(parse(r.partner),{mode:"train",from:"Mumbai CST",to:"Madgaon",date:"2026-12-23",people:"1"});
  const pune=railBookingChoices({...point,to:"IN-PUNE"},now);
- assert.equal(parse(pune.partner).to,"Pune Jn");
+ assert.deepEqual(parse(pune.partner),{mode:"train",from:"Mumbai CST",to:"Pune Jn",date:"2026-12-23",people:"1"});
  const karmali=railBookingChoices({...point,to:"IN-KRMI"},now);
  assert.equal(karmali.partner,null);assert.ok(karmali.official.href);
 });
@@ -49,4 +49,36 @@ test("city-only, wrong-country and invalid inputs never make a partner route",()
  assert.match(railPage,/RailStationInput name="from"/);
  assert.match(railPage,/RailStationInput name="to"/);
  assert.match(railPage,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
+});
+
+test("Find Trains directly submits reviewed station pairs and retains official-only options without a reload",()=>{
+ const console=read("src/components/travel/FlagshipTransportConsole.tsx");
+ const begin=console.indexOf("onSubmit={event=>{");
+ const end=console.indexOf("}}>",begin);
+ assert.ok(begin>=0&&end>begin);
+ const handler=console.slice(begin+"onSubmit={".length,end+1);
+ // Execute the actual component submit handler with isolated navigation and
+ // state callbacks, not a fabricated supplier response.
+ function submit(overrides={}){
+  const navigations=[],states=[];let prevented=0;
+  const context={mode:"train",...point,stations:stations.railStationSeeds,
+   railBookingChoices:(input,_now,rows)=>railBookingChoices(input,now,rows),
+   window:{location:{assign:href=>navigations.push(href)}},
+   setRailFallback:v=>states.push(["fallback",v]),setRailResults:v=>states.push(["results",v]),
+   ...overrides};
+  vm.runInNewContext("("+handler+")",context)({preventDefault:()=>prevented++});
+  return {navigations,states,prevented};
+ }
+ for(const to of ["IN-PUNE","IN-MAO"]){
+  const actual=submit({to});
+  assert.equal(actual.prevented,1);assert.equal(actual.navigations.length,1);
+  assert.equal(actual.navigations[0],railBookingChoices({...point,to},now).partner);
+  assert.deepEqual(actual.states,[]);
+ }
+ for(const to of ["IN-KRMI","IN-CSMT","Goa"]){
+  const actual=submit({to});
+  assert.equal(actual.prevented,1);assert.deepEqual(actual.navigations,[]);
+  assert.deepEqual(actual.states,[["fallback",false],["results",true]]);
+ }
+ const invalidDate=submit({date:"2026-12-32"});assert.deepEqual(invalidDate.navigations,[]);
 });
