@@ -61,8 +61,8 @@ function journey(fields = {}) {
 test("Bookaway is an independent optional route; original 12Go search gateway is preserved", () => {
   const twelveGo = source("src/app/go/transport/search/route.ts");
   const widget = source("src/components/travel/GTHTransportSearchWidget.tsx");
-  assert.match(twelveGo, /const PROVIDER_ORIGIN = "https:\/\/12go\.asia"/);
-  assert.match(twelveGo, /const AFFILIATE_ID = "17380992"/);
+  assert.match(twelveGo, /const PROVIDER_ORIGIN = "https:\/\/transport\.gthproglobal\.com"/);
+  assert.doesNotMatch(twelveGo, /const AFFILIATE_ID/);
   assert.match(twelveGo, /NextResponse\.redirect\(supplier, 303\)/);
   assert.match(widget, /<form method="GET" action="\/go\/transport\/search"/);
   assert.match(widget, /formAction="\/go\/transport\/bookaway"/);

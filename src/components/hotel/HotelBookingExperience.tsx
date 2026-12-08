@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {useHotelSearchParams} from "./useHotelSearchParams";
 import { ExternalLink, Globe2, ShieldCheck } from "lucide-react";
 import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
   hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
@@ -21,20 +21,23 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
-  const displayCurrency=hotelCurrency(currency);
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref, children }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string;children?:ReactNode }) {
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
-  const query = useSearchParams();
+  const query = useHotelSearchParams();
+  // The shared workspace owns the effective currency and query. Never let a
+  // second route-context snapshot override the visible currency selector.
+  const displayCurrency=hotelCurrency(currency);
+  const stayQuery=query;
   // A text-only city cannot be converted to a supplier Place ID safely.
   // Carry the intent visibly, then require the official Nuitee destination picker.
-  const countryHint = query.get("country") ?? undefined;
-  const cityInput=(query.get("city")||query.get("destination")||"").replace(/-/g," ").trim().slice(0,80);
-  const hotelInput=(query.get("name")||"").trim().slice(0,80);
+  const countryHint = stayQuery.get("country") ?? undefined;
+  const cityInput=(stayQuery.get("city")||stayQuery.get("destination")||"").replace(/-/g," ").trim().slice(0,80);
+  const hotelInput=(stayQuery.get("name")||"").trim().slice(0,80);
   const cityHint=/^[\p{L}\p{M}\s.\x27-]{2,80}$/u.test(cityInput)?cityInput:"";
   const hotelHint=/^[\p{L}\p{M}\p{N}\s.\x27&-]{2,80}$/u.test(hotelInput)?hotelInput:"";
-  const restored = parseHotelBookingSearch(new URLSearchParams(query.toString()));
-  const restoredQuery = restored ? hotelBookingParams(restored).toString() : "";
-  const [bookingQuery, setBookingQuery] = useState(restoredQuery);
+  const restored = parseHotelBookingSearch(new URLSearchParams(stayQuery.toString()));
+  const restoredQuery = restored ? hotelBookingParams({...restored,currency:displayCurrency}).toString() : "";
+  const bookingQuery=restoredQuery;
   const [showSearch, setShowSearch] = useState(!restoredQuery);
   // Public supplier URLs work independently of GTH redirect-route deployment/protection.
   // Saved booking URLs continue through the existing strict allowlist.
@@ -42,18 +45,18 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   const handoff = selectedStay ? hotelWhiteLabelUrl(selectedStay) : "";
   // When a first-party card/master search explicitly supplied a city, use
   // the fixed-origin zero-API handoff instead of asking users to repeat it
-  // in an SDK autocomplete. Other visits still use the genuine supplier SDK.
+  // in an SDK autocomplete. Other visits open the genuine supplier-hosted search.
   const cityParams = new URLSearchParams();
-  const cityInputSafe = !["placeId","hotelId","occupancies"].some(key=>query.has(key)) &&
-    ["city","destination","country","checkin","checkout","adults","rooms","currency"].every(key=>query.getAll(key).length<=1) &&
-    ["checkin","checkout","adults","rooms"].every(key=>!query.has(key)||Boolean(query.get(key))&&query.get(key)!.length<=20);
+  const cityInputSafe = !["placeId","hotelId","occupancies"].some(key=>stayQuery.has(key)) &&
+    ["city","destination","country","checkin","checkout","adults","rooms","currency"].every(key=>stayQuery.getAll(key).length<=1) &&
+    ["checkin","checkout","adults","rooms"].every(key=>!stayQuery.has(key)||Boolean(stayQuery.get(key))&&stayQuery.get(key)!.length<=20);
   if (cityHint && !restored && cityInputSafe) {
     cityParams.set("city", cityHint);
     cityParams.set("currency", displayCurrency);
     if (countryHint !== undefined) cityParams.set("country", countryHint);
     for (const key of ["checkin", "checkout", "adults", "rooms"]) {
-      const value = query.get(key);
-      if (value && value.length <= 20 && query.getAll(key).length === 1) cityParams.set(key, value);
+      const value = stayQuery.get(key);
+      if (value && value.length <= 20 && stayQuery.getAll(key).length === 1) cityParams.set(key, value);
     }
   }
   const cityResolution = cityParams.has("city") ? resolveHotelRoute({
@@ -65,8 +68,8 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   }) : null;
   // A valid city-and-date handoff is not a malformed saved Place ID search.
   const validCityStay = cityInputSafe && cityResolution !== null && cityResolution.status !== "invalid";
-  const invalidStay = query.get("bookingError") === "invalid-stay" ||
-    (["checkin","checkout","occupancies"].some(key=>query.has(key)) && !restored && !validCityStay);
+  const invalidStay = stayQuery.get("bookingError") === "invalid-stay" ||
+    (["checkin","checkout","occupancies"].some(key=>stayQuery.has(key)) && !restored && !validCityStay);
   // Never throw an unknown city onto a generic supplier homepage without
   // preserving the selected city. Keep the original real supplier picker for it.
   const cityBookingHref = cityResolution?.status==="ready" ? "/api/hotels/booking?" + cityParams.toString() : "";
@@ -76,8 +79,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     if (cityBookingHref) window.location.replace(cityBookingHref);
   }, [cityBookingHref]);
   useEffect(() => {
-    setBookingQuery(restoredQuery);
-    if (restoredQuery) setShowSearch(false);
+    setShowSearch(!restoredQuery);
   }, [restoredQuery]);
   const searchToggle = bookingQuery ? <button type="button" className="gth-btn gth-hotel-booking-action" aria-expanded={showSearch}
       aria-controls="hotel-live-search" onClick={() => setShowSearch(value => !value)}>
@@ -113,13 +115,13 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
     {showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
-      <NativeHotelSearch key={displayCurrency} currency={displayCurrency}/>
-      <p id="hotel-room-occupancy-help">Guests and child ages apply to each room. For rooms with different guests, use the secure booking site.</p>
+      <NativeHotelSearch key={displayCurrency} currency={displayCurrency} href={unmappedCityHref||hostedSearchHref}/>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}
-    {!handoff && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
+    {!handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
+    {children}
     {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
       <p>Still choosing where to stay? Browse the GTH PRO hotel directory without dates. Directory listings are for discovery, not proof of live rooms or prices. Exact booking links appear only for independently reviewed hotel matches.</p>
       <a href={`${searchPath}?view=directory`} className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">

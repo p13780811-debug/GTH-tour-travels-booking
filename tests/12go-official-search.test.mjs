@@ -33,8 +33,8 @@ test("the frozen partner iframe is gone; native first-party form provides editab
 
 test("route handoff is strict, official, mode-limited, and preserves itinerary without open redirect", () => {
   const route = source("src/app/go/transport/search/route.ts");
-  assert.match(route, /"https:\/\/12go\.asia"/);
-  assert.match(route, /"17380992"/);
+  assert.match(route, /"https:\/\/transport\.gthproglobal\.com"/);
+  assert.doesNotMatch(route, /AFFILIATE_ID|https:\/\/12go\.asia/);
   assert.match(route, /"bus", "train", "ferry", "flight"/);
   assert.match(route, /mode = single\(params, "mode"\)/);
   assert.match(route, /locationSlug\(single\(params, "from"\)\)/);
@@ -46,7 +46,7 @@ test("route handoff is strict, official, mode-limited, and preserves itinerary w
   assert.match(route, /new URL\("\/en\/" \+ supplierMode \+ "\/" \+ from \+ "\/" \+ to, PROVIDER_ORIGIN\)/);
   assert.match(route, /supplier\.searchParams\.set\("date", date\)/);
   assert.match(route, /supplier\.searchParams\.set\("people", people\)/);
-  assert.match(route, /supplier\.searchParams\.set\("z", AFFILIATE_ID\)/);
+  assert.doesNotMatch(route, /supplier\.searchParams\.set\("z"/);
   assert.match(route, /NextResponse\.redirect\(supplier, 303\)/);
   assert.match(route, /NextResponse\.redirect\(fallback, 303\)/);
   assert.match(route, /X-Robots-Tag/);
@@ -113,7 +113,7 @@ test("12Go transport integration remains separate from the native standalone Fli
   assert.doesNotMatch(widget, /href: "\/flights|<iframe/);
   assert.match(route, /"bus", "train", "ferry", "flight"/);
   assert.match(route, /mode === "flight" \? "flights" : mode/);
-  assert.match(route, /supplier\.searchParams\.set\("z", AFFILIATE_ID\)/);
+  assert.doesNotMatch(route, /supplier\.searchParams\.set\("z"/);
   assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
   assert.match(page, /<FlightPartnerComparison query=\{query\} surface="web" \/>/);
   assert.doesNotMatch(page, /GTHTransportSearchWidget|engine=alternative/);
@@ -141,13 +141,13 @@ test("one 12Go form handoff preserves all four modes and blocks injected/duplica
     assert.equal(response.status,303);
     const next=new URL(response.headers.get("location"));
     assert.equal(next.protocol,"https:");
-    assert.equal(next.host,"12go.asia");
+    assert.equal(next.host,"transport.gthproglobal.com");
     assert.equal(next.username,"");
     assert.equal(next.password,"");
     assert.equal(next.pathname,"/en/"+path+"/bangkok/chiang-mai");
     assert.equal(next.searchParams.get("date"),tomorrow);
     assert.equal(next.searchParams.get("people"),"2");
-    assert.equal(next.searchParams.get("z"),"17380992");
+    assert.equal(next.searchParams.has("z"),false);
   }
   for(const extra of ["&mode=bus","&to=https%3A%2F%2Fevil.example","&people=999"]){
     const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"flight",from:"Bangkok",to:"Chiang Mai",date:tomorrow,people:"2"})+extra;

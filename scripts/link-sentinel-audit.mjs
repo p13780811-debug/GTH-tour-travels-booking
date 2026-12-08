@@ -100,7 +100,7 @@ function collectLiteralRoles(file,ast){
       "oneWayTarget.origin":"www.aviasales.com",
       "fallbackAfterSwap.origin":"www.aviasales.com",
       "outbound.origin":"www.aviasales.com",
-      "twelveGoTarget.origin":"12go.asia",
+      "twelveGoTarget.origin":"transport.gthproglobal.com",
       "alternate.origin":"www.aviasales.com",
       "supplier.origin":"www.aviasales.com",
      };
@@ -157,7 +157,7 @@ function examine(file,line,kind,raw,offset=-1){
  const widgetScript=cleanUrl&&file==="src/app/cruises/layout.tsx"&&(kind==="url-literal"||kind==="src")&&u.hostname==="widget.getyourguide.com"&&u.pathname==="/dist/pa.umd.production.min.js"&&reviewedRole(file,line,kind,"supplier-sdk","<script async defer src=");
  if(serviceEndpoint||documentation||widgetScript){finding(file,line,kind,"verified-non-booking",host);return;}
  const originRules=[
-  ["src/app/go/transport/search/route.ts","12go.asia","const PROVIDER_ORIGIN = ","12go-base"],
+  ["src/app/go/transport/search/route.ts","transport.gthproglobal.com","const PROVIDER_ORIGIN = ","transport-base"],
   ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com","const target=new URL(path,","transport-base"],
   ["src/lib/router/deepLinkFactory.ts","12go.asia","fallback=new URL(path,","12go-base"],
   ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com",'const response=await fetcher(',"transport-health-probe"],

@@ -22,11 +22,12 @@ test("mobile hotel search occupies available screen width using existing central
  assert.doesNotMatch(mobile,/#fff|#ffffff|background:\s*white|color:\s*white/);
 });
 
-test("native supplier search has no legacy iframe or GTH DOM mutation",()=>{
+test("hosted supplier search has no legacy iframe or GTH DOM mutation",()=>{
  const native=readFileSync("src/components/hotel/NativeHotelSearch.tsx","utf8");
  assert.match(search,/<NativeHotelSearch/);
  assert.doesNotMatch(search,/srcDoc|searchDocument|loadSearch/);
- assert.match(native,/sdk\.SearchBar\.create/);
+ assert.match(native,/hotelWhiteLabelSearchUrl\(currency\)/);
+ assert.doesNotMatch(native,/sdk\.SearchBar\.create|mountNuiteePlacesTransport|<iframe/);
  assert.doesNotMatch(native,/MutationObserver|styles\.supplier|connectNuiteeWidgetTheme/);
  assert.match(supplier,/https:\/\/hotel\.gthproglobal\.com/);
 });

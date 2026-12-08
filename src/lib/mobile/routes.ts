@@ -6,7 +6,7 @@ export function mobileAppHref(href: string): string {
   const suffix=query?"?"+query:"";
   if(path==="/app"||path.startsWith("/app/"))return href;
   const exact:Record<string,string>={
-    "/flights":"/app/flights","/hotels":"/app/hotels",
+    "/flights":"/app/flights","/hotels":"/app/hotels","/train":"/app/train",
     "/real-estate":"/app/property","/tender":"/app/tenders",
     "/destinations":"/app/destinations","/travel":"/app","/travel/packages":"/app/packages",
   };

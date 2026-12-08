@@ -19,6 +19,7 @@ test("selected destinations and restored bookings never start unrelated automati
  const workspace=read("src/app/hotels/page.tsx");
  assert.match(workspace,/!initialName&&!params.has\("placeId"\)&&!params.has\("hotelId"\)&&<HotelsDiscoveryPlacement/);
  assert.match(workspace,/showOffers=\{!initialCity\} showNearby=\{!initialCity\}/);
- assert.match(workspace,/useSearchParams/);
+ assert.match(workspace,/const params = useHotelSearchParams\(\);/);
+ assert.match(read("src/components/hotel/useHotelSearchParams.ts"),/useSearchParams\(\)/);
  assert.match(workspace,/setRequestedCountry\(initialCountry\)/);
 });

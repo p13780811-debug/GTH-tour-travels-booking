@@ -3,7 +3,7 @@ import { railBookingChoices } from "@/lib/travel/rail-booking-choices";
 
 /**
  * Single-search partner handoff for bus, train, ferry, and optional flights.
- * Source routes were verified at 12go.asia/en/{bus|train|ferry|flights}/{from}/{to}
+ * Use the existing branded White Label route format for bus, train, ferry and flights.
  * on the supplier's public pages; date/people are best-effort supplier query
  * preferences and must be reconfirmed there.
  * User explicitly submits the form before this navigation; no cookie stuffing.
@@ -12,8 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MODES = new Set(["bus", "train", "ferry", "flight"] as const);
-const PROVIDER_ORIGIN = "https://12go.asia";
-const AFFILIATE_ID = "17380992";
+const PROVIDER_ORIGIN = "https://transport.gthproglobal.com";
 
 function single(params: URLSearchParams, key: string): string | null {
   const values = params.getAll(key);
@@ -92,6 +91,5 @@ export async function GET(request: NextRequest) {
   const supplier = new URL("/en/" + supplierMode + "/" + from + "/" + to, PROVIDER_ORIGIN);
   supplier.searchParams.set("date", date);
   supplier.searchParams.set("people", people);
-  supplier.searchParams.set("z", AFFILIATE_ID);
   return noStore(NextResponse.redirect(supplier, 303));
 }
