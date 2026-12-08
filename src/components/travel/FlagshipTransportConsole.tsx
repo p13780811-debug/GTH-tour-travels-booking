@@ -194,7 +194,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
-              <button type="submit" disabled={!ready} formAction={mode==="train"?"/train#journey-search":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
+              <button type="submit" disabled={!ready} formAction={mode==="train"?"/go/transport/search":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
               {enableComparison&&mode!=="train"&&!fromTerminal&&!toTerminal&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
