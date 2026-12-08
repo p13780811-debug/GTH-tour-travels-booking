@@ -11,17 +11,22 @@ const widgets = {
   airport: {
     title: "GTH Mobility · Airport Transfers",
     description: "Search GTH Mobility airport pickup and drop-off options using the connected supplier widget. Confirm geographic coverage and pickup details with the provider.",
-    src: "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&header=Airport%20transfers%20executed%20by%20local%20Professional%20companies&powered_by=true&color_scheme=bg&b_counter=true&b_benefit=true&b_descr=true&b_about=true&b_map=true&b_reviews=true&b_breadcrumbs=true&b_poweredby=true&b_numbers=true&b_trustpilot=true&b_assortment=true&b_reliable=true&b_extended=true&b_how=true&b_faq=true&b_why=true&b_easybook=true&campaign_id=22&promo_id=1504",
+    src: "https://tpwidg.com/content?trs=504342&shmarker=417668.gth_transfers_intui&locale=en&header=Worldwide%20Airport%20%26%20Private%20Transfers&powered_by=true&color_scheme=basic&b_counter=false&b_benefit=false&b_descr=false&b_about=false&b_map=false&b_reviews=false&b_breadcrumbs=false&b_poweredby=false&b_numbers=false&b_trustpilot=false&b_assortment=false&b_reliable=false&b_extended=false&b_how=false&b_faq=false&b_why=false&b_easybook=false&campaign_id=22&promo_id=1504",
   },
   options: {
     title: "GTH Mobility · Private Transfer Options",
     description: "Review GTH Mobility private-transfer search options. Quoted prices, coverage and booking conditions are supplied by the selected provider.",
-    src: "https://tpwidg.com/content?currency=USD&trs=504342&shmarker=417668&locale=en&powered_by=true&transfer_options_limit=10&transfer_options=MCR&disable_currency_selector=true&hide_form_extras=true&hide_external_links=true&campaign_id=1&promo_id=3879",
+    src: "https://tpwidg.com/content?currency=USD&trs=504342&shmarker=417668.gth_transfers_kiwitaxi&locale=en&powered_by=true&disable_currency_selector=false&hide_form_extras=false&hide_external_links=false&campaign_id=1&promo_id=3879",
   },
   additional: {
     title: "More travel services",
     description: "Additional GTH Mobility provider widget; its services have not been independently verified. Use only after checking the displayed supplier.",
     src: "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&show_header=true&powered_by=true&campaign_id=627&promo_id=8951",
+  },
+  compact: {
+    title: "GTH Mobility · Quick airport transfer search",
+    description: "Choose pickup, drop-off, arrival date and passengers in the compact provider search.",
+    src: "https://tpwidg.com/content?trs=504342&shmarker=417668.gth_transfers_intui&locale=en&powered_by=true&border_radius=6&plain=true&color_background=%23f7f7f7&color_button=%231864e7&promo_id=4674&campaign_id=22",
   },
 } as const;
 
@@ -39,7 +44,7 @@ export default function TransferProviderWidgets() {
   useEffect(() => {
     function syncHash() {
       const selected = window.location.hash.replace("#transfer-widget-", "");
-      if ((selected === "options" || selected === "airport" || selected === "additional") && selected !== activeRef.current) {
+      if ((selected === "options" || selected === "airport" || selected === "additional" || selected === "compact") && selected !== activeRef.current) {
         activeRef.current = selected;
         setLoadState("loading");
         setActive(selected);
@@ -53,7 +58,7 @@ export default function TransferProviderWidgets() {
       const link = target.closest('a[href^="#transfer-widget-"]');
       if (!link) return;
       const type = link.getAttribute("href")?.replace("#transfer-widget-", "");
-      if ((type === "options" || type === "airport" || type === "additional") && type !== activeRef.current) {
+      if ((type === "options" || type === "airport" || type === "additional" || type === "compact") && type !== activeRef.current) {
         activeRef.current = type;
         setLoadState("loading");
         setActive(type);
@@ -114,6 +119,7 @@ export default function TransferProviderWidgets() {
       <span id="transfer-widget-options" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-airport" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-additional" aria-hidden="true" className="block h-0 scroll-mt-24" />
+      <span id="transfer-widget-compact" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <div className="flex flex-wrap items-center gap-3">
         <span className="hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)]">
           <CarFront size={21} aria-hidden="true" />
@@ -138,6 +144,12 @@ export default function TransferProviderWidgets() {
             : "inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-semibold"}>
           <CarFront size={16} aria-hidden="true" /> Private transfers
         </button>
+        <button type="button" aria-pressed={active === "compact"} onClick={() => select("compact")}
+          className={active === "compact"
+            ? "gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
+            : "inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-semibold"}>
+          <MapPin size={16} aria-hidden="true" /> Quick transfer search
+        </button>
         <button type="button" aria-pressed={active === "additional"} onClick={() => select("additional")}
           className={active === "additional"
             ? "gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
@@ -149,7 +161,7 @@ export default function TransferProviderWidgets() {
       <div className="mt-5 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
         <h3 className="font-semibold">{widgets[active].title}</h3>
         <p className="mt-2 text-xs leading-6 text-[var(--text-soft)]">
-          Complete pickup, drop-off, date and passengers inside this supplier form.
+          Choose pickup, drop-off and passengers in the supplier form. Confirm the travel date and time before payment.
           Partner booking, payment and support remain on the supplier side.
         </p>
 

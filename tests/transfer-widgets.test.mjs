@@ -14,15 +14,26 @@ test("airport transfer page connects the full journey hub, supplier tools and ro
   assert.doesNotMatch(page, /Math\.random|guaranteed fares|instant booking confirmed/i);
 });
 
-test("two identified transfer partners and third supplied widget retain tracking identifiers", () => {
+test("owner-generated transfer widgets retain exact tracking, unrestricted vehicle search and compact configuration", () => {
   const code = read("src/components/travel/TransferProviderWidgets.tsx");
-  assert.equal((code.match(/https:\/\/tpwidg\.com\/content\?/g) || []).length, 3);
+  assert.equal((code.match(/https:\/\/tpwidg\.com\/content\?/g) || []).length, 4);
   for (const id of ["trs=504342", "shmarker=417668", "campaign_id=22&promo_id=1504", "campaign_id=1&promo_id=3879", "campaign_id=627&promo_id=8951"]) {
     assert.match(code, new RegExp(id));
   }
-  assert.match(code, /transfer_options=MCR/);
-  assert.match(code, /transfer_options_limit=10/);
-  assert.match(code, /b_faq=true/);
+  assert.doesNotMatch(code, /transfer_options=MCR|transfer_options_limit=10|disable_currency_selector=true/);
+  assert.match(code, /b_faq=false/);
+  const urls=(code.match(/https:\/\/tpwidg\.com\/content\?[^"\s]+/g)||[]).map(url=>new URL(url));
+  const find=(id)=>urls.find(url=>url.searchParams.get("promo_id")===id);
+  for(const [id,campaign,marker] of [["1504","22","417668.gth_transfers_intui"],["4674","22","417668.gth_transfers_intui"],["3879","1","417668.gth_transfers_kiwitaxi"],["8951","627","417668"]]){
+    const url=find(id);assert.ok(url);assert.equal(url.protocol,"https:");assert.equal(url.hostname,"tpwidg.com");
+    assert.equal(url.searchParams.get("trs"),"504342");assert.equal(url.searchParams.get("campaign_id"),campaign);
+    assert.equal(url.searchParams.get("shmarker"),marker);assert.equal(url.searchParams.get("powered_by"),"true");
+  }
+  const kiwi=find("3879").searchParams;assert.equal(kiwi.get("currency"),"USD");assert.equal(kiwi.get("disable_currency_selector"),"false");assert.equal(kiwi.get("hide_form_extras"),"false");assert.equal(kiwi.get("hide_external_links"),"false");
+  const full=find("1504").searchParams;assert.equal(full.get("color_scheme"),"basic");
+  for(const [key,value] of full)if(key.startsWith("b_"))assert.equal(value,"false");
+  assert.equal(find("4674").searchParams.get("plain"),"true");
+  assert.match(code,/id="transfer-widget-compact"/);
   assert.match(code, /currency=USD/);
   assert.match(code, /show_header=true/);
   assert.match(code, /GTH Mobility · Private Transfer Options/);

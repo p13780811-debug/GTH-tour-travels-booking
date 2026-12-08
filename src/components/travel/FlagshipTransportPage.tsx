@@ -17,7 +17,7 @@ const titles: Record<TransportConsoleMode,string> = {
   pass:"Go further by rail.",
 };
 
-export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=false,railOnly=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean;railOnly?:boolean}) {
+export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=mode==="bus",railOnly=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean;railOnly?:boolean}) {
   const mediaSession=createMediaResolverSession();
   const photo=mediaSession.resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">

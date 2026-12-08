@@ -6,7 +6,8 @@ test("connected train bus and car pages use one navigation and existing design t
  const page=read("src/components/travel/FlagshipTransportPage.tsx"),cars=read("src/app/cars/page.tsx"),nav=read("src/components/travel/GroundTravelNav.tsx");
  assert.match(page,/<GroundTravelNav\/>/);assert.match(cars,/<GroundTravelNav\/>/);
  for(const path of ["/train","/bus","/cars","/flights","/hotels"])assert.ok(nav.includes('"'+path+'"'));
- assert.match(read("src/app/bus/page.tsx"),/mode="bus" enableComparison/);
+ assert.match(read("src/app/bus/page.tsx"),/<FlagshipTransportPage mode="bus"\s*\/>/);
+ assert.match(page,/enableComparison=mode==="bus"/);
 });
 test("international rail has separate city search without replacing exact Indian station handling",()=>{
  const console=read("src/components/travel/FlagshipTransportConsole.tsx"),rail=read("src/components/travel/InternationalRailSearch.tsx");
