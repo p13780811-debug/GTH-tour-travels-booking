@@ -30,7 +30,7 @@ test("Accessible date-free destination search goes to booking, not the failing O
 });
 test("All booking handoffs preserve existing supplier search and explicit date selection", () => {
   assert.match(ui, /destinationHotelHref\(place\.city\)/);
-  assert.match(page, /<HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff \/>/);
+  assert.match(page, /<HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff><HotelOptionSelector[^>]*embedded\/><\/HotelBookingExperience>/);
   assert.match(page, /id="hotel-booking-experience"/);
   assert.match(booking, /HOTEL_BOOKING_ORIGIN/);
   assert.match(booking,/hotelWhiteLabelUrl\(selectedStay\)/);

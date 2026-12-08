@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {useHotelSearchParams} from "./useHotelSearchParams";
 import { ExternalLink, Globe2, ShieldCheck } from "lucide-react";
 import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
@@ -21,7 +21,7 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string }) {
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref, children }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string;children?:ReactNode }) {
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
   const query = useHotelSearchParams();
   // The shared workspace owns the effective currency and query. Never let a
@@ -121,6 +121,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     {!handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
+    {children}
     {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
       <p>Still choosing where to stay? Browse the GTH PRO hotel directory without dates. Directory listings are for discovery, not proof of live rooms or prices. Exact booking links appear only for independently reviewed hotel matches.</p>
       <a href={`${searchPath}?view=directory`} className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">
