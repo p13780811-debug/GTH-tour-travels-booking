@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
 
 /**
  * Single-search partner handoff for bus, train, ferry, and optional flights.
@@ -46,7 +47,20 @@ function noStore(response: NextResponse): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-  const params = request.nextUrl.searchParams;
+  let params = request.nextUrl.searchParams;
+  // Native train-form fallback accepts canonical station IDs, never forwards
+  // them as guessed supplier slugs. Resolve through the reviewed map only.
+  const rawFrom=single(params,"from"),rawTo=single(params,"to");
+  if(params.getAll("mode").includes("train")&&[rawFrom,rawTo,...params.getAll("from"),...params.getAll("to")].some(value=>/^IN-/i.test(value??""))){
+    const allowed=new Set(["mode","from","to","date","people"]);
+    const valid=params.toString().length<=600&&[...params.keys()].every(key=>allowed.has(key)&&params.getAll(key).length===1)&&single(params,"mode")==="train";
+    const choice=valid?railBookingChoices({from:rawFrom??"",to:rawTo??"",date:single(params,"date")??"",people:Number(single(params,"people"))}):null;
+    if(!choice?.partner||!/^[1-8]$/.test(single(params,"people")??"")){
+      const fallback=new URL("/train",request.url);fallback.searchParams.set("search","invalid");
+      return noStore(NextResponse.redirect(fallback,303));
+    }
+    params=new URL(choice.partner,request.url).searchParams;
+  }
   const mode = single(params, "mode");
   const sourcePath = MODES.has(mode as "bus" | "train" | "ferry" | "flight") ? "/" + (mode === "flight" ? "flights" : mode) : "/travel";
   const from = locationSlug(single(params, "from"));
