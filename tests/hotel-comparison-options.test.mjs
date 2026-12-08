@@ -117,3 +117,26 @@ test("options JSON is private no-store, with no availability or price fields; bo
  assert.match(read("src/app/hotels/page.tsx"),/<HotelOptionSelector/);
  assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/not live prices or room availability/);
 });
+
+test("reviewed Dubai city prediction extends the existing static primary handoff without losing dates, rooms, child ages or currency",()=>{
+ const party=[{adults:2,children:[6]},{adults:1,children:[]}];
+ const intent={city:"Dubai",country:"AE",checkin:"2026-12-16",checkout:"2026-12-19",currency:"GBP",occupancies:btoa(JSON.stringify(party))};
+ const result=search(intent);
+ assert.equal(result[0].capability,"city-search");
+ const target=new URL(result[0].href);
+ assert.equal(target.protocol,"https:");assert.equal(target.hostname,"hotel.gthproglobal.com");assert.equal(target.pathname,"/hotels");assert.equal(target.username,"");assert.equal(target.password,"");
+ assert.equal(target.searchParams.get("placeId"),"ChIJRcbZaklDXz4RYlEphFBu5r0");
+ assert.equal(target.searchParams.get("language"),"en");assert.equal(target.searchParams.get("currency"),"GBP");
+ assert.equal(target.searchParams.get("checkin"),intent.checkin);assert.equal(target.searchParams.get("checkout"),intent.checkout);
+ assert.equal(target.searchParams.get("adults"),"3");assert.equal(target.searchParams.get("rooms"),"2");
+ assert.deepEqual(JSON.parse(atob(target.searchParams.get("occupancies"))),party);
+ for(const [city,country] of [["Dubai","IN"],["Dubai Islands","AE"],["Dubai International Airport","AE"],["Kolkata","IN"]]){
+  const result=search({...intent,city,country});
+  assert.equal(result[0].capability,"destination-picker");
+  assert.equal(new URL(result[0].href).searchParams.has("placeId"),false);
+ }
+ assert.equal(search({...intent,placeId:"arbitrary"}),null);
+ assert.equal(search({...intent,checkout:"2026-12-15"}),null);
+ const source=read("src/lib/travel/hotel-comparison.ts");
+ assert.doesNotMatch(source,/\bfetch\s*\(|NUITEE_PRODUCTION_API_KEY|supabase|sdk\.umd\.js/i);
+});

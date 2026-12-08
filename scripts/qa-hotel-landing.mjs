@@ -64,10 +64,10 @@ async function assertTwoActions(page){
  assert.equal(await page.getByRole("heading",{name:"Compare ways to book a stay",exact:true}).count(),0);
  assert.equal(await page.getByRole("combobox",{name:"Hotel display currency",exact:true}).count(),1);
 }
-function assertStayTarget(target,currency){
+function assertStayTarget(target,currency,placeId="ChIJwe1EZjDG5zsRaYxkjY_tpF0"){
  assert.equal(target.origin,HOTEL_BOOKING_ORIGIN);assert.equal(target.pathname,"/hotels");
  assert.equal(target.searchParams.get("language"),"en");assert.equal(target.searchParams.get("currency"),currency);
- assert.equal(target.searchParams.get("placeId"),"ChIJwe1EZjDG5zsRaYxkjY_tpF0");
+ assert.equal(target.searchParams.get("placeId"),placeId);
  assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);
  assert.deepEqual(JSON.parse(Buffer.from(target.searchParams.get("occupancies"),"base64").toString()),[{adults:2,children:[]}]);
 }
@@ -173,25 +173,27 @@ try{
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
   assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
   await assertTwoActions(page);
-  const form=await selectStay(page);
+  const city=theme==="day"?"Mumbai":"Dubai",country=theme==="day"?"IN":"AE";
+  const placeId=theme==="day"?"ChIJwe1EZjDG5zsRaYxkjY_tpF0":"ChIJRcbZaklDXz4RYlEphFBu5r0";
+  const form=await selectStay(page,city,country);
   const picker=form.getByRole("combobox",{name:"Hotel display currency",exact:true});
   await page.waitForFunction(()=>document.querySelector('[aria-label="Hotel display currency"]').value==="USD");
   for(const code of ["INR","GBP"]){
    await picker.selectOption(code);
    await page.waitForFunction(expected=>new URL(location.href).searchParams.get("currency")===expected,code);
    assert.equal(await picker.inputValue(),code);
-   assert.equal(await form.locator('input[name="city"]').inputValue(),"Mumbai");
+   assert.equal(await form.locator('input[name="city"]').inputValue(),city);
    assert.equal(await form.locator('input[name="checkin"]').inputValue(),start);
    assert.equal(await form.locator('input[name="checkout"]').inputValue(),end);
   }
   await page.reload({waitUntil:"networkidle"});
   await page.waitForFunction(()=>document.querySelector('[aria-label="Hotel display currency"]').value==="GBP");
-  await selectStay(page);
+  await selectStay(page,city,country);
   const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
   const request=page.waitForRequest(req=>new URL(req.url()).pathname==="/api/hotels/options");
   await form.getByRole("button",{name:"Find rooms",exact:true}).click();
   assert.equal(new URL((await request).url()).searchParams.get("currency"),"GBP");
-  await navigation;assertStayTarget(new URL(page.url()),"GBP");
+  await navigation;assertStayTarget(new URL(page.url()),"GBP",placeId);
   hostedHandoffCases++;await page.close();
  }
  const bookingTargets=[];
@@ -216,9 +218,9 @@ try{
  const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);await direct.click();await navigation;assertStayTarget(new URL(page.url()),"INR");await page.close();
  const fallback=await browser.newPage({viewport:{width:390,height:844}});await fallback.route("**/*",route);
  await fallback.goto(origin+"/hotels?currency=USD",{waitUntil:"networkidle"});
- const fallbackForm=await selectStay(fallback,"Dubai","AE");
+ const fallbackForm=await selectStay(fallback,"Kolkata","IN");
  const fallbackButton=fallbackForm.getByRole("button",{name:"Find rooms",exact:true});
- await fallbackButton.click();await fallbackForm.getByText(/An exact booking link for Dubai is not verified/).waitFor();
+ await fallbackButton.click();await fallbackForm.getByText(/An exact booking link for Kolkata is not verified/).waitFor();
  assert.equal(new URL(fallback.url()).pathname,"/hotels");
  const fallbackNavigation=fallback.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
  await fallbackButton.click();await fallbackNavigation;
