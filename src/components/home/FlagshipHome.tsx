@@ -222,7 +222,6 @@ export default function FlagshipHome() {
         ))}
       </section>
 
-      <PartnerSpotlight placement="home" />
       <HomeCapabilityProof />
 
       <section className={styles.capabilities} aria-label="GTH PRO technology values">
@@ -232,6 +231,7 @@ export default function FlagshipHome() {
           </div>
         ))}
       </section>
+      <PartnerSpotlight placement="home" />
       <footer className={`${styles.cityFooter} flex flex-col`}>
         <div className={styles.cityOverlay}/>
         <div className={`${styles.footerContent} flex w-full flex-1 flex-col items-center my-0!`}>
