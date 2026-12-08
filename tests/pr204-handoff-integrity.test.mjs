@@ -104,7 +104,7 @@ test("city hotel CTAs lead to the Nuitee widget with explicit city, never OSM as
  assert.doesNotMatch(detail,/<HotelResults|<OSMAttractionsRail/);
  assert.match(detail,/href=\{hotelsHref\}/);
  assert.match(supplierPicks,/Search stays with dates/);
- assert.match(landing,/<HotelBookingExperience key=\{currency\}/);
+ assert.match(landing,/<HotelBookingExperience currency=\{currency\}/);
  assert.match(booking,/Choose the destination in the genuine worldwide hotel search below/);
  assert.match(landing,/showOffers=\{!initialCity\} showNearby=\{!initialCity\}/);
  assert.match(read("src/components/hotel/HotelsDiscoveryPlacement.tsx"),/showOffers&&<NuiteeHotelOffers/);
