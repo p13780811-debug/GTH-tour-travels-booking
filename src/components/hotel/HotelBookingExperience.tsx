@@ -21,7 +21,7 @@ function subscribeResultsViewport(onChange: () => void) {
 function resultsViewportSnapshot() { return window.matchMedia(embeddedResultsMedia).matches; }
 function serverResultsViewportSnapshot() { return false; }
 
-export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean }) {
+export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string }) {
   const displayCurrency=hotelCurrency(currency);
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
   const query = useSearchParams();
@@ -42,7 +42,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   const handoff = selectedStay ? hotelWhiteLabelUrl(selectedStay) : "";
   // When a first-party card/master search explicitly supplied a city, use
   // the fixed-origin zero-API handoff instead of asking users to repeat it
-  // in an SDK autocomplete. Other visits still use the genuine supplier SDK.
+  // in an SDK autocomplete. Other visits open the genuine supplier-hosted search.
   const cityParams = new URLSearchParams();
   const cityInputSafe = !["placeId","hotelId","occupancies"].some(key=>query.has(key)) &&
     ["city","destination","country","checkin","checkout","adults","rooms","currency"].every(key=>query.getAll(key).length<=1) &&
@@ -113,11 +113,10 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
     {showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
-      <NativeHotelSearch key={displayCurrency} currency={displayCurrency}/>
-      <p id="hotel-room-occupancy-help">Guests and child ages apply to each room. For rooms with different guests, use the secure booking site.</p>
+      <NativeHotelSearch key={displayCurrency} currency={displayCurrency} href={unmappedCityHref||hostedSearchHref}/>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}
-    {!handoff && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
+    {!handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
     {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">

@@ -101,8 +101,8 @@ test("native train form sends reviewed exact stations to the secure train-only p
   return new URL(result.headers.get("location"));
  }
  for(const [to,path] of [["IN-PUNE","/en/train/mumbai-cst/pune-jn"],["IN-MAO","/en/train/mumbai-cst/madgaon"]]){
-  const url=await submit(to);assert.equal(url.hostname,"12go.asia");assert.equal(url.pathname,path);
-  assert.equal(url.searchParams.get("date"),tomorrow);assert.equal(url.searchParams.get("people"),"2");assert.equal(url.searchParams.get("z"),"17380992");
+  const url=await submit(to);assert.equal(url.hostname,"transport.gthproglobal.com");assert.equal(url.pathname,path);
+  assert.equal(url.searchParams.get("date"),tomorrow);assert.equal(url.searchParams.get("people"),"2");assert.equal(url.searchParams.has("z"),false);
  }
  const unknown=await submit("IN-KRMI");assert.equal(unknown.pathname,"/train");assert.equal(unknown.searchParams.get("to"),"IN-KRMI");
  for(const [to,extra] of [["IN-CSMT",""],["IN-PUNE","&redirect=bad"],["IN-PUNE","&people=4"]]){
