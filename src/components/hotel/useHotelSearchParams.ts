@@ -30,6 +30,13 @@ function browserQuery(){return window.location.search.slice(1); }
 export function useHotelSearchParams(){
  const next=useSearchParams();
  const pathname=usePathname();
- const query=useSyncExternalStore(subscribe,browserQuery,()=>next.toString());
+ // A force-static app shell cannot know the incoming request query at build
+ // time. Returning Next's potentially populated client context during
+ // hydration breaks the getServerSnapshot equality contract: React can leave
+ // the original INR href in the DOM while the currency control shows USD.
+ // Always start with the same empty query on both sides of app hydration.
+ // The browser snapshot then triggers a real render with the request query.
+ const staticAppShell=pathname==="/app/hotels";
+ const query=useSyncExternalStore(subscribe,browserQuery,()=>staticAppShell?"":next.toString());
  return useMemo(()=>new URLSearchParams(query),[query,next,pathname]);
 }

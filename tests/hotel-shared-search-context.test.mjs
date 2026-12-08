@@ -22,3 +22,12 @@ test("direct hotel search keeps server validation, fixed origin and honest unmap
  assert.match(source,/window.setTimeout\(\(\)=>controller.abort\(\),8000\)/);
  assert.doesNotMatch(source,/XMLHttpRequest|sdk\.SearchBar|MutationObserver/);
 });
+
+test("force-static app hotel hydration starts with one deterministic query snapshot",()=>{
+ const hook=read("src/components/hotel/useHotelSearchParams.ts");
+ assert.match(hook,/const staticAppShell=pathname==="\/app\/hotels"/);
+ assert.match(hook,/useSyncExternalStore\(subscribe,browserQuery,\(\)=>staticAppShell\?"":next.toString\(\)\)/);
+ assert.match(hook,/return window.location.search.slice\(1\)/);
+ const page=read("src/app/app/hotels/page.tsx");
+ assert.match(page,/force-static/);
+});
