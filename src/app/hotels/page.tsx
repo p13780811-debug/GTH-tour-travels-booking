@@ -16,7 +16,8 @@ import {MODULE_HEROES} from "@/lib/destinations/visual-media";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import {useHotelSearchParams} from "@/components/hotel/useHotelSearchParams";
 import Image from "next/image";
 import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
@@ -98,7 +99,7 @@ type HotelListing = {
 function HotelsContent() {
     const pathname=usePathname();
     const workspacePath=pathname.startsWith("/app/hotels")?"/app/hotels":"/hotels";
-    const params = useSearchParams();
+    const params = useHotelSearchParams();
     const router=useRouter();
     const currency=hotelCurrency(params.get("currency"));
     const changeCurrency=(value:string)=>{const next=new URLSearchParams(params.toString());next.set("currency",hotelCurrency(value));router.replace(workspacePath+"?"+next,{scroll:false});};

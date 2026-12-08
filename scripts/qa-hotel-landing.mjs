@@ -133,10 +133,18 @@ try{
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
   assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
   const link=page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true});
+  await page.waitForFunction(()=>new URL(document.querySelector('[data-gth-hosted-hotel-search="true"] a').href).searchParams.get("currency")==="USD");
   const target=new URL(await link.getAttribute("href"));assert.equal(target.origin,HOTEL_BOOKING_ORIGIN);assert.equal(target.pathname,"/");
-  assert.equal(target.searchParams.get("currency"),"USD");assert.equal(target.searchParams.get("language"),"en");
+  assert.equal(target.searchParams.get("currency"),"USD",surface+" "+width+" "+theme);assert.equal(target.searchParams.get("language"),"en");
+  const picker=page.getByRole("combobox",{name:"Hotel display currency",exact:true});
+  await picker.selectOption("GBP");
+  await page.waitForFunction(()=>new URL(document.querySelector('[data-gth-hosted-hotel-search="true"] a').href).searchParams.get("currency")==="GBP");
+  assert.equal(new URL(page.url()).searchParams.get("currency"),"GBP");
+  await page.reload({waitUntil:"networkidle"});
+  await page.waitForFunction(()=>new URL(document.querySelector('[data-gth-hosted-hotel-search="true"] a').href).searchParams.get("currency")==="GBP");
+  const updated=new URL(await link.getAttribute("href"));assert.equal(updated.origin,HOTEL_BOOKING_ORIGIN);assert.equal(updated.searchParams.get("language"),"en");assert.equal(updated.searchParams.get("currency"),"GBP");
   const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
-  await link.click();await navigation;assert.equal(page.url(),target.href);
+  await link.click();await navigation;assert.equal(page.url(),updated.href);
   hostedHandoffCases++;await page.close();
  }
  const bookingTargets=[];

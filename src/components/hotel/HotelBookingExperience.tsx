@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import {useHotelSearchParams} from "./useHotelSearchParams";
 import { ExternalLink, Globe2, ShieldCheck } from "lucide-react";
 import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
   hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
@@ -24,7 +24,7 @@ function serverResultsViewportSnapshot() { return false; }
 export default function HotelBookingExperience({ searchPath = "/hotels", currency = "INR", directHandoff = false, compact = false, hostedSearchHref }: { searchPath?: "/hotels" | "/app/hotels";currency?:string;directHandoff?:boolean;compact?:boolean;hostedSearchHref?:string }) {
   const displayCurrency=hotelCurrency(currency);
   const embedResults = useSyncExternalStore(subscribeResultsViewport, resultsViewportSnapshot, serverResultsViewportSnapshot) && !directHandoff;
-  const query = useSearchParams();
+  const query = useHotelSearchParams();
   // A text-only city cannot be converted to a supplier Place ID safely.
   // Carry the intent visibly, then require the official Nuitee destination picker.
   const countryHint = query.get("country") ?? undefined;
@@ -77,7 +77,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   }, [cityBookingHref]);
   useEffect(() => {
     setBookingQuery(restoredQuery);
-    if (restoredQuery) setShowSearch(false);
+    setShowSearch(!restoredQuery);
   }, [restoredQuery]);
   const searchToggle = bookingQuery ? <button type="button" className="gth-btn gth-hotel-booking-action" aria-expanded={showSearch}
       aria-controls="hotel-live-search" onClick={() => setShowSearch(value => !value)}>

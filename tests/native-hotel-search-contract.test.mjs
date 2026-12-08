@@ -75,3 +75,13 @@ test("obsolete places route and XHR interceptor are removed, all entry points sh
  assert.match(read("src/app/travel/page.tsx"),/<ConnectedTravelEntry/);
  assert.match(read("src/components/travel/ConnectedTravelWorkspace.tsx"),/<HotelBookingExperience/);
 });
+
+test("static app hotel shell and booking panel read the same browser URL context",()=>{
+ const hook=read("src/components/hotel/useHotelSearchParams.ts");
+ assert.match(hook,/useSearchParams\(\)/);
+ assert.match(hook,/window\.location\.search/);
+ assert.match(hook,/useSyncExternalStore\(subscribe,browserQuery/);
+ assert.match(read("src/app/hotels/page.tsx"),/const params = useHotelSearchParams\(\)/);
+ assert.match(read("src/components/hotel/HotelBookingExperience.tsx"),/const query = useHotelSearchParams\(\)/);
+ assert.match(read("src/app/app/hotels/page.tsx"),/force-static/);
+});
