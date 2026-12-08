@@ -6,7 +6,7 @@ import { CarFront, ExternalLink, ShieldCheck } from "lucide-react";
 
 // Publisher-provided public affiliate widget parameters. Never append visitor
 // input to third-party script URLs or place privileged tokens in browser code.
-export const CAR_WIDGET_URL = "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&country=153&city=68511&powered_by=true&campaign_id=87&promo_id=2466";
+export const CAR_WIDGET_URL = "https://tpwidg.com/content?trs=504342&shmarker=417668.gth_car_rent&locale=en&country=14&city=76611&powered_by=true&campaign_id=87&promo_id=2466";
 export const QEEQ_WIDGET_URL = "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&powered_by=true&campaign_id=172&promo_id=4850";
 
 // Add future approved supplier widgets here, never from visitor-supplied URLs.
@@ -22,7 +22,7 @@ const suppliers = {
   localrent: {
     label: "Regional car search",
     title: "Localrent featured city search",
-    description: "This Localrent affiliate widget includes a specific country and city preset (country=153, city=68511). It is not an all-countries inventory feed; change location inside the supplier widget if supported.",
+    description: "This Localrent affiliate widget includes a specific country and city preset (country=14, city=76611). It is not an all-countries inventory feed; change location inside the supplier widget if supported.",
     script: CAR_WIDGET_URL,
     website: approvedDiscoveryHref("https://localrent.com/"),
   },

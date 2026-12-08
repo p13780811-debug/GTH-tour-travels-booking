@@ -10,6 +10,7 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
+import KiwiFlightResults from "@/components/flights/KiwiFlightResults";
 import PopularDestinations from "@/components/flights/PopularDestinations";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {MODULE_HEROES} from "@/lib/destinations/visual-media";
@@ -23,6 +24,7 @@ export default async function FlightsPage({searchParams}:Props){
  const view=readFlightWorkspace(query);
  const isResultsView = typeof query.flightSearch === "string" && /^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
  if(view.redirectHref)redirect(view.redirectHref);
+ const isKiwiView=!isResultsView&&!view.showForm&&query.engine==="kiwi";
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
@@ -51,7 +53,8 @@ export default async function FlightsPage({searchParams}:Props){
    {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/flights" hasArrival={hasArrival} originName={originAirport?.city||originAirport?.name} destinationName={arrivalAirport?.city||arrivalAirport?.name}/>}
    <FlightSupplierTabs surface="web" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
    {destinationCity&&!isResultsView&&<p className="mt-3 text-sm text-[var(--text-soft)]">Destination: {destinationCity}. Choose the exact arrival airport in the search form.</p>}
-   {view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
+   {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
+   {isKiwiView?<KiwiFlightResults returnPath="/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
    <FlightArrivalMarketplace context={arrivalContext} surface="web"/>
    {!isResultsView&&!view.trip&&<PopularDestinations destinations={flightDestinations} origin={view.context.origin||"CCU"} mediaUrls={popularMedia}/>}
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
