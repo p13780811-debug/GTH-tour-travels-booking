@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
+import { railBookingChoices } from "@/lib/travel/rail-booking-choices";
 
 /**
  * Single-search partner handoff for bus, train, ferry, and optional flights.
@@ -48,18 +48,29 @@ function noStore(response: NextResponse): NextResponse {
 
 export async function GET(request: NextRequest) {
   let params = request.nextUrl.searchParams;
-  // Native train-form fallback accepts canonical station IDs, never forwards
-  // them as guessed supplier slugs. Resolve through the reviewed map only.
-  const rawFrom=single(params,"from"),rawTo=single(params,"to");
-  if(params.getAll("mode").includes("train")&&[rawFrom,rawTo,...params.getAll("from"),...params.getAll("to")].some(value=>/^IN-/i.test(value??""))){
-    const allowed=new Set(["mode","from","to","date","people"]);
-    const valid=params.toString().length<=600&&[...params.keys()].every(key=>allowed.has(key)&&params.getAll(key).length===1)&&single(params,"mode")==="train";
-    const choice=valid?railBookingChoices({from:rawFrom??"",to:rawTo??"",date:single(params,"date")??"",people:Number(single(params,"people"))}):null;
-    if(!choice?.partner||!/^[1-8]$/.test(single(params,"people")??"")){
-      const fallback=new URL("/train",request.url);fallback.searchParams.set("search","invalid");
+  // Progressive enhancement for the exact-station train form. Never send
+  // station IDs such as IN-CSMT as unverified provider slugs.
+  if (params.has("railSearch")) {
+    const from = single(params, "from"), to = single(params, "to");
+    const date = single(params, "date"), people = single(params, "people");
+    const safe = [...params.keys()].every(key => ["mode","from","to","date","people","railSearch"].includes(key) && params.getAll(key).length === 1)
+      && single(params,"mode") === "train" && single(params,"railSearch") === "1"
+      && from && to && /^IN-[A-Z][A-Z0-9]{1,5}$/.test(from) && /^IN-[A-Z][A-Z0-9]{1,5}$/.test(to)
+      && from !== to && validDeparture(date) && people && /^[1-8]$/.test(people);
+    const fallback = new URL("/train", request.url);
+    fallback.hash = "journey-search";
+    if (!safe || !from || !to || !date || !people) {
+      fallback.searchParams.set("search","invalid");
       return noStore(NextResponse.redirect(fallback,303));
     }
-    params=new URL(choice.partner,request.url).searchParams;
+    const choice = railBookingChoices({from,to,date,people:Number(people)});
+    if (!choice?.partner) {
+      // Keep exact station IDs for the complete client-side station directory.
+      // Unreviewed pairs can show official rail options, never invented links.
+      fallback.search = new URLSearchParams({mode:"train",from,to,date,people,railSearch:"1"}).toString();
+      return noStore(NextResponse.redirect(fallback,303));
+    }
+    params = new URL(choice.partner, request.url).searchParams;
   }
   const mode = single(params, "mode");
   const sourcePath = MODES.has(mode as "bus" | "train" | "ferry" | "flight") ? "/" + (mode === "flight" ? "flights" : mode) : "/travel";

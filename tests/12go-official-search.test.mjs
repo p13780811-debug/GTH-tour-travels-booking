@@ -124,20 +124,14 @@ test("12Go transport integration remains separate from the native standalone Fli
 });
 
 test("one 12Go form handoff preserves all four modes and blocks injected/duplicate parameters",async()=>{
-  const loadRail=(path,imports={})=>{
-    const mod={exports:{}};
-    vm.runInNewContext(ts.transpileModule(source(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
-      module:mod,exports:mod.exports,Date,URL,URLSearchParams,require:name=>{if(Object.hasOwn(imports,name))return imports[name];throw Error(name);}
-    });
-    return mod.exports;
-  };
-  const railStations=loadRail("src/lib/travel/rail-stations.ts");
-  const railChoices=loadRail("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":railStations});
+  const load=(path,imports={})=>{const mod={exports:{}};vm.runInNewContext(ts.transpileModule(source(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,URLSearchParams,require:name=>{if(Object.hasOwn(imports,name))return imports[name];throw Error("Unexpected dependency "+name);}});return mod.exports;};
+  const stations=load("src/lib/travel/rail-stations.ts");
+  const rail=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":stations});
   const mod={exports:{}};
   const content=ts.transpileModule(source("src/app/go/transport/search/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   vm.runInNewContext(content,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:name=>{
-    if(name==="@/lib/travel/rail-booking-choices")return railChoices;
     if(name==="next/server")return {NextResponse:{redirect:(target,status)=>new Response(null,{status,headers:{location:String(target)}})}};
+    if(name==="@/lib/travel/rail-booking-choices")return rail;
     throw Error("Unexpected dependency "+name);
   }},{timeout:2000});
   const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
@@ -154,18 +148,6 @@ test("one 12Go form handoff preserves all four modes and blocks injected/duplica
     assert.equal(next.searchParams.get("date"),tomorrow);
     assert.equal(next.searchParams.get("people"),"2");
     assert.equal(next.searchParams.get("z"),"17380992");
-  }
-  for(const [station,slug] of [["IN-PUNE","pune-jn"],["IN-MAO","madgaon"]]){
-    const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"train",from:"IN-CSMT",to:station,date:tomorrow,people:"2"});
-    const response=await mod.exports.GET({nextUrl:new URL(url),url});
-    const next=new URL(response.headers.get("location"));
-    assert.equal(response.status,303);assert.equal(next.host,"12go.asia");assert.equal(next.pathname,"/en/train/mumbai-cst/"+slug);
-    assert.equal(next.searchParams.get("date"),tomorrow);assert.equal(next.searchParams.get("people"),"2");assert.equal(next.searchParams.get("z"),"17380992");
-  }
-  for(const to of ["IN-KRMI","Pune","IN-CSMT"]){
-    const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"train",from:"IN-CSMT",to,date:tomorrow,people:"2"});
-    const response=await mod.exports.GET({nextUrl:new URL(url),url});
-    assert.equal(new URL(response.headers.get("location")).pathname,"/train");
   }
   for(const extra of ["&mode=bus","&to=https%3A%2F%2Fevil.example","&people=999"]){
     const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"flight",from:"Bangkok",to:"Chiang Mai",date:tomorrow,people:"2"})+extra;

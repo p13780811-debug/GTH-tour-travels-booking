@@ -29,9 +29,9 @@ test("bus/train provide exactly one embedded checkout search and keep the travel
   for (const name of ["from","to"]) {
     assert.ok(console.includes('mode==="train"?<RailStationInput name="'+name+'"'));
   }
-  assert.match(console,/formAction="\/go\/transport\/search"/);
-  assert.doesNotMatch(console,/formAction=\{mode==="train"/);
+  assert.match(console,/if\(mode==="train"\)\{\s*event\.preventDefault\(\);/);
   assert.match(console,/window\.location\.assign\(choice\.partner\)/);
+  assert.match(console,/formAction=\{mode==="train"\?"\/go\/transport\/search":undefined\}/);
   const stationInput=load("src/components/travel/RailStationInput.tsx");
   assert.match(stationInput, /<input type="hidden" name=\{name\} value=\{chosen\?railStationValue\(chosen\):""\}/);
   assert.match(stationInput, /setCustomValidity\(chosen\?"":"Choose a railway station/);

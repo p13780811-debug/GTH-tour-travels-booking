@@ -127,8 +127,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
             if(mode==="train"){
               event.preventDefault();
               const choice=railBookingChoices({from,to,date,people},undefined,stations);
+              // Only the existing reviewed station-pair mapping can produce a
+              // train-only partner URL. Other pairs keep official options inline.
               if(choice?.partner){window.location.assign(choice.partner);return;}
-              setRailFallback(false);setRailResults(true);
+              setRailFallback(false);
+              setRailResults(true);
               return;
             }
             if(!isTerminalMode(mode)||(!fromTerminal&&!toTerminal))return;
@@ -138,6 +141,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           }}>
           {railFallback&&mode==="train"&&<p role="status" className="mb-3 text-sm leading-6 text-[var(--text-soft)]">Your journey is still selected. Check the rail booking options below.</p>}
           <input type="hidden" name="mode" value={mode}/>
+          {mode==="train"&&<input type="hidden" name="railSearch" value="1"/>}
           <input type="hidden" name="people" value={people}/>
           {(requestedCurrency||requestedLocale)&&<p className="mb-3 text-xs text-[var(--text-soft)]" role="status">Requested preferences: {[requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm supported currency and language with the transport provider before booking.</p>}
           <datalist id="transport-cities">
@@ -190,7 +194,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               {preferences.map(item=><button key={item} type="button" aria-pressed={preference===item} onClick={()=>setPreference(current=>current===item?null:item)} className={pill(preference===item)}>{item}</button>)}
             </div>
             <div className="grid w-full gap-2 lg:w-auto">
-              {mode==="train"?<button type="submit" disabled={!ready} formAction="/go/transport/search" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">Find Trains <ArrowRight size={17}/></button>:<button type="submit" disabled={!ready} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":"Find Ferries"} <ArrowRight size={17}/></button>}
+              <button type="submit" disabled={!ready} formAction={mode==="train"?"/go/transport/search":undefined} className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold">{mode==="transfer"?"Find Transfers":mode==="bus"?"Find Buses":mode==="ferry"?"Find Ferries":"Find Trains"} <ArrowRight size={17}/></button>
               {enableComparison&&mode!=="train"&&!fromTerminal&&!toTerminal&&<button type="button" disabled={!ready} aria-expanded={compare} className={outline} onClick={()=>setCompare(current=>!current)}>{compare?"Hide journey options":"Compare journey options"}</button>}
             </div>
           </div>
@@ -229,12 +233,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               </div>
               <button type="button" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>{
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
-                if(route.mode==="train"&&route.region==="India"){
-                  // City cards do not establish a station identity. Open the
-                  // picker with the route context; require an explicit selection.
-                  const railPath=window.location.pathname==="/app/train"?"/app/train":"/train";
-                  window.location.assign(railPath+"?"+params.toString()+"#journey-search");
-                }
+                if(route.mode==="train"&&route.region==="India"){params.set("railSearch","1");window.location.assign("/train?"+params.toString()+"#journey-search");}
                 else window.location.assign("/go/transport/reserve?"+params.toString());
               }}>Check Live Seats <ArrowRight size={16}/></button>
             </div>
