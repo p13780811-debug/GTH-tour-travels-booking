@@ -6,6 +6,8 @@ export const dynamic="force-dynamic";
 const PATH="/v1/places/search";
 const CACHE_CONTROL="public, s-maxage=3600, stale-while-revalidate=86400";
 const MAX_BYTES=128000;
+// One bounded upstream call. External retrieval has exceeded the previous 5s budget.
+const UPSTREAM_TIMEOUT_MS=12000;
 type CacheStore=Pick<Cache,"match"|"put">;
 function edgeCache():CacheStore|undefined{
  if(process.env.GTH_CLOUDFLARE_INGRESS!=="1")return undefined;
@@ -36,6 +38,9 @@ function validPlacesEnvelope(value:unknown):boolean{
  });
 }
 export async function GET(request:Request):Promise<Response>{
+ let phase:"validation"|"rate-limit"|"upstream-fetch"|"upstream-status"|"upstream-content-type"|"upstream-size"|"upstream-cookie"|"upstream-json"|"upstream-envelope"="validation";
+ let upstreamSignal:AbortSignal|undefined;
+ let upstreamStatus:number|undefined;
  try{
   const url=new URL(request.url),params=url.searchParams;
   if(url.search.length>600||params.getAll("query").length!==1||params.getAll("language").length>1||
@@ -49,15 +54,36 @@ export async function GET(request:Request):Promise<Response>{
   let cached:Response|undefined;
   try{cached=await cache?.match(new Request(key));}catch{/* Cache outage does not break search. */}
   if(cached?.status===200&&!cached.headers.has("set-cookie"))return cached;
+  phase="rate-limit";
   await enforceRateLimit(request,"hotel_content");
   const upstream=new URL(PATH,HOTEL_BOOKING_ORIGIN);
   upstream.searchParams.set("query",query);upstream.searchParams.set("language",language);
-  const response=await fetch(upstream,{method:"GET",headers:{Accept:"application/json",Origin:HOTEL_BOOKING_ORIGIN},credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
-  if(!response.ok||!/^application\/(?:json|[\w.+-]+\+json)(?:\s*;|$)/i.test(response.headers.get("content-type")??"")||Number(response.headers.get("content-length"))>MAX_BYTES||response.headers.has("set-cookie"))throw new RequestError("Hotel place search unavailable",502);
+  phase="upstream-fetch";
+  upstreamSignal=AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+  const response=await fetch(upstream,{method:"GET",headers:{Accept:"application/json",Origin:HOTEL_BOOKING_ORIGIN},credentials:"omit",redirect:"error",cache:"no-store",signal:upstreamSignal});
+  upstreamStatus=response.status;
+  phase="upstream-status";
+  if(!response.ok)throw new RequestError("Hotel place search unavailable",502);
+  phase="upstream-content-type";
+  if(!/^application\/(?:json|[\w.+-]+\+json)(?:\s*;|$)/i.test(response.headers.get("content-type")??""))throw new RequestError("Hotel place search unavailable",502);
+  phase="upstream-size";
+  if(Number(response.headers.get("content-length"))>MAX_BYTES)throw new RequestError("Hotel place search unavailable",502);
+  phase="upstream-cookie";
+  if(response.headers.has("set-cookie"))throw new RequestError("Hotel place search unavailable",502);
+  phase="upstream-json";
   const body=await boundedJson(response);
+  phase="upstream-envelope";
   if(!validPlacesEnvelope(body))throw new RequestError("Hotel place search unavailable",502);
   const result=Response.json(body,{headers:{"Cache-Control":CACHE_CONTROL,"X-Content-Type-Options":"nosniff"}});
   try{await cache?.put(new Request(key),result.clone());}catch{/* Cache is optional. */}
   return result;
- }catch(error){return requestError(error);}
+ }catch(error){
+  if(phase.startsWith("upstream-")){
+   // Fixed reason/status only. Never log query, URL, credentials, response body or headers.
+   const timeout=upstreamSignal?.aborted===true;
+   console.warn("hotel_places_upstream_failure",{phase:timeout?"upstream-timeout":phase,status:upstreamStatus??null});
+   if(timeout)return requestError(new RequestError("Hotel place search unavailable",504));
+  }
+  return requestError(error);
+ }
 }
