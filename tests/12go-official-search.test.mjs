@@ -124,10 +124,14 @@ test("12Go transport integration remains separate from the native standalone Fli
 });
 
 test("one 12Go form handoff preserves all four modes and blocks injected/duplicate parameters",async()=>{
+  const load=(path,imports={})=>{const mod={exports:{}};vm.runInNewContext(ts.transpileModule(source(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,URLSearchParams,require:name=>{if(Object.hasOwn(imports,name))return imports[name];throw Error("Unexpected dependency "+name);}});return mod.exports;};
+  const stations=load("src/lib/travel/rail-stations.ts");
+  const rail=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":stations});
   const mod={exports:{}};
   const content=ts.transpileModule(source("src/app/go/transport/search/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   vm.runInNewContext(content,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:name=>{
     if(name==="next/server")return {NextResponse:{redirect:(target,status)=>new Response(null,{status,headers:{location:String(target)}})}};
+    if(name==="@/lib/travel/rail-booking-choices")return rail;
     throw Error("Unexpected dependency "+name);
   }},{timeout:2000});
   const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
