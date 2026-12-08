@@ -7,8 +7,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, BadgeInfo, BriefcaseBusiness, CalendarCheck, CarFront, CircleHelp, CreditCard, Fuel, Globe2, KeyRound, Luggage, MapPinned, Route, ShieldCheck, Users } from "lucide-react";
 import CarRentalPlanner from "@/components/travel/CarRentalPlanner";
-import TravelpayoutsCarWidget from "@/components/travel/TravelpayoutsCarWidget";
+import {TravelpayoutsCarWidget} from "@/components/travel/TransportClientSurfaces";
 import TravelPartnerSearch from "@/components/travel/TravelPartnerSearch";
+import GroundTravelNav from "@/components/travel/GroundTravelNav";
 
 export const metadata: Metadata = {
   title: "Worldwide Car Rental & Self-Drive Booking | GTH PRO Travel",
@@ -43,7 +44,7 @@ const providers = [
 ] as const;
 const faqs = [
   {q:"Can I book a rental car directly with GTH PRO?",a:"No. GTH PRO provides a planning interface, affiliate partner widgets and links to independent booking suppliers. A rental provider confirms the vehicle and completes the reservation."},
-  {q:"How does the destination search work?",a:"GTH Mobility opens destination-specific car-rental discovery through a partner-operated handoff. Choose dates, exact pickup and return details on the provider. The separate optional checklist stays in your browser and does not transfer dates or driving details."},
+  {q:"How does the destination search work?",a:"Use the affiliate rental search form to choose pickup, return and dates on the provider. The optional destination discovery and planning checklist do not transfer all rental details."},
   {q:"Can I rent in a different country or city?",a:"The planner supports international locations. The Localrent widget has a preset country and city, while QEEQ has its own search form. Supported locations depend on the individual supplier."},
   {q:"Can I return the car at another location?",a:"Some suppliers allow one-way returns, subject to availability and possible additional charges. Confirm return location and fees on the supplier website."},
   {q:"Is airport transfer the same as car rental?",a:"No. A car rental generally involves driving yourself; an airport transfer typically includes a driver. You can explore both options through GTH PRO."},
@@ -76,9 +77,9 @@ export default function CarsPage() {
       <TravelSectionNav />
 
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-3 sm:py-12 sm:px-6 md:py-16">
-      <TravelPartnerSearch kind="cars" />
+      <GroundTravelNav/>
       <TravelpayoutsCarWidget />
-      <CarRentalPlanner />
+      <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><summary className="cursor-pointer font-semibold">Plan rental details or explore another destination</summary><div className="mt-4 space-y-4"><CarRentalPlanner /><TravelPartnerSearch kind="cars" /></div></details>
 
       <section aria-labelledby="worldwide-search-heading">
         <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Global rental provider handoff</p>

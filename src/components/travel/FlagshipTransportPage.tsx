@@ -3,8 +3,9 @@ import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
 import Link from "next/link";
 import localFont from "next/font/local";
-import FlagshipTransportConsole from "./FlagshipTransportConsole";
+import {FlagshipTransportConsole} from "./TransportClientSurfaces";
 import TransportRouteDiscovery from "./TransportRouteDiscovery";
+import GroundTravelNav from "./GroundTravelNav";
 import type { TransportConsoleMode } from "@/lib/travel/transport-console-data";
 
 const heading = localFont({ src: "./fonts/cinzel-latin.woff2", weight: "400 900", display: "swap" });
@@ -16,7 +17,7 @@ const titles: Record<TransportConsoleMode,string> = {
   pass:"Go further by rail.",
 };
 
-export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=false,railOnly=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean;railOnly?:boolean}) {
+export default function FlagshipTransportPage({mode,title=titles[mode],enableComparison=mode==="bus",railOnly=false}:{mode:TransportConsoleMode;title?:string;enableComparison?:boolean;railOnly?:boolean}) {
   const mediaSession=createMediaResolverSession();
   const photo=mediaSession.resolve({slug:"transport:"+mode,category:mode==="pass"?"train":mode==="transfer"?"transfers":mode,alt:title});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -27,13 +28,14 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         <Link href="/mobility" className="inline-flex min-h-10 items-center text-[var(--text-soft)] hover:underline">Local mobility</Link>
         <Link href="/transfers" className="inline-flex min-h-10 items-center text-[var(--text-soft)] hover:underline">Airport pickups</Link>
       </nav>
-      <header className="grid items-center gap-4 py-6 sm:py-9 lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+      <GroundTravelNav/>
+      <header className="grid items-center gap-4 py-3 sm:py-6 lg:grid-cols-[1fr_1.05fr] lg:gap-6">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">GTH PRO Transport</p>
           <h1 className={heading.className+" max-w-2xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl"}>{title}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">{railOnly?"Find train routes and check official railway or verified partner options.":"Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner."}</p>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">{railOnly?"Find train routes and check official railway or verified partner options.":mode==="bus"?"Choose your departure city, arrival city, dates and boarding stops. Continue to your booking provider.":"Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner."}</p>
         </div>
-        {photo&&<figure className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-[var(--border)]">
+        {photo&&<figure className="relative hidden aspect-[16/9] max-h-56 overflow-hidden rounded-2xl border border-[var(--border)] lg:block">
           {/* The local WebP is already optimized and keeps the hero free of inline styles. */}
           <img src={photo.url} alt={photo.alt} fetchPriority="high" className="size-full object-cover object-center"/>
           <figcaption className="absolute bottom-0 left-0 rounded-tr bg-[var(--card)] px-2 py-1 text-xs text-[var(--text)]">Representative transport photograph</figcaption>

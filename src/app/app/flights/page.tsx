@@ -10,6 +10,7 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import FlightPartnerComparison from "@/components/flights/FlightPartnerComparison";
 import FlightSupplierTabs from "@/components/flights/FlightSupplierTabs";
 import AviasalesWhiteLabel from "@/components/flights/AviasalesWhiteLabel";
+import {KiwiFlightResults} from "@/components/travel/TransportClientSurfaces";
 import {readFlightWorkspace,flightContextFromWhiteLabel,tripContextFromWhiteLabel,type FlightWorkspaceQuery} from "@/lib/flights/partner-comparison";
 export const metadata:Metadata={title:"Flights | GTH PRO App"};
 export default async function AppFlights({searchParams}:{searchParams:Promise<FlightWorkspaceQuery>}){
@@ -17,6 +18,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
  const view=readFlightWorkspace(query,undefined,"app");
  const isResultsView=typeof query.flightSearch==="string"&&/^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
  if(view.redirectHref)redirect(view.redirectHref);
+ const isKiwiView=!isResultsView&&!view.showForm&&query.engine==="kiwi";
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
@@ -30,7 +32,8 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
    {isResultsView&&<h1 className="mb-3 text-xl font-semibold">Flight results</h1>}
    {(isResultsView||stickyContext)&&<FlightStickySearch context={stickyContext} path="/app/flights" hasArrival={hasArrival} originName={originAirport?.city||originAirport?.name} destinationName={arrivalAirport?.city||arrivalAirport?.name}/>}
    <FlightSupplierTabs surface="app" trip={view.trip} context={flightContextFromWhiteLabel(query.flightSearch)??view.context} exactTripContext={tripContextFromWhiteLabel(query.flightSearch)} currentFlightSearch={query.flightSearch}/>
-   {view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
+   {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/app/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
+   {isKiwiView?<KiwiFlightResults returnPath="/app/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
    <FlightArrivalMarketplace context={arrivalContext} surface="app"/>
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/app/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
    <p className="mt-5 text-xs text-[var(--text-soft)]">Check final fares and baggage rules with the booking provider. <Link href="/affiliate-disclosure" className="underline">Booking disclosure</Link>.</p>

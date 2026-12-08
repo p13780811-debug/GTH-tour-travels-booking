@@ -5,7 +5,7 @@ import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import TravelServicePage from "@/components/travel/TravelServicePage";
 import TransportPlanner from "@/components/travel/TransportPlanner";
-import TransferProviderWidgets from "@/components/travel/TransferProviderWidgets";
+import {TransferProviderWidgets} from "@/components/travel/TransportClientSurfaces";
 import AirportJourneyServices from "@/components/travel/AirportJourneyServices";
 import TravelPartnerSearch from "@/components/travel/TravelPartnerSearch";
 import TransferAirportFinder from "@/components/travel/TransferAirportFinder";
