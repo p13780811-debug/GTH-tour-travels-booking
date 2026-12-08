@@ -90,11 +90,11 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
     {compact ? <h1 id="hotel-booking-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Find hotels</h1> : <div className="gth-hotel-booking-heading">
       <div><div className="hidden sm:block"><p className="gth-hotel-eyebrow"><Globe2 size={16} aria-hidden="true" /> GTH PRO worldwide hotel booking</p></div>
         <h2 id="hotel-booking-heading">Find your next stay</h2>
-        <p className="hidden sm:block">Search destinations worldwide. Explore supplier star ratings, photos, amenities and room options for your stay.</p>
+        {!children&&<p className="hidden sm:block">Search destinations worldwide. Explore supplier star ratings, photos, amenities and room options for your stay.</p>}
       </div>
     </div>}
     {cityBookingHref && <p role="status" className="gth-hotel-booking-note">Opening verified booking results or the supplier destination search for {cityHint}…</p>}
-    {unmappedCityHref && <div className="gth-hotel-booking-note">
+    {!children && unmappedCityHref && <div className="gth-hotel-booking-note">
       <div className="min-w-0 w-full space-y-3 text-sm leading-6">
         <p>Find stays in <strong>{cityHint}</strong>. Choose the destination in the genuine worldwide hotel search below; no unsupported city ID will be guessed.</p>
         <div className="flex flex-wrap gap-2">
@@ -110,19 +110,19 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
         <p className="text-xs text-[var(--text-soft)]">Confirm dates, guests, exact hotel and room availability with the booking network.</p>
       </div>
     </div>}
-    {showSearch && searchToggle}
+    {!children && showSearch && searchToggle}
     {showSearch && hotelHint && <p role="status" className="gth-hotel-booking-note">
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
-    {showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
+    {!children && showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
       <NativeHotelSearch key={displayCurrency} currency={displayCurrency} href={unmappedCityHref||hostedSearchHref}/>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}
-    {!handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
+    {!children && !handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}
       target="_blank" rel="noopener noreferrer">Open secure booking site <ExternalLink size={16} aria-hidden="true" /></a>}
 
     {children}
-    {!compact && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
+    {!compact && !children && <aside className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--text-soft)]" aria-label="Explore hotels without dates">
       <p>Still choosing where to stay? Browse the GTH PRO hotel directory without dates. Directory listings are for discovery, not proof of live rooms or prices. Exact booking links appear only for independently reviewed hotel matches.</p>
       <a href={`${searchPath}?view=directory`} className="gth-btn mt-3 inline-flex min-h-11 items-center gap-2 font-semibold">
         Browse hotels without dates <ExternalLink size={16} aria-hidden="true" />
@@ -141,7 +141,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
         {embedResults && <p className="gth-hotel-booking-note">If results are blocked by your browser, use “Continue on secure booking site”. This link keeps the dates and guests from your GTH search.</p>}
       </>}
     </div>
-    {!showSearch && searchToggle}
+    {!children && !showSearch && searchToggle}
     <p className="gth-hotel-booking-note"><ShieldCheck size={16} aria-hidden="true" />
       {compact ? "Review the full price and cancellation terms before paying." : "Hotel content and rates are supplied by our booking provider. Review taxes, room inclusions and cancellation terms before paying."}
     </p>

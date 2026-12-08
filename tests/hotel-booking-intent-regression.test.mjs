@@ -16,13 +16,13 @@ test("city/hotel URLs default to Nuitee booking, local directory only explicitly
  assert.match(hotel,/params\.get\("view"\) === "directory" \|\| params\.get\("directory"\) === "1"/);
  assert.doesNotMatch(hotel,/params\.get\("view"\) !== "booking"/);
  assert.match(hotel,/hotelMode === "booking" &&/);
- assert.match(hotel,/<HotelBookingExperience key=\{currency\}/);
- assert.match(hotel,/HotelBookingExperience key=\{currency\}/);
+ assert.match(hotel,/<HotelBookingExperience/);
+ assert.match(hotel,/HotelBookingExperience/);
  assert.match(read("src/middleware.ts"),/isAppHotelDirectory\(pathname,_request.nextUrl.searchParams\)/);
  assert.match(read("src/lib/travel/app-hotel-directory.ts"),/directory\[0\]==="1".*view\[0\]==="directory"/);
  assert.doesNotMatch(app,/MobileAppSection|force-dynamic/);
  assert.doesNotMatch(app,/\["q","category","country","destination","page"\]/);
- assert.match(hotel,/HotelBookingExperience key=\{currency\} currency=\{currency\} searchPath=\{workspacePath\} directHandoff/);
+ assert.match(hotel,/HotelBookingExperience currency=\{currency\} searchPath=\{workspacePath\} directHandoff/);
  const booking=read("src/components/hotel/HotelBookingExperience.tsx");
  assert.match(booking,/Choose the destination in the genuine worldwide hotel search below/);
  assert.match(app,/<HotelWorkspace\/>/);

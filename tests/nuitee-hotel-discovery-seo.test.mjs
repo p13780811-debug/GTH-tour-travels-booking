@@ -15,11 +15,11 @@ const sitemap=read("src/app/sitemap.ts");
 const provider=read("src/lib/travel/hotel-provider-search.ts");
 
 test("original booking experience, exact hotel route and central theme are retained",()=>{
- assert.match(original,/<HotelBookingExperience key=\{currency\} currency=\{currency\}/);
+ assert.match(original,/<HotelBookingExperience currency=\{currency\}/);
  assert.match(original,/HotelCatalogPulse/);
  assert.doesNotMatch(layout,/HotelsDiscoveryPlacement/);
  assert.match(original,/<HotelsDiscoveryPlacement currency=\{currency\}/);
- assert.ok(original.indexOf('<HotelBookingExperience key=')<original.indexOf('<HotelsDiscoveryPlacement currency='));
+ assert.ok(original.indexOf('<HotelBookingExperience currency=')<original.indexOf('<HotelsDiscoveryPlacement currency='));
  assert.ok(original.indexOf('<HotelsDiscoveryPlacement currency=')<original.indexOf('aria-labelledby="hotel-inspiration-title"'));
  assert.match(placement,/pathname==="\/hotels"/);
  assert.doesNotMatch(placement,/startsWith\(/);
