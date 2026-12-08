@@ -41,7 +41,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   const [showSearch, setShowSearch] = useState(!restoredQuery);
   // Public supplier URLs work independently of GTH redirect-route deployment/protection.
   // Saved booking URLs continue through the existing strict allowlist.
-  const selectedStay = restoredQuery ? parseHotelBookingSearch(new URLSearchParams(restoredQuery)) : null;
+  const selectedStay = bookingQuery ? parseHotelBookingSearch(new URLSearchParams(bookingQuery)) : null;
   const handoff = selectedStay ? hotelWhiteLabelUrl(selectedStay) : "";
   // When a first-party card/master search explicitly supplied a city, use
   // the fixed-origin zero-API handoff instead of asking users to repeat it
