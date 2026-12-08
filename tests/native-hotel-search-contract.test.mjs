@@ -19,7 +19,8 @@ test("native search owns selection and default booking; no legacy search iframe 
 // Offline proxy contract tests are deliberately not live supplier acceptance.
 test("places gateway preserves verified upstream envelope and rejects malformed or error responses",async()=>{
  const mod={exports:{}};
- let fetches=0,rateChecks=0,upstreamBody;
+ let fetches=0,rateChecks=0,upstreamBody,upstreamResponse,simulateTimeout=false,aborted=false;
+ const warnings=[],timeouts=[];
  class RequestError extends Error{constructor(message,status){super(message);this.status=status;}}
  const origin=new URL("https:"+"//hotel.gthproglobal.com").origin;
  const modules={
@@ -29,10 +30,14 @@ test("places gateway preserves verified upstream envelope and rejects malformed 
  };
  vm.runInNewContext(ts.transpileModule(read("src/app/api/hotels/places-search/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
   module:mod,exports:mod.exports,require:name=>{assert.ok(Object.hasOwn(modules,name),name);return modules[name];},
-  process:{env:{}},URL,Request,Response,TextDecoder,AbortSignal,fetch:async(url,options)=>{
+  process:{env:{}},URL,Request,Response,TextDecoder,
+  console:{warn:(...args)=>warnings.push(args)},
+  AbortSignal:{timeout:ms=>{timeouts.push(ms);aborted=false;return {get aborted(){return aborted;}};}},fetch:async(url,options)=>{
    fetches++;assert.equal(url.origin,origin);assert.equal(url.pathname,"/v1/places/search");
    assert.equal(url.searchParams.get("language"),"en");assert.equal(options.credentials,"omit");
-   assert.equal(options.redirect,"error");return Response.json(upstreamBody);
+   assert.equal(options.redirect,"error");assert.equal(options.cache,"no-store");
+   if(simulateTimeout){aborted=true;throw new Error("synthetic transport detail");}
+   return upstreamResponse??Response.json(upstreamBody);
   }
  },{timeout:2000});
  const request=query=>new Request(new URL("/api/hotels/places-search?"+query,"https:"+"//example.invalid"));
@@ -49,4 +54,18 @@ test("places gateway preserves verified upstream envelope and rejects malformed 
  result=await mod.exports.GET(request("query=London&query=Tokyo"));assert.equal(result.status,400);
  result=await mod.exports.GET(request("query=London&redirect=example.invalid"));assert.equal(result.status,400);
  assert.equal(fetches,5);assert.equal(rateChecks,5);
+ assert.deepEqual(timeouts,[12000,12000,12000,12000,12000]);
+ assert.equal(warnings.length,3);
+ assert.ok(warnings.every(entry=>entry[0]==="hotel_places_upstream_failure"&&entry[1].phase==="upstream-envelope"));
+ upstreamResponse=new Response("private supplier body",{status:503});
+ result=await mod.exports.GET(request("query=Dubai"));assert.equal(result.status,502);
+ assert.equal(warnings.at(-1)[1].phase,"upstream-status");assert.equal(warnings.at(-1)[1].status,503);
+ assert.doesNotMatch(await result.text(),/private supplier body/);
+ upstreamResponse=undefined;simulateTimeout=true;
+ result=await mod.exports.GET(request("query=Dubai"));assert.equal(result.status,504);
+ assert.equal(result.headers.get("cache-control"),"no-store");
+ assert.equal(warnings.at(-1)[1].phase,"upstream-timeout");
+ assert.doesNotMatch(await result.text(),/synthetic transport detail/);
+ assert.equal(fetches,7);assert.equal(rateChecks,7);
+ assert.ok(!JSON.stringify(warnings).includes("Dubai"));
 });
