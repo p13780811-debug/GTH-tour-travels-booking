@@ -31,3 +31,13 @@ test("force-static app hotel hydration starts with one deterministic query snaps
  const page=read("src/app/app/hotels/page.tsx");
  assert.match(page,/force-static/);
 });
+
+test("hotel booking and directory tabs use one URL-owned mode, with a synchronous same-page query notification",()=>{
+ const page=read("src/app/hotels/page.tsx");
+ assert.match(page,/const hotelMode:"booking"\|"directory"=directoryRequested\?"directory":"booking"/);
+ assert.doesNotMatch(page,/setHotelMode/);
+ assert.match(page,/const url=new URL\(window.location.href\)/);
+ assert.match(page,/url.searchParams.delete\("directory"\)/);
+ assert.match(page,/url.searchParams.set\("view",mode\)/);
+ assert.match(page,/window.history.replaceState\(null,"",url\);\s*window.dispatchEvent\(new Event\(HOTEL_SEARCH_QUERY_EVENT\)\)/);
+});

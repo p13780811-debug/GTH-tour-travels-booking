@@ -11,10 +11,10 @@ const primary=(party=[{adults:2,children:[]}])=>white.HOTEL_BOOKING_ORIGIN+"/?"+
 test("Trip comparison uses reviewed city identity, identical selected dates and affiliate tracking",()=>{
  for(const [city,country,id] of [["Dubai","AE","220"],["Tokyo","JP","228"],["London","GB","338"],["Kolkata","IN","756"],["Mumbai","IN","724"]]){
   const u=new URL(tripHotelComparisonHref(params(city,country),primary(),now));
-  assert.equal(u.origin,"https://www.trip.com");assert.equal(u.pathname,"/hotels/list");assert.equal(u.searchParams.get("city"),id);
+  assert.equal(u.protocol,"https:");assert.equal(u.hostname,"www.trip.com");assert.equal(u.port,"");assert.equal(u.username,"");assert.equal(u.password,"");assert.equal(u.pathname,"/hotels/list");assert.equal(u.searchParams.get("city"),id);
   assert.equal(u.searchParams.get("checkin"),"2026/12/16");assert.equal(u.searchParams.get("checkout"),"2026/12/19");
   assert.equal(u.searchParams.get("adult"),"2");assert.equal(u.searchParams.get("crn"),"1");assert.equal(u.searchParams.get("curr"),"USD");
-  assert.equal(u.searchParams.get("Allianceid"),"11527727");assert.equal(u.searchParams.get("SID"),"337245420");
+  assert.equal(u.searchParams.get("Allianceid"),"11527727");assert.equal(u.searchParams.get("SID"),"337245420");assert.equal(u.searchParams.get("trip_sub3"),"D21684595");
  }
 });
 test("no guessed city, mismatched dates, child loss, unsupported room party or foreign origin",()=>{

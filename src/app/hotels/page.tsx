@@ -17,7 +17,7 @@ import TravelSectionNav from "@/components/travel/TravelSectionNav";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import {useHotelSearchParams,replaceHotelSearchCurrency} from "@/components/hotel/useHotelSearchParams";
+import {useHotelSearchParams,replaceHotelSearchCurrency,HOTEL_SEARCH_QUERY_EVENT} from "@/components/hotel/useHotelSearchParams";
 import Image from "next/image";
 import Link from "next/link";
 import HotelCatalogPulse from "@/components/hotel/HotelCatalogPulse";
@@ -105,14 +105,20 @@ function HotelsContent() {
     const changeCurrency=(value:string)=>replaceHotelSearchCurrency(value);
     // Location text is a supplier booking hint; research directory is opt-in.
     const directoryRequested = params.get("view") === "directory" || params.get("directory") === "1" || pathname==="/app/hotels/directory";
-    const [hotelMode, setHotelMode] = useState<"booking" | "directory">(directoryRequested ? "directory" : "booking");
-    useEffect(() => { setHotelMode(directoryRequested ? "directory" : "booking"); }, [directoryRequested]);
+    // One URL-owned mode, not an optimistic state competing with a delayed
+    // Next navigation. Same-page tabs change the current browser query
+    // synchronously and notify the existing hotel query subscribers.
+    const hotelMode:"booking"|"directory"=directoryRequested?"directory":"booking";
     const chooseHotelMode=(mode:"booking"|"directory")=>{
-      setHotelMode(mode);
-      const next=new URLSearchParams(params.toString());
-      next.delete("directory");
-      next.set("view",mode);
-      router.replace(workspacePath+"?"+next.toString(),{scroll:false});
+      const url=new URL(window.location.href);
+      url.searchParams.delete("directory");
+      url.searchParams.set("view",mode);
+      if(url.pathname!==workspacePath){
+        router.replace(workspacePath+"?"+url.searchParams.toString(),{scroll:false});
+        return;
+      }
+      window.history.replaceState(null,"",url);
+      window.dispatchEvent(new Event(HOTEL_SEARCH_QUERY_EVENT));
     };
 
     const initialDestination = (params.get("destination")||"").trim().slice(0,80);
