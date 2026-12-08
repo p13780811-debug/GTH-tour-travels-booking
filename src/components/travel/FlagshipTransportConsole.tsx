@@ -5,6 +5,7 @@ import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/
 import Link from "next/link";
 import TransportComparison from "./TransportComparison";
 import RailBookingOptions from "./RailBookingOptions";
+import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
 import RailStationInput from "./RailStationInput";
 import {isTerminalMode,transportTerminals,terminalSearchHref} from "@/lib/travel/transport-terminals";
 import {railStationSeeds,railStationIndexPath,readRailStationIndex,type RailStation} from "@/lib/travel/rail-stations";
@@ -123,6 +124,16 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
       {mode==="pass" ? <a href="#rail-passes" className="gth-btn-gold mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Compare rail passes <ArrowRight size={18}/></a> :
         <form action="/go/transport/reserve" method="GET" className="mt-5" onChange={()=>{if(railFallback)setRailFallback(false);if(railResults)setRailResults(false);setTerminalError(false);}}
           onSubmit={event=>{
+            if(mode==="train"){
+              event.preventDefault();
+              const choice=railBookingChoices({from,to,date,people},undefined,stations);
+              // Only the existing reviewed station-pair mapping can produce a
+              // train-only partner URL. Other pairs keep official options inline.
+              if(choice?.partner){window.location.assign(choice.partner);return;}
+              setRailFallback(false);
+              setRailResults(true);
+              return;
+            }
             if(!isTerminalMode(mode)||(!fromTerminal&&!toTerminal))return;
             event.preventDefault();
             const href=terminalSearchHref({mode,fromCity:from,toCity:to,fromTerminal,toTerminal,date,people});
