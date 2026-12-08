@@ -48,5 +48,32 @@ test("city-only, wrong-country and invalid inputs never make a partner route",()
  const railPage=read("src/components/travel/FlagshipTransportConsole.tsx");
  assert.match(railPage,/RailStationInput name="from"/);
  assert.match(railPage,/RailStationInput name="to"/);
- assert.match(railPage,/formAction=\{mode==="train"\?"\/train#journey-search":undefined\}/);
+ assert.match(railPage,/formAction="\/go\/transport\/search"/);
+ assert.doesNotMatch(railPage,/formAction=\{mode==="train"/);
+ assert.match(read("src/app/app/train/page.tsx"),/export \{default\} from "\.\.\/\.\.\/train\/page"/);
+});
+
+test("Find Trains uses the actual shared submit handler: Pune, Goa, invalid and unmapped pairs",()=>{
+ const component=read("src/components/travel/FlagshipTransportConsole.tsx");
+ const start=component.indexOf("onSubmit={event=>{"),end=component.indexOf("}}>",start);
+ assert.ok(start>=0&&end>start);
+ const handler=component.slice(start+"onSubmit={".length,end+1);
+ function submit(overrides={}){
+  const navigations=[],states=[];let prevented=0;
+  const context={mode:"train",...point,stations:stations.railStationSeeds,
+   railBookingChoices:(input,_now,rows)=>railBookingChoices(input,now,rows),
+   window:{location:{assign:href=>navigations.push(href)}},
+   setRailFallback:v=>states.push(["fallback",v]),setRailResults:v=>states.push(["results",v]),...overrides};
+  vm.runInNewContext("("+handler+")",context)({preventDefault:()=>prevented++});
+  return {navigations,states,prevented};
+ }
+ for(const to of ["IN-PUNE","IN-MAO"]){
+  const actual=submit({to});
+  assert.equal(actual.prevented,1);assert.deepEqual(actual.navigations,[railBookingChoices({...point,to},now).partner]);assert.deepEqual(actual.states,[]);
+ }
+ for(const to of ["IN-KRMI","IN-CSMT","Goa"]){
+  const actual=submit({to});
+  assert.equal(actual.prevented,1);assert.deepEqual(actual.navigations,[]);assert.deepEqual(actual.states,[["fallback",false],["results",true]]);
+ }
+ assert.deepEqual(submit({date:"2026-12-32"}).navigations,[]);
 });
