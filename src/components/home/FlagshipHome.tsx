@@ -234,13 +234,15 @@ export default function FlagshipHome() {
       </section>
       <footer className={`${styles.cityFooter} flex flex-col`}>
         <div className={styles.cityOverlay}/>
-        <div className={`${styles.footerContent} w-full my-0!`}>
+        <div className={`${styles.footerContent} flex w-full flex-1 flex-col my-0!`}>
           <p className={styles.footerEyebrow}>One global vision. Four connected platforms.</p>
           <Link href="/mega-aggregator" className={styles.portalLink}><Globe2 aria-hidden="true" size={28}/><span>Enter the GTH PRO Ecosystem</span><ArrowUpRight aria-hidden="true" size={25}/></Link>
           <p className={styles.footerCategory}>Real Estate <span>·</span> Travel <span>·</span> Tenders <span>·</span> Tickets</p>
-          <div className={styles.footerSmall}><span>© {new Date().getFullYear()} GTH PRO · Global Technical Hub</span><span className="inline-flex flex-wrap justify-center gap-x-4 gap-y-2"><Link href="/about">About</Link><Link href="/verification">Verification</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/contact">Contact & Partnerships</Link><a href={`mailto:${SITE_CONFIG.supportEmail}`}>{SITE_CONFIG.supportEmail}</a></span></div>
+          <div className="mt-auto pt-4 sm:pt-8">
+            <div className="flex justify-center"><OfficialSocialLinks /></div>
+            <div className={`${styles.footerSmall} mt-2!`}><span>© {new Date().getFullYear()} GTH PRO · Global Technical Hub</span><span className="inline-flex flex-wrap justify-center gap-x-4 gap-y-2"><Link href="/about">About</Link><Link href="/verification">Verification</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/contact">Contact & Partnerships</Link><a href={`mailto:${SITE_CONFIG.supportEmail}`}>{SITE_CONFIG.supportEmail}</a></span></div>
+          </div>
         </div>
-        <div className="mt-auto flex justify-center"><OfficialSocialLinks /></div>
       </footer>
     </main>
   );
