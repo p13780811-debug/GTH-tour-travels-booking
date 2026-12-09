@@ -155,14 +155,17 @@ async function main() {
   if(existingCandidate&&process.env.GTH_CF_ALLOW_ISOLATED_REDEPLOY!=="1") stop("Production candidate already exists; refusing to overwrite.");
   if(existingCandidate&&!existingCandidate.modified_on) stop("Cannot establish existing candidate revision.");
   if(!productionCandidate&&!data.result.some(w=>w.id===target)) stop("Expected existing protected preview Worker is missing.");
-  const cfRead = async path => {
+  const cfRead = async (path,complete=false) => {
     const r = await fetch("https://api.cloudflare.com/client/v4/accounts/" + account + path, {
       headers:{Authorization:"Bearer "+token}, redirect:"error", signal:AbortSignal.timeout(30000)
     });
     if(!r.ok) stop("Cannot verify preview protection: HTTP "+r.status);
     const d=await r.json(); if(!d.success) stop("Preview protection inventory rejected.");
+    if(complete&&d.result_info&&((d.result_info.total_pages??1)>1||
+      (typeof d.result_info.total_count==="number"&&d.result_info.total_count!==d.result?.length))) stop("Incomplete preview policy inventory; no overwrite.");
     return d.result;
   };
+  let pinnedPreviewPolicyIdentity;
   const verifyProtection = async (afterUpload=false) => {
     if(productionCandidate){
       const scripts=await cfRead("/workers/scripts");
@@ -204,7 +207,7 @@ async function main() {
     const apps=await cfRead("/access/apps?per_page=100");
     const matches=Array.isArray(apps)?apps.filter(a=>a.name==="GTH PRO private preview 20261126"&&a.destinations?.some(d=>d.type==="worker"&&d.worker_id===worker.id)):[];
     if(matches.length!==1) stop("Expected isolated Access application missing.");
-    const policies=await cfRead("/access/apps/"+matches[0].id+"/policies");
+    const policies=await cfRead("/access/apps/"+matches[0].id+"/policies",true);
     // Only the explicitly approved owner rule and one named QA service token.
     const oneRule=(p,kind,field)=>Array.isArray(p?.include)&&p.include.length===1&&
       Object.keys(p.include[0]??{}).length===1&&Object.keys(p.include[0][kind]??{}).length===1&&
@@ -223,6 +226,10 @@ async function main() {
     if(qaToken?.id!==qaId||qaToken?.name!=="GTH-PREVIEW-QA"||qaToken?.enabled===false||
        !Number.isFinite(Date.parse(qaToken?.expires_at))||Date.parse(qaToken.expires_at)<=Date.now())
       stop("Unexpected, disabled or expired preview QA token; no overwrite.");
+    const policyIdentity=JSON.stringify([matches[0].id,owner.id,owner.include[0].email.email,qa.id,qaId]);
+    if(pinnedPreviewPolicyIdentity!==undefined&&policyIdentity!==pinnedPreviewPolicyIdentity)
+      stop("Preview protection identity changed during staging; no overwrite.");
+    pinnedPreviewPolicyIdentity=policyIdentity;
     const challenge=await fetch("https://gth-pro-preview-20261126.p13780811.workers.dev/",{redirect:"manual",signal:AbortSignal.timeout(20000)});
     const location=new URL(challenge.headers.get("location")||"https://invalid.invalid");
     if(challenge.status!==302||!location.hostname.endsWith(".cloudflareaccess.com")) stop("Anonymous Access challenge not verified.");

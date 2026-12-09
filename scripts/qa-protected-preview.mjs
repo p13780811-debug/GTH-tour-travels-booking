@@ -1,0 +1,211 @@
+// Trusted main-only QA: exact-origin Access authentication, no paid supplier
+// requests or automatic affiliate clicks. No trace, HAR or storage export.
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {mkdirSync,writeFileSync,appendFileSync} from "node:fs";
+import {join} from "node:path";
+
+const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
+const env=process.env;
+const auth={"CF-Access-Client-Id":env.CF_ACCESS_CLIENT_ID,"CF-Access-Client-Secret":env.CF_ACCESS_CLIENT_SECRET};
+if(!Object.values(auth).every(v=>typeof v==="string"&&v.length>10&&!/[\r\n]/.test(v)))throw Error("Protected preview credentials missing.");
+if(!/^[1-9][0-9]*$/.test(env.GTH_QA_PR||"")||!/^[a-f0-9]{40}$/.test(env.GTH_QA_PR_SHA||"")||!/^[a-f0-9-]{36}$/.test(env.GTH_QA_WORKER_VERSION||"")||!["transport","core"].includes(env.GTH_QA_SCOPE))throw Error("Missing verified QA source identity.");
+if(!env.GTH_QA_EVIDENCE_DIR||!env.GTH_QA_TOOL_DIR)throw Error("Missing runner paths.");
+const evidence=env.GTH_QA_EVIDENCE_DIR;
+mkdirSync(evidence,{recursive:true});
+const {chromium}=createRequire(join(env.GTH_QA_TOOL_DIR,"package.json"))("playwright");
+const report={pr:env.GTH_QA_PR,sha:env.GTH_QA_PR_SHA,workerVersion:env.GTH_QA_WORKER_VERSION,scope:env.GTH_QA_SCOPE,externalInventory:"NOT TESTED — external network blocked",cases:[],links:[],externalBlocked:0,consoleErrors:0};
+const safePath=value=>{try{const u=new URL(value,origin);return u.protocol==="https:"?u.origin+u.pathname:"[non-HTTPS]";}catch{return "[invalid]";}};
+const forbidden=p=>/^\/api\/(?:hotels\/(?:places-search|rates|price-index|prebook|booking)|payments|checkout|admin|cron|internal)(?:\/|$)/i.test(p);
+function sameOrigin(input){
+ const u=new URL(input,origin);
+ if(u.origin!==origin||u.username||u.password||forbidden(u.pathname))throw Error("Unsafe preview request blocked.");
+ return u;
+}
+async function previewGet(input){
+ return fetch(sameOrigin(input),{method:"GET",headers:{...auth,Accept:"text/html,application/json"},redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(20000)});
+}
+async function handoff(input){
+ let u=sameOrigin(input);const hops=[];
+ for(let i=0;i<7;i++){
+  const r=await previewGet(u);const location=r.headers.get("location");const status=r.status;await r.body?.cancel();
+  hops.push({path:u.pathname,status});
+  if(status<300||status>=400||!location)throw Error("Expected redirect contract: "+u.pathname+" HTTP "+status);
+  const next=new URL(location,u);
+  if(next.protocol!=="https:"||next.username||next.password||next.port)throw Error("Unsafe booking redirect.");
+  if(next.origin!==origin)return {target:next,hops,external:true};
+  if(!next.pathname.startsWith("/go/"))return {target:next,hops,external:false};
+  u=sameOrigin(next);
+ }
+ throw Error("Redirect cycle.");
+}
+const future=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+const soon=new Date(Date.now()+86400000).toISOString().slice(0,10);
+const q=(mode,from,to,date=future,path="/go/transport/marketplace-search")=>path+"?"+new URLSearchParams({mode,from,to,date,people:"2"});
+const viewports=[["desktop",1440,900],["tablet",768,1024],["mobile",390,844]];
+const routes=["/transport","/transport?view=marketplace","/train","/app/train","/bus","/ferry","/cars","/transfers","/cruises","/travel/airports","/flights","/app/flights",...["train","bus","cars","qeeq","localrent","transfer","kiwitaxi","intui","quick-transfer","other-transfer","airport-train","airport-bus","pass","ferry","cruise","flight","kiwi"].map(s=>"/transport/book/"+s)];
+const core=["/","/travel","/hotels","/app/hotels","/flights","/app/flights","/transport","/tours","/real-estate","/tender"];
+const labels=["Trains","Buses","Car rentals","Airport transfers","Airport trains & buses","Rail passes","Ferries","Cruises","Flights"];
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function safeError(e){
+ let s=e instanceof assert.AssertionError?String(e.message).split("\n")[0]:e?.name==="TimeoutError"?"Browser timeout":typeof e?.message==="string"&&/^(Unsafe preview request blocked|Expected redirect contract|Unsafe booking redirect|Redirect cycle|Preview response|Unexpected Access|Wrong page|Unexpected browser navigation|Theme mismatch|No actual browser handoff|Browser runtime exception|Unexpected first-party HTTP)/.test(e.message)?e.message:"Browser operation failed";
+ for(const secret of Object.values(auth))s=s.replaceAll(secret,"[redacted]");
+ return s.slice(0,220);
+}
+async function check(name,fn,page){
+ try{await fn();report.cases.push({name,status:"PASS"});console.log("PASS",name);}
+ catch(e){const reason=safeError(e);report.cases.push({name,status:"FAIL",reason});console.log("FAIL",name,reason);
+  if(page&&page.url().startsWith(origin+"/"))await page.screenshot({path:join(evidence,name.replace(/[^a-z0-9-]+/gi,"-").slice(0,110)+"-FAIL.png"),timeout:10000}).catch(()=>{});
+ }
+}
+async function layout(page){
+ const d=await page.evaluate(()=>{
+  const rails=[...document.querySelectorAll('[data-transport-rail="true"]')].map(section=>{
+   const row=section.querySelector(".snap-x.overflow-x-auto");
+   if(!row)return {width:0,section:1,partial:1};
+   const r=row.getBoundingClientRect();let partial=0;
+   for(const card of row.children){const b=card.getBoundingClientRect(),overlap=Math.min(r.right,b.right)-Math.max(r.left,b.left);if(overlap>2&&overlap<b.width-2)partial++;}
+   return {width:Math.round(r.width),section:Math.round(section.getBoundingClientRect().width),partial};
+  });
+  return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,rails};
+ });
+ assert.ok(d.scrollWidth<=d.viewport+2,"Horizontal page overflow");
+ for(const rail of d.rails){assert.ok(rail.width>=rail.section-2,"Half-width carousel");assert.equal(rail.partial,0,"Partial carousel card at rest");}
+}
+async function open(page,path,theme="day"){
+ const r=await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:30000});
+ if(!r||r.status()<200||r.status()>=400)throw Error("Preview response HTTP "+(r?.status()??"unknown"));
+ const u=new URL(page.url());
+ if(u.origin!==origin)throw Error("Unexpected Access or external navigation.");
+ if(path.split("?")[0]!=="/"&&u.pathname==="/")throw Error("Wrong page: unexpected homepage redirect.");
+ await page.locator("body").waitFor({state:"visible",timeout:12000});
+ await page.waitForFunction(t=>document.documentElement.classList.contains("dark")===(t==="night"),theme,{timeout:12000}).catch(()=>{throw Error("Theme mismatch");});
+}
+async function links(page,name){
+ const urls=await page.locator("main a[href], [data-transport-rail] a[href]").evaluateAll(nodes=>[...new Set(nodes.map(a=>a.href))]);
+ report.links.push({page:name,links:urls.map(safePath)});
+}
+async function selectCategory(page,label){
+ const nav=page.getByRole("navigation",{name:"Choose transport service",exact:true});
+ const button=nav.getByRole("button",{name:label,exact:true});
+ const before=page.url();await button.click({timeout:12000});
+ for(let i=0;i<30&&(await button.getAttribute("aria-pressed"))!=="true";i++)await sleep(100);
+ assert.equal(await button.getAttribute("aria-pressed"),"true","Selected transport category did not activate");
+ if(page.url()!==before)throw Error("Unexpected browser navigation on category selection.");
+ assert.equal(await nav.locator('button[aria-pressed="true"]').count(),1,"Expected one active category");
+}
+async function selectStation(page,label,code){
+ await page.getByRole("combobox",{name:label,exact:true}).fill(code);
+ await page.getByRole("option",{name:new RegExp("\\b"+code+"\\b")}).first().click({timeout:12000});
+}
+async function waitHandoff(hits,mark){
+ for(let i=0;i<65;i++){if(hits.length>mark)return hits[mark];await sleep(200);}
+ throw Error("No actual browser handoff observed.");
+}
+async function checkTarget(hit,expected,external,day=future){
+ assert.equal(hit.external,external,"Wrong redirect class");
+ assert.equal(hit.target.origin+hit.target.pathname,expected,"Wrong booking mode or route");
+ if(hit.target.hostname==="transport.gthproglobal.com"){assert.equal(hit.target.searchParams.get("date"),day,"Departure date lost");assert.equal(hit.target.searchParams.get("people"),"2","Traveller count lost");}
+ if(!external)assert.equal(hit.target.searchParams.get("search"),"unsupported","Unsupported route not retained");
+}
+async function submit(page,hits,label,from,to,expected,day=future){
+ await open(page,"/transport");await selectCategory(page,label);
+ assert.equal(await page.locator('[data-gth-ground-result="true"]').count(),0,"Arrival context shown before search");
+ const form=page.locator('form[action="/go/transport/marketplace-search"]');
+ if(label==="Trains"){
+  await selectStation(page,"Departure railway station",from);await selectStation(page,"Arrival railway station",to);
+ }else{
+  await form.locator('input[name="from"]').fill(from);await form.locator('input[name="to"]').fill(to);
+ }
+ await form.locator('input[name="date"]').fill(day);
+ await form.locator('select[name="people"]').selectOption("2");
+ assert.equal(await form.locator('button[type="submit"]').count(),1,"Duplicate search action");
+ const mark=hits.length;await form.locator('button[type="submit"]').click();
+ await page.locator('[data-gth-ground-result="true"]').waitFor({state:"visible",timeout:12000});
+ if(expected)await checkTarget(await waitHandoff(hits,mark),expected,true,day);
+ else{await sleep(1000);assert.equal(hits.length,mark,"Unsupported route opened a provider");}
+ await layout(page);
+}
+let browser;
+try{
+ const ping=await previewGet("/");const status=ping.status;await ping.body?.cancel();
+ if(status<200||status>=300)throw Error("Preview response HTTP "+status+" (Access preflight)");
+ browser=await chromium.launch({headless:true});
+ if(env.GTH_QA_SCOPE==="transport"){
+  const contracts=[
+   ["mazgaon-ferry",q("ferry","Mazgaon, IN","Alibaug, IN"),"https://www.m2mferries.com/",true],
+   ["mandwa-return",q("ferry","Mandwa, IN","Mumbai, IN"),"https://www.m2mferries.com/",true],
+   ["phuket-ferry",q("ferry","Phuket, TH","Koh Phi Phi, TH"),"https://transport.gthproglobal.com/en/ferry/phuket/koh-phi-phi",true],
+   ["inland-ferry-blocked",q("ferry","Bangkok, TH","Chiang Mai, TH"),origin+"/transport",false],
+   ["legacy-wrong-mode-blocked",q("ferry","Bangkok","Chiang Mai",future,"/go/12go"),origin+"/transport",false],
+   ["bookaway-train",q("train","Bangkok, TH","Chiang Mai, TH"),"https://www.bookaway.com/train/bangkok/chiang-mai",true],
+   ["india-rail-short",q("train","IN-CSMT","IN-PUNE",soon),origin+"/transport",false],
+   ["india-rail-advance",q("train","IN-CSMT","IN-PUNE"),"https://transport.gthproglobal.com/en/train/mumbai-cst/pune-jn",true],
+   ["wrong-country-ferry",q("ferry","Mumbai, GB","Mandwa, IN"),origin+"/transport",false],
+  ];
+  for(const [name,path,expected,external] of contracts)await check("contract-"+name,async()=>checkTarget(await handoff(path),expected,external));
+ }
+ for(const [device,width,height] of viewports){
+  const context=await browser.newContext({viewport:{width,height},isMobile:device==="mobile",hasTouch:device!=="desktop",serviceWorkers:"block",ignoreHTTPSErrors:false});
+  const hits=[];
+  // NEVER set browser/context extraHTTPHeaders. The authenticated fetch is
+  // independent of browser redirects; only exact-origin requests receive auth.
+  await context.route("**/*",async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(u.origin!==origin||u.username||u.password||!["GET","HEAD"].includes(req.method())||forbidden(u.pathname)){
+    report.externalBlocked++;await route.abort("blockedbyclient").catch(()=>{});return;
+   }
+   try{
+    if(u.pathname.startsWith("/go/")&&req.isNavigationRequest()){
+     const hit=await handoff(u);hits.push(hit);
+     if(hit.external){await route.abort("blockedbyclient");return;}
+    }
+    const response=await route.fetch({headers:{...await req.allHeaders(),...auth},maxRedirects:0,timeout:20000});
+    const location=response.headers().location;
+    if(response.status()>=300&&response.status()<400&&location&&new URL(location,u).origin!==origin){
+     report.externalBlocked++;await route.abort("blockedbyclient");return;
+    }
+    await route.fulfill({response});
+   }catch{await route.abort("failed").catch(()=>{});}
+  });
+  await context.addInitScript(o=>{if(location.origin===o&&!sessionStorage.getItem("gth-qa-theme")){localStorage.setItem("theme-mode","day");sessionStorage.setItem("gth-qa-theme","1");}},origin);
+  const page=await context.newPage();let errors=[];
+  page.on("pageerror",()=>errors.push("Browser runtime exception"));
+  page.on("console",msg=>{if(msg.type()==="error")report.consoleErrors++;});
+  page.on("response",response=>{try{const u=new URL(response.url());if(u.origin===origin&&response.status()>=400&&["document","script","stylesheet"].includes(response.request().resourceType()))errors.push("Unexpected first-party HTTP "+response.status()+" "+u.pathname);}catch{}});
+  for(const [i,path] of (env.GTH_QA_SCOPE==="transport"?routes:core).entries()){
+   const name=device+"-page-"+i+"-"+path.replace(/[^a-z0-9-]+/gi,"-").slice(0,70);
+   errors=[];await check(name,async()=>{await open(page,path);await layout(page);await links(page,name);
+    assert.equal(errors.length,0,errors[0]||"Unexpected first-party error");
+    await page.screenshot({path:join(evidence,name+".png"),timeout:10000});
+   },page);
+  }
+  if(env.GTH_QA_SCOPE==="transport"){
+   for(const label of labels)await check(device+"-category-"+label,async()=>{
+    await open(page,"/transport");await selectCategory(page,label);await layout(page);await links(page,device+"-"+label);
+    await page.screenshot({path:join(evidence,device+"-category-"+label.replace(/[^a-z0-9]+/gi,"-")+".png"),timeout:10000});
+   },page);
+   await check(device+"-ferry-submit",()=>submit(page,hits,"Ferries","Mazgaon, IN","Alibaug, IN","https://www.m2mferries.com/"),page);
+   await check(device+"-wrong-mode-submit",()=>submit(page,hits,"Ferries","Bangkok, TH","Chiang Mai, TH",null),page);
+   await check(device+"-train-advance-submit",()=>submit(page,hits,"Trains","CSMT","PUNE","https://transport.gthproglobal.com/en/train/mumbai-cst/pune-jn"),page);
+   await check(device+"-train-short-submit",()=>submit(page,hits,"Trains","CSMT","PUNE",null,soon),page);
+  }
+  await check(device+"-night-theme",async()=>{
+   await open(page,"/transport");
+   await page.getByRole("button",{name:"Switch to night theme",exact:true}).first().click({timeout:12000});
+   await page.waitForFunction(()=>document.documentElement.classList.contains("dark"),undefined,{timeout:12000});
+   await layout(page);await page.screenshot({path:join(evidence,device+"-night.png"),timeout:10000});
+  },page);
+  await context.close();
+ }
+}catch(e){report.cases.push({name:"audit-preflight-or-runner",status:"FAIL",reason:safeError(e)});console.log("FAIL audit-preflight-or-runner",safeError(e));}
+finally{
+ if(browser)await browser.close().catch(()=>{});
+ const passed=report.cases.filter(c=>c.status==="PASS").length,failed=report.cases.filter(c=>c.status==="FAIL").length;
+ report.summary={passed,failed,externalBlocked:report.externalBlocked};
+ writeFileSync(join(evidence,"report.json"),JSON.stringify(report,null,2));
+ const summary="# GTH PRO protected preview browser QA\n\nPR #"+report.pr+" · SHA "+report.sha+" · Worker "+report.workerVersion+"\n\n"+passed+" passed; "+failed+" failed.\n\nExternal supplier pages, live inventory, affiliate attribution and supplier widgets are NOT verified. External requests were blocked; exact first-party redirect contracts were checked without following them.\n\n"+report.cases.map(c=>"- "+c.status+" "+c.name+(c.reason?" — "+c.reason:"")).join("\n")+"\n";
+ writeFileSync(join(evidence,"report.md"),summary);
+ if(env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,summary);
+ if(failed||!passed)process.exitCode=1;
+}
