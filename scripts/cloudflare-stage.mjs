@@ -205,12 +205,29 @@ async function main() {
     const matches=Array.isArray(apps)?apps.filter(a=>a.name==="GTH PRO private preview 20261126"&&a.destinations?.some(d=>d.type==="worker"&&d.worker_id===worker.id)):[];
     if(matches.length!==1) stop("Expected isolated Access application missing.");
     const policies=await cfRead("/access/apps/"+matches[0].id+"/policies");
-    if(!Array.isArray(policies)||policies.length!==1||policies[0].decision!=="allow"||policies[0].include?.length!==1||!policies[0].include[0].email?.email) stop("Unexpected preview policy; no overwrite.");
+    // Only the explicitly approved owner rule and one named QA service token.
+    const oneRule=(p,kind,field)=>Array.isArray(p?.include)&&p.include.length===1&&
+      Object.keys(p.include[0]??{}).length===1&&Object.keys(p.include[0][kind]??{}).length===1&&
+      typeof p.include[0][kind]?.[field]==="string"&&
+      Array.isArray(p.exclude??[])&&(p.exclude??[]).length===0&&
+      Array.isArray(p.require??[])&&(p.require??[]).length===0;
+    const owner=Array.isArray(policies)?policies.find(p=>p.name==="Authenticated Cloudflare token owner only"):null;
+    const qa=Array.isArray(policies)?policies.find(p=>p.name==="GTH-PREVIEW-QA Service Auth"):null;
+    if(!Array.isArray(policies)||policies.length!==2||owner?.decision!=="allow"||
+       !oneRule(owner,"email","email")||!/^[^\s@*]+@[^\s@*]+\.[^\s@*]+$/.test(owner.include[0].email.email)||
+       qa?.decision!=="non_identity"||!oneRule(qa,"service_token","token_id")||
+       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(qa.include[0].service_token.token_id))
+      stop("Unexpected preview policy; no overwrite.");
+    const qaId=qa.include[0].service_token.token_id;
+    const qaToken=await cfRead("/access/service_tokens/"+qaId);
+    if(qaToken?.id!==qaId||qaToken?.name!=="GTH-PREVIEW-QA"||qaToken?.enabled===false||
+       !Number.isFinite(Date.parse(qaToken?.expires_at))||Date.parse(qaToken.expires_at)<=Date.now())
+      stop("Unexpected, disabled or expired preview QA token; no overwrite.");
     const challenge=await fetch("https://gth-pro-preview-20261126.p13780811.workers.dev/",{redirect:"manual",signal:AbortSignal.timeout(20000)});
     const location=new URL(challenge.headers.get("location")||"https://invalid.invalid");
     if(challenge.status!==302||!location.hostname.endsWith(".cloudflareaccess.com")) stop("Anonymous Access challenge not verified.");
     await challenge.body?.cancel();
-    console.log("Existing owner-only preview and URL verified; no custom domain attached.");
+    console.log("Existing owner + dedicated QA token preview verified; no custom domain attached.");
   };
   await verifyProtection();
   if (!existsSync("wrangler.jsonc") || !existsSync("open-next.config.ts")) stop("Missing tested Worker config.");
