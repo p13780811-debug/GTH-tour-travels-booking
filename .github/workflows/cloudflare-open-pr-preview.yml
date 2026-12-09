@@ -1,0 +1,202 @@
+name: GTH Open PR Cloudflare Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Open PR number to preview (e.g. 340)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: gth-cloudflare-protected-preview-operations
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Confirm private runtime bundle is configured
+        id: gate
+        env:
+          READY: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV != '' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CRON_SECRET != '' && secrets.NUITEE_PRODUCTION_API_KEY != '' && secrets.ODDS_API_KEY != '' && secrets.SEATGEEK_CLIENT_ID != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.UPSTASH_REDIS_REST_TOKEN != '' && secrets.UPSTASH_REDIS_REST_URL != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Required protected staging credentials missing. No deployment attempted."
+            exit 1
+          fi
+
+      - name: Validate open same-repo PR and resolve head SHA
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid PR number. Enter digits only (e.g. 340)."
+            exit 1
+          fi
+
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          state="$(jq -r '.state' <<<"$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<<"$pr_json")"
+          head_sha="$(jq -r '.head.sha // ""' <<<"$pr_json")"
+          head_ref="$(jq -r '.head.ref // ""' <<<"$pr_json")"
+
+          if [ "$state" != "open" ]; then
+            echo "PR #$PR_NUMBER is not open (state=$state)."
+            exit 1
+          fi
+          if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+            echo "Refusing to deploy external fork PR with repository secrets."
+            exit 1
+          fi
+          if [[ ! "$head_sha" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Could not resolve valid 40-char PR head SHA."
+            exit 1
+          fi
+
+          echo "sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "ref=$head_ref" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: ${{ steps.pr.outputs.sha }}
+
+      - name: Verify checked-out commit matches exact PR head
+        env:
+          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+
+      - name: Install locked app dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install pinned adapter outside locked app dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+
+      - name: Generate isolated preview Worker configuration (never production)
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-preview-20261126",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": true,
+            "preview_urls": false,
+            "routes": [],
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-preview-20261126"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+
+      - name: Deploy open PR to protected preview Worker (never production)
+        env:
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED: 'true'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { spawnSync } from "node:child_process";
+
+          let envBundle = process.env.GTH_CLOUDFLARE_RUNTIME_ENV || "";
+          if (fs.existsSync("./scripts/travel-db-deployment-env.mjs") && process.env.NEXT_PUBLIC_TRAVEL_SUPABASE_URL && process.env.NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY) {
+            const { parse } = await import("dotenv");
+            const { TRAVEL_DB_ENV_NAMES, validateTravelDeployment } = await import("./scripts/travel-db-deployment-env.mjs");
+            const existing = parse(envBundle);
+            const extra = Object.fromEntries(TRAVEL_DB_ENV_NAMES.map((name) => [name, process.env[name]]));
+            for (const [name, value] of Object.entries(extra)) {
+              if (typeof value !== "string" || !/^[A-Za-z0-9_.:/-]+$/.test(value)) throw Error("Invalid isolated Travel environment");
+              if (Object.hasOwn(existing, name) && existing[name] !== value) throw Error("Conflicting isolated Travel configuration");
+            }
+            await validateTravelDeployment({ ...existing, ...extra });
+            const appended = Object.entries(extra)
+              .filter(([name]) => !Object.hasOwn(existing, name))
+              .map(([name, value]) => `${name}=${value}`)
+              .join("\n");
+            if (appended) envBundle = `${envBundle}\n${appended}\n`;
+          }
+
+          const result = spawnSync(process.execPath, ["scripts/cloudflare-stage.mjs"], {
+            env: { ...process.env, GTH_CLOUDFLARE_RUNTIME_ENV: envBundle },
+            stdio: "inherit",
+          });
+          process.exitCode = result.status ?? 1;
+          JS
+
+      - name: Publish clickable preview URL in job summary
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          PR_SHA: ${{ steps.pr.outputs.sha }}
+          PR_BRANCH: ${{ steps.pr.outputs.ref }}
+        run: |
+          set -euo pipefail
+          subdomain="$(curl --silent --show-error --fail --max-time 25 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            | jq -r '.result.subdomain // ""')"
+          {
+            echo "## GTH PRO Open PR Preview Deployed"
+            echo "- **PR:** #$PR_NUMBER (\`$PR_BRANCH\`)"
+            echo "- **Commit:** \`$PR_SHA\`"
+            echo "- **Worker:** \`gth-pro-preview-20261126\` (Production untouched)"
+            if [ -n "$subdomain" ]; then
+              echo "- **Live Preview URL:** https://gth-pro-preview-20261126.${subdomain}.workers.dev"
+              echo "- **Flights Check:** https://gth-pro-preview-20261126.${subdomain}.workers.dev/flights"
+              echo "- **Transport Check:** https://gth-pro-preview-20261126.${subdomain}.workers.dev/transport"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
