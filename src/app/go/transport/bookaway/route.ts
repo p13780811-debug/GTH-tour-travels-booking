@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
   const reviewed=findBookawayRoute(mode,from,to);
   if(reviewed){
     const target=new URL(reviewed.path,"https://www.bookaway.com");
+    if(target.hostname!=="www.bookaway.com"||target.protocol!=="https:"||target.port||target.username||target.password||target.search||target.hash||!target.pathname.startsWith("/"+reviewed.mode+"/"))return privateResponse(NextResponse.redirect(new URL(contextualTransportHref(params),request.url),303));
     const affiliate=process.env.GTH_BOOKAWAY_AFFILIATE_ID;
     if(affiliate&&/^\d{1,20}$/.test(affiliate)){target.searchParams.set("offer_id","34");target.searchParams.set("aff_id",affiliate);}
     return privateResponse(NextResponse.redirect(target,303));

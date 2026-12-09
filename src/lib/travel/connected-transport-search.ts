@@ -86,3 +86,16 @@ export function retainedGroundHref(i:GroundIntent|null):string{
  }
  return "/transport?"+q+"#journey-search";
 }
+
+/** Explicit legacy 12Go entry: preserve its already-reviewed Thai train
+ * contract, while every other ground journey uses the mode-aware planner.
+ * The automatic marketplace still selects its independent Bookaway route. */
+export async function resolveModeAwareLegacyTransport(requestUrl:string,legacyResolve:(url:string,fetcher?:typeof fetch)=>Promise<string>,fetcher?:typeof fetch){
+ const url=new URL(requestUrl),mode=url.searchParams.get("mode");
+ if(mode!=="train"&&mode!=="bus"&&mode!=="ferry")return legacyResolve(requestUrl,fetcher);
+ const input=readGroundIntent(url.searchParams),plan=input?connectedGroundPlan(input):null;
+ if(input&&plan&&input.mode==="train"&&key(input.from)==="bangkok"&&key(input.to)==="chiang mai"&&!input.fromTerminal&&!input.toTerminal&&!input.currency&&!input.locale){
+  return legacyResolve(requestUrl,fetcher);
+ }
+ return new URL(plan?.target??retainedGroundHref(input),url).href;
+}

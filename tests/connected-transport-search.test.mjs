@@ -7,7 +7,7 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 function load(path,imports={}){const mod={exports:{}};vm.runInNewContext(ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:n=>{if(n in imports)return imports[n];throw Error(n);}});return mod.exports;}
 const station=load("src/lib/travel/rail-stations.ts"),choices=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":station}),book=load("src/lib/travel/bookaway-routes.ts"),data=load("src/lib/travel/transport-console-data.ts");
 const terminals=load("src/lib/travel/transport-terminals.ts");
-const {connectedGroundPlan:plan,readGroundIntent,retainedGroundHref}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals});
+const {connectedGroundPlan:plan,readGroundIntent,retainedGroundHref,resolveModeAwareLegacyTransport}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals});
 const now=new Date("2026-12-10T06:00:00Z"),base={mode:"train",from:"IN-CSMT",to:"IN-PUNE",people:"2",date:"2026-12-17"};
 test("India rail uses reviewed branded route only after conservative 96 hours",()=>{
  const later=plan(base,now);assert.equal(later.provider,"12go");assert.equal(later.city,"Pune");assert.equal(later.prefilled,true);assert.equal(new URL(later.target,"https://gthproglobal.com").searchParams.get("to"),"Pune Jn");
@@ -56,5 +56,19 @@ test("all default ground gateways share request parsing and retain unsupported i
  const u=new URL(retainedGroundHref(input),"https://gthproglobal.com");assert.equal(u.searchParams.get("from"),"Mumbai, IN");assert.equal(u.searchParams.get("to"),"Alibaug, IN");assert.equal(u.searchParams.get("search"),"unsupported");
  assert.match(read("src/app/go/transport/search/route.ts"),/connectedGroundPlan\(input\)/);
  assert.match(read("src/app/go/transport/reserve/route.ts"),/connectedGroundPlan\(input\)/);
- assert.match(read("src/app/go/12go/route.ts"),/connectedGroundPlan\(input\)/);
+ assert.match(read("src/app/go/12go/route.ts"),/resolveModeAwareLegacyTransport\(request.url,resolveTransportRedirect\)/);
+ assert.match(read("scripts/cloudflare-native-redirects.mjs"),/resolveModeAwareLegacyTransport\(url.href,resolveTransportRedirect,fetcher\)/);
+});
+
+test("native and framework legacy route share decision; verified Thai train keeps supplier contract, wrong-mode ferry cannot probe",async()=>{
+ const baseUrl="https://www.gthproglobal.com/go/12go?";
+ const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+ let calls=0;
+ const resolve=async()=>{calls++;return "https://transport.gthproglobal.com/en/train/bangkok/chiang-mai";};
+ const input={mode:"train",from:"Bangkok",to:"Chiang Mai",date,people:"2"};
+ assert.equal(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams(input),resolve),"https://transport.gthproglobal.com/en/train/bangkok/chiang-mai");
+ const blocked=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry"}),resolve));
+ assert.equal(blocked.hostname,"www.gthproglobal.com");assert.equal(blocked.searchParams.get("search"),"unsupported");assert.equal(calls,1);
+ const ferry=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry",from:"Mazgaon",to:"Alibaug"}),resolve));
+ assert.equal(ferry.hostname,"www.m2mferries.com");assert.equal(calls,1);
 });

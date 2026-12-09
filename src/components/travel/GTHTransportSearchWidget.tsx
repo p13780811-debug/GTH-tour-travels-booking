@@ -38,7 +38,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
   return (
     <section id="journey-search"
       aria-labelledby="gth-ground-search-heading"
-      className="gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] p-4 sm:p-6">
+      className="gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">GTH PRO · Global travel</p>
@@ -101,7 +101,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
       </form>}
       {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
         Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
-        {" "}<span>Automatically selects a reviewed booking route.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
+        {" "}<span>Automatically selects a reviewed booking route. Supported journeys may be powered by 12Go, Bookaway or an official operator.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
         <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
       </p>}
 
