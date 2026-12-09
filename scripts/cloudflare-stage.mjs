@@ -57,7 +57,7 @@ async function main() {
   const reusablePreview = !productionCandidate && !process.env.GTH_CF_DEPLOY_TARGET &&
     process.env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
     process.env.GITHUB_REF === "refs/heads/main" &&
-    process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-protected-preview.yml@refs/heads/main" &&
+    [       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-protected-preview.yml@refs/heads/main",       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main",     ].includes(process.env.GITHUB_WORKFLOW_REF) &&
     process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
