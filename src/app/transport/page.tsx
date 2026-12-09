@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import Link from "next/link";
 import {Plane,TrainFront,BusFront,Ship,CarFront,Route,Ticket,MapPin,Hotel,Compass,ArrowRight} from "lucide-react";
-import {TransportJourneyFields,FlagshipTransportConsole,TravelpayoutsCarWidget,TransferProviderWidgets,KiwiFlightResults,TransportMarketplaceLanding} from "@/components/travel/TransportClientSurfaces";
+import {TransportJourneyFields,FlagshipTransportConsole,TravelpayoutsCarWidget,TransferProviderWidgets,KiwiFlightResults,TransportMarketplaceLanding,ConnectedGroundWorkspace} from "@/components/travel/TransportClientSurfaces";
 import MediaCredits from "@/components/media/MediaCredits";
 import {approvedTransportPhotos} from "@/lib/media/mediaRegistry";
 import AirportJourneyServices from "@/components/travel/AirportJourneyServices";
@@ -68,7 +68,7 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
           {mode==="flight"&&<p className="text-xs text-[var(--text-soft)]">Select exact airports in the flight search. Results and fare comparison open in the existing flight marketplace.</p>}
         </>}
         {dedicated&&mode==="transfer"&&<TransferProviderWidgets initialWidget={initialTransfer} dedicated/>}
-        {(mode==="train"||mode==="bus"||mode==="ferry"||mode==="pass"||mode==="transfer")&&<FlagshipTransportConsole key={mode} initialMode={mode} headingClass="" enableComparison fixedMode/>}
+        {mode==="train"?<ConnectedGroundWorkspace key={mode} mode={mode}/>:(mode==="bus"||mode==="ferry"||mode==="pass"||mode==="transfer")&&<FlagshipTransportConsole key={mode} initialMode={mode} headingClass="" enableComparison fixedMode/>}
         {mode==="transfer"&&<>{!dedicated&&<TransferProviderWidgets/>}<AirportJourneyServices/></>}
         {mode==="cars"&&<>{dedicated?<TravelpayoutsCarWidget initialSupplier={initialCar} dedicated/>:<TravelpayoutsCarWidget/>}<Link href="/cars#rental-planner-heading" className={action+" mt-4"}>Rental checklist and booking guidance <ArrowRight size={15}/></Link></>}
         {mode==="cruise"&&<section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"><h2 className="text-xl font-semibold">Find cruises and sailing experiences</h2><form method="GET" action="/cruises#cruise-options" className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_auto]"><label className="text-sm font-semibold">Destination or cruise name<input name="destination" type="search" maxLength={80} defaultValue={place} placeholder="Singapore, Mumbai, Goa..." className="mt-1 block min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--text)]"/></label><button type="submit" className="gth-btn-gold min-h-12 px-4">Show cruises</button></form><p className="mt-3 text-xs text-[var(--text-soft)]">Open reviewed cruise options and confirm departure dates with the supplier.</p></section>}

@@ -1,7 +1,8 @@
 "use client";
 import {useRef,useState} from "react";
-import {ArrowRight,Hotel,Compass,ShieldCheck,BusFront,CarFront,ChevronLeft,ChevronRight,Globe2,Plane,Route,Ship,Ticket,TrainFront} from "lucide-react";
+import {ArrowRight,BusFront,CarFront,ChevronLeft,ChevronRight,Globe2,Plane,Route,Ship,Ticket,TrainFront} from "lucide-react";
 import GroundCityInput from "./GroundCityInput";
+import ConnectedGroundSearch from "./ConnectedGroundSearch";
 import {transportBookingHref,type JourneyContext,type MarketplaceMode,type TransportBookingService} from "@/lib/travel/transport-marketplace-context";
 import {CURRENCIES} from "@/lib/router/deepLinkFactory";
 type Card={title:string;description:string;photo:string;service:TransportBookingService;to?:string;from?:string;region?:string};
@@ -53,6 +54,7 @@ function Rail({title,cards,href}:{title:string;cards:Card[];href:(card:Card)=>st
 export default function TransportMarketplaceLanding({initialJourney,initialMode,today,latest}:{initialJourney:JourneyContext;initialMode:MarketplaceMode;today:string;latest:string}){
  const [selected,setSelected]=useState<TransportBookingService>(initialMode==="kiwi"?"flight":initialMode),[journey,setJourney]=useState(initialJourney),[railRegion,setRailRegion]=useState(""),[market,setMarket]=useState(0);
  const active=categories.find(c=>c.id===selected)??categories[0];
+ const ground=selected==="train"||selected==="bus"||selected==="ferry";
  const change=(key:keyof JourneyContext,value:string)=>setJourney(old=>({...old,[key]:value}));
  const href=(card:Card)=>transportBookingHref(card.service,{...journey,...(card.from?{from:card.from}:{}),...(card.to?{to:card.to}:{})},card.region??railRegion);
  const modeOffers=offers.filter(card=>selected==="cars"?["qeeq","localrent"].includes(card.service):selected==="transfer"?["kiwitaxi","intui","quick-transfer"].includes(card.service):selected==="flight"?card.service==="kiwi":selected==="train"?card.service==="pass":card.service===selected);
@@ -63,24 +65,17 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  const bookingOptions=unique(modeOffers);
  const other=unique(categories.filter(c=>c.id!==selected).map(c=>({title:c.label,description:"Open dedicated search in a new tab",photo:c.photo,service:c.id})));
  const relatedUnique=unique(related);
- const cityName=journey.to.replace(/,\s*[A-Z]{2}$/,"").trim();
- const countryCode=/,\s*([A-Z]{2})$/.exec(journey.to)?.[1];
- const staysHref="/travel?"+new URLSearchParams({travelMode:"hotels",tripCity:cityName,...(countryCode?{tripCountry:countryCode}:{}),...(journey.currency?{tripCurrency:journey.currency}:{})})+"#travel-search";
- const toursHref="/tours?"+new URLSearchParams({city:cityName,...(countryCode?{country:countryCode}:{})});
- const activitiesHref="/activities?"+new URLSearchParams({city:cityName,...(countryCode?{country:countryCode}:{})});
- const services=[{label:"Hotels",Icon:Hotel,url:staysHref},{label:"Tours",Icon:Compass,url:toursHref},{label:"Activities & attractions",Icon:Ticket,url:activitiesHref},{label:"Travel protection",Icon:ShieldCheck,url:"/insurance"},{label:"Local mobility",Icon:BusFront,url:"/mobility"},{label:"Airport services",Icon:Plane,url:"/travel/airports"}];
  return <>
  <header data-transport-hero={active.id} className="relative isolate min-w-0 overflow-hidden"><img src={active.photo} alt={active.label+" representative photograph"} fetchPriority="high" className="h-64 w-full object-cover sm:h-80 lg:h-96"/><div className="absolute inset-x-0 bottom-10 mx-auto w-full max-w-7xl px-4 sm:px-6"><div className="w-fit max-w-full rounded-2xl border border-[var(--border)] bg-[var(--card)]/95 p-4 text-[var(--text)]"><div className="flex flex-wrap items-center gap-3"><h1 className="text-4xl font-bold sm:text-5xl">Transport</h1><span className="gth-glass inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs"><Globe2 size={15}/>Around the world</span></div><p className="mt-2 text-sm text-[var(--text-soft)]">Plan your journey by air, land and sea.</p></div></div></header>
  <div className="relative mx-auto -mt-6 w-full max-w-7xl min-w-0 space-y-8 px-4 pb-12 sm:px-6 lg:space-y-10">
  <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm" aria-label="Transport search">
  <nav aria-label="Choose transport service" className="grid min-w-0 grid-cols-2 gap-2 rounded-t-2xl p-2 sm:grid-cols-3 lg:grid-cols-5">
- {categories.map(({id,label,Icon})=><a key={id} href={transportBookingHref(id,journey,id==="train"?railRegion:undefined)} target="_blank" rel="noopener noreferrer" onClick={()=>{setSelected(id);setMarket(0);setRailRegion("");}} aria-current={selected===id?"page":undefined} className={(selected===id?"gth-btn-gold":"gth-btn")+" inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-center text-xs font-semibold"}><Icon size={18}/>{label}</a>)}
-  {services.map(({label,Icon,url})=><a key={label} href={url} target="_blank" rel="noopener noreferrer" className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-center text-xs font-semibold"><Icon size={18} aria-hidden="true"/>{label}</a>)}
+ {categories.map(({id,label,Icon})=><button type="button" key={id} onClick={()=>{if(selected!==id){setSelected(id);setMarket(0);setRailRegion("");setJourney(old=>({...old,from:"",to:""}));}}} aria-pressed={selected===id} className={(selected===id?"gth-btn-gold ring-2 ring-[var(--gold)] ring-offset-2 ring-offset-[var(--card)]":"border border-[var(--border)] bg-[var(--card)] text-[var(--text)]")+" inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-center text-xs font-semibold"}><Icon size={18}/>{label}{selected===id&&<span aria-hidden="true">✓</span>}</button>)}
  </nav>
  <div className="min-w-0 border-t border-[var(--border)] p-4">
- {selected==="train"&&<div role="group" aria-label="Rail search region" className="mb-4 flex min-w-0 gap-2 overflow-x-auto pb-2">{railMarkets.map(([label,value],index)=><button type="button" key={label} aria-pressed={market===index} onClick={()=>{setMarket(index);setRailRegion(value);}} className={(market===index?"gth-btn-gold":"gth-btn")+" min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"}>{label}</button>)}</div>}
+ {selected==="train"&&<div role="group" aria-label="Rail search region" className="mb-4 flex min-w-0 gap-2 overflow-x-auto pb-2">{railMarkets.map(([label,value],index)=><button type="button" key={label} aria-pressed={market===index} onClick={()=>{setMarket(index);if(railRegion!==value){setRailRegion(value);setJourney(old=>({...old,from:"",to:""}));}}} className={(market===index?"gth-btn-gold ring-2 ring-[var(--gold)]":"border border-[var(--border)] bg-[var(--card)] text-[var(--text)]")+" min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"}>{label}</button>)}</div>}
  {selected==="airport-bus"&&<div className="mb-4 flex gap-2"><a className="gth-btn rounded-xl px-4 py-2" target="_blank" rel="noopener noreferrer" href={transportBookingHref("airport-train",journey)}>Airport trains</a><a className="gth-btn rounded-xl px-4 py-2" target="_blank" rel="noopener noreferrer" href={transportBookingHref("airport-bus",journey)}>Airport buses</a></div>}
- <form action={"/transport/book/"+selected} method="GET" target="_blank" rel="noopener noreferrer" className="grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_.65fr_auto]">
+ {ground?<ConnectedGroundSearch key={selected+":"+railRegion} mode={selected} journey={journey} onChange={change} worldwide={railRegion==="worldwide"} today={today} latest={latest}/>:<form action={"/transport/book/"+selected} method="GET" target="_blank" rel="noopener noreferrer" className="grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_.65fr_auto]">
  {selected==="train"&&railRegion&&<input type="hidden" name="railRegion" value={railRegion}/>}
  {journey.currency&&<input type="hidden" name="currency" value={journey.currency}/>}
  {journey.locale&&<input type="hidden" name="locale" value={journey.locale}/>}
@@ -89,12 +84,11 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  <label className="min-w-0 space-y-1 text-xs font-semibold">Destination<GroundCityInput name="to" value={journey.to} onValue={v=>change("to",v)} placeholder="City, country or airport" className={field}/></label>
  <label className="min-w-0 space-y-1 text-xs font-semibold">Departure date<input type="date" name="date" min={today} max={latest} value={journey.date} onChange={e=>change("date",e.target.value)} className={field}/></label>
  <label className="min-w-0 space-y-1 text-xs font-semibold">Travellers<select name="people" value={journey.people} onChange={e=>change("people",e.target.value)} className={field}>{Array.from({length:8},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label><button type="submit" className={action}>Search <ArrowRight size={16}/></button>
- </form>
+ </form>}
  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--text-soft)]"><label>Currency <select aria-label="Currency preference" className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-2" value={journey.currency} onChange={e=>change("currency",e.target.value)}><option value="">Provider default</option>{CURRENCIES.map(code=><option key={code}>{code}</option>)}</select></label><span>{journey.to?"Destination saved for every booking tab: "+journey.to:"Enter a destination once and use it across transport searches."} Each booking opens in a new tab. Provider-owned fields may need confirmation.</span><button type="button" className="underline" onClick={()=>setJourney(initialJourney)}>Reset journey</button></div>
  </div></section>
  <div className="grid min-w-0 gap-5 lg:grid-cols-2"><Rail title={active.label+" · Popular journeys (inspiration)"} cards={popular} href={href}/><Rail title="Featured booking options" cards={bookingOptions} href={href}/><Rail title="Related travel services" cards={relatedUnique} href={href}/></div>
  <Rail title="Explore other transport options" cards={other} href={href}/>
- <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><h2 className="font-semibold">Complete your journey</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{[{title:"Hotels",photo:transport("hotel-01"),url:staysHref},{title:"Tours & activities",photo:transport("tour-01"),url:toursHref},{title:"Travel protection",photo:transport("insurance-01"),url:"/insurance"}].map(card=><a key={card.title} href={card.url} target="_blank" rel="noopener noreferrer" className="overflow-hidden rounded-xl border border-[var(--border)]"><img src={card.photo} alt={card.title+" illustration"} loading="lazy" className="aspect-[16/9] w-full object-cover"/><span className="block p-3 text-sm font-semibold">{card.title} →</span></a>)}</div></section>
  <p className="text-xs text-[var(--text-soft)]">Photographs are representative editorial imagery, not supplier inventory. Verify availability and final fares with the booking provider. <a href="/affiliate-disclosure" className="underline">Affiliate disclosure</a>.</p>
  </div></>;
 }
