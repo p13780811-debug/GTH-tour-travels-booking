@@ -65,8 +65,8 @@ test("Bookaway is an independent optional route; original 12Go search gateway is
   assert.doesNotMatch(twelveGo, /const AFFILIATE_ID/);
   assert.match(twelveGo, /NextResponse\.redirect\(supplier, 303\)/);
   assert.match(widget, /<form method="GET" action="\/go\/transport\/search"/);
-  assert.match(widget, /formAction="\/go\/transport\/bookaway"/);
-  assert.match(widget, /findBookawayRoute\(activeMode, from, to\)/);
+  assert.doesNotMatch(widget, /formAction="\/go\/transport\/bookaway"/);
+  assert.match(widget, /Automatically selects a reviewed booking route/);
   assert.match(widget, /<button type="submit"/);
   assert.doesNotMatch(widget, /Bookaway.*guaranteed availability|live price comparison/i);
 });
@@ -85,7 +85,9 @@ test("Reviewed Bookaway routes open independently without invented date or guest
     const res = await GET(request(journey({ mode, from, to })));
     assert.equal(res.status, 303);
     const destination = new URL(res.headers.get("location"));
-    assert.equal(destination.origin,"https://www.bookaway.com");
+    assert.equal(destination.protocol,"https:");
+    assert.equal(destination.hostname,"www.bookaway.com");
+    assert.equal(destination.port,"");assert.equal(destination.username,"");assert.equal(destination.password,"");
     assert.equal(destination.pathname,expectedPath);
     assert.equal(destination.searchParams.has("date"),false);
     assert.equal(destination.searchParams.has("people"),false);

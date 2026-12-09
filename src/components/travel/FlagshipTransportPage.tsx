@@ -42,7 +42,7 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         </figure>}
       </header>
       <MediaCredits selections={[photo]}/>
-      {mode==="train"?<ConnectedGroundWorkspace mode="train"/>:<FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison} railOnly={railOnly}/>}
+      {(mode==="train"||mode==="bus"||mode==="ferry")?<ConnectedGroundWorkspace mode={mode}/>:<FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison} railOnly={railOnly}/>}
       {!railOnly&&(mode === "train" || mode === "bus") && <PartnerSpotlight placement={mode} mediaSession={mediaSession}/>}
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
         <summary className="cursor-pointer font-semibold">Route planning guides</summary>

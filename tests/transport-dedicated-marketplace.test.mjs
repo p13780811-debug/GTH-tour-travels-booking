@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import {readFileSync,existsSync} from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-test("image marketplace opens isolated booking workspaces without mounting supplier scripts",()=>{
+test("image marketplace renders selected booking surfaces without duplicate generic search forms",()=>{
  const landing=read("src/components/travel/TransportMarketplaceLanding.tsx"),book=read("src/app/transport/book/[service]/page.tsx");
  assert.match(landing,/aria-label="Choose transport service"/);
  assert.match(landing,/target="_blank" rel="noopener noreferrer"/);
@@ -26,4 +26,13 @@ test("marketplace rails occupy full width and fit whole cards at each breakpoint
  assert.match(landing,/lg:basis-\[calc\(\(100%_-_2\.25rem\)\/4\)\]/);
  assert.match(landing,/node\.clientWidth\+gap/);
  assert.doesNotMatch(landing,/w-\[min\(78vw,280px\)\]/);
+});
+
+test("transport-only modes render their existing search tools",()=>{
+ const landing=read("src/components/travel/TransportMarketplaceLanding.tsx");
+ assert.match(landing,/selected==="cars"\?<CarSearch/);
+ assert.match(landing,/selected==="transfer"\?<TransferSearch/);
+ assert.match(landing,/selected==="flight"\?<GTHTransportSearchWidget mode="flight" flightOnly/);
+ assert.doesNotMatch(landing,/action=\{"\/transport\/book\/"\+selected\}/);
+ assert.match(read("src/components/travel/FlagshipTransportPage.tsx"),/mode==="train"\|\|mode==="bus"\|\|mode==="ferry"/);
 });

@@ -1,0 +1,11 @@
+# Transport marketplace mode acceptance (preview only)
+
+Public source audit, 2026-12-10: Omio (how-it-works), Rome2Rio (how to search), 12Go FAQ and mode-specific route pages, Bookaway affiliate onboarding, Trip.com trains, Klook airport trains/coaches, and M2M Ferries travel guide. These are public documentation/listing checks, not authenticated live inventory queries or completed bookings.
+
+- Shared first-party ground intent validates mode, direction, country, date, passengers, and optional terminal identities. Unsupported pairs retain the search; another mode is not silently substituted.
+- Mumbai/Mazgaon/Bhaucha Dhakka to Mandwa/Alibaug: official M2M ferry crossing, not 12Go taxi. Alibaug town requires onward transport. Operator form confirms dates/passengers; no invented prefill or claim of affiliate tracking.
+- Reviewed Indian station pairs: 12Go only when earliest possible departure in India is at least 96 hours away. Short-notice or unreviewed pairs retain official IRCTC alternative. Indian Trip.com or Bookaway rail coverage is not assumed.
+- Phuket/Koh Phi Phi: reviewed ferry route. Bangkok/Chiang Mai: bus/train routes only, never ferry. Existing Bookaway route catalog is independent; affiliate links do not establish date/passenger prefill. No generic invented provider URL.
+- Cars/transfers mount their existing supplier-owned search on category selection; flight search uses existing first-party handoff; rail passes use reviewed product links; cruises use existing cruise search. No changes to standalone Flight pages or Hotel PR #341.
+- Acceptance: real Chromium desktop/tablet/mobile category selection, no horizontal page overflow or clipped cards, one primary search action per selected surface, exact redirect targets, no unrelated mode substitution, arrival context only after valid ground search. Test unsupported/malformed routes and short-notice railway dates. Supplier browser inventory and exact prefill where not documented must be separately checked before merge.
+- No live supplier API or pricing/rate requests in implementation/contract tests. No global CSS, DNS, database, middleware, production workflow, or protected QA modifications. Worldwide exact inventory still depends on supplier-supported contracts; absence of a reviewed route is not absence of transportation.

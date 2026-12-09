@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveFlagshipGroundHandoff } from "@/lib/router/flagshipGroundAdapter";
+import {connectedGroundPlan,readGroundIntent,retainedGroundHref} from "@/lib/travel/connected-transport-search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,13 @@ async function routeIsAvailable(target: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const handoff = resolveFlagshipGroundHandoff(request.nextUrl.searchParams,process.env);
+  const params=request.nextUrl.searchParams;
+  const mode=params.get("mode");
+  if((mode==="train"||mode==="bus"||mode==="ferry")&&!params.has("option")){
+    const input=readGroundIntent(params),plan=input?connectedGroundPlan(input):null;
+    return new NextResponse(null,{status:303,headers:{Location:plan?.target??retainedGroundHref(input),"Cache-Control":"private, no-store, max-age=0","X-Robots-Tag":"noindex, nofollow, noarchive","Referrer-Policy":"no-referrer"}});
+  }
+  const handoff = resolveFlagshipGroundHandoff(params,process.env);
   let target = "/transport?search=invalid#journey-search";
   if (handoff) {
     target = handoff.fallback && !await routeIsAvailable(handoff.target) ? handoff.fallback : handoff.target;
