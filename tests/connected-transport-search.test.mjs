@@ -64,9 +64,10 @@ test("native and framework legacy route share decision; verified Thai train keep
  const baseUrl="https://www.gthproglobal.com/go/12go?";
  const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
  let calls=0;
- const resolve=async()=>{calls++;return "https://transport.gthproglobal.com/en/train/bangkok/chiang-mai";};
+ const expectedLegacyTarget="https://transport.gthproglobal.com/en/train/bangkok/chiang-mai";
+ const resolve=async()=>{calls++;return expectedLegacyTarget;};
  const input={mode:"train",from:"Bangkok",to:"Chiang Mai",date,people:"2"};
- assert.equal(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams(input),resolve),"https://transport.gthproglobal.com/en/train/bangkok/chiang-mai");
+ assert.equal(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams(input),resolve),expectedLegacyTarget);
  const blocked=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry"}),resolve));
  assert.equal(blocked.hostname,"www.gthproglobal.com");assert.equal(blocked.searchParams.get("search"),"unsupported");assert.equal(calls,1);
  const ferry=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry",from:"Mazgaon",to:"Alibaug"}),resolve));
