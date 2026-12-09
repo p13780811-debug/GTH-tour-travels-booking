@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
+import dynamic from "next/dynamic";
 import {useHotelSearchParams,replaceHotelSearchCurrency} from "./useHotelSearchParams";
 import HotelCurrencySelector from "./HotelCurrencySelector";
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
@@ -10,14 +11,18 @@ import {localMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketp
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import type {HotelComparisonOption} from "@/lib/travel/hotel-comparison";
 
-export default function HotelOptionSelector({currency,embedded=false}:{currency?:string;embedded?:boolean}){
+const HotelProfileResults=dynamic(()=>import("./HotelProfileResults"),{ssr:false});
+
+export default function HotelOptionSelector({currency,embedded=false,profileMode=false}:{currency?:string;embedded?:boolean;profileMode?:boolean}){
  const current=useHotelSearchParams();
  // A currency preference changes the target, not the selected city or dates.
  const stayKey=new URLSearchParams(current.toString());stayKey.delete("currency");
- return <HotelOptionForm key={stayKey.toString()} current={current} currency={currency} embedded={embedded}/>;
+ return <HotelOptionForm key={stayKey.toString()} current={current} currency={currency} embedded={embedded} profileMode={profileMode}/>;
 }
 
-function HotelOptionForm({currency,current,embedded}:{currency?:string;current:URLSearchParams;embedded:boolean}){
+function HotelOptionForm({currency,current,embedded,profileMode}:{currency?:string;current:URLSearchParams;embedded:boolean;profileMode:boolean}){
+ const [profileQuery,setProfileQuery]=useState("");
+ const formRef=useRef<HTMLFormElement>(null);
  const [selection,setSelection]=useState<{city:string;signature:string}|null>(null);
  const [error,setError]=useState("");
  const [pending,setPending]=useState(false);
@@ -35,7 +40,7 @@ function HotelOptionForm({currency,current,embedded}:{currency?:string;current:U
  const initialPlace:MarketplacePlace|undefined=cityHint&&/^[A-Z]{2}$/.test(countryHint)?{name:cityHint,countryCode:countryHint}:matches.length===1?matches[0]:undefined;
  const [place,setPlace]=useState<MarketplacePlace|null>(initialPlace??null);
  function changePlace(value:MarketplacePlace|null){
-  active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");setPlace(value);
+  active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");setProfileQuery("");setPlace(value);
  }
  const countryName=place?new Intl.DisplayNames(["en"],{type:"region"}).of(place.countryCode)||place.countryCode:"";
  const occupancies=initial("occupancies");
@@ -53,6 +58,8 @@ function HotelOptionForm({currency,current,embedded}:{currency?:string;current:U
   }
   if(savedParty){params.delete("adults");params.delete("rooms");params.set("occupancies",occupancies);}
   const signature=params.toString();
+  setProfileQuery("");
+  if(profileMode&&direct){setError("");setSelection(null);setProfileQuery(signature);return;}
   const confirmedFallback=direct&&directFallback&&selection?.signature===signature;
   setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");setPending(true);
   active.current?.abort();
@@ -90,11 +97,18 @@ function HotelOptionForm({currency,current,embedded}:{currency?:string;current:U
   }catch{if(active.current===controller){setError(controller.signal.aborted?"Hotel search timed out. Please try again.":"Hotel search could not load. Please try again.");}}
   finally{window.clearTimeout(timeout);if(active.current===controller)setPending(false);}
  }
+ function browseProfiles(){
+  const form=formRef.current;if(!form||!form.reportValidity())return;
+  const fields=new FormData(form),params=new URLSearchParams();
+  for(const key of ["city","country","checkin","checkout","adults","rooms","currency"]){const value=fields.get(key);if(typeof value==="string"&&value.trim())params.set(key,value.trim());}
+  if(savedParty){params.delete("adults");params.delete("rooms");params.set("occupancies",occupancies);}
+  active.current?.abort();active.current=null;setPending(false);setSelection(null);setError("");setDirectFallback(false);setComparisonFallback(false);setProfileQuery(params.toString());
+ }
  const field="gth-input mt-1 block w-full min-w-0";
  return <section id="compare-hotel-options" data-gth-hotel-search-form="true" aria-labelledby={embedded?"hotel-booking-heading":"compare-hotel-heading"} className={embedded?"min-w-0 scroll-mt-24":"gth-glass my-5 scroll-mt-24 !overflow-visible rounded-2xl border border-[var(--border)] p-4 sm:p-6"}>
   {!embedded&&<h2 id="compare-hotel-heading" className="text-xl font-semibold">Find your next stay</h2>}
   <p className="sr-only">These are booking links, not live prices or room availability.</p>
-  <form onSubmit={compare} onChangeCapture={()=>{active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
+  <form ref={formRef} onSubmit={compare} onChangeCapture={()=>{setProfileQuery("");active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
    <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
     <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} onPlaceChange={changePlace}/></div>
     <label className="min-w-0 text-sm">Country or region<input className={field} value={place?countryName+" ("+place.countryCode+")":""} placeholder="Selected automatically" readOnly aria-live="polite"/></label>
@@ -111,10 +125,12 @@ function HotelOptionForm({currency,current,embedded}:{currency?:string;current:U
     </div>
    </fieldset>
    <div className="grid grid-cols-2 gap-2">
-    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Find rooms</button>
+    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{profileMode?"Explore hotel profiles":"Find rooms"}</button>
     <button type="submit" value="trip" disabled={pending} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Compare hotels</button>
    </div>
+   {!profileMode&&<button type="button" onClick={browseProfiles} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Explore hotel profiles</button>}
   </form>
+  {profileQuery&&<HotelProfileResults key={profileQuery} query={profileQuery}/>}
   {error&&<p role="alert" className="mt-3 text-sm">{error}</p>}
   {pending&&<p role="status" className="mt-2 text-xs text-[var(--text-soft)]">Checking your selected stay…</p>}
   {selection&&comparisonFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">An exact comparison is not verified for this destination or guest party. Use Find rooms without changing your dates or guests.</p>}
