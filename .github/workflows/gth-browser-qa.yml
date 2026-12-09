@@ -39,6 +39,8 @@ jobs:
           mkdir -p "$TOOL_DIR"
           npm install --prefix "$TOOL_DIR" --ignore-scripts --save-exact --no-audit --no-fund playwright@1.56.0
           "$TOOL_DIR/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate trusted QA script syntax
+        run: node --check scripts/qa-protected-preview.mjs
       - name: Audit protected preview
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}

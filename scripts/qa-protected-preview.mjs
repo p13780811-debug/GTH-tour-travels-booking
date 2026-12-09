@@ -46,6 +46,15 @@ const viewports=[["desktop",1440,900],["tablet",768,1024],["mobile",390,844]];
 const routes=["/transport","/transport?view=marketplace","/train","/app/train","/bus","/ferry","/cars","/transfers","/cruises","/travel/airports","/flights","/app/flights",...["train","bus","cars","qeeq","localrent","transfer","kiwitaxi","intui","quick-transfer","other-transfer","airport-train","airport-bus","pass","ferry","cruise","flight","kiwi"].map(s=>"/transport/book/"+s)];
 const core=["/","/travel","/hotels","/app/hotels","/flights","/app/flights","/transport","/tours","/real-estate","/tender"];
 const labels=["Trains","Buses","Car rentals","Airport transfers","Airport trains & buses","Rail passes","Ferries","Cruises","Flights"];
+// Structured assertions, not navigable supplier URLs. These expected targets
+// are never used to initiate a network request.
+const expected=Object.freeze({
+ ferry:{host:"www.m2mferries.com",path:"/"},
+ phuket:{host:"transport.gthproglobal.com",path:"/en/ferry/phuket/koh-phi-phi"},
+ thaiRail:{host:"www.bookaway.com",path:"/train/bangkok/chiang-mai"},
+ pune:{host:"transport.gthproglobal.com",path:"/en/train/mumbai-cst/pune-jn"},
+ retained:{host:new URL(origin).hostname,path:"/transport"},
+});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function safeError(e){
  let s=e instanceof assert.AssertionError?String(e.message).split("\n")[0]:e?.name==="TimeoutError"?"Browser timeout":typeof e?.message==="string"&&/^(Unsafe preview request blocked|Expected redirect contract|Unsafe booking redirect|Redirect cycle|Preview response|Unexpected Access|Wrong page|Unexpected browser navigation|Theme mismatch|No actual browser handoff|Browser runtime exception|Unexpected first-party HTTP)/.test(e.message)?e.message:"Browser operation failed";
@@ -104,7 +113,9 @@ async function waitHandoff(hits,mark){
 }
 async function checkTarget(hit,expected,external,day=future){
  assert.equal(hit.external,external,"Wrong redirect class");
- assert.equal(hit.target.origin+hit.target.pathname,expected,"Wrong booking mode or route");
+ assert.equal(hit.target.protocol,"https:","Unsafe redirect protocol");
+ assert.equal(hit.target.hostname,expected.host,"Wrong booking host");
+ assert.equal(hit.target.pathname,expected.path,"Wrong booking mode or route");
  if(hit.target.hostname==="transport.gthproglobal.com"){assert.equal(hit.target.searchParams.get("date"),day,"Departure date lost");assert.equal(hit.target.searchParams.get("people"),"2","Traveller count lost");}
  if(!external)assert.equal(hit.target.searchParams.get("search"),"unsupported","Unsupported route not retained");
 }
@@ -133,15 +144,15 @@ try{
  browser=await chromium.launch({headless:true});
  if(env.GTH_QA_SCOPE==="transport"){
   const contracts=[
-   ["mazgaon-ferry",q("ferry","Mazgaon, IN","Alibaug, IN"),"https://www.m2mferries.com/",true],
-   ["mandwa-return",q("ferry","Mandwa, IN","Mumbai, IN"),"https://www.m2mferries.com/",true],
-   ["phuket-ferry",q("ferry","Phuket, TH","Koh Phi Phi, TH"),"https://transport.gthproglobal.com/en/ferry/phuket/koh-phi-phi",true],
-   ["inland-ferry-blocked",q("ferry","Bangkok, TH","Chiang Mai, TH"),origin+"/transport",false],
-   ["legacy-wrong-mode-blocked",q("ferry","Bangkok","Chiang Mai",future,"/go/12go"),origin+"/transport",false],
-   ["bookaway-train",q("train","Bangkok, TH","Chiang Mai, TH"),"https://www.bookaway.com/train/bangkok/chiang-mai",true],
-   ["india-rail-short",q("train","IN-CSMT","IN-PUNE",soon),origin+"/transport",false],
-   ["india-rail-advance",q("train","IN-CSMT","IN-PUNE"),"https://transport.gthproglobal.com/en/train/mumbai-cst/pune-jn",true],
-   ["wrong-country-ferry",q("ferry","Mumbai, GB","Mandwa, IN"),origin+"/transport",false],
+   ["mazgaon-ferry",q("ferry","Mazgaon, IN","Alibaug, IN"),expected.ferry,true],
+   ["mandwa-return",q("ferry","Mandwa, IN","Mumbai, IN"),expected.ferry,true],
+   ["phuket-ferry",q("ferry","Phuket, TH","Koh Phi Phi, TH"),expected.phuket,true],
+   ["inland-ferry-blocked",q("ferry","Bangkok, TH","Chiang Mai, TH"),expected.retained,false],
+   ["legacy-wrong-mode-blocked",q("ferry","Bangkok","Chiang Mai",future,"/go/12go"),expected.retained,false],
+   ["bookaway-train",q("train","Bangkok, TH","Chiang Mai, TH"),expected.thaiRail,true],
+   ["india-rail-short",q("train","IN-CSMT","IN-PUNE",soon),expected.retained,false],
+   ["india-rail-advance",q("train","IN-CSMT","IN-PUNE"),expected.pune,true],
+   ["wrong-country-ferry",q("ferry","Mumbai, GB","Mandwa, IN"),expected.retained,false],
   ];
   for(const [name,path,expected,external] of contracts)await check("contract-"+name,async()=>checkTarget(await handoff(path),expected,external));
  }
@@ -185,9 +196,9 @@ try{
     await open(page,"/transport");await selectCategory(page,label);await layout(page);await links(page,device+"-"+label);
     await page.screenshot({path:join(evidence,device+"-category-"+label.replace(/[^a-z0-9]+/gi,"-")+".png"),timeout:10000});
    },page);
-   await check(device+"-ferry-submit",()=>submit(page,hits,"Ferries","Mazgaon, IN","Alibaug, IN","https://www.m2mferries.com/"),page);
+   await check(device+"-ferry-submit",()=>submit(page,hits,"Ferries","Mazgaon, IN","Alibaug, IN",expected.ferry),page);
    await check(device+"-wrong-mode-submit",()=>submit(page,hits,"Ferries","Bangkok, TH","Chiang Mai, TH",null),page);
-   await check(device+"-train-advance-submit",()=>submit(page,hits,"Trains","CSMT","PUNE","https://transport.gthproglobal.com/en/train/mumbai-cst/pune-jn"),page);
+   await check(device+"-train-advance-submit",()=>submit(page,hits,"Trains","CSMT","PUNE",expected.pune),page);
    await check(device+"-train-short-submit",()=>submit(page,hits,"Trains","CSMT","PUNE",null,soon),page);
   }
   await check(device+"-night-theme",async()=>{
