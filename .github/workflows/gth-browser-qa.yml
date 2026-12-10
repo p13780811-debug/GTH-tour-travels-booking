@@ -58,8 +58,8 @@ jobs:
           umask 077
           logs="$(mktemp -d)"
           trap 'rm -rf "$logs"' EXIT
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$deploy_job/logs" > "$logs/deploy.log"
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$final_job/logs" > "$logs/final.log"
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$deploy_job/logs" > "$logs/deploy.log"
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$final_job/logs" > "$logs/final.log"
           grep -F "PR_SHA: $PR_SHA" "$logs/deploy.log" >/dev/null
           grep -F "PR_NUMBER: $PR_NUMBER" "$logs/deploy.log" >/dev/null
           grep -F "Protected preview redeployed; Access challenge retained." "$logs/deploy.log" >/dev/null
