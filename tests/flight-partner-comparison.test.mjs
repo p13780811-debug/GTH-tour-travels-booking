@@ -222,3 +222,26 @@ test("shared sticky flight summary and its spacer are desktop-only",()=>{
   assert.match(page,/<FlightSupplierTabs/);
  }
 });
+
+test("submitted itinerary keeps arrival rows and direct fare comparison on both flight surfaces",()=>{
+ const tabs=readFileSync(new URL("../src/components/flights/FlightSupplierTabs.tsx",import.meta.url),"utf8");
+ const sticky=readFileSync(new URL("../src/components/flights/FlightStickySearch.tsx",import.meta.url),"utf8");
+ const form=readFileSync(new URL("../src/components/flights/FlightPartnerComparison.tsx",import.meta.url),"utf8");
+ assert.match(tabs,/tripFlightSearchHref\(itinerary\.origin,itinerary\.destination,itinerary\.departDate,itinerary\.people,new Date\(\),itinerary\.returnDate\)/);
+ assert.match(sticky,/directCompare\?\?/);
+ assert.match(sticky,/context\.returnDate\)/);
+ assert.match(form,/trip&&valid\?/);
+ const arrival=readFileSync(new URL("../src/components/flights/FlightArrivalMarketplace.tsx",import.meta.url),"utf8");
+ assert.match(arrival,/<FlightArrivalDiscovery airport=\{airport\}/);
+ assert.match(arrival,/partnerSearchHref\("tours",destination\)/);
+ assert.match(arrival,/partnerSearchHref\("activities",destination\)/);
+ const discovery=readFileSync(new URL("../src/components/flights/FlightArrivalDiscovery.tsx",import.meta.url),"utf8");
+ for(const section of ["tours","activities","attractions"])assert.ok(discovery.includes('id:"'+section+'"'));
+ assert.match(discovery,/matchesDestinationSupplierCity\(identity,p.city\)/);
+ assert.match(discovery,/p.country_code===countryCode/);
+ assert.match(discovery,/normalize\(p.city\)===normalize\(city\)/);
+ assert.doesNotMatch(discovery,/getSupplierCatalog\(|getFreeHotelProfiles\(|getSupplierAttractions\(/);
+ for(const route of ["../src/app/flights/page.tsx","../src/app/app/flights/page.tsx"]){
+  assert.match(readFileSync(new URL(route,import.meta.url),"utf8"),/isResultsView\?decodedArrival:\(view.valid&&view.submitted\?view.context:null\)/);
+ }
+});
