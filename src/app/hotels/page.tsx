@@ -464,7 +464,7 @@ function HotelsContent() {
 <section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />}
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={false} showNearby={!initialCity} />}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>
@@ -815,7 +815,7 @@ function HotelsContent() {
                 </div>
             </section>
             </>}
-            {hotelMode === "directory" && <HotelsDiscoveryPlacement currency={currency} showNearby={false} />}
+            {hotelMode === "directory" && <HotelsDiscoveryPlacement currency={currency} showNearby={false} showOffers={false} />}
         </div>
     );
 }

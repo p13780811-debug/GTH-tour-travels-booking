@@ -49,7 +49,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
  function compare(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   const action=(event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-  if(action!=="trip"&&(profileMode||marketplaceMode)){browseProfiles();return;}
+  if(action!=="trip"&&profileMode){browseProfiles();return;}
   void runComparison(event.currentTarget,action==="trip"?"trip":"direct");
  }
  async function runComparison(form:HTMLFormElement,action:"direct"|"trip"){
@@ -128,10 +128,10 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
     </div>
    </fieldset>
    <div className="grid grid-cols-2 gap-2">
-    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{marketplaceMode?"Search hotels":profileMode?"Explore hotel profiles":"Find rooms"}</button>
+    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{profileMode?"Explore hotel profiles":"Find rooms"}</button>
     <button type="submit" value="trip" disabled={pending} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Compare hotels</button>
    </div>
-   {marketplaceMode?<button type="button" disabled={pending} onClick={()=>{const form=formRef.current;if(form?.reportValidity())void runComparison(form,"direct");}} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Find rooms</button>:!profileMode&&<button type="button" onClick={browseProfiles} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Explore hotel profiles</button>}
+   {!profileMode&&<button type="button" disabled={pending} onClick={browseProfiles} className={(marketplaceMode?"gth-btn-gold":"gth-btn")+" min-h-11 w-full px-3 text-sm font-semibold"}>{marketplaceMode?"Search hotels":"Explore hotel profiles"}</button>}
   </form>
   {profileQuery&&<HotelProfileResults key={profileQuery} query={profileQuery}/>}
   {error&&<p role="alert" className="mt-3 text-sm">{error}</p>}

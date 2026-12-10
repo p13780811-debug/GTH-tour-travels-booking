@@ -42,7 +42,7 @@ test("existing comparison actions remain and native profiles are user triggered,
 test("hotel marketplace keeps explicit direct booking while rendering native search on both shared surfaces",()=>{
  const page=read("src/app/hotels/page.tsx"),app=read("src/app/app/hotels/page.tsx"),form=read("src/components/hotel/HotelOptionSelector.tsx"),booking=read("src/components/hotel/HotelBookingExperience.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
  assert.ok(page.includes("marketplaceMode embedded"));assert.ok(app.includes("<HotelWorkspace/>"));
- assert.ok(form.includes('marketplaceMode?"Search hotels"'));assert.ok(form.includes('runComparison(form,"direct")'));
+ assert.ok(form.includes('marketplaceMode?"Search hotels"'));assert.ok(form.includes('action==="trip"?"trip":"direct"'));assert.ok(form.includes('onClick={browseProfiles}'));
  assert.ok(booking.includes("cityBookingHref && !hasCustomSearch"));
  assert.ok(ui.includes("filtered.slice(0,limit)"));assert.ok(ui.includes("setLimit(n=>n+6)"));
  assert.ok(ui.includes("tripHotelComparisonHref"));assert.ok(ui.includes("tripCity:city,tripCountry:country"));assert.ok(ui.includes("city,country"));
@@ -51,4 +51,10 @@ test("hotel marketplace keeps explicit direct booking while rendering native sea
 test("photo identity is unique and placeholder images are not represented as property photos",()=>{
  const items=cards.buildHotelProfileCards([hotel,{...hotel,id:"lp12345",name:"Second property"},{...hotel,id:"lp54321",image:"https://images.example.com/placeholder.jpg"}],"Kolkata","IN",stay,now);
  assert.equal(items.length,3);assert.equal(items[0].image,hotel.image);assert.equal(items[1].image,null);assert.equal(items[2].image,null);
+});
+
+test("hotel landing never mounts supplier rate-list widget; related visuals use the reviewed media session",()=>{
+ const page=read("src/app/hotels/page.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
+ assert.ok(page.includes("showOffers={false} showNearby={!initialCity}"));assert.ok(page.includes("showNearby={false} showOffers={false}"));
+ assert.ok(ui.includes("createMediaResolverSession"));assert.ok(ui.includes("session.resolveFor"));assert.doesNotMatch(ui,/["']\/images\//);
 });

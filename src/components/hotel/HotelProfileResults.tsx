@@ -8,6 +8,8 @@ import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {tripHotelComparisonHref} from "@/lib/travel/hotel-trip-comparison";
 import {buildPartnerSearch} from "@/lib/travel/partner-search";
 import type {HotelProfileCard} from "@/lib/travel/hotel-profile-cards";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+
 type Result={city:string;country:string;items:HotelProfileCard[];stale:boolean;primaryHref:string;exactCity:boolean;unavailable?:boolean};
 function safeTarget(value:string,id?:string){
  try{const u=new URL(value);return u.origin===HOTEL_BOOKING_ORIGIN&&!u.username&&!u.password&&!u.hash&&(id? /^lp[0-9a-f]{5,32}$/.test(id)&&u.pathname==="/hotels/"+id:u.pathname==="/"||u.pathname==="/hotels");}catch{return false;}
@@ -22,20 +24,22 @@ function RelatedServices({city,country,currency}:{city:string;country:string;cur
  const tours="/tours?"+new URLSearchParams({city,country});
  const flights="/travel?"+new URLSearchParams({travelMode:"flights",tripCity:city,tripCountry:country,tripCurrency:currency})+"#travel-search";
  const items=[
-  {title:"Flights",description:"Find flights to your selected destination.",image:"/images/transport/flights-01.webp",href:flights},
-  {title:"Tours & sightseeing",description:"Browse guided experiences for your destination.",image:"/images/transport/tour-01.webp",href:tours,partner:buildPartnerSearch({kind:"tours",destination})},
-  {title:"Activities & attractions",description:"Explore attraction tickets and local activities.",image:"/images/mega/klook.jpg",href:tours,partner:buildPartnerSearch({kind:"activities",destination})},
-  {title:"Airport transfers",description:"Choose your exact pickup point and time.",image:"/images/transport/transfers-01.webp",href:transport("transfer"),partner:buildPartnerSearch({kind:"transfers",destination})},
-  {title:"Car rentals",description:"Compare pickup and rental options.",image:"/images/transport/cars-01.webp",href:transport("cars"),partner:buildPartnerSearch({kind:"cars",destination})},
-  {title:"Trains",description:"Plan rail connections to your destination.",image:"/images/transport/train-01.webp",href:transport("train")},
-  {title:"Buses",description:"Explore bus connections and routes.",image:"/images/transport/bus-01.webp",href:transport("bus")},
-  {title:"Travel protection",description:"Review travel insurance and protection options.",image:"/images/transport/insurance-01.webp",href:"/insurance"},
+  {title:"Flights",description:"Find flights to your selected destination.",category:"flights" as const,href:flights},
+  {title:"Tours & sightseeing",description:"Browse guided experiences for your destination.",category:"tour" as const,href:tours,partner:buildPartnerSearch({kind:"tours",destination})},
+  {title:"Activities & attractions",description:"Explore attraction tickets and local activities.",category:"tour" as const,href:tours,partner:buildPartnerSearch({kind:"activities",destination})},
+  {title:"Airport transfers",description:"Choose your exact pickup point and time.",category:"transfers" as const,href:transport("transfer"),partner:buildPartnerSearch({kind:"transfers",destination})},
+  {title:"Car rentals",description:"Compare pickup and rental options.",category:"cars" as const,href:transport("cars"),partner:buildPartnerSearch({kind:"cars",destination})},
+  {title:"Trains",description:"Plan rail connections to your destination.",category:"train" as const,href:transport("train")},
+  {title:"Buses",description:"Explore bus connections and routes.",category:"bus" as const,href:transport("bus")},
+  {title:"Travel protection",description:"Review travel insurance and protection options.",category:"insurance" as const,href:"/insurance"},
  ];
+ const session=createMediaResolverSession();
+ const visualItems=items.map(item=>({...item,photo:session.resolveFor(item.title,{slug:city+"-"+country+"-"+item.title,category:item.category,scope:"app"})}));
  return <section aria-labelledby="hotel-related-services-title" className="space-y-3 border-t border-[var(--border)] pt-5">
   <h3 id="hotel-related-services-title" className="text-xl font-semibold">Complete your trip in {city}</h3>
   <p className="text-xs text-[var(--text-soft)]">Destination-specific search links. Category photos are illustrative, not individual supplier products. Confirm travel dates and availability with each provider.</p>
-  <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">{items.map(item=><article key={item.title} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-   <Image src={item.image} alt="" width={320} height={200} unoptimized className="aspect-[16/10] w-full object-cover"/>
+  <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">{visualItems.map(item=><article key={item.title} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+   {item.photo&&<Image src={item.photo.url} alt={item.photo.alt} width={320} height={200} unoptimized className="aspect-[16/10] w-full object-cover"/>}
    <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-sm font-semibold">{item.title}</h4><p className="flex-1 text-xs text-[var(--text-soft)]">{item.description}</p>
     <Link prefetch={false} href={item.href} className={action}>Explore options</Link>
     {"partner" in item&&item.partner&&<a href={item.partner} target="_blank" rel="noopener noreferrer sponsored" className={action}>Search with provider <ArrowUpRight size={14} aria-hidden="true"/></a>}
