@@ -47,7 +47,8 @@ export const REGIONAL_EDITORIAL_PHOTOS={
 } as const;
 export const GLOBAL_EDITORIAL_FALLBACK="/images/global-city.jpg";
 const illustrativeRegional=new Set<string>(Object.values(REGIONAL_EDITORIAL_PHOTOS));
-export {destinationServicePhoto} from "./service-visuals";
+import {destinationServicePhoto} from "./service-visuals";
+export {destinationServicePhoto};
 export function isIllustrativeVisual(path:string|null|undefined):boolean{
  return !path||path===GLOBAL_EDITORIAL_FALLBACK||illustrativeRegional.has(path)||(path.startsWith("/images/luxury/")||path.startsWith("/images/regions/")||path.startsWith("/images/destination-cards/")||path.startsWith("/images/editorial/"))||path==="/images/default-city.jpg"||path==="/images/cities/default.jpg"||path==="/images/cities/hotel.jpg";
 }

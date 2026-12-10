@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {loadTenderTs as load} from "./helpers/tender-upgrade-loader.mjs";
-const m=load("src/lib/destinations/visual-media.ts");
+const m=load("src/lib/destinations/visual-media.ts",{"./service-visuals":load("src/lib/destinations/service-visuals.ts")});
 const read=p=>readFileSync(p,"utf8");
 test("supplier cards have six distinct, bundled 16:9 editorial illustrations",()=>{
  const keys=["flight-aviasales","flight-12go","flight-nuitee","experience-wegotrip","experience-getyourguide","experience-klook"];
