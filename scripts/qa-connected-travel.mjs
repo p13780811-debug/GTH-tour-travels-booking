@@ -182,7 +182,7 @@ try{
    assert.ok(expected,"Original Rotterdam supplier photograph");
    assert.equal(await card.locator("h4").innerText(),expected.name);
    const target=new URL(await card.getByRole("link",{name:"Check rooms"}).getAttribute("href"));
-   assert.equal(target.origin,"https://hotel.gthproglobal.com");
+   assert.deepEqual([target.protocol,target.host],["https:","hotel.gthproglobal.com"]);
    assert.equal(target.pathname,"/hotels/"+expected.id);
    assert.equal(target.searchParams.get("checkin"),checkDate);
   }

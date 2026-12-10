@@ -17,11 +17,11 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[2]
-ORIGIN = "https://hotel.gthproglobal.com"
+PROPERTY_HOST = "hotel.gthproglobal.com"
 PHOTO_HOSTS = {"q-xx.bstatic.com", "cf.bstatic.com", "i.travelapi.com", "static.cupid.travel",
                "liteapi-travel-static-data.s3.amazonaws.com"}
 MAX_CHECKS = 32
@@ -84,12 +84,13 @@ def candidates(source, airport):
 
 def verify(profile, http):
     # Untracked public page with no stay dates. The property's own social image identifies the hotel ID.
-    with http.open(ORIGIN + "/hotels/" + profile["id"], timeout=8) as page:
+    property_url = urlunsplit(("https", PROPERTY_HOST, "/hotels/" + profile["id"], "", ""))
+    with http.open(property_url, timeout=8) as page:
         meta = PropertyMeta()
         meta.feed(page.read(150_000).decode("utf-8", errors="replace"))
     image = urlsplit(meta.fields.get("og:image", ""))
     title = clean(meta.fields.get("og:title", "").partition(" - GTH PRO")[0])
-    if (image.scheme != "https" or image.netloc != urlsplit(ORIGIN).netloc
+    if (image.scheme != "https" or image.netloc != PROPERTY_HOST
             or image.path != "/v1/hotels/preview-image/" + profile["id"]
             or not 3 <= len(title) <= 160):
         return False
