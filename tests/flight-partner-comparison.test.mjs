@@ -157,7 +157,7 @@ test("photo-only rail is bounded, distinct and does not mix city fallback with m
  assert.equal(selectArrivalPhotoRail(data,[1,2,3,4,5].map(image)).kind,"city");
  assert.deepEqual(selectArrivalPhotoRail(null).items,[]);
 });
-test("flight cross-sells remain one lazy photo rail and compact link strip",()=>{
+test("flight cross-sells retain one lazy photo rail and original full service cards",()=>{
  const rail=readFileSync(new URL("../src/components/flights/FlightAirportHotels.tsx",import.meta.url),"utf8");
  const services=readFileSync(new URL("../src/components/flights/FlightArrivalMarketplace.tsx",import.meta.url),"utf8");
  assert.match(rail,/IntersectionObserver/);
@@ -168,7 +168,9 @@ test("flight cross-sells remain one lazy photo rail and compact link strip",()=>
  assert.match(rail,/loading="lazy"/);
  assert.match(rail,/onError=\{\(\)=>setFailedPhotos/);
  assert.match(services,/data-flight-addon-strip/);
- assert.doesNotMatch(services,/<article|<img|<Image|fetch\(/);
+ assert.equal((services.match(/<article\b/g)||[]).length,4);
+ assert.doesNotMatch(services,/<img|<Image|fetch\(/);
+ for(const heading of ["Airport pickup &amp; transfers","Airport car rental","Other nearby airports","Flight protection &amp; disruption support"])assert.ok(services.includes(heading));
 });
 
 
@@ -233,8 +235,9 @@ test("submitted itinerary keeps arrival rows and direct fare comparison on both 
  assert.match(form,/trip&&valid\?/);
  const arrival=readFileSync(new URL("../src/components/flights/FlightArrivalMarketplace.tsx",import.meta.url),"utf8");
  assert.match(arrival,/<FlightArrivalDiscovery airport=\{airport\}/);
- assert.match(arrival,/partnerSearchHref\("tours",destination\)/);
- assert.match(arrival,/partnerSearchHref\("activities",destination\)/);
+ assert.match(arrival,/flightArrivalActivitiesHref\(airport\)/);
+ assert.match(arrival,/reviewedKlookExperienceHref\("c8-bali","activities"\)/);
+ assert.match(arrival,/category:"tours and activities"/);
  const discovery=readFileSync(new URL("../src/components/flights/FlightArrivalDiscovery.tsx",import.meta.url),"utf8");
  for(const section of ["tours","activities","attractions"])assert.ok(discovery.includes('id:"'+section+'"'));
  assert.match(discovery,/matchesDestinationSupplierCity\(identity,p.city\)/);
@@ -243,5 +246,41 @@ test("submitted itinerary keeps arrival rows and direct fare comparison on both 
  assert.doesNotMatch(discovery,/getSupplierCatalog\(|getFreeHotelProfiles\(|getSupplierAttractions\(/);
  for(const route of ["../src/app/flights/page.tsx","../src/app/app/flights/page.tsx"]){
   assert.match(readFileSync(new URL(route,import.meta.url),"utf8"),/isResultsView\?decodedArrival:\(view.valid&&view.submitted\?view.context:null\)/);
+ }
+});
+
+test("PR326 exact arrival handoff and four original service cards on both surfaces",async()=>{
+ const partner=loadTenderTs("src/lib/travel/partner-search.ts");
+ const factory=await import("../src/lib/router/deepLinkFactory.ts");
+ const catalog=loadTenderTs("src/lib/tours/destination-partner-catalog.ts",{
+  "server-only":{},"../router/deepLinkFactory":factory,"@supabase/supabase-js":{},
+  "next/cache":{unstable_cache:fn=>fn},"@/lib/travel/partner-search":partner,
+  "@/lib/travel/cruise-provider-search":{GETYOURGUIDE_PARTNER_ID:"fixture"}
+ });
+ const jsx=(type,props)=>({type,props});
+ const rows=JSON.parse(readFileSync(new URL("../src/data/worldwide-airports.json",import.meta.url),"utf8"));
+ const resolver=createWorldwideAirportResolver(rows);
+ const {flightArrivalActivitiesHref,default:Marketplace}=loadTenderTs("src/components/flights/FlightArrivalMarketplace.tsx",{
+  "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"react":{Suspense:"suspense"},"next/link":{default:"link"},
+  "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:resolver.get,nearbyWorldwideAirports:()=>[]},
+  "@/lib/travel/nuiteeAirportDirectory":{airportByCode:()=>null},"@/lib/travel/partner-search":partner,
+  "@/lib/tours/destination-partner-catalog":catalog,"@/lib/router/deepLinkFactory":factory,
+  "./FlightAirportHotels":{default:"hotel-rail"},"./FlightArrivalDiscovery":{default:"discovery"}
+ });
+ const target=href=>{const tracked=new URL(href);assert.equal(tracked.hostname,"tp.media");assert.equal(tracked.searchParams.get("marker"),"417668");assert.equal(tracked.searchParams.get("campaign_id"),"137");const url=new URL(tracked.searchParams.get("u"));assert.equal(url.hostname,"www.klook.com");return url;};
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("DPS"))).pathname,"/en-IN/destination/c8-bali/1-things-to-do/");
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("DXB"))).pathname,"/en-IN/destination/c78-dubai/1-things-to-do/");
+ assert.equal(target(flightArrivalActivitiesHref(resolver.get("RTM"))).searchParams.get("query"),"Rotterdam Netherlands tours and activities");
+ assert.equal(target(flightArrivalActivitiesHref({code:"YXU",city:"London",countryCode:"CA",name:"London"})).searchParams.get("query"),"London Canada tours and activities");
+ assert.equal(flightArrivalActivitiesHref(null),null);
+ assert.equal(flightArrivalActivitiesHref({code:"DPS",city:"Bali",countryCode:"<script>"}),null);
+ const find=(node,predicate)=>Array.isArray(node)?node.flatMap(n=>find(n,predicate)):node&&typeof node==="object"?[...(predicate(node)?[node]:[]),...find(node.props?.children,predicate)]:[];
+ for(const surface of ["web","app"]){
+  const tree=Marketplace({surface,context:{origin:"CCU",destination:"DPS",departDate:"2026-12-16",returnDate:"",people:"1",currency:"INR"}});
+  assert.equal(find(tree,n=>n.type==="article").length,4);
+  const [link]=find(tree,n=>n.type==="a"&&n.props?.href===flightArrivalActivitiesHref(resolver.get("DPS")));
+  assert.ok(link);assert.equal(link.props.target,"_blank");assert.equal(link.props.rel,"noopener noreferrer sponsored");
+  assert.equal(find(tree,n=>n.type==="discovery").length,1);
+  assert.equal(find(Marketplace({surface,context:null}),n=>n.type==="discovery"||n.type==="hotel-rail").length,0);
  }
 });
