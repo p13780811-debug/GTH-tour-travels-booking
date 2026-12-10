@@ -174,7 +174,9 @@ test("flight cross-sells remain one lazy photo rail and compact link strip",()=>
 
 test("arrival rail is scroll gated and has no retry or live hotel search",()=>{
  const source=readFileSync(new URL("../src/components/flights/FlightAirportHotels.tsx",import.meta.url),"utf8");
- assert.match(source,/api\/flights\/arrival-hotels/);assert.match(source,/inView&&scrolled/);assert.doesNotMatch(source,/Hotel profiles could not be checked|setRetry|api\/hotels\/discovery/);
+ assert.match(source,/api\/flights\/arrival-hotels/);assert.match(source,/inView&&scrolled/);
+ assert.match(source,/\{!visible&&<button type="button" onClick=\{\(\)=>setVisible\(true\)\}[^>]+>Show hotel options<\/button>\}/);
+ assert.match(source,/if\(visible\)return;[^]+\},\[visible\]\);/);assert.doesNotMatch(source,/Hotel profiles could not be checked|setRetry|api\/hotels\/discovery/);
  const route=readFileSync(new URL("../src/app/api/flights/arrival-hotels/route.ts",import.meta.url),"utf8");
  assert.match(route,/getCachedFlightHotelProfiles/);assert.match(route,/crawler\.test/);assert.doesNotMatch(route,/getFreeHotelProfiles|readHotelContent|api\.liteapi\.travel|price.?index|data\/places|hotels\/rates/i);
  const worker=readFileSync(new URL("../scripts/cloudflare-hotel-content.mjs",import.meta.url),"utf8");assert.ok(worker.indexOf('if(cacheOnly==="1")')<worker.indexOf("if(!await this.reserve())"));
