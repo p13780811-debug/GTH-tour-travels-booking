@@ -1,7 +1,6 @@
 import {DurableObject} from "cloudflare:workers";
 import {previewHotelSnapshot} from "../src/lib/travel/hotel-preview-snapshot.ts";
 import {hotelContentScope,readHotelContent} from "../src/lib/travel/nuitee-hotel-content-core.ts";
-import {SecondaryHotelCatalog} from "./cloudflare-hotel-catalog.mjs";
 
 // One named object for the whole deployment. Persistent atomic reservations
 // enforce tighter limits than the old shared Redis policy: 10/min and 200/day.
@@ -10,7 +9,7 @@ const FRESH=86400000,STALE=7*FRESH,MAX_MINUTE=10,MAX_DAY=200;
 const ok=(page,stale=false)=>Response.json({...page,stale},{headers:{"Cache-Control":"private, no-store"}});
 const unavailable=()=>Response.json({error:"Hotel content temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store","Retry-After":"120"}});
 export class HotelContentCache extends DurableObject {
-  constructor(ctx,env){super(ctx,env);this.store=ctx.storage;this.runtime=env;this.fills=new Map();this.failures=new Map();this.catalog=new SecondaryHotelCatalog(this.store,env);}
+  constructor(ctx,env){super(ctx,env);this.store=ctx.storage;this.runtime=env;this.fills=new Map();this.failures=new Map();}
   async reserve(){
     return this.store.transaction(async tx=>{
       const now=Date.now(),old=await tx.get("budget")||{};
@@ -33,12 +32,7 @@ export class HotelContentCache extends DurableObject {
     const age=cached?Date.now()-cached.checkedAt:Infinity;
     if(age>=0&&age<FRESH)return ok(cached.page);
     // Flight cross-sells are strictly read-only: never reserve or refill supplier quota.
-    if(cacheOnly==="1"){
-      // One globally coalesced secondary catalog refresh per seven days, not a per-city DB read.
-      let saved;try{saved=await this.catalog.read(scope);}catch{/* retain existing bounded cache fallback */}
-      if(saved&&(!cached||age>=STALE||saved.checkedAt>=cached.checkedAt))return ok(saved.page,Date.now()-saved.checkedAt>=FRESH);
-      return age>=0&&age<STALE?ok(cached.page,true):ok({items:[],hasMore:false});
-    }
+    if(cacheOnly==="1")return age>=0&&age<STALE?ok(cached.page,true):ok({items:[],hasMore:false});
     const stale=()=>{
       if(age>=0&&age<STALE)return ok(cached.page,true);
       const snapshot=this.runtime.VERCEL_ENV==="preview"?previewHotelSnapshot(scope):null;
@@ -81,6 +75,5 @@ export class HotelContentCache extends DurableObject {
       if(batch.size<500)break;
     }while(startAfter);
     if(remaining)await this.store.setAlarm(now+FRESH);
-    await this.catalog.alarm();
   }
 }
