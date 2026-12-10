@@ -53,14 +53,16 @@ export const tripCampaigns=[
 
 /** Public one-way results URL pattern; affiliate tracking retained. Verify
  * selected itinerary on the hosted site; not a fare API or availability claim.
- * Round trips are deliberately not encoded without a verified contract. */
-export function tripFlightSearchHref(from:string,to:string,date:string,people:string,now=new Date()):string|null{
+ * Round-trip URL pattern (rdate, triptype=rt) is a preview candidate;
+ * hosted itinerary acceptance is required before production release. */
+export function tripFlightSearchHref(from:string,to:string,date:string,people:string,now=new Date(),returnDate=""):string|null{
  if(!/^[A-Z]{3}$/.test(from)||! /^[A-Z]{3}$/.test(to)||from===to||! /^[1-8]$/.test(people)||! /^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const t=Date.parse(date+"T00:00:00Z"),today=Date.parse(now.toISOString().slice(0,10)+"T00:00:00Z");
  if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==date||t<today||t>=today+365*86400000)return null;
+ if(returnDate){const end=Date.parse(returnDate+"T00:00:00Z");if(!/^\d{4}-\d{2}-\d{2}$/.test(returnDate)||!Number.isFinite(end)||new Date(end).toISOString().slice(0,10)!==returnDate||end<=t||end>=today+365*86400000)return null;}
  const base=tripDirectHref("flights");if(!base)return null;
  const url=new URL(base);url.pathname="/flights/showfarefirst";
- for(const [key,value] of Object.entries({dcity:from.toLowerCase(),acity:to.toLowerCase(),ddate:date,triptype:"ow",class:"y",quantity:people}))url.searchParams.set(key,value);
+ for(const [key,value] of Object.entries({dcity:from.toLowerCase(),acity:to.toLowerCase(),ddate:date,triptype:returnDate?"rt":"ow",...(returnDate?{rdate:returnDate}:{}),class:"y",quantity:people}))url.searchParams.set(key,value);
  return url.href;
 }
 
