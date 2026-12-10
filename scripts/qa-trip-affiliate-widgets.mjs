@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
+import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
 const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
@@ -64,7 +65,8 @@ try{
   await page.unroute("**/api/hotels/discovery");
   // Incoming destination context stays on GTH; booking requires an explicit click.
   let automaticHandoffs=0,profileRequests=0,bookingClicks=0;
-  const origin="https://hotel.gthproglobal.com";
+  const profileBodies=new Set();
+  const origin=HOTEL_BOOKING_ORIGIN;
   const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
   const legacy="**/api/hotels/booking?*",profileRoute="**/api/hotels/profiles";
   const supplier=url=>url.origin===origin;
@@ -73,6 +75,7 @@ try{
   await page.route(profileRoute,route=>{
    profileRequests++;
    const p=new URLSearchParams(route.request().postData()||"");
+   profileBodies.add(p.toString());
    assert.equal(route.request().method(),"POST");
    assert.equal(p.get("city"),"Tokyo");assert.equal(p.get("country"),"JP");
    assert.equal(p.get("checkin"),start);assert.equal(p.get("checkout"),end);
@@ -92,7 +95,10 @@ try{
   const profiles=page.locator('[data-gth-hotel-marketplace-results="true"]');
   await profiles.getByRole("heading",{name:"Tokyo QA fixture hotel",exact:true}).waitFor();
   assert.equal(new URL(page.url()).pathname,"/app/hotels");
-  assert.equal(profileRequests,1);assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);
+  // Next dev can replay mount effects in React Strict Mode. Both requests must
+  // carry the identical selected stay; never allow a background or booking call.
+  assert.ok(profileRequests>=1&&profileRequests<=2,"One search, at most one development effect replay");
+  assert.equal(profileBodies.size,1);assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);
   const cta=profiles.getByRole("link",{name:"Check rooms on booking site",exact:true});
   const href=new URL(await cta.getAttribute("href"));
   assert.equal(href.origin,origin);assert.equal(href.pathname,"/hotels/lp12345");
@@ -103,6 +109,7 @@ try{
   const hotelBookingPage=await hotelPopup;
   await hotelBookingPage.waitForURL(href.href);
   assert.equal(bookingClicks,1);assert.equal(automaticHandoffs,0);
+  assert.ok(profileRequests<=2);assert.equal(profileBodies.size,1);
   await hotelBookingPage.close();
   await page.unroute(profileRoute);await page.unroute(legacy);await page.context().unroute(supplier);
   // Exercise the real transfer component with a deterministic supplier-script
