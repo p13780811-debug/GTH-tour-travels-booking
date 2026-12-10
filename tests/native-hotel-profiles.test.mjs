@@ -53,8 +53,8 @@ test("photo identity is unique and placeholder images are not represented as pro
  assert.equal(items.length,3);assert.equal(items[0].image,hotel.image);assert.equal(items[1].image,null);assert.equal(items[2].image,null);
 });
 
-test("hotel landing never mounts supplier rate-list widget; related visuals use the reviewed media session",()=>{
+test("hotel landing never mounts supplier rate-list widget; related visuals use existing category imagery",()=>{
  const page=read("src/app/hotels/page.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
  assert.ok(page.includes("showOffers={false} showNearby={!initialCity}"));assert.ok(page.includes("showNearby={false} showOffers={false}"));
- assert.ok(ui.includes("createMediaResolverSession"));assert.ok(ui.includes("session.resolveFor"));assert.doesNotMatch(ui,/["']\/images\//);
+ assert.ok(ui.includes("destinationServicePhoto(item.category)"));assert.ok(ui.includes("seen.has(photo)"));assert.doesNotMatch(ui,/mediaFactory|mediaRegistry/);assert.doesNotMatch(ui,/["']\/images\//);
 });
