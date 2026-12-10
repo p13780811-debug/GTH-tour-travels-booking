@@ -126,7 +126,7 @@ try{
   for(const link of await grid.locator("a").all()){const url=new URL(await link.getAttribute("href"));assert.equal(url.origin,HOTEL_BOOKING_ORIGIN);assert.match(url.pathname,/^\/hotels\/lp[0-9a-f]+$/);assert.equal(url.searchParams.get("checkin"),start);assert.equal(url.searchParams.get("checkout"),end);}
   assert.equal(await profiles.getByText(/Fixture price/).count(),0);
   await profiles.getByRole("button",{name:"Show more loaded hotels"}).click();assert.equal(await grid.locator("article").count(),8);
-  await profiles.getByLabel("Star classification").selectOption("5");assert.equal(await grid.locator("article").count(),4);
+  await profiles.getByRole("combobox",{name:"Star classification",exact:true}).selectOption("5");assert.equal(await grid.locator("article").count(),4);
   assert.equal(await profiles.getByRole("heading",{name:"Complete your trip in Mumbai"}).count(),1);
   if(width===390&&theme==="night"){
    await page.getByRole("combobox",{name:"Hotel discovery country",exact:true}).selectOption("GB");await page.getByRole("textbox",{name:"Hotel discovery city",exact:true}).fill("London");await page.getByRole("button",{name:"Explore area",exact:true}).click();await page.getByRole("heading",{name:"Around London",exact:true}).waitFor();await page.getByRole("heading",{name:"More stays in United Kingdom",exact:true}).waitFor();
