@@ -119,15 +119,38 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Verify active preview version and QA outcome
+      - name: Confirm deployed Worker version remained active
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           EXPECTED_VERSION: ${{ needs.verify-existing-preview.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]; then
+            echo "::error::Missing or invalid expected preview Worker version."
+            exit 1
+          fi
+          if ! version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"; then
+            echo "::error::Could not resolve a single active preview Worker version at 100%."
+            exit 1
+          fi
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::Active preview Worker version differs from the expected deployed version."
+            exit 1
+          fi
+          echo "Active preview Worker version matches the deployed version." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require successful Browser QA
+        if: always()
+        env:
           QA_RESULT: ${{ needs.browser-qa.result }}
         run: |
           set -euo pipefail
-          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
-          test "$version" = "$EXPECTED_VERSION"
-          test "$QA_RESULT" = success
-          echo "Browser QA completed on the unchanged protected Worker version." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$QA_RESULT" != success ]; then
+            echo "::error::Browser QA did not succeed; preview is not approved."
+            exit 1
+          fi
+          echo "Browser QA succeeded." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish combined verification result
+        run: echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"

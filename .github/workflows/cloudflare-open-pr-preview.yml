@@ -248,27 +248,22 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Bind environment secrets directly; never inherit or forward repository secrets.
   browser-qa:
+    name: GTH PRO Browser QA
     needs: preview
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && needs.preview.result == 'success'
+    permissions:
+      contents: read
+    if: needs.preview.result == 'success' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: preview-qa
-    permissions:
-      contents: read
     steps:
       - name: Check out trusted main QA source, never PR code
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Confirm environment secrets are available without printing them
-        env:
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        run: |
-          set -euo pipefail
-          test -n "$CF_ACCESS_CLIENT_ID" && test -n "$CF_ACCESS_CLIENT_SECRET" || { echo "::error::preview-qa environment credentials unavailable"; exit 1; }
       - uses: ./.github/actions/setup-protected-browser-qa
       - name: Audit protected preview
         env:
@@ -281,7 +276,7 @@ jobs:
           GTH_QA_TOOL_DIR: ${{ runner.temp }}/gth-browser-qa
           GTH_QA_EVIDENCE_DIR: ${{ runner.temp }}/gth-preview-browser-evidence
         run: node scripts/qa-protected-preview.mjs
-      - name: Publish screenshots and redacted evidence
+      - name: Publish screenshots and redacted evidence (no trace, cookies or HAR)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -296,15 +291,38 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Confirm tested Worker version remained active
+      - name: Confirm deployed Worker version remained active
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           EXPECTED_VERSION: ${{ needs.preview.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]; then
+            echo "::error::Missing or invalid expected preview Worker version."
+            exit 1
+          fi
+          if ! version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"; then
+            echo "::error::Could not resolve a single active preview Worker version at 100%."
+            exit 1
+          fi
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::Active preview Worker version differs from the expected deployed version."
+            exit 1
+          fi
+          echo "Active preview Worker version matches the deployed version." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require successful Browser QA
+        if: always()
+        env:
           QA_RESULT: ${{ needs.browser-qa.result }}
         run: |
           set -euo pipefail
-          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
-          test "$version" = "$EXPECTED_VERSION"
-          test "$QA_RESULT" = success
-          echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$QA_RESULT" != success ]; then
+            echo "::error::Browser QA did not succeed; preview is not approved."
+            exit 1
+          fi
+          echo "Browser QA succeeded." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish combined verification result
+        run: echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"
