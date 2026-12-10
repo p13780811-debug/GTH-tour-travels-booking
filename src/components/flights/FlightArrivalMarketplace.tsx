@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {Suspense} from "react";
+import FlightArrivalDiscovery from "./FlightArrivalDiscovery";
 import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
@@ -8,14 +10,15 @@ import {resolveLinkPreferences} from "@/lib/router/deepLinkFactory";
 import type {FlightComparison,ComparisonSurface} from "@/lib/flights/partner-comparison";
 import FlightAirportHotels from "./FlightAirportHotels";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
-const stripAction="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-xs font-semibold hover:bg-[var(--bg-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
+const stripAction="flex min-h-20 min-w-0 flex-col items-start justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-sm font-semibold hover:bg-[var(--bg-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
 export default function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
  const airport=resolveWorldwideAirport(context?.destination);
  const other=airport?nearbyWorldwideAirports(airport.code):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;
- const tours=airport?.city?"/tours?"+new URLSearchParams({city:airport.city,country:airport.countryCode}):null;
+ const tours=airport?.city?partnerSearchHref("tours",destination):null;
+ const activities=airport?.city?partnerSearchHref("activities",destination):null;
  const prefs=resolveLinkPreferences({selected:{currency:context?.currency||undefined},destinationCountry:airport?.countryCode});
  return <section id="flight-arrival-marketplace" aria-labelledby="flight-arrival-title" className="mt-8 min-w-0 scroll-mt-36 space-y-4 sm:mt-10">
   <header><p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Complete your journey</p>
@@ -23,11 +26,14 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    {airport?<p className="mt-2 text-sm text-[var(--text-soft)]"><MapPin size={15} className="inline" aria-hidden="true"/> {airport.name} ({airport.code}) · {airport.countryCode}. Confirm the actual airport and local arrival date on your selected ticket.</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Select a supported exact arrival airport to see destination-specific hotel and ground transport options.</p>}
   </header>
   {airport&&context&&<FlightAirportHotels key={airport.code+":"+context.departDate+":"+context.returnDate+":"+context.people+":"+context.currency} airport={airport} departure={context.departDate} returnDate={context.returnDate} people={context.people} currency={prefs.currency} surface={surface}/>}
-  <nav aria-label="Additional travel services" data-flight-addon-strip="true" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2">
-   <div className="grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
-    {airport&&<a href={transfer??"/transfers"} target={transfer?"_blank":undefined} rel={transfer?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Airport transfers</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
-    {airport&&<a href={cars??"/cars"} target={cars?"_blank":undefined} rel={cars?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Car rentals</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
-    {airport&&tours&&<Link prefetch={false} href={tours} className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Tours &amp; activities</span><span className="text-[var(--text-soft)]">{airport.city}</span></Link>}
+  {airport&&context&&<Suspense fallback={<p role="status" className="text-sm text-[var(--text-soft)]">Loading experiences in {airport.city||airport.name}…</p>}><FlightArrivalDiscovery airport={airport}/></Suspense>}
+  <nav aria-label="Additional travel services" data-flight-addon-strip="true" className="space-y-3">
+   {airport&&<h3 className="text-lg font-semibold">Transport and onward services in {airport.city||airport.name}</h3>}
+   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    {airport&&transfer&&<a href={transfer} target="_blank" rel="noopener noreferrer sponsored" className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Airport pickup &amp; transfers</span><span className="text-xs text-[var(--text-soft)]">Pickup and onward journeys at {airport.name} ({airport.code})</span></a>}
+    {airport&&cars&&<a href={cars} target="_blank" rel="noopener noreferrer sponsored" className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Airport car rentals</span><span className="text-xs text-[var(--text-soft)]">Rental options at {airport.name} ({airport.code})</span></a>}
+    {airport&&tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Explore tours in {airport.city}</span><span className="text-xs text-[var(--text-soft)]">{airport.countryCode} · {airport.code}</span></a>}
+    {airport&&activities&&<a href={activities} target="_blank" rel="noopener noreferrer sponsored" className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Explore activities in {airport.city}</span><span className="text-xs text-[var(--text-soft)]">{airport.countryCode} · {airport.code}</span></a>}
     <a href="#flight-protection-title" className={stripAction}><ShieldCheck size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Flight protection</span><span className="text-[var(--text-soft)]">Delay &amp; cancellation</span></a>
    </div>
   </nav>
@@ -35,7 +41,7 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    <summary className="cursor-pointer text-sm font-semibold">Airport information &amp; more services</summary>
    {airport&&<div className="mt-3 space-y-2 text-sm">
     <p>Confirm your actual terminal, arrival time and pickup location before booking ground transport.</p>
-    <div className="flex flex-wrap gap-2"><Link prefetch={false} href="/transfers#transfer-provider-heading" className={action}>Compare transfers</Link><Link prefetch={false} href="/cars#car-rental-offers" className={action}>Compare rental providers</Link>{airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}</div>
+    <div className="flex flex-wrap gap-2">{transfer&&<a href={transfer} target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare transfers at {airport.code}</a>}{cars&&<a href={cars} target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare rentals at {airport.code}</a>}{airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}</div>
     <p className="flex items-center gap-2 font-semibold"><Plane size={16} aria-hidden="true"/>Other nearby airports</p>
     {other.length?<ul className="space-y-1">{other.map(({airport:alt,km})=><li key={alt.code}>{alt.code} · {alt.city||alt.name} ({Math.round(km)} km straight line)</li>)}</ul>:<p className="text-[var(--text-soft)]">No scheduled-service IATA airport found within 150 km.</p>}
     <Link prefetch={false} href="/travel/airports" className={action}>Airport explorer</Link>
