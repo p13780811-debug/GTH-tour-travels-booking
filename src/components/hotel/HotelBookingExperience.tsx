@@ -75,9 +75,11 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
   const cityBookingHref = cityResolution?.status==="ready" ? "/api/hotels/booking?" + cityParams.toString() : "";
   const unmappedCityHref=cityResolution?.status==="unmapped"?cityResolution.url:"";
   const cityAlternativeHref=unmappedCityHref?trackedHotelCityHref(cityHint,countryHint):null;
+  // The marketplace owns its embedded form; do not auto-navigate away from it.
+  const hasCustomSearch=Boolean(children);
   useEffect(() => {
-    if (cityBookingHref) window.location.replace(cityBookingHref);
-  }, [cityBookingHref]);
+    if (cityBookingHref && !hasCustomSearch) window.location.replace(cityBookingHref);
+  }, [cityBookingHref,hasCustomSearch]);
   useEffect(() => {
     setShowSearch(!restoredQuery);
   }, [restoredQuery]);
@@ -93,7 +95,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
         {!children&&<p className="hidden sm:block">Search destinations worldwide. Explore supplier star ratings, photos, amenities and room options for your stay.</p>}
       </div>
     </div>}
-    {cityBookingHref && <p role="status" className="gth-hotel-booking-note">Opening verified booking results or the supplier destination search for {cityHint}…</p>}
+    {cityBookingHref && !hasCustomSearch && <p role="status" className="gth-hotel-booking-note">Opening verified booking results or the supplier destination search for {cityHint}…</p>}
     {!children && unmappedCityHref && <div className="gth-hotel-booking-note">
       <div className="min-w-0 w-full space-y-3 text-sm leading-6">
         <p>Find stays in <strong>{cityHint}</strong>. Choose the destination in the genuine worldwide hotel search below; no unsupported city ID will be guessed.</p>

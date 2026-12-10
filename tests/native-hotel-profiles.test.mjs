@@ -38,3 +38,17 @@ test("existing comparison actions remain and native profiles are user triggered,
  const form=read("src/components/hotel/HotelOptionSelector.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx"),api=read("src/app/api/hotels/profiles/route.ts");
  assert.equal((form.match(/<button type="submit"/g)||[]).length,2);assert.match(form,/onClick=\{browseProfiles\}/);assert.match(form,/profileQuery&&<HotelProfileResults/);assert.match(form,/tripHotelComparisonHref/);assert.match(api,/GTH_HOTEL_PROFILE_FREE_REFRESH_ENABLED==="1"/);assert.doesNotMatch(ui+api,/sdk\.umd|SearchBar\.create|\/data\/places|\/hotels\/rates|price.?index|prebook/i);
 });
+
+test("hotel marketplace keeps explicit direct booking while rendering native search on both shared surfaces",()=>{
+ const page=read("src/app/hotels/page.tsx"),app=read("src/app/app/hotels/page.tsx"),form=read("src/components/hotel/HotelOptionSelector.tsx"),booking=read("src/components/hotel/HotelBookingExperience.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
+ assert.ok(page.includes("marketplaceMode embedded"));assert.ok(app.includes("<HotelWorkspace/>"));
+ assert.ok(form.includes('marketplaceMode?"Search hotels"'));assert.ok(form.includes('runComparison(form,"direct")'));
+ assert.ok(booking.includes("cityBookingHref && !hasCustomSearch"));
+ assert.ok(ui.includes("filtered.slice(0,limit)"));assert.ok(ui.includes("setLimit(n=>n+6)"));
+ assert.ok(ui.includes("tripHotelComparisonHref"));assert.ok(ui.includes("tripCity:city,tripCountry:country"));assert.ok(ui.includes("city,country"));
+ assert.equal((ui.match(/fetch\(/g)||[]).length,1);
+});
+test("photo identity is unique and placeholder images are not represented as property photos",()=>{
+ const items=cards.buildHotelProfileCards([hotel,{...hotel,id:"lp12345",name:"Second property"},{...hotel,id:"lp54321",image:"https://images.example.com/placeholder.jpg"}],"Kolkata","IN",stay,now);
+ assert.equal(items.length,3);assert.equal(items[0].image,hotel.image);assert.equal(items[1].image,null);assert.equal(items[2].image,null);
+});

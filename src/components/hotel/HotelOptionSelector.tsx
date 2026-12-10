@@ -13,14 +13,14 @@ import type {HotelComparisonOption} from "@/lib/travel/hotel-comparison";
 
 const HotelProfileResults=dynamic(()=>import("./HotelProfileResults"),{ssr:false});
 
-export default function HotelOptionSelector({currency,embedded=false,profileMode=false}:{currency?:string;embedded?:boolean;profileMode?:boolean}){
+export default function HotelOptionSelector({currency,embedded=false,profileMode=false,marketplaceMode=false}:{currency?:string;embedded?:boolean;profileMode?:boolean;marketplaceMode?:boolean}){
  const current=useHotelSearchParams();
  // A currency preference changes the target, not the selected city or dates.
  const stayKey=new URLSearchParams(current.toString());stayKey.delete("currency");
- return <HotelOptionForm key={stayKey.toString()} current={current} currency={currency} embedded={embedded} profileMode={profileMode}/>;
+ return <HotelOptionForm key={stayKey.toString()} current={current} currency={currency} embedded={embedded} profileMode={profileMode} marketplaceMode={marketplaceMode}/>;
 }
 
-function HotelOptionForm({currency,current,embedded,profileMode}:{currency?:string;current:URLSearchParams;embedded:boolean;profileMode:boolean}){
+function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}:{currency?:string;current:URLSearchParams;embedded:boolean;profileMode:boolean;marketplaceMode:boolean}){
  const [profileQuery,setProfileQuery]=useState("");
  const formRef=useRef<HTMLFormElement>(null);
  const [selection,setSelection]=useState<{city:string;signature:string}|null>(null);
@@ -46,11 +46,15 @@ function HotelOptionForm({currency,current,embedded,profileMode}:{currency?:stri
  const occupancies=initial("occupancies");
  const savedParty=reuseGuests&&!!occupancies&&occupancies.length<=1500;
  const defaultCurrency=currency||initial("currency")||"INR";
- async function compare(event:FormEvent<HTMLFormElement>){
+ function compare(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   const action=(event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+  if(action!=="trip"&&(profileMode||marketplaceMode)){browseProfiles();return;}
+  void runComparison(event.currentTarget,action==="trip"?"trip":"direct");
+ }
+ async function runComparison(form:HTMLFormElement,action:"direct"|"trip"){
   const direct=action!=="trip";
-  const fields=new FormData(event.currentTarget);
+  const fields=new FormData(form);
   const params=new URLSearchParams();
   for(const key of ["city","country","checkin","checkout","adults","rooms","currency"]){
    const value=fields.get(key);
@@ -59,7 +63,6 @@ function HotelOptionForm({currency,current,embedded,profileMode}:{currency?:stri
   if(savedParty){params.delete("adults");params.delete("rooms");params.set("occupancies",occupancies);}
   const signature=params.toString();
   setProfileQuery("");
-  if(profileMode&&direct){setError("");setSelection(null);setProfileQuery(signature);return;}
   const confirmedFallback=direct&&directFallback&&selection?.signature===signature;
   setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");setPending(true);
   active.current?.abort();
@@ -125,10 +128,10 @@ function HotelOptionForm({currency,current,embedded,profileMode}:{currency?:stri
     </div>
    </fieldset>
    <div className="grid grid-cols-2 gap-2">
-    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{profileMode?"Explore hotel profiles":"Find rooms"}</button>
+    <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{marketplaceMode?"Search hotels":profileMode?"Explore hotel profiles":"Find rooms"}</button>
     <button type="submit" value="trip" disabled={pending} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Compare hotels</button>
    </div>
-   {!profileMode&&<button type="button" onClick={browseProfiles} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Explore hotel profiles</button>}
+   {marketplaceMode?<button type="button" disabled={pending} onClick={()=>{const form=formRef.current;if(form?.reportValidity())void runComparison(form,"direct");}} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Find rooms</button>:!profileMode&&<button type="button" onClick={browseProfiles} className="gth-btn min-h-11 w-full px-3 text-sm font-semibold">Explore hotel profiles</button>}
   </form>
   {profileQuery&&<HotelProfileResults key={profileQuery} query={profileQuery}/>}
   {error&&<p role="alert" className="mt-3 text-sm">{error}</p>}
