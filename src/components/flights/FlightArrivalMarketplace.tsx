@@ -1,6 +1,4 @@
 import Link from "next/link";
-import {Suspense} from "react";
-import FlightArrivalDiscovery from "./FlightArrivalDiscovery";
 import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
@@ -39,7 +37,6 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    {airport?<p className="mt-2 text-sm text-[var(--text-soft)]"><MapPin size={15} className="inline" aria-hidden="true"/> {airport.name} ({airport.code}) · {airport.countryCode}. Confirm the actual airport and local arrival date on your selected ticket.</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Select a supported exact arrival airport to see destination-specific hotel and ground transport options.</p>}
   </header>
   {airport&&context&&<FlightAirportHotels key={airport.code+":"+context.departDate+":"+context.returnDate+":"+context.people+":"+context.currency} airport={airport} departure={context.departDate} returnDate={context.returnDate} people={context.people} currency={prefs.currency} surface={surface}/>}
-  {airport&&context&&<Suspense fallback={<p role="status" className="text-sm text-[var(--text-soft)]">Loading experiences in {airport.city||airport.name}…</p>}><FlightArrivalDiscovery airport={airport} activitiesHref={tours}/></Suspense>}
   {airport&&<div data-flight-addon-strip="true" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
     <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport pickup &amp; transfers</h3>
