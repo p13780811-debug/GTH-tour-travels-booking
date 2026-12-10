@@ -25,7 +25,7 @@ function regionName(code:string){try{return new Intl.DisplayNames(["en"],{type:"
 function productCards(items:Awaited<ReturnType<typeof cachedProducts>>,identity:ReturnType<typeof destinationSupplierIdentity>):Card[]{
  return items.filter(p=>matchesDestinationSupplierCity(identity,p.city)).map(p=>({id:"wgt-"+p.id,title:p.title,href:p.href,image:p.image,detail:"Check dates and availability on the booking page"}));
 }
-export default async function FlightArrivalDiscovery({airport}:{airport:ArrivalAirport}){
+export default async function FlightArrivalDiscovery({airport,activitiesHref}:{airport:ArrivalAirport;activitiesHref:string|null}){
  const {city,countryCode}=airport;
  if(!city||!regionName(countryCode))return <p className="text-sm text-[var(--text-soft)]">Exact city information is unavailable for {airport.code}; browse airport-specific services below.</p>;
  const country=regionName(countryCode)!;
@@ -41,7 +41,7 @@ export default async function FlightArrivalDiscovery({airport}:{airport:ArrivalA
   const href=osmPlacePath(p.source_id);
   return href?[{id:p.source_id,title:p.name,href,image:null,detail:"Mapped attraction · visitor guide"}]:[];
  }):[];
- const links=(kind:"tours"|"activities")=>{const l=destinationExperienceLinks(city,country,kind);return l.klook??l.guide;};
+ const links=(kind:"tours"|"activities")=>{if(airport.code==="DPS"&&countryCode==="ID"&&activitiesHref)return activitiesHref;const l=destinationExperienceLinks(city,country,kind);return l.klook??l.guide;};
  const sections=[
   {id:"tours",title:"Tours in "+city,items:[...productCards(tours.status==="fulfilled"?tours.value:[],identity),...approved.tours],href:links("tours")},
   {id:"activities",title:"Activities in "+city,items:[...productCards(activities.status==="fulfilled"?activities.value:[],identity),...approved.activities],href:links("activities")},
