@@ -150,11 +150,11 @@ test("both flight surfaces share arrival marketplace and sticky summary without 
 test("photo-only rail is bounded, distinct and does not mix city fallback with measured airport stays",()=>{
  const hotel=(id,image)=>({id,image,name:id,city:"Dubai",country:"AE",address:"",distanceKm:1});
  const image=n=>"https://static.example.com/"+n+".jpg";
- const data={nearby:[hotel("1",image(1)),hotel("duplicate",image(1)),hotel("2",image(2)),hotel("3",image(3)),hotel("4",image(4)),hotel("5",image(5)),hotel("missing",null)],city:[hotel("city",image(9))],partial:false};
- assert.deepEqual(selectArrivalPhotoRail(data).items.map(x=>x.id),["1","2","3","4"]);
+ const data={nearby:[hotel("1",image(1)),hotel("duplicate",image(1)),hotel("2",image(2)),hotel("3",image(3)),hotel("4",image(4)),hotel("5",image(5)),hotel("6",image(6)),hotel("7",image(7)),hotel("missing",null)],city:[hotel("city",image(9))],partial:false};
+ assert.deepEqual(selectArrivalPhotoRail(data).items.map(x=>x.id),["1","2","3","4","5","6"]);
  assert.equal(selectArrivalPhotoRail(data).kind,"nearby");
- assert.deepEqual(selectArrivalPhotoRail(data,[image(1)]).items.map(x=>x.id),["2","3","4","5"]);
- assert.equal(selectArrivalPhotoRail(data,[1,2,3,4,5].map(image)).kind,"city");
+ assert.deepEqual(selectArrivalPhotoRail(data,[image(1)]).items.map(x=>x.id),["2","3","4","5","6","7"]);
+ assert.equal(selectArrivalPhotoRail(data,[1,2,3,4,5,6,7].map(image)).kind,"city");
  assert.deepEqual(selectArrivalPhotoRail(null).items,[]);
 });
 test("flight cross-sells restore original full service cards and existing hotel rail",()=>{
@@ -238,6 +238,7 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
   "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:resolver.get,nearbyWorldwideAirports:()=>[]},
   "@/lib/travel/nuiteeAirportDirectory":{airportByCode:()=>null},"@/lib/travel/partner-search":partner,
   "@/lib/tours/destination-partner-catalog":catalog,"@/lib/router/deepLinkFactory":factory,
+  "@/lib/travel/transport-marketplace-context":loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{"../router/deepLinkFactory":factory}),
   "./FlightAirportHotels":{default:"hotel-rail"}
  });
  const target=href=>{const tracked=new URL(href);assert.equal(tracked.hostname,"tp.media");assert.equal(tracked.searchParams.get("marker"),"417668");assert.equal(tracked.searchParams.get("campaign_id"),"137");const url=new URL(tracked.searchParams.get("u"));assert.equal(url.hostname,"www.klook.com");return url;};
@@ -255,5 +256,33 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
   assert.ok(link);assert.equal(link.props.target,"_blank");assert.equal(link.props.rel,"noopener noreferrer sponsored");
   assert.equal(find(tree,n=>n.type==="hotel-rail").length,1);
   assert.equal(find(Marketplace({surface,context:null}),n=>n.type==="hotel-rail").length,0);
+ }
+});
+
+test("published airport catalogues contain exact supplier IDs and different original photographs",()=>{
+ const index=JSON.parse(readFileSync("src/data/airport-hotel-catalogues.json","utf8"));
+ const airports=createWorldwideAirportResolver(JSON.parse(readFileSync("src/data/worldwide-airports.json","utf8")));
+ for(const iata of ["DMK","RTM"])assert.ok(index.includes(iata));
+ assert.equal(index.length,new Set(index).size);
+ for(const iata of index){
+  const airport=airports.get(iata),raw=JSON.parse(readFileSync("public/data/airport-hotels/"+iata+".json","utf8"));
+  assert.equal(raw.iata,iata);
+  assert.equal(raw.scope.country,airport.countryCode);
+  assert.equal(raw.scope.city,airport.city);
+  for(const row of raw.items){
+   assert.match(row.id,/^lp[0-9a-f]{5,32}$/);
+   assert.equal(row.country,airport.countryCode);
+   assert.equal(new URL(row.image).protocol,"https:");
+  }
+  const catalog=selectArrivalHotels(raw,airport);
+  const rail=selectArrivalPhotoRail(null,[],catalog);
+  assert.ok(rail.items.length>0 && rail.items.length<=6);
+  if(iata==="DMK" || iata==="RTM"){
+   assert.equal(rail.kind,"nearby");assert.equal(rail.items.length,6);
+   assert.ok(rail.items.every(row=>row.distanceKm>=0&&row.distanceKm<=10));
+   assert.equal(selectArrivalPhotoRail(null,[rail.items[0].image],catalog).items.length,6);
+  }
+  assert.equal(new Set(rail.items.map(h=>h.id)).size,rail.items.length);
+  assert.equal(new Set(rail.items.map(h=>h.image.split("?")[0])).size,rail.items.length);
  }
 });

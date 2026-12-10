@@ -2,6 +2,7 @@
 import {hotelWhiteLabelUrl,parseHotelBookingSearch} from "../src/lib/travel/hotel-whitelabel.ts";
 import {resolveHotelRoute} from "../src/lib/travel/hotel-routing.ts";
 import {resolveTransportRedirect} from "../src/lib/router/deepLinkFactory.ts";
+import {resolveModeAwareLegacyTransport} from "../src/lib/travel/connected-transport-search.ts";
 import {publicSecurityHeaders} from "./cloudflare-shell-routing.mjs";
 const hotelFields=["hotelId","placeId","city","destination","q","checkin","checkout","adults","rooms","occupancies","currency","country"];
 function reply(body,status,headers={}){
@@ -27,7 +28,7 @@ function hotelRedirect(params){
 }
 // Both framework and native Worker share the exact redirect decision.
 async function transportRedirect(url,fetcher){
- const target=await resolveTransportRedirect(url.href,fetcher);
+ const target=await resolveModeAwareLegacyTransport(url.href,resolveTransportRedirect,fetcher);
  return reply(null,307,{Location:target,"Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive"});
 }
 export function nativeBookingRedirect(request,fetcher=fetch){

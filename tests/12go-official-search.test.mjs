@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import {loadConnectedGround} from "./helpers/connected-ground-loader.mjs";
 
 const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -132,11 +133,12 @@ test("one 12Go form handoff preserves all four modes and blocks injected/duplica
   vm.runInNewContext(content,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:name=>{
     if(name==="next/server")return {NextResponse:{redirect:(target,status)=>new Response(null,{status,headers:{location:String(target)}})}};
     if(name==="@/lib/travel/rail-booking-choices")return rail;
+    if(name==="@/lib/travel/connected-transport-search")return loadConnectedGround();
     throw Error("Unexpected dependency "+name);
   }},{timeout:2000});
   const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
-  for(const [mode,path] of [["bus","bus"],["train","train"],["ferry","ferry"],["flight","flights"]]){
-    const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode,from:"Bangkok",to:"Chiang Mai",date:tomorrow,people:"2"});
+  for(const [mode,path,from,to,slug] of [["bus","bus","Mumbai","Pune","mumbai/pune"],["train","train","Tokyo","Kyoto","tokyo/kyoto"],["ferry","ferry","Phuket","Koh Phi Phi","phuket/koh-phi-phi"],["flight","flights","Bangkok","Chiang Mai","bangkok/chiang-mai"]]){
+    const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode,from,to,date:tomorrow,people:"2"});
     const response=await mod.exports.GET({nextUrl:new URL(url),url});
     assert.equal(response.status,303);
     const next=new URL(response.headers.get("location"));
@@ -144,11 +146,18 @@ test("one 12Go form handoff preserves all four modes and blocks injected/duplica
     assert.equal(next.host,"transport.gthproglobal.com");
     assert.equal(next.username,"");
     assert.equal(next.password,"");
-    assert.equal(next.pathname,"/en/"+path+"/bangkok/chiang-mai");
+    assert.equal(next.pathname,"/en/"+path+"/"+slug);
     assert.equal(next.searchParams.get("date"),tomorrow);
     assert.equal(next.searchParams.get("people"),"2");
     assert.equal(next.searchParams.has("z"),false);
   }
+  for(const [from,to] of [["Bangkok","Chiang Mai"],["Mumbai","Pune"]]){
+    const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"ferry",from,to,date:tomorrow,people:"2"});
+    const response=await mod.exports.GET({nextUrl:new URL(url),url});const next=new URL(response.headers.get("location"));
+    assert.equal(next.hostname,"www.gthproglobal.com");assert.equal(next.searchParams.get("search"),"unsupported");
+  }
+  const local="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"ferry",from:"Mazgaon",to:"Alibaug",date:tomorrow,people:"2"});
+  const ferry=await mod.exports.GET({nextUrl:new URL(local),url:local});assert.equal(new URL(ferry.headers.get("location")).hostname,"www.m2mferries.com");
   for(const extra of ["&mode=bus","&to=https%3A%2F%2Fevil.example","&people=999"]){
     const url="https://www.gthproglobal.com/go/transport/search?"+new URLSearchParams({mode:"flight",from:"Bangkok",to:"Chiang Mai",date:tomorrow,people:"2"})+extra;
     const response=await mod.exports.GET({nextUrl:new URL(url),url});

@@ -26,7 +26,7 @@ export default async function FlightsPage({searchParams}:Props){
  if(view.redirectHref)redirect(view.redirectHref);
  const isKiwiView=!isResultsView&&!view.showForm&&query.engine==="kiwi";
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
- const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
+ const arrivalContext=isResultsView?decodedArrival:(view.submitted&&view.valid?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
  const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
  const originAirport=resolveWorldwideAirport(arrivalContext?.origin);

@@ -158,8 +158,10 @@ function examine(file,line,kind,raw,offset=-1){
  if(serviceEndpoint||documentation||widgetScript){finding(file,line,kind,"verified-non-booking",host);return;}
  const originRules=[
   ["src/app/go/transport/search/route.ts","transport.gthproglobal.com","const PROVIDER_ORIGIN = ","transport-base"],
+  ["src/app/go/transport/bookaway/route.ts","www.bookaway.com","const target=new URL(reviewed.path,","reviewed-bookaway-route-base"],
   ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com","const target=new URL(path,","transport-base"],
   ["src/lib/router/deepLinkFactory.ts","12go.asia","fallback=new URL(path,","12go-base"],
+  ["src/lib/travel/connected-transport-search.ts","12go.asia","new URL(v.source).origin===","reviewed-catalog-origin-check"],
   ["src/lib/router/deepLinkFactory.ts","transport.gthproglobal.com",'const response=await fetcher(',"transport-health-probe"],
   ["src/lib/router/flagshipGroundAdapter.ts","www.klook.com","new URL(pass.path,","rail-pass-base"],
   ["src/lib/router/flagshipGroundAdapter.ts","transport.gthproglobal.com","const primary = new URL(path,","transport-base"],
@@ -192,6 +194,14 @@ function examine(file,line,kind,raw,offset=-1){
  if(cleanUrl&&kind==="url-literal"&&adapterRules.some(([path,h,p,needle,role])=>file===path&&u.hostname===h&&u.pathname===p&&reviewedRole(file,line,kind,role,needle))){
   finding(file,line,kind,"verified-contextual-adapter",host);return;
  }
+ // The reviewed official ferry fallback is a fixed operator link; it explicitly requires reconfirmation, not an exact prefilled booking.
+ if(cleanUrl&&kind==="url-literal"&&file==="src/lib/travel/connected-transport-search.ts"&&u.hostname==="www.m2mferries.com"&&u.pathname==="/"&&reviewedRole(file,line,kind,"official-ferry-operator","const M2M_BOOKING=")){finding(file,line,kind,"verified-information",host);return;}
+ // Exact pre-existing browser assertions and one offline transport fixture.
+ // These are not runtime links; the baseline stays immutable and no path-wide
+ // test exemption is introduced.
+ if(cleanUrl&&kind==="url-literal"&&file==="scripts/link-sentinel-browser.mjs"&&u.hostname==="hotel.gthproglobal.com"&&u.pathname==="/"&&reviewedRole(file,line,kind,"browser-hotel-origin","assert.equal(target.origin,")){finding(file,line,kind,"verified-qa-origin-assertion",host);return;}
+ if(cleanUrl&&kind==="url-literal"&&file==="scripts/link-sentinel-browser.mjs"&&u.hostname==="www.getyourguide.com"&&u.pathname==="/london-l57/fixture-london-tour-t123/"&&reviewedRole(file,line,kind,"browser-tour-fixture","assert.equal(product,")){finding(file,line,kind,"verified-qa-publisher-contract",host);return;}
+ if(cleanUrl&&kind==="url-literal"&&file==="tests/connected-transport-search.test.mjs"&&u.hostname==="transport.gthproglobal.com"&&u.pathname==="/en/train/bangkok/chiang-mai"&&reviewedRole(file,line,kind,"offline-reviewed-train-fixture","const expectedLegacyTarget=")){finding(file,line,kind,"verified-qa-publisher-contract",host);return;}
  // This explicit relationship-verification link has no booking intent.
  if(cleanUrl&&file==="src/app/verification/page.tsx"&&u.hostname==="hotel.gthproglobal.com"&&u.pathname==="/"&&["href","url-literal"].includes(kind)&&reviewedRole(file,line,kind,"relationship-proof","Open hotel White Label")){finding(file,line,kind,"verified-information",host);return;}
  finding(file,line,kind,booking?(generic?"generic-booking-review":/^src\/lib\/(?:router|travel)\//.test(file)?"adapter-contract-review":"booking-bypass-review"):"external-review",host);

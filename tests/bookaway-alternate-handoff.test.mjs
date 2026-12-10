@@ -23,7 +23,7 @@ function loadRouter() {
   const router = { exports: {} };
   vm.runInNewContext(transpile("src/app/go/transport/bookaway/route.ts"), {
     module: router, exports: router.exports,
-    Date, URL, URLSearchParams, Response,
+    Date, URL, URLSearchParams, Response, process:{env:{}},
     require: (name) => {
       if (name === "@/lib/travel/bookaway-routes") return catalog.exports;
       if (name === "@/lib/router/deepLinkFactory") return factory;
@@ -65,13 +65,13 @@ test("Bookaway is an independent optional route; original 12Go search gateway is
   assert.doesNotMatch(twelveGo, /const AFFILIATE_ID/);
   assert.match(twelveGo, /NextResponse\.redirect\(supplier, 303\)/);
   assert.match(widget, /<form method="GET" action="\/go\/transport\/search"/);
-  assert.match(widget, /formAction="\/go\/transport\/bookaway"/);
-  assert.match(widget, /findBookawayRoute\(activeMode, from, to\)/);
+  assert.doesNotMatch(widget, /formAction="\/go\/transport\/bookaway"/);
+  assert.match(widget, /Automatically selects a reviewed booking route/);
   assert.match(widget, /<button type="submit"/);
   assert.doesNotMatch(widget, /Bookaway.*guaranteed availability|live price comparison/i);
 });
 
-test("Bookaway-only routes preserve intent locally instead of guessing an alternate supplier", async () => {
+test("Reviewed Bookaway routes open independently without invented date or guest prefill", async () => {
   const { GET } = loadRouter();
   for (const [mode, from, to, expectedPath] of [
     ["bus", "Bangkok", "Chiang Mai", "/bus/bangkok/chiang-mai"],
@@ -85,12 +85,12 @@ test("Bookaway-only routes preserve intent locally instead of guessing an altern
     const res = await GET(request(journey({ mode, from, to })));
     assert.equal(res.status, 303);
     const destination = new URL(res.headers.get("location"));
-    assert.equal(destination.origin,"https://www.gthproglobal.com");
-    assert.equal(destination.pathname,"/transport");
-    assert.equal(destination.searchParams.get("from"),from);
-    assert.equal(destination.searchParams.get("to"),to);
-    assert.equal(destination.searchParams.get("date"),journey().date);
-    assert.equal(destination.searchParams.get("people"),"2");
+    assert.equal(destination.protocol,"https:");
+    assert.equal(destination.hostname,"www.bookaway.com");
+    assert.equal(destination.port,"");assert.equal(destination.username,"");assert.equal(destination.password,"");
+    assert.equal(destination.pathname,expectedPath);
+    assert.equal(destination.searchParams.has("date"),false);
+    assert.equal(destination.searchParams.has("people"),false);
     assert.equal(res.headers.get("Cache-Control"), "private, no-store, max-age=0");
   }
 });

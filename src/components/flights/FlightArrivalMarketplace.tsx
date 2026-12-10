@@ -8,6 +8,7 @@ import {resolveLinkPreferences} from "@/lib/router/deepLinkFactory";
 
 import type {FlightComparison,ComparisonSurface} from "@/lib/flights/partner-comparison";
 import FlightAirportHotels from "./FlightAirportHotels";
+import {transportBookingHref} from "@/lib/travel/transport-marketplace-context";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 const external="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 // PR326: reviewed regional category, otherwise exact city/country results.
@@ -31,6 +32,10 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
  const cars=airport?partnerSearchHref("cars",destination):null;
  const tours=flightArrivalActivitiesHref(airport);
  const prefs=resolveLinkPreferences({selected:{currency:context?.currency||undefined},destinationCountry:airport?.countryCode});
+ const onward=airport&&context?{
+  from:airport.code,to:[airport.city,airport.countryCode].filter(Boolean).join(", "),
+  date:context.departDate,returnDate:"",people:context.people,currency:prefs.currency,locale:prefs.locale
+ }:null;
  return <section id="flight-arrival-marketplace" aria-labelledby="flight-arrival-title" className="mt-8 min-w-0 scroll-mt-36 space-y-4 sm:mt-10">
   <header><p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Complete your journey</p>
    <h2 id="flight-arrival-title" className="mt-1 text-xl font-bold sm:text-2xl">{airport?"Plan your arrival in "+(airport.city||airport.name):"Flight support and onward travel"}</h2>
@@ -41,6 +46,7 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
     <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport pickup &amp; transfers</h3>
     <p className="text-sm text-[var(--text-soft)]">Compare pickup and onward journeys from {airport.code} to your accommodation. Confirm terminal, local arrival time and passenger capacity.</p>
+    {onward&&<Link prefetch={false} href={transportBookingHref("airport-train",onward)} className={action}>Local trains and airport connections</Link>}
     {transfer&&<a href={transfer} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find transfers at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>}
     
    </article>
@@ -52,6 +58,7 @@ export default function FlightArrivalMarketplace({context,surface}:{context:Flig
    </article>
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
     <Compass size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Explore {airport.city||airport.name}</h3><p className="text-sm text-[var(--text-soft)]">Find local tours and experiences for the exact city and country.</p>{tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={external}>Tours &amp; activities<ArrowUpRight size={15} aria-hidden="true"/></a>}
+    {airport.city&&<Link prefetch={false} href={"/attractions?"+new URLSearchParams({city:airport.city,country:airport.countryCode})} className={action}>Attractions in {airport.city}</Link>}
     {airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}
    </article>
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
