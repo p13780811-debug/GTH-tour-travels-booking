@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {Hotel,MapPin,ArrowUpRight} from "lucide-react";
 import {hotelBookingParams,hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whitelabel";
-import {tripDirectHref,tripDestinationHotelHref,tripArrivalHotelHref} from "@/lib/travel/trip-direct-affiliate";
+import {tripDestinationHotelHref,tripArrivalHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {nextArrivalDay,selectArrivalHotels,selectArrivalPhotoRail,airportPoint,type ArrivalAirport,type ArrivalHotel} from "@/lib/flights/arrival-marketplace";
 type Props={airport:ArrivalAirport;departure:string;returnDate:string;people:string;currency:string;surface:"web"|"app"};
 export default function FlightAirportHotels({airport,departure,returnDate,people,currency,surface}:Props){
@@ -53,9 +53,12 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  const suggestedStay=parseHotelBookingSearch(hotelBookingParams({hotelId:"validation",checkin,checkout,occupancies,currency}));
  const directStay=placeId&&suggestedStay?hotelWhiteLabelUrl({...suggestedStay,hotelId:undefined,placeId}):null;
  const tripSlug=airport.city.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
- const tripPath=tripArrivalHotelHref(airport.city,airport.countryCode,checkin,checkout,adults,rooms,currency)??tripDestinationHotelHref(tripSlug,airport.countryCode)??tripDirectHref("hotels");
+ const tripPath=tripArrivalHotelHref(airport.city,airport.countryCode,checkin,checkout,adults,rooms,currency)??tripDestinationHotelHref(tripSlug,airport.countryCode);
  const cityPath=directStay??(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",...(airport.city?{city:airport.city}:{}),country:airport.countryCode,...(suggestedStay?{checkin,checkout,adults,rooms,currency}:{})});
- const rail=selectArrivalPhotoRail(data,failedPhotos);
+ const photoRail=selectArrivalPhotoRail(data,failedPhotos);
+ // Actual scoped profiles remain useful without a verified photo.
+ const fallback=data?.nearby.length?{kind:"nearby" as const,items:data.nearby}:data?.city.length?{kind:"city" as const,items:data.city}:null;
+ const rail=photoRail.items.length||!fallback?photoRail:{kind:fallback.kind,items:fallback.items.slice(0,4).map(hotel=>({...hotel,image:null}))};
  const openStayDates=()=>{
   if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
  };
