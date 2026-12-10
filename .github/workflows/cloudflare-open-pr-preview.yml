@@ -250,13 +250,45 @@ jobs:
 
   browser-qa:
     needs: preview
-    if: needs.preview.result == 'success'
-    uses: ./.github/workflows/gth-browser-qa.yml
-    with:
-      pr_number: ${{ inputs.pr_number }}
-      pr_sha: ${{ needs.preview.outputs.pr_sha }}
-      worker_version: ${{ needs.preview.outputs.version }}
-      scope: ${{ inputs.audit_scope }}
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && needs.preview.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: preview-qa
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted main QA source, never PR code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirm environment secrets are available without printing them
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_ACCESS_CLIENT_ID" && test -n "$CF_ACCESS_CLIENT_SECRET" || { echo "::error::preview-qa environment credentials unavailable"; exit 1; }
+      - uses: ./.github/actions/setup-protected-browser-qa
+      - name: Audit protected preview
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GTH_QA_PR: ${{ inputs.pr_number }}
+          GTH_QA_PR_SHA: ${{ needs.preview.outputs.pr_sha }}
+          GTH_QA_WORKER_VERSION: ${{ needs.preview.outputs.version }}
+          GTH_QA_SCOPE: ${{ inputs.audit_scope }}
+          GTH_QA_TOOL_DIR: ${{ runner.temp }}/gth-browser-qa
+          GTH_QA_EVIDENCE_DIR: ${{ runner.temp }}/gth-preview-browser-evidence
+        run: node scripts/qa-protected-preview.mjs
+      - name: Publish screenshots and redacted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gth-preview-browser-evidence
+          path: ${{ runner.temp }}/gth-preview-browser-evidence
+          if-no-files-found: warn
+          retention-days: 7
 
   verify-preview-unchanged:
     needs: [preview, browser-qa]
