@@ -16,6 +16,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  const [rooms,setRooms]=useState("1");
  const [adults,setAdults]=useState(/^[1-8]$/.test(people)?people:"1");
  useEffect(()=>{
+  if(visible)return;
   const element=section.current;if(!element)return;
   if(!("IntersectionObserver" in window))return;
   let inView=false,scrolled=false;
@@ -23,7 +24,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
   const onScroll=(event:Event)=>{if(event.isTrusted){scrolled=true;reveal();}};
   const observer=new IntersectionObserver(entries=>{inView=entries.some(entry=>entry.isIntersecting);reveal();},{rootMargin:"0px",threshold:0.01});
   window.addEventListener("scroll",onScroll,{passive:true});observer.observe(element);return()=>{observer.disconnect();window.removeEventListener("scroll",onScroll);};
- },[]);
+ },[visible]);
  useEffect(()=>{
   if(!visible)return;
   const controller=new AbortController();
@@ -75,6 +76,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
    <div className="flex flex-wrap gap-2"><a href={cityPath} className="gth-btn-gold inline-flex min-h-11 items-center gap-1 px-3 text-sm">View all stays<ArrowUpRight size={14} aria-hidden="true"/></a>{tripPath&&<a href={tripPath} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex min-h-11 items-center px-3 text-sm">Compare on Trip.com</a>}</div>
   </div>
   {!directStay&&<p className="mt-1 text-xs text-[var(--text-soft)]">Confirm destination and suggested stay dates at the booking site.</p>}
+  {!visible&&<button type="button" onClick={()=>setVisible(true)} className="gth-btn mt-3 inline-flex min-h-11 items-center px-3 text-sm">Show hotel options</button>}
   {loading&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Finding destination stays…</p>}
   {rail.items.length>0&&<div className="mt-3">{cards(rail.items)}<p className="mt-1 text-xs text-[var(--text-soft)]">{rail.kind==="nearby"?"Straight-line airport distances.":"City stays; airport proximity is not confirmed."} Room rates and availability are checked at the booking provider.</p></div>}
   {visible&&!loading&&!rail.items.length&&<p className="mt-3 text-sm text-[var(--text-soft)]">Explore available stays with the booking providers. Confirm destination and stay dates before booking.</p>}
