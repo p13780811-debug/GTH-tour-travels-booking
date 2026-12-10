@@ -121,14 +121,29 @@ try{
    return route.fulfill({contentType:"application/javascript",body:`const form=document.createElement("form");form.setAttribute("aria-label","Transfer provider fixture");const pickup=document.createElement("input");pickup.setAttribute("aria-label","Pickup location");const dropoff=document.createElement("input");dropoff.setAttribute("aria-label","Drop-off location");const button=document.createElement("button");button.type="button";button.textContent="Search transfers";form.append(pickup,dropoff,button);document.currentScript.after(form);`});
   });
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
-  const transferNav=page.getByRole("navigation",{name:"Choose transport service",exact:true}).getByRole("link",{name:"Airport transfers",exact:true});
-  const popupPromise=page.waitForEvent("popup");
-  await transferNav.click();
-  const bookingPage=await popupPromise;
-  await bookingPage.waitForURL(url=>url.pathname==="/transport/book/transfer");
-  assert.equal(await transferNav.getAttribute("target"),"_blank");
-  assert.equal(await bookingPage.locator('[data-transport-booking="true"]').count(),1);
+  // The marketplace category is an in-page selector; only a journey card
+  // explicitly opens a dedicated booking workspace in another tab.
+  const transportNav=page.getByRole("navigation",{name:"Choose transport service",exact:true});
+  const transferTab=transportNav.getByRole("button",{name:"Airport transfers",exact:true});
+  await transferTab.waitFor({state:"visible"});
   assert.equal(await page.locator('section[aria-labelledby="transfer-provider-heading"]').count(),0);
+  const beforeTabs=page.context().pages().length;
+  await transferTab.click();
+  const landingWidget=page.locator('section[aria-labelledby="transfer-provider-heading"]');
+  await landingWidget.getByRole("button",{name:"Search transfers",exact:true}).waitFor({state:"visible"});
+  assert.equal(await transferTab.getAttribute("aria-pressed"),"true");
+  assert.equal(new URL(page.url()).pathname,"/transport");
+  assert.equal(page.context().pages().length,beforeTabs);
+  assert.equal(await landingWidget.count(),1);
+  const transferCard=page.getByRole("region",{name:"Airport transfers · Popular journeys (inspiration)",exact:true}).getByRole("link",{name:/Mumbai airport pickup/});
+  assert.equal(await transferCard.getAttribute("target"),"_blank");
+  const cardTarget=new URL(await transferCard.getAttribute("href"),base);
+  assert.equal(cardTarget.pathname,"/transport/book/transfer");
+  assert.equal(cardTarget.searchParams.get("to"),"Mumbai, IN");
+  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),transferCard.click()]);
+  await bookingPage.waitForURL(url=>url.pathname==="/transport/book/transfer"&&url.searchParams.get("to")==="Mumbai, IN");
+  assert.equal(await bookingPage.locator('[data-transport-booking="true"]').count(),1);
+  assert.equal(await landingWidget.count(),1);
   const transferWidget=bookingPage.locator('section[aria-labelledby="transfer-provider-heading"]');
   await transferWidget.getByRole("heading",{name:"Search transfer options",exact:true}).waitFor({state:"visible"});
   const supplierForm=transferWidget.getByRole("form",{name:"Transfer provider fixture",exact:true});
