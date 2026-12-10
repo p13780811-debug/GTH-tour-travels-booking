@@ -248,15 +248,54 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Bind environment secrets directly; never inherit or forward repository secrets.
   browser-qa:
+    name: GTH PRO Browser QA
     needs: preview
-    if: needs.preview.result == 'success'
-    uses: ./.github/workflows/gth-browser-qa.yml
-    with:
-      pr_number: ${{ inputs.pr_number }}
-      pr_sha: ${{ needs.preview.outputs.pr_sha }}
-      worker_version: ${{ needs.preview.outputs.version }}
-      scope: ${{ inputs.audit_scope }}
+    permissions:
+      contents: read
+    if: needs.preview.result == 'success' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: preview-qa
+    steps:
+      - name: Check out trusted main QA source, never PR code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Install pinned Chromium runner without application or supplier secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-browser-qa"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --ignore-scripts --save-exact --no-audit --no-fund playwright@1.56.0
+          "$TOOL_DIR/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate trusted QA script syntax
+        run: node --check scripts/qa-protected-preview.mjs
+      - name: Audit protected preview
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GTH_QA_PR: ${{ inputs.pr_number }}
+          GTH_QA_PR_SHA: ${{ needs.preview.outputs.pr_sha }}
+          GTH_QA_WORKER_VERSION: ${{ needs.preview.outputs.version }}
+          GTH_QA_SCOPE: ${{ inputs.audit_scope }}
+          GTH_QA_TOOL_DIR: ${{ runner.temp }}/gth-browser-qa
+          GTH_QA_EVIDENCE_DIR: ${{ runner.temp }}/gth-preview-browser-evidence
+        run: node scripts/qa-protected-preview.mjs
+      - name: Publish screenshots and redacted evidence (no trace, cookies or HAR)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gth-preview-browser-evidence
+          path: ${{ runner.temp }}/gth-preview-browser-evidence
+          if-no-files-found: warn
+          retention-days: 7
 
   verify-preview-unchanged:
     needs: [preview, browser-qa]
@@ -264,15 +303,38 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Confirm tested Worker version remained active
+      - name: Confirm deployed Worker version remained active
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           EXPECTED_VERSION: ${{ needs.preview.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]; then
+            echo "::error::Missing or invalid expected preview Worker version."
+            exit 1
+          fi
+          if ! version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"; then
+            echo "::error::Could not resolve a single active preview Worker version at 100%."
+            exit 1
+          fi
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::Active preview Worker version differs from the expected deployed version."
+            exit 1
+          fi
+          echo "Active preview Worker version matches the deployed version." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require successful Browser QA
+        if: always()
+        env:
           QA_RESULT: ${{ needs.browser-qa.result }}
         run: |
           set -euo pipefail
-          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
-          test "$version" = "$EXPECTED_VERSION"
-          test "$QA_RESULT" = success
-          echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$QA_RESULT" != success ]; then
+            echo "::error::Browser QA did not succeed; preview is not approved."
+            exit 1
+          fi
+          echo "Browser QA succeeded." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish combined verification result
+        run: echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"

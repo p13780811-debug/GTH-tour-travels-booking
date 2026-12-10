@@ -7,8 +7,14 @@ import {join} from "node:path";
 
 const origin="https://gth-pro-preview-20261126.p13780811.workers.dev";
 const env=process.env;
-const auth={"CF-Access-Client-Id":env.CF_ACCESS_CLIENT_ID,"CF-Access-Client-Secret":env.CF_ACCESS_CLIENT_SECRET};
-if(!Object.values(auth).every(v=>typeof v==="string"&&v.length>10&&!/[\r\n]/.test(v)))throw Error("Protected preview credentials missing.");
+// Never print values or normalize malformed credentials into accepted tokens.
+function requireAccessCredential(name){
+ const value=env[name];
+ if(typeof value!=="string"||value.length===0)throw Error("Protected preview credential missing: "+name+".");
+ if(value.length<=10||/[\r\n]/.test(value)||value!==value.trim()||/\s/.test(value))throw Error("Protected preview credential malformed: "+name+".");
+ return value;
+}
+const auth={"CF-Access-Client-Id":requireAccessCredential("CF_ACCESS_CLIENT_ID"),"CF-Access-Client-Secret":requireAccessCredential("CF_ACCESS_CLIENT_SECRET")};
 if(!/^[1-9][0-9]*$/.test(env.GTH_QA_PR||"")||!/^[a-f0-9]{40}$/.test(env.GTH_QA_PR_SHA||"")||!/^[a-f0-9-]{36}$/.test(env.GTH_QA_WORKER_VERSION||"")||!["transport","core"].includes(env.GTH_QA_SCOPE))throw Error("Missing verified QA source identity.");
 if(!env.GTH_QA_EVIDENCE_DIR||!env.GTH_QA_TOOL_DIR)throw Error("Missing runner paths.");
 const evidence=env.GTH_QA_EVIDENCE_DIR;
