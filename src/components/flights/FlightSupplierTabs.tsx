@@ -10,7 +10,7 @@ export default function FlightSupplierTabs({surface,trip,context,exactTripContex
  const nativeToken=typeof currentFlightSearch==="string"&&/^[A-Za-z0-9]{10,40}$/.test(currentFlightSearch)?currentFlightSearch:null;
  const primary=nativeToken?path+"?"+new URLSearchParams({flightSearch:nativeToken})+"#flight-search":trip&&fields.has("origin")&&fields.has("destination")?path+"?"+fields.toString()+"#flight-comparison":path+"#flight-search";
  const secondary=new URLSearchParams(fields);secondary.set("engine","trip");
- const tripHref=exactTripContext?tripFlightSearchHref(exactTripContext.origin,exactTripContext.destination,exactTripContext.departDate,exactTripContext.people):null;
+ const tripHref=tripFlightSearchHref(itinerary.origin,itinerary.destination,itinerary.departDate,itinerary.people,new Date(),itinerary.returnDate);
  return <nav aria-label="Flight search and fare comparison" className="flex flex-wrap items-center gap-2">
   <a href={primary} aria-current={!trip?"page":undefined} className={(!trip?"gth-btn-gold":"gth-btn")+" inline-flex items-center"}>Search Flights</a>
   {tripHref?<a href={tripHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn inline-flex items-center">Compare Fares ↗</a>:
