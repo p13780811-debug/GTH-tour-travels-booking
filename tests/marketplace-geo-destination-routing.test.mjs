@@ -44,3 +44,14 @@ test("web directory and exact search preserve stored identity separately from di
  const dir=readFileSync(new URL("../src/app/destinations/page.tsx",import.meta.url),"utf8"),search=readFileSync(new URL("../src/app/destinations/search/page.tsx",import.meta.url),"utf8");
  assert.match(dir,/storedCountry:typeof item.country==="string"\?item.country:null/);assert.match(search,/storedCountry:typeof place.country==="string"\?place.country:null/);assert.match(search,/storedCountry:item.storedCountry/);
 });
+
+test("round-trip comparison candidate preserves return date and rejects invalid date combinations",()=>{
+ const now=new Date("2026-12-01T00:00:00Z");
+ const url=new URL(tripFlightSearchHref("CCU","RTM","2026-12-16","2",now,"2026-12-20"));
+ assert.equal(url.searchParams.get("dcity"),"ccu");
+ assert.equal(url.searchParams.get("acity"),"rtm");
+ assert.equal(url.searchParams.get("triptype"),"rt");
+ assert.equal(url.searchParams.get("rdate"),"2026-12-20");
+ assert.equal(url.searchParams.get("quantity"),"2");
+ for(const invalid of ["2026-12-16","2026-12-15","2027-02-30","2028-01-01"])assert.equal(tripFlightSearchHref("CCU","RTM","2026-12-16","2",now,invalid),null);
+});
