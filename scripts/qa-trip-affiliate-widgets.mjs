@@ -62,12 +62,49 @@ try{
   assert.ok(booking.searchParams.get("checkin")&&booking.searchParams.get("checkout")&&booking.searchParams.get("occupancies"));
   assert.ok(nearbyRequests>=1,"App must call automatic discovery without a hardcoded city");
   await page.unroute("**/api/hotels/discovery");
-  // The static app shell must still read the actual browser booking query.
-  await page.route("**/api/hotels/booking?*",route=>route.fulfill({status:200,contentType:"text/plain",body:"Booking handoff fixture"}));
-  const cityHandoff=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/hotels/booking"&&new URL(request.url()).searchParams.get("city")==="Tokyo");
+  // Incoming destination context stays on GTH; booking requires an explicit click.
+  let automaticHandoffs=0,profileRequests=0,bookingClicks=0;
+  const origin="https://hotel.gthproglobal.com";
+  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
+  const legacy="**/api/hotels/booking?*",profileRoute="**/api/hotels/profiles";
+  const supplier=url=>url.origin===origin;
+  await page.route(legacy,route=>{automaticHandoffs++;return route.abort();});
+  await page.context().route(supplier,route=>{bookingClicks++;return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Explicit hotel booking fixture</title>"});});
+  await page.route(profileRoute,route=>{
+   profileRequests++;
+   const p=new URLSearchParams(route.request().postData()||"");
+   assert.equal(route.request().method(),"POST");
+   assert.equal(p.get("city"),"Tokyo");assert.equal(p.get("country"),"JP");
+   assert.equal(p.get("checkin"),start);assert.equal(p.get("checkout"),end);
+   const params=new URLSearchParams({checkin:start,checkout:end,currency:p.get("currency")||"INR",occupancies:Buffer.from(JSON.stringify([{adults:2,children:[]}])).toString("base64"),language:"en"});
+   const id="lp12345";
+   return route.fulfill({json:{city:"Tokyo",country:"JP",items:[{id,name:"Tokyo QA fixture hotel",city:"Tokyo",address:"Fixture address",image:null,stars:4,href:origin+"/hotels/"+id+"?"+params}],stale:false,exactCity:true,primaryHref:origin+"/hotels?"+params}});
+  });
   await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
-  await cityHandoff;
-  await page.unroute("**/api/hotels/booking?*");
+  const hotelForm=page.locator('[data-gth-hotel-search-form="true"]');
+  await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector('[data-gth-hotel-search-form="true"] input[name="city"]')?.value==="Tokyo"&&document.querySelector('[data-gth-hotel-search-form="true"] input[name="country"]')?.value==="JP");
+  assert.equal(new URL(page.url()).pathname,"/app/hotels");
+  assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);assert.equal(profileRequests,0);
+  await hotelForm.locator('input[name="checkin"]').fill(start);
+  await hotelForm.locator('input[name="checkout"]').fill(end);
+  await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).click();
+  const profiles=page.locator('[data-gth-hotel-marketplace-results="true"]');
+  await profiles.getByRole("heading",{name:"Tokyo QA fixture hotel",exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,"/app/hotels");
+  assert.equal(profileRequests,1);assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);
+  const cta=profiles.getByRole("link",{name:"Check rooms on booking site",exact:true});
+  const href=new URL(await cta.getAttribute("href"));
+  assert.equal(href.origin,origin);assert.equal(href.pathname,"/hotels/lp12345");
+  assert.equal(href.searchParams.get("checkin"),start);assert.equal(href.searchParams.get("checkout"),end);
+  assert.deepEqual(JSON.parse(Buffer.from(href.searchParams.get("occupancies"),"base64").toString()),[{adults:2,children:[]}]);
+  const hotelPopup=page.waitForEvent("popup");
+  await cta.click();
+  const hotelBookingPage=await hotelPopup;
+  await hotelBookingPage.waitForURL(href.href);
+  assert.equal(bookingClicks,1);assert.equal(automaticHandoffs,0);
+  await hotelBookingPage.close();
+  await page.unroute(profileRoute);await page.unroute(legacy);await page.context().unroute(supplier);
   // Exercise the real transfer component with a deterministic supplier-script
   // response. This proves rendering and tracking, not live provider inventory.
   const transferRequests=[];
