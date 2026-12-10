@@ -168,7 +168,11 @@ async function auditRailCards(page,device,label){
     assert.equal(service,"cruise","Unexpected external booking navigation");
     assert.ok(contracts&&u.searchParams.get("to"),"Unexpected external cruise navigation");
     assert.ok(hit.hops.some(h=>h.path==="/cruises"),"Cruise destination bypassed first-party workspace");
-    // A supplier destination is not declared correct without verifying it.
+    assert.equal(hit.target.hostname,"www.getyourguide.com","Unexpected cruise handoff host");
+    assert.equal(hit.target.pathname,"/s/","Unexpected cruise search endpoint");
+    assert.equal(hit.target.searchParams.get("q"),u.searchParams.get("to")+" cruise","Wrong cruise search destination");
+    assert.equal(hit.target.searchParams.get("partner_id"),"DF3NBKA","Cruise partner attribution missing");
+    // Contract verified, but supplier content and inventory remain unverified.
     item.status="HANDOFF_UNVERIFIED";
    }else{
     assert.equal(hit.target.pathname,bookingAliasTargets[u.pathname]??u.pathname,"Wrong final booking page");
