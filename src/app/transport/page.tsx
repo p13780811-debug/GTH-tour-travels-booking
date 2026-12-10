@@ -1,5 +1,7 @@
 import type {Metadata} from "next";
 import Link from "next/link";
+import {notFound} from "next/navigation";
+import {getRailPass,railPassHandoffHref} from "@/lib/travel/transport-console-data";
 import {Plane,TrainFront,BusFront,Ship,CarFront,Route,Ticket,MapPin,Hotel,Compass,ArrowRight} from "lucide-react";
 import {TransportJourneyFields,FlagshipTransportConsole,TravelpayoutsCarWidget,TransferProviderWidgets,KiwiFlightResults,TransportMarketplaceLanding,ConnectedGroundWorkspace} from "@/components/travel/TransportClientSurfaces";
 import MediaCredits from "@/components/media/MediaCredits";
@@ -31,6 +33,8 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
   const raw=await searchParams;
   const {mode,journey,today,latest,error}=readTransportMarketplace(raw);
   const dedicated=raw.view==="booking";
+  const selectedPass=dedicated&&mode==="pass"?getRailPass(raw.pass):undefined;
+  if(dedicated&&mode==="pass"&&raw.pass!==undefined&&!selectedPass)notFound();
   const initialCar=raw.supplier==="localrent"?"localrent":"qeeq";
   const initialTransfer=raw.supplier==="airport"?"airport":raw.supplier==="compact"?"compact":raw.supplier==="additional"?"additional":"options";
   const active:MarketplaceMode=mode==="kiwi"?"flight":mode;
@@ -49,7 +53,7 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-transport-marketplace="true">
     <div data-transport-booking={dedicated?"true":undefined} className="mx-auto w-full max-w-7xl min-w-0 space-y-4 px-4 pb-16 pt-4 sm:px-6 sm:pt-7">
       <nav aria-label="Travel navigation" className="flex flex-wrap items-center gap-4 text-sm"><Link href="/travel" className="underline underline-offset-4">Travel</Link><span aria-current="page" className="font-semibold">Transport marketplace</span><Link href="/travel/airports" className="underline underline-offset-4">Airport explorer</Link><Link href="/mobility" className="underline underline-offset-4">Local mobility</Link></nav>
-      {dedicated?<header className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><Link href={transportMarketplaceHref(mode,journey).replace("#transport-workspace","&view=marketplace")} className="text-sm underline">Back to transport marketplace</Link><h1 className="mt-2 text-2xl font-bold">{categories.find(category=>category.mode===active)?.label??"Transport"} search</h1><p className="mt-1 text-sm text-[var(--text-soft)]">Dedicated booking workspace. Confirm your exact journey in the selected search tool.</p></header>:<header className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-7">
+      {dedicated?<header className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><Link href={selectedPass?"/transport?mode=pass&view=marketplace":transportMarketplaceHref(mode,journey).replace("#transport-workspace","&view=marketplace")} className="text-sm underline">Back to transport marketplace</Link><h1 className="mt-2 text-2xl font-bold">{selectedPass?selectedPass.name:(categories.find(category=>category.mode===active)?.label??"Transport")+" search"}</h1><p className="mt-1 text-sm text-[var(--text-soft)]">{selectedPass?"Review your selected rail pass and confirm eligibility, dates and availability with the booking provider.":"Dedicated booking workspace. Confirm your exact journey in the selected search tool."}</p></header>:<header className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-7">
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--gold)]">GTH PRO · Unified travel marketplace</p>
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Every journey. One workspace.</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-soft)]">Find transport by air, land and sea. Switch services without losing your saved travel plan, then confirm real availability with the booking provider.</p>
@@ -57,7 +61,7 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
           {categories.map(({mode:category,label,Icon})=><a key={category} href={transportMarketplaceHref(category,journey)} aria-current={active===category?"page":undefined} className={(active===category?"gth-btn-gold":"gth-btn")+" flex min-h-16 min-w-0 flex-col items-center justify-center gap-2 rounded-xl px-2 py-2 text-center text-xs font-semibold"}><Icon size={22} aria-hidden="true"/>{label}</a>)}
         </nav>
       </header>}
-      {(journey.from||journey.to||journey.date)&&<section aria-label="Saved journey" className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-sm">
+      {!selectedPass&&(journey.from||journey.to||journey.date)&&<section aria-label="Saved journey" className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-sm">
         <MapPin size={18} aria-hidden="true" className="shrink-0 text-[var(--gold)]"/><span className="min-w-0 break-words font-semibold">{journey.from||"Choose origin"} → {journey.to||"Choose destination"}</span><span className="text-[var(--text-soft)]">{[journey.date,journey.returnDate,journey.people+" travellers",journey.currency].filter(Boolean).join(" · ")}</span><a href={"/transport?mode="+mode+"#transport-workspace"} className="ml-auto underline">Clear plan</a>
       </section>}
       {!dedicated&&mode!=="train"&&mode!=="bus"&&mode!=="ferry"&&mode!=="cars"&&mode!=="transfer"&&<TransportJourneyFields key={JSON.stringify(journey)+mode} journey={journey} mode={mode} today={today} latest={latest} error={error}/>}
@@ -68,7 +72,7 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
           {mode==="flight"&&<p className="text-xs text-[var(--text-soft)]">Select exact airports in the flight search. Results and fare comparison open in the existing flight marketplace.</p>}
         </>}
         {dedicated&&mode==="transfer"&&<TransferProviderWidgets initialWidget={initialTransfer} dedicated/>}
-        {(mode==="train"||mode==="bus"||mode==="ferry")?<ConnectedGroundWorkspace key={mode} mode={mode}/>:(mode==="pass"||mode==="transfer")&&<FlagshipTransportConsole key={mode} initialMode={mode} headingClass="" enableComparison fixedMode/>}
+        {selectedPass?<section data-rail-pass={selectedPass.id} aria-label={selectedPass.name} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">{selectedPass.region}</p><h2 className="mt-2 text-xl font-semibold">{selectedPass.name}</h2><p className="mt-2 text-sm text-[var(--text-soft)]">{selectedPass.note}</p><a href={railPassHandoffHref(selectedPass.id)} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold">Check pass options <ArrowRight size={16}/></a><p className="mt-3 text-xs text-[var(--text-soft)]">Confirm validity, dates and final prices with the booking provider.</p></section>:(mode==="train"||mode==="bus"||mode==="ferry")?<ConnectedGroundWorkspace key={mode} mode={mode}/>:(mode==="pass"||mode==="transfer")&&<FlagshipTransportConsole key={mode} initialMode={mode} headingClass="" enableComparison fixedMode/>}
         {mode==="transfer"&&<>{!dedicated&&<TransferProviderWidgets/>}<AirportJourneyServices/></>}
         {mode==="cars"&&<>{dedicated?<TravelpayoutsCarWidget initialSupplier={initialCar} dedicated/>:<TravelpayoutsCarWidget/>}<Link href="/cars#rental-planner-heading" className={action+" mt-4"}>Rental checklist and booking guidance <ArrowRight size={15}/></Link></>}
         {mode==="cruise"&&<section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"><h2 className="text-xl font-semibold">Find cruises and sailing experiences</h2><form method="GET" action="/cruises#cruise-options" className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_auto]"><label className="text-sm font-semibold">Destination or cruise name<input name="destination" type="search" maxLength={80} defaultValue={place} placeholder="Singapore, Mumbai, Goa..." className="mt-1 block min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--text)]"/></label><button type="submit" className="gth-btn-gold min-h-12 px-4">Show cruises</button></form><p className="mt-3 text-xs text-[var(--text-soft)]">Open reviewed cruise options and confirm departure dates with the supplier.</p></section>}

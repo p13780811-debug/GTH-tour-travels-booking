@@ -3,13 +3,13 @@ import {useRef,useState} from "react";
 import {ArrowRight,BusFront,CarFront,ChevronLeft,ChevronRight,Globe2,Plane,Route,Ship,Ticket,TrainFront} from "lucide-react";
 import dynamic from "next/dynamic";
 import GTHTransportSearchWidget from "./GTHTransportSearchWidget";
-import {railPasses} from "@/lib/travel/transport-console-data";
+import {railPasses,railPassBookingHref,railPassHandoffHref,type RailPassId} from "@/lib/travel/transport-console-data";
 const CarSearch=dynamic(()=>import("./TravelpayoutsCarWidget"),{ssr:false});
 const TransferSearch=dynamic(()=>import("./TransferProviderWidgets"),{ssr:false});
 import ConnectedGroundSearch from "./ConnectedGroundSearch";
 import {transportBookingHref,type JourneyContext,type MarketplaceMode,type TransportBookingService} from "@/lib/travel/transport-marketplace-context";
 import {CURRENCIES} from "@/lib/router/deepLinkFactory";
-type Card={title:string;description:string;photo:string;service:TransportBookingService;to?:string;from?:string;region?:string};
+type Card={title:string;description:string;photo:string;service:TransportBookingService;to?:string;from?:string;region?:string;passId?:RailPassId};
 const transport=(file:string)=>"/images/transport/"+file+".webp";
 const city=(file:string)=>"/images/cities/"+file+".jpg";
 const categories=[
@@ -25,13 +25,14 @@ const categories=[
 ] as const;
 const railMarkets=[["India · exact stations",""],["Worldwide rail","worldwide"]] as const;
 const route=(title:string,photo:string,service:TransportBookingService,from?:string,to?:string,region?:string):Card=>({title,photo,service,description:"Explore journey options · confirm live availability",from,to,region});
+const passPhotos:Record<RailPassId,string>={japan:city("tokyo"),eurail:city("vienna"),swiss:city("zurich"),korail:city("seoul")};
 const featured:Record<string,Card[]>={
  train:[route("Mumbai → Pune",city("pune"),"train","Mumbai, IN","Pune, IN"),route("Tokyo → Kyoto",city("tokyo"),"train","Tokyo, JP","Kyoto, JP","worldwide"),route("London → Edinburgh",city("edinburgh"),"train","London, GB","Edinburgh, GB","worldwide"),route("Seoul → Busan",city("seoul"),"train","Seoul, KR","Busan, KR","worldwide"),route("Delhi → Jaipur",city("jaipur"),"train","Delhi, IN","Jaipur, IN")],
  bus:[route("Mumbai → Pune",city("pune"),"bus","Mumbai, IN","Pune, IN"),route("Delhi → Jaipur",city("jaipur"),"bus","Delhi, IN","Jaipur, IN"),route("Kolkata → Digha",city("digha"),"bus","Kolkata, IN","Digha, IN"),route("Bangkok → Chiang Mai",city("bangkok"),"bus","Bangkok, TH","Chiang Mai, TH"),route("Singapore → Kuala Lumpur",city("kuala-lumpur"),"bus","Singapore, SG","Kuala Lumpur, MY")],
  cars:[route("Dubai self-drive",city("dubai"),"qeeq",undefined,"Dubai, AE"),route("Goa car rental",city("goa"),"qeeq",undefined,"Goa, IN"),route("Bali road trip",city("bali"),"localrent",undefined,"Bali, ID"),route("Cape Town road trip",city("cape-town"),"qeeq",undefined,"Cape Town, ZA"),route("London car rental",city("london"),"qeeq",undefined,"London, GB")],
  transfer:[route("Dubai airport pickup",city("dubai"),"kiwitaxi",undefined,"Dubai, AE"),route("Singapore airport transfer",city("singapore"),"intui",undefined,"Singapore, SG"),route("Bangkok private ride",city("bangkok"),"quick-transfer",undefined,"Bangkok, TH"),route("Mumbai airport pickup",city("mumbai"),"transfer",undefined,"Mumbai, IN"),route("Paris airport transfer",city("paris"),"intui",undefined,"Paris, FR")],
  "airport-bus":[route("Tokyo airport rail",city("tokyo"),"airport-train",undefined,"Tokyo, JP"),route("London airport coach",city("london"),"airport-bus",undefined,"London, GB"),route("Singapore airport connections",city("singapore"),"airport-bus",undefined,"Singapore, SG"),route("Mumbai airport connections",city("mumbai"),"airport-bus",undefined,"Mumbai, IN"),route("Seoul airport rail",city("seoul"),"airport-train",undefined,"Seoul, KR")],
- pass:[route("Japan Rail Pass",city("tokyo"),"pass"),route("Eurail Global Pass",city("vienna"),"pass"),route("Swiss Travel Pass",city("zurich"),"pass"),route("Korea Korail Pass",city("seoul"),"pass")],
+ pass:railPasses.map(pass=>({...route(pass.name,passPhotos[pass.id],"pass"),passId:pass.id,description:pass.region+" · confirm live availability"})),
  ferry:[route("Phuket → Koh Phi Phi",city("phuket"),"ferry","Phuket, TH","Koh Phi Phi, TH"),route("Andaman island crossings",city("andaman"),"ferry",undefined,"Andaman, IN"),route("Greek island crossings",city("athens"),"ferry",undefined,"Athens, GR"),route("Hong Kong harbour",city("hong-kong"),"ferry",undefined,"Hong Kong, HK"),route("Bali island connections",city("bali"),"ferry",undefined,"Bali, ID")],
  cruise:[route("Singapore sailings",city("singapore"),"cruise",undefined,"Singapore"),route("Dubai cruises",city("dubai"),"cruise",undefined,"Dubai"),route("Mumbai sailings",city("mumbai"),"cruise",undefined,"Mumbai"),route("Miami cruise holidays",city("miami"),"cruise",undefined,"Miami"),route("Mediterranean cruises",city("rome"),"cruise",undefined,"Rome")],
  flight:[route("Mumbai → Dubai",city("dubai"),"flight","BOM","DXB"),route("London → New York",city("new-york"),"flight","LHR","JFK"),route("Singapore → Bangkok",city("bangkok"),"flight","SIN","BKK"),route("Paris → Rome",city("rome"),"flight","CDG","FCO"),route("Tokyo → Seoul",city("seoul"),"flight","HND","ICN")],
@@ -64,7 +65,7 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  const active=categories.find(c=>c.id===selected)??categories[0];
  const ground=selected==="train"||selected==="bus"||selected==="ferry";
  const change=(key:keyof JourneyContext,value:string)=>setJourney(old=>({...old,[key]:value}));
- const href=(card:Card)=>transportBookingHref(card.service,{...journey,...(card.from?{from:card.from}:{}),...(card.to?{to:card.to}:{})},card.region??railRegion);
+ const href=(card:Card)=>card.passId?railPassBookingHref(card.passId):transportBookingHref(card.service,{...journey,...(card.from?{from:card.from}:{}),...(card.to?{to:card.to}:{})},card.region??railRegion);
  const modeOffers=offers.filter(card=>selected==="cars"?["qeeq","localrent"].includes(card.service):selected==="transfer"?["kiwitaxi","intui","quick-transfer"].includes(card.service):selected==="flight"?card.service==="kiwi":selected==="train"?card.service==="pass":card.service===selected);
  const related=offers.filter(card=>!modeOffers.includes(card));
  const used=new Set<string>([active.photo]);
@@ -86,7 +87,7 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  :selected==="cars"?<CarSearch key="cars" dedicated/>
  :selected==="transfer"?<TransferSearch key="transfer" dedicated/>
  :selected==="flight"?<GTHTransportSearchWidget mode="flight" flightOnly/>
- :selected==="pass"?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{railPasses.map(pass=><a key={pass.id} href={"/go/transport/reserve?"+new URLSearchParams({pass:pass.id})} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-[var(--border)] p-4"><strong>{pass.name}</strong><p className="mt-2 text-xs text-[var(--text-soft)]">{pass.note}</p><span className="mt-3 block text-sm font-semibold underline">Check pass options</span></a>)}</div>
+ :selected==="pass"?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{railPasses.map(pass=><a key={pass.id} href={railPassHandoffHref(pass.id)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-[var(--border)] p-4"><strong>{pass.name}</strong><p className="mt-2 text-xs text-[var(--text-soft)]">{pass.note}</p><span className="mt-3 block text-sm font-semibold underline">Check pass options</span></a>)}</div>
  :selected==="cruise"?<form action="/cruises#cruise-options" method="GET" className="grid items-end gap-3 sm:grid-cols-[1fr_auto]"><label className="text-sm font-semibold">Destination or cruise name<input name="destination" required maxLength={80} value={journey.to} onChange={e=>change("to",e.target.value)} className={field}/></label><button type="submit" className={action}>Find cruises <ArrowRight size={16}/></button></form>
  :<div className="space-y-3"><h3 className="font-semibold">Airport connections</h3><p className="text-sm text-[var(--text-soft)]">Explore airport services or select the exact rail station or bus terminal for your journey.</p><div className="flex flex-wrap gap-2"><a className={action} href={transportBookingHref("airport-train",journey,"worldwide")}>Airport rail search</a><a className="gth-btn min-h-12 inline-flex items-center px-4" href={transportBookingHref("airport-bus",journey)}>Airport bus search</a><a className="gth-btn min-h-12 inline-flex items-center px-4" href="/travel/airports">Airport explorer</a></div></div>}
  {ground&&<div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--text-soft)]"><label>Currency <select aria-label="Currency preference" className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-2" value={journey.currency} onChange={e=>change("currency",e.target.value)}><option value="">Provider default</option>{CURRENCIES.map(code=><option key={code}>{code}</option>)}</select></label><span>Search once. Reviewed routes open their booking site; live seats and fares remain supplier-owned.</span><button type="button" className="underline" onClick={()=>setJourney(initialJourney)}>Reset journey</button></div>}
