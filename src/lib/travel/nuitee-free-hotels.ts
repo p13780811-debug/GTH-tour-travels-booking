@@ -2,7 +2,7 @@ import "server-only";
 import {unstable_cache} from "next/cache";
 import {reserveNuiteeRefresh} from "./nuitee-read-budget";
 import {getSecondaryHotelSnapshot} from "./secondary-hotel-catalog";
-import {hotelContentScope,readHotelContent,type HotelContentPage} from "./nuitee-hotel-content-core";
+import {hotelContentScope,parseNuiteeHotels,readHotelContent,type HotelContentPage} from "./nuitee-hotel-content-core";
 export {parseNuiteeHotels,HOTEL_PROFILE_PAGE_SIZE} from "./nuitee-hotel-content-core";
 export type {HotelProfile} from "./nuitee-hotel-content-core";
 
@@ -56,7 +56,7 @@ export async function getCachedFlightHotelProfiles(country:string,city:string):P
     if(!result||!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
     if(result.items.length)return result;
   }catch(error){originalError=error;}
-  const secondary=await getSecondaryHotelSnapshot(scope.country,scope.city);
+  const secondary=await getSecondaryHotelSnapshot(scope.country,scope.city,hotelContentScope,parseNuiteeHotels);
   if(secondary)return secondary;
   if(originalError)throw originalError;
   return {items:[],hasMore:false};
