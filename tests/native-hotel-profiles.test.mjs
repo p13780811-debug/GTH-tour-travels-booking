@@ -56,5 +56,5 @@ test("photo identity is unique and placeholder images are not represented as pro
 test("hotel landing never mounts supplier rate-list widget; related visuals use existing category imagery",()=>{
  const page=read("src/app/hotels/page.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
  assert.ok(page.includes("showOffers={false} showNearby={!initialCity}"));assert.ok(page.includes("showNearby={false} showOffers={false}"));
- assert.ok(ui.includes("destinationServicePhoto(item.category)"));assert.ok(ui.includes("seen.has(photo)"));assert.doesNotMatch(ui,/mediaFactory|mediaRegistry/);assert.doesNotMatch(ui,/["']\/images\//);
+ assert.ok(ui.includes("destinationServicePhoto(item.category)"));assert.ok(ui.includes("@/lib/destinations/service-visuals"));assert.ok(ui.includes("seen.has(photo)"));assert.doesNotMatch(ui,/mediaFactory|mediaRegistry/);assert.doesNotMatch(ui,/["']\/images\//);
 });

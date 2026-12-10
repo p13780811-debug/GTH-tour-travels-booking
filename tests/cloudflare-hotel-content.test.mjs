@@ -19,7 +19,9 @@ function fixture({storage=new Storage(),runtime={VERCEL_ENV:"production",NUITEE_
  const calls=[];
  const core=load("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds},{fetch:async(url,init)=>{const u=new URL(url);calls.push(u);assert.equal(u.pathname,"/v3.0/data/hotels");assert.equal(init.method,"GET");assert.equal(init.redirect,"manual");assert.equal(init.headers["X-API-Key"],"fixture-only");if(fail)return new Response(null,{status:503});return Response.json({data:[profile(u.searchParams.get("cityName")||"Kolkata",u.searchParams.get("countryCode"),"lp12345")]});}});
  const snapshot=load("src/lib/travel/hotel-preview-snapshot.ts",{},{Date:Clock});
- const {HotelContentCache}=load("scripts/cloudflare-hotel-content.mjs",{"cloudflare:workers":{DurableObject:class{}},"../src/lib/travel/nuitee-hotel-content-core.ts":core,"../src/lib/travel/hotel-preview-snapshot.ts":snapshot},{Date:Clock});
+ const config=load("src/lib/supabase/travel-public-config.ts",{},{atob});
+ const catalog=load("scripts/cloudflare-hotel-catalog.mjs",{"../src/lib/supabase/travel-public-config.ts":config,"../src/lib/travel/nuitee-hotel-content-core.ts":core},{Date:Clock,fetch:runtime.catalogFetch||(()=>{throw Error("Unexpected secondary request");})});
+ const {HotelContentCache}=load("scripts/cloudflare-hotel-content.mjs",{"cloudflare:workers":{DurableObject:class{}},"../src/lib/travel/nuitee-hotel-content-core.ts":core,"../src/lib/travel/hotel-preview-snapshot.ts":snapshot,"./cloudflare-hotel-catalog.mjs":catalog},{Date:Clock});
  return {object:new HotelContentCache({storage},runtime),calls,storage,core};
 }
 const req=(city="Kolkata",country="IN",page="1")=>new Request("https://hotel-content.internal/profiles?"+new URLSearchParams({country,city,page}));
@@ -87,4 +89,15 @@ test("flight-only cache reads never refill or reserve on cold, stale, expired or
  await a.object.fetch(req());assert.equal(a.calls.length,1);const budget=await a.storage.get("budget");
  now+=2*86400000;const stale=await a.object.fetch(flightReq());assert.equal((await stale.json()).items.length,1);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
  now+=7*86400000;const expired=await a.object.fetch(flightReq());assert.equal((await expired.json()).items.length,0);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
+});
+
+test("secondary catalog refresh is bounded globally, keeps original verification date and never calls supplier",async()=>{
+ now=Date.parse("2026-12-10T00:00:00Z");const calls=[];let fail=false;
+ const runtime={VERCEL_ENV:"preview",NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED:"true",NEXT_PUBLIC_SUPABASE_URL:"https://core.supabase.co",NEXT_PUBLIC_TRAVEL_SUPABASE_URL:"https://travel.supabase.co",NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:"sb_publishable_fixture",catalogFetch:async(url,init)=>{calls.push(url);assert.equal(url.origin,"https://travel.supabase.co");assert.equal(url.pathname,"/rest/v1/gth_hotel_content_snapshots");assert.equal(url.searchParams.get("limit"),"151");assert.equal(init.headers.apikey,"sb_publishable_fixture");return fail?new Response(null,{status:503}):Response.json([{country_code:"IN",city_key:"kolkata",city:"Kolkata",checked_at:"2026-11-30T00:00:00Z",profiles:[{...profile("Kolkata","IN","lp12345"),image:"https://images.example.com/hotel.jpg"}]}]);}};
+ const a=fixture({runtime});const read=city=>new Request(req(city).url+"&cacheOnly=1");
+ const results=await Promise.all(Array.from({length:25},(_,i)=>a.object.fetch(read(i%2?"Kolkata":"Unknown city "+i))));
+ assert.equal(calls.length,1);assert.equal(a.calls.length,0);assert.equal((await results[1].json()).items.length,1);assert.equal((await results[2].json()).items.length,0);
+ const before=await a.storage.get("hotel-catalog:"+JSON.stringify(["IN","kolkata",1]));assert.equal(before.checkedAt,Date.parse("2026-11-30T00:00:00Z"));
+ now+=7*86400000+1;fail=true;await a.object.alarm();assert.equal(calls.length,2);assert.equal((await (await a.object.fetch(read("Kolkata"))).json()).stale,true);assert.equal(calls.length,2);
+ fail=false;now+=86400001;await a.object.alarm();assert.equal(calls.length,3);const after=await a.storage.get("hotel-catalog:"+JSON.stringify(["IN","kolkata",1]));assert.equal(after.checkedAt,before.checkedAt);assert.equal(a.calls.length,0);
 });

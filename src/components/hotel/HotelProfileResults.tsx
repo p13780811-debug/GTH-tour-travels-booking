@@ -8,7 +8,7 @@ import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {tripHotelComparisonHref} from "@/lib/travel/hotel-trip-comparison";
 
 import type {HotelProfileCard} from "@/lib/travel/hotel-profile-cards";
-import {destinationServicePhoto} from "@/lib/destinations/visual-media";
+import {destinationServicePhoto} from "@/lib/destinations/service-visuals";
 
 type Result={city:string;country:string;items:HotelProfileCard[];stale:boolean;primaryHref:string;exactCity:boolean;unavailable?:boolean};
 function safeTarget(value:string,id?:string){
@@ -78,7 +78,7 @@ export default function HotelProfileResults({query}:{query:string}){
     <div className="flex flex-wrap gap-2"><a href={data.primaryHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold">{data.exactCity?"View all stays":"Open worldwide booking search"} ↗</a>{trip&&<a href={trip} target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare on Trip.com ↗</a>}</div>
    </div>
    <p className="text-xs text-[var(--text-soft)]">Property photos and details only. Confirm rates and availability on the booking site.</p>
-   {data.stale&&<p className="text-xs text-[var(--text-soft)]">Showing recently cached property information.</p>}
+   {data.stale&&<p className="text-xs text-[var(--text-soft)]">Showing cached property information. Confirm details on the booking site.</p>}
    {!data.items.length&&<div className="space-y-2 rounded-xl border border-[var(--border)] p-3"><p className="text-sm">{data.unavailable?"Hotel profiles are temporarily unavailable.":"No matching cached profiles were found for this destination."} This does not mean rooms are sold out.</p><button type="button" className={action} onClick={()=>setAttempt(n=>n+1)}>Retry hotel profiles</button></div>}
    {data.items.length>0&&<div className="grid min-w-0 gap-2 sm:grid-cols-3" aria-label="Filter loaded hotel profiles">
     <label className="text-xs font-semibold"><span className="block"> Hotel name or address</span><input type="search" className={field} value={name} maxLength={100} onChange={e=>{setName(e.target.value);setLimit(6);}}/></label>
