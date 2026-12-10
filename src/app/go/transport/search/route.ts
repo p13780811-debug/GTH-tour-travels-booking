@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { railBookingChoices } from "@/lib/travel/rail-booking-choices";
+import { connectedGroundPlan,readGroundIntent,retainedGroundHref } from "@/lib/travel/connected-transport-search";
 
 /**
  * Single-search partner handoff for bus, train, ferry, and optional flights.
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
       return noStore(NextResponse.redirect(fallback,303));
     }
     const choice = railBookingChoices({from,to,date,people:Number(people)});
-    if (!choice?.partner) {
+    if (!choice?.partner || !connectedGroundPlan({mode:"train",from,to,date,people})?.target) {
       // Keep exact station IDs for the complete client-side station directory.
       // Unreviewed pairs can show official rail options, never invented links.
       fallback.search = new URLSearchParams({mode:"train",from,to,date,people,railSearch:"1"}).toString();
@@ -73,8 +74,8 @@ export async function GET(request: NextRequest) {
   }
   const mode = single(params, "mode");
   const sourcePath = MODES.has(mode as "bus" | "train" | "ferry" | "flight") ? "/" + (mode === "flight" ? "flights" : mode) : "/travel";
-  const from = locationSlug(single(params, "from"));
-  const to = locationSlug(single(params, "to"));
+  let from = locationSlug(single(params, "from"));
+  let to = locationSlug(single(params, "to"));
   const date = single(params, "date");
   const people = single(params, "people");
   if (!mode || !MODES.has(mode as "bus" | "train" | "ferry" | "flight") ||
@@ -82,6 +83,17 @@ export async function GET(request: NextRequest) {
     const fallback = new URL(sourcePath, request.url);
     fallback.searchParams.set("search", "invalid");
     return noStore(NextResponse.redirect(fallback, 303));
+  }
+
+  if(mode!=="flight"){
+    const input=readGroundIntent(params);
+    const plan=input?connectedGroundPlan(input):null;
+    if(!plan?.target)return noStore(NextResponse.redirect(new URL(retainedGroundHref(input),request.url),303));
+    if(!plan.target.startsWith("/go/transport/search?"))return noStore(NextResponse.redirect(new URL(plan.target,request.url),303));
+    const checked=new URL(plan.target,request.url).searchParams;
+    const a=locationSlug(single(checked,"from")),b=locationSlug(single(checked,"to"));
+    if(!a||!b||a===b||single(checked,"mode")!==mode)return noStore(NextResponse.redirect(new URL(retainedGroundHref(input),request.url),303));
+    from=a;to=b;
   }
 
   // Fixed, allowlisted host + mode and validated path slugs; no open redirects.

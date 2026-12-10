@@ -213,10 +213,11 @@ try{
   if(target.origin===new URL(link.fallback).origin)assert.equal(target.searchParams.get("z"),"17380992");
   stage("native-parity");
   const {loadTenderTs}=await import("../tests/helpers/tender-upgrade-loader.mjs");
+  const {loadConnectedGround}=await import("../tests/helpers/connected-ground-loader.mjs");
   const whiteLabel=await import("../src/lib/travel/hotel-whitelabel.ts");
   const hotelRouting=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":whiteLabel});
   const shell=await import("./cloudflare-shell-routing.mjs");
-  const {nativeBookingRedirect}=loadTenderTs("scripts/cloudflare-native-redirects.mjs",{"../src/lib/travel/hotel-whitelabel.ts":whiteLabel,"../src/lib/travel/hotel-routing.ts":hotelRouting,"../src/lib/router/deepLinkFactory.ts":factory,"./cloudflare-shell-routing.mjs":shell});
+  const {nativeBookingRedirect}=loadTenderTs("scripts/cloudflare-native-redirects.mjs",{"../src/lib/travel/hotel-whitelabel.ts":whiteLabel,"../src/lib/travel/hotel-routing.ts":hotelRouting,"../src/lib/router/deepLinkFactory.ts":factory,"../src/lib/travel/connected-transport-search.ts":loadConnectedGround(),"./cloudflare-shell-routing.mjs":shell});
   for(const status of [200,503]){
    const fetcher=async()=>new Response(null,{status});
    const native=await nativeBookingRedirect(new Request(requestUrl),fetcher);

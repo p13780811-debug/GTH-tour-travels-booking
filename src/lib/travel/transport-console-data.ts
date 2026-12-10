@@ -40,6 +40,17 @@ export const railPasses = [
   {id:"korail",name:"Korea Korail Pass",region:"South Korea",note:"Check eligibility, covered KTX services and seat reservations.",path:"/en-IN/activity/2847-korea-rail-pass-seoul/"},
 ] as const;
 
+export type RailPassId = typeof railPasses[number]["id"];
+export function getRailPass(value:unknown){
+  return typeof value==="string"?railPasses.find(pass=>pass.id===value):undefined;
+}
+export function railPassBookingHref(id:RailPassId){
+  return "/transport/book/pass?"+new URLSearchParams({pass:id});
+}
+export function railPassHandoffHref(id:RailPassId){
+  return "/go/transport/reserve?"+new URLSearchParams({pass:id});
+}
+
 export const transportCityCountries: Readonly<Record<string,string>> = {
   mumbai:"IN",pune:"IN",delhi:"IN","new delhi":"IN",jaipur:"IN",agra:"IN",bengaluru:"IN",mysuru:"IN",chennai:"IN",kolkata:"IN",digha:"IN",goa:"IN",
   bangkok:"TH","chiang mai":"TH",phuket:"TH","koh phi phi":"TH",pattaya:"TH",

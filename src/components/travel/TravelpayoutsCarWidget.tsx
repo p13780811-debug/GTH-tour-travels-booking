@@ -31,8 +31,8 @@ const suppliers = {
 type Supplier = keyof typeof suppliers;
 type Status = "loading" | "loaded" | "failed";
 
-export default function TravelpayoutsCarWidget() {
-  const [active, setActive] = useState<Supplier>("qeeq");
+export default function TravelpayoutsCarWidget({initialSupplier="qeeq",dedicated=false}:{initialSupplier?:Supplier;dedicated?:boolean} = {}) {
+  const [active, setActive] = useState<Supplier>(initialSupplier);
   const [status, setStatus] = useState<Status>("loading");
   const mountRef = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -144,7 +144,7 @@ export default function TravelpayoutsCarWidget() {
             </details>
           </div>
         )}
-        <div key={active + ":" + attempt} ref={mountRef} className="mt-5 min-h-24 min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full"
+        <div key={active + ":" + attempt} ref={mountRef} className={"mt-5 min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full "+(dedicated?"overflow-visible":"overflow-x-auto")}
           aria-label={suppliers[active].title} />
         <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">{suppliers[active].description}</p>
       </div>
