@@ -6,9 +6,9 @@ import {resolveWorldwideAirport} from "@/lib/flights/worldwide-airports.server";
 import {comparisonPath,readFlightComparison,type FlightWorkspaceQuery,type ComparisonSurface} from "@/lib/flights/partner-comparison";
 
 const input="mt-1 block h-12 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--text)]";
-const airport=(code:string)=>{const record=resolveWorldwideAirport(code);return record?{code:record.code,name:(record.city||record.name).slice(0,75),countryCode:record.countryCode,detail:record.name.slice(0,120)}:undefined;};
+const airport=async(code:string)=>{const record=await resolveWorldwideAirport(code).catch(()=>null);return record?{code:record.code,name:(record.city||record.name).slice(0,75),countryCode:record.countryCode,detail:record.name.slice(0,120)}:undefined;};
 
-export default function FlightPartnerComparison({query,surface}:{query:FlightWorkspaceQuery;surface:ComparisonSurface}){
+export default async function FlightPartnerComparison({query,surface}:{query:FlightWorkspaceQuery;surface:ComparisonSurface}){
  const {context,submitted,valid,today,latest}=readFlightComparison(query);
  const trip=query.engine==="trip";
  const href=trip&&submitted&&valid&&!context.returnDate?tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people):null;
@@ -20,8 +20,8 @@ export default function FlightPartnerComparison({query,surface}:{query:FlightWor
    <input type="hidden" name="compare" value="1"/>
    {trip&&<input type="hidden" name="engine" value="trip"/>}
    {context.currency&&<input type="hidden" name="currency" value={context.currency}/>}
-   <MarketplacePlaceField name="origin" label="From" airport worldwideAirport field={input} initialPlace={airport(context.origin)}/>
-   <MarketplacePlaceField name="destination" label="To" airport worldwideAirport field={input} initialPlace={airport(context.destination)}/>
+   <MarketplacePlaceField name="origin" label="From" airport worldwideAirport field={input} initialPlace={await airport(context.origin)}/>
+   <MarketplacePlaceField name="destination" label="To" airport worldwideAirport field={input} initialPlace={await airport(context.destination)}/>
    <label className="text-xs font-semibold">Departure<input type="date" name="departDate" min={today} max={latest} required defaultValue={context.departDate} className={input}/></label>
    <label className="text-xs font-semibold">Return (optional)<input type="date" name="returnDate" min={today} max={latest} defaultValue={context.returnDate} className={input}/></label>
    <label className="text-xs font-semibold">Adults · Economy<select name="people" defaultValue={context.people} className={input}>{Array.from({length:8},(_,i)=>i+1).map(n=><option value={n} key={n}>{n}</option>)}</select></label>

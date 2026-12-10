@@ -1,5 +1,5 @@
 /** Public-domain OurAirports snapshot, offline build only. See https://ourairports.com/data/ */
-import {readFile,writeFile} from "node:fs/promises";
+import {readFile,writeFile,mkdir} from "node:fs/promises";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {resolve} from "node:path";
 export const SOURCE="https://raw.githubusercontent.com/davidmegginson/ourairports-data/e92760ca151bf36fc4db60a3083917f4749e3dbb/airports.csv";
@@ -51,5 +51,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  if(rows.length<3500)throw Error("Worldwide coverage below 3500");
  const output=encodeAirportRows(rows);
  await writeFile(fileURLToPath(new URL("../src/data/worldwide-airports.json",import.meta.url)),output,"utf8");
+ await mkdir(fileURLToPath(new URL("../public/reference/",import.meta.url)),{recursive:true});
+ await writeFile(fileURLToPath(new URL("../public/reference/worldwide-airports.json",import.meta.url)),output,"utf8");
  console.log(JSON.stringify({airports:rows.length,bytes:Buffer.byteLength(output),missingMunicipality:rows.filter(row=>!row[2]).length,source:SOURCE}));
 }

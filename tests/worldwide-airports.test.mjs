@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 import {buildAirportRows,encodeAirportRows} from "../scripts/build-worldwide-airports.mjs";
 import {createWorldwideAirportResolver,parseAirportIataQuery,validAirportSearch,arrivalDistanceKm} from "../src/lib/flights/arrival-marketplace.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
@@ -47,4 +48,20 @@ test("client dependency isolation and cache contract",()=>{
  for(const p of ["src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightStickySearch.tsx","src/components/mobile/MarketplacePlaceField.tsx","src/lib/flights/arrival-marketplace.ts"])assert.doesNotMatch(read(p),/worldwide-airports\.json|worldwide-airports\.server/);
  for(const p of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx"])assert.match(read(p),/resolveWorldwideAirport\(arrivalContext\?\.destination\)/);
  assert.match(read("src/app/api/flights/airport/route.ts"),/public, max-age=86400, s-maxage=604800/);
+});
+
+test("deployment airport asset preserves every row and is not a JS import",()=>{
+ assert.equal(read("public/reference/worldwide-airports.json"),raw);
+ assert.doesNotMatch(read("src/lib/flights/worldwide-airports.server.ts"),/import\s+\w+\s+from\s+["'][^"']+\.json["']/);
+});
+test("server uses the existing asset binding once, validates input and retries a failed load",async()=>{
+ let calls=0,fail=true;
+ const context={env:{GTH_CLOUDFLARE_INGRESS:"1",ASSETS:{fetch:async request=>{calls++;assert.equal(new URL(request.url).pathname,"/reference/worldwide-airports.json");return fail?new Response(null,{status:503}):new Response(raw);}}}};
+ const lib=loadTenderTs("src/lib/flights/worldwide-airports.server.ts",{"server-only":{},"node:fs/promises":{readFile:()=>{throw Error("No Worker filesystem fallback");}},"node:path":{join:()=>{throw Error("No Worker filesystem fallback");}},"./arrival-marketplace":{createWorldwideAirportResolver,validAirportIata:code=>typeof code==="string"&&/^[A-Z]{3}$/.test(code),validAirportSearch}},{globalThis:{[Symbol.for("__cloudflare-context__")]:context}});
+ assert.equal(await lib.resolveWorldwideAirport("invalid"),null);assert.equal(calls,0);
+ await assert.rejects(lib.resolveWorldwideAirport("CCU"),/Airport reference unavailable/);
+ fail=false;
+ const values=await Promise.all([lib.resolveWorldwideAirport("CCU"),lib.resolveWorldwideAirport("DMK"),lib.nearbyWorldwideAirports("DXB"),lib.searchWorldwideAirports("London")]);
+ assert.equal(calls,2);assert.equal(values[0].code,"CCU");assert.equal(values[1].countryCode,"TH");assert.ok(values[2].some(x=>x.airport.code==="SHJ"));assert.ok(values[3].some(x=>x.code==="LHR"));
+ assert.equal(await lib.resolveWorldwideAirport("ZZZ"),null);assert.equal(calls,2);
 });

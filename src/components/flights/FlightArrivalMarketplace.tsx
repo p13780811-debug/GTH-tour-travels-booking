@@ -9,9 +9,9 @@ import type {FlightComparison,ComparisonSurface} from "@/lib/flights/partner-com
 import FlightAirportHotels from "./FlightAirportHotels";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 const stripAction="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-xs font-semibold hover:bg-[var(--bg-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
-export default function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
- const airport=resolveWorldwideAirport(context?.destination);
- const other=airport?nearbyWorldwideAirports(airport.code):[];
+export default async function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
+ const airport=await resolveWorldwideAirport(context?.destination).catch(()=>null);
+ const other=airport?await nearbyWorldwideAirports(airport.code).catch(()=>[]):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;
