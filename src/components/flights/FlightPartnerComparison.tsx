@@ -11,7 +11,7 @@ const airport=(code:string)=>{const record=resolveWorldwideAirport(code);return 
 export default function FlightPartnerComparison({query,surface}:{query:FlightWorkspaceQuery;surface:ComparisonSurface}){
  const {context,submitted,valid,today,latest}=readFlightComparison(query);
  const trip=query.engine==="trip";
- const href=trip&&valid?(!context.returnDate?tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people):tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people,new Date(),context.returnDate)):null;
+ const href=trip&&submitted&&valid&&!context.returnDate?tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people):null;
  if(href)redirect(href);
  return <section id="flight-comparison" aria-labelledby="flight-comparison-title" className="my-4 scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
   <h2 id="flight-comparison-title" className="text-lg font-semibold">{trip?"Compare fares":"Choose your flight dates"}</h2>
@@ -30,7 +30,7 @@ export default function FlightPartnerComparison({query,surface}:{query:FlightWor
   </form>
   {submitted&&!valid&&<p role="alert" className="mt-3 text-sm">Select different airports, valid future dates and a later return date if needed.</p>}
   {trip&&<div className="mt-4">
-   {context.returnDate?<p className="text-sm">For round-trip comparisons, confirm both dates on the external booking site. <a href={tripDirectHref("flights")??"/flights"} target="_blank" rel="noopener noreferrer sponsored" className="underline">Compare round-trip fares ↗</a></p>:<p className="text-sm text-[var(--text-soft)]">Compare matching economy flights on an external booking site. Confirm the final fare and currency there.</p>}
+   {context.returnDate?<p className="text-sm">For round-trip comparisons, confirm both dates on the external booking site. <a href={tripDirectHref("flights")??"/flights"} target="_blank" rel="noopener noreferrer sponsored" className="underline">Compare round-trip fares ↗</a></p>:<p className="text-sm text-[var(--text-soft)]">Compare matching one-way economy flights on an external booking site. Confirm the final fare and currency there.</p>}
   </div>}
  </section>;
 }
