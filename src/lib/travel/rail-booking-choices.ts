@@ -28,3 +28,14 @@ export function railBookingChoices({from,to,date,people}:{from:string;to:string;
   timetable:isCoast?konkan:null,
  }};
 }
+
+/** Exact aliases from the already reviewed station pairs, not guessed slugs. */
+export function railPartnerStationPair(from:string,to:string):readonly [string,string]|null{
+ const normalize=(s:string)=>s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+ for(const [pair,names] of Object.entries(links)){
+  if(normalize(from)===normalize(names[0])&&normalize(to)===normalize(names[1])){
+   const [a,b]=pair.split(":");return ["IN-"+a,"IN-"+b];
+  }
+ }
+ return null;
+}

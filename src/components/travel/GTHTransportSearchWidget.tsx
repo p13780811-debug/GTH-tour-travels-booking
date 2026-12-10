@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {usePathname} from "next/navigation";
 import { ArrowRight, BusFront, Ship, TrainFront, PlaneTakeoff } from "lucide-react";
-import { findBookawayRoute } from "@/lib/travel/bookaway-routes";
 import {bookingTabStyle} from "@/lib/ui/booking-tab-style";
 import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 
@@ -32,9 +31,6 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
   const [to, setTo] = useState(initialDestination);
   const [invalidJourney, setInvalidJourney] = useState(false);
   useEffect(() => { setInvalidJourney(new URLSearchParams(window.location.search).get("search") === "invalid"); }, []);
-  // Never guess supplier routes. Only offer an alternate handoff where an
-  // independently documented Bookaway route exists for this exact journey.
-  const bookawayRoute = findBookawayRoute(activeMode, from, to);
   const localNow = new Date();
   const today = [localNow.getFullYear(),String(localNow.getMonth()+1).padStart(2,"0"),String(localNow.getDate()).padStart(2,"0")].join("-");
   const field =
@@ -42,7 +38,7 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
   return (
     <section id="journey-search"
       aria-labelledby="gth-ground-search-heading"
-      className="gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] p-4 sm:p-6">
+      className="gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">GTH PRO · Global travel</p>
@@ -100,24 +96,15 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
             className="gth-btn-gold inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold sm:w-auto sm:min-w-64">
             Find tickets <ArrowRight size={18} aria-hidden="true" />
           </button>
-          {bookawayRoute && (
-            <button type="submit" formAction="/go/transport/bookaway"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 text-base font-semibold text-[var(--text)] sm:w-auto">
-              Check another booking option <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          )}
+
         </div>
       </form>}
       {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
         Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
-        {" "}<span>Powered by 12Go.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
+        {" "}<span>Automatically selects a reviewed booking route. Supported journeys may be powered by 12Go, Bookaway or an official operator.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
         <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
       </p>}
-      {activeMode!=="flight"&&bookawayRoute && (
-        <p className="mt-1 text-xs leading-6 text-[var(--text-soft)]">
-          An additional booking option is available. Confirm the journey details and final fare before paying.
-        </p>
-      )}
+
     </section>
   );
 }

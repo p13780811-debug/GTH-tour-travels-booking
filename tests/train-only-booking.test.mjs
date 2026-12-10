@@ -3,6 +3,7 @@ import test from "node:test";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
 import vm from "node:vm";
+import {loadConnectedGround} from "./helpers/connected-ground-loader.mjs";
 const read = f=>readFileSync(new URL("../"+f,import.meta.url),"utf8");
 function load(file,imports={}){
  const fixtureModule={exports:{}};
@@ -88,10 +89,11 @@ test("Find Trains directly submits reviewed station pairs and retains official-o
 test("native train form sends reviewed exact stations to the secure train-only provider and keeps unknown pairs local",async()=>{
  const mod={exports:{}};
  const source=ts.transpileModule(read("src/app/go/transport/search/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+ const tomorrow=new Date(Date.now()+6*86400000).toISOString().slice(0,10);
  vm.runInNewContext(source,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:n=>{
   if(n==="next/server")return {NextResponse:{redirect:(target,status)=>new Response(null,{status,headers:{location:String(target)}})}};
   if(n==="@/lib/travel/rail-booking-choices")return {railBookingChoices};
+  if(n==="@/lib/travel/connected-transport-search")return loadConnectedGround();
   throw Error(n);
  }});
  async function submit(to,extra=""){

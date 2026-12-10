@@ -32,3 +32,10 @@ export const TransportJourneyFields = dynamic(() => import("./TransportJourneyFi
   ssr: false,
   loading: () => <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4" role="status">Preparing shared journey…</div>,
 });
+
+export const TransportMarketplaceLanding = dynamic(() => import("./TransportMarketplaceLanding"), {
+ ssr:false,
+ loading:()=> <div className="mx-auto w-full max-w-7xl p-4" role="status">Preparing transport marketplace…</div>,
+});
+
+export const ConnectedGroundWorkspace=dynamic(()=>import("./ConnectedGroundWorkspace"),{ssr:false,loading:()=> <section id="journey-search" role="status" className="p-4">Preparing journey search…</section>});

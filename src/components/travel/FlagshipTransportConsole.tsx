@@ -101,8 +101,8 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
     const passengers=one("people");if(passengers&&/^[1-8]$/.test(passengers))setPeople(Number(passengers));
     setRequestedCurrency(cleanLinkCurrency(one("currency")));setRequestedLocale(cleanLinkLocale(one("locale")));
     setRailFallback(kind==="train"&&one("railFallback")==="1");
-    if(kind==="train"&&one("railFallback")==="1")setInternationalRail(true);
-  },[railOnly,fixedMode]);
+    if((kind==="train"||initialMode==="train")&&(one("railFallback")==="1"||one("railRegion")==="worldwide"))setInternationalRail(true);
+  },[railOnly,fixedMode,initialMode]);
   const invalid = useSyncExternalStore(subscribeToLocation,
     () => new URLSearchParams(window.location.search).get("search")==="invalid", () => false);
   const routes = transportRoutes.filter(route=>(!railOnly||route.mode==="train")&&(!fixedMode||mode==="pass"||route.mode===mode)&&route.region===region && (preference!=="Sleeper/VIP"||route.premium) &&
@@ -239,7 +239,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
                 const params=new URLSearchParams({mode:route.mode,from:route.from,to:route.to,date:date||localDate(),people:String(people)});
                 if(route.mode==="train"&&route.region==="India"){
                   // City cards are hints, not exact station identities.
-                  const railPath=fixedMode?"/transport":window.location.pathname==="/app/train"?"/app/train":"/train";
+                  const railPath=fixedMode&&window.location.pathname.startsWith("/transport/book/")?window.location.pathname:fixedMode?"/transport":window.location.pathname==="/app/train"?"/app/train":"/train";
                   window.location.assign(railPath+"?"+params.toString()+"#journey-search");
                 }
                 else window.location.assign("/go/transport/reserve?"+params.toString());

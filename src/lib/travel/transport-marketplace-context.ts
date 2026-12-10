@@ -2,6 +2,8 @@ import {cleanLinkCurrency,cleanLinkLocale,cleanLinkPlace,linkDate} from "../rout
 
 export const TRANSPORT_MARKETPLACE_MODES = ["flight","kiwi","train","bus","ferry","transfer","cars","cruise","pass"] as const;
 export type MarketplaceMode = typeof TRANSPORT_MARKETPLACE_MODES[number];
+export const TRANSPORT_BOOKING_SERVICES = ["train","bus","cars","qeeq","localrent","transfer","kiwitaxi","intui","quick-transfer","other-transfer","airport-train","airport-bus","pass","ferry","cruise","flight","kiwi"] as const;
+export type TransportBookingService=typeof TRANSPORT_BOOKING_SERVICES[number];
 export type JourneyContext = {from:string;to:string;date:string;returnDate:string;people:string;currency:string;locale:string};
 const day = 86400000;
 
@@ -27,4 +29,11 @@ export function transportMarketplaceHref(mode:MarketplaceMode,journey:JourneyCon
   const params=new URLSearchParams({mode});
   for(const [key,value] of Object.entries(journey))if(value)params.set(key,value);
   return "/transport?"+params.toString()+"#transport-workspace";
+}
+
+export function transportBookingHref(service:TransportBookingService,journey:JourneyContext,railRegion?:string){
+ const params=new URLSearchParams();
+ for(const [key,value] of Object.entries(journey))if(value)params.set(key,value);
+ if(service==="train"&&railRegion==="worldwide")params.set("railRegion","worldwide");
+ const query=params.toString();return "/transport/book/"+service+(query?"?"+query:"");
 }

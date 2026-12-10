@@ -1,0 +1,19 @@
+name: Set up protected preview Chromium QA
+description: Install pinned browser tooling from trusted main, without any supplier or Access secrets
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+      with:
+        node-version: '24'
+    - name: Install pinned Chromium runner
+      shell: bash
+      run: |
+        set -euo pipefail
+        TOOL_DIR="$RUNNER_TEMP/gth-browser-qa"
+        mkdir -p "$TOOL_DIR"
+        npm install --prefix "$TOOL_DIR" --ignore-scripts --save-exact --no-audit --no-fund playwright@1.56.0
+        "$TOOL_DIR/node_modules/.bin/playwright" install --with-deps chromium
+    - name: Validate trusted QA script syntax
+      shell: bash
+      run: node --check scripts/qa-protected-preview.mjs

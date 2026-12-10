@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { transportDeepLink, contextualTransportHref } from "@/lib/router/deepLinkFactory";
-import { transportRoutes } from "@/lib/travel/transport-console-data";
+import { contextualTransportHref } from "@/lib/router/deepLinkFactory";
+import {findBookawayRoute} from "@/lib/travel/bookaway-routes";
 
 /**
  * Optional Bookaway handoff, intentionally separate from the production 12Go
@@ -48,12 +48,13 @@ export async function GET(request: NextRequest) {
     return privateResponse(NextResponse.redirect(recovery, 303));
   }
 
-  // Bookaway's reviewed affiliate contract cannot forward date/people.
-  // Prefer the existing full-route 12Go handoff instead of a partial booking link.
-  const journey=transportDeepLink(params);
-  const local = new URL(contextualTransportHref(params),request.url);
-  // Never synthesize an alternative supplier route from a Bookaway-only listing.
-  // An exact existing source route is necessary; date/guest prefill remains best effort.
-  const reviewed = journey && transportRoutes.some(route=>route.source===new URL(journey.fallback).origin+new URL(journey.fallback).pathname);
-  return privateResponse(NextResponse.redirect(reviewed&&!params.has("currency")&&!params.has("locale")?journey.fallback:local.href,303));
+  const reviewed=findBookawayRoute(mode,from,to);
+  if(reviewed){
+    const target=new URL(reviewed.path,"https://www.bookaway.com");
+    if(target.hostname!=="www.bookaway.com"||target.protocol!=="https:"||target.port||target.username||target.password||target.search||target.hash||!target.pathname.startsWith("/"+reviewed.mode+"/"))return privateResponse(NextResponse.redirect(new URL(contextualTransportHref(params),request.url),303));
+    const affiliate=process.env.GTH_BOOKAWAY_AFFILIATE_ID;
+    if(affiliate&&/^\d{1,20}$/.test(affiliate)){target.searchParams.set("offer_id","34");target.searchParams.set("aff_id",affiliate);}
+    return privateResponse(NextResponse.redirect(target,303));
+  }
+  return privateResponse(NextResponse.redirect(new URL(contextualTransportHref(params),request.url),303));
 }

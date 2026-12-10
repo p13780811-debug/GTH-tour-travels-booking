@@ -33,11 +33,12 @@ const widgets = {
 type WidgetType = keyof typeof widgets;
 type LoadState = "loading" | "loaded" | "error";
 
-export default function TransferProviderWidgets() {
+export default function TransferProviderWidgets({initialWidget,dedicated=false}:{initialWidget?:WidgetType;dedicated?:boolean} = {}) {
   const [active, setActive] = useState<WidgetType>("options");
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const host = useRef<HTMLDivElement>(null);
   const activeRef = useRef<WidgetType>("options");
+  useEffect(()=>{if(initialWidget&&initialWidget!==activeRef.current){activeRef.current=initialWidget;setActive(initialWidget);setLoadState("loading");}},[initialWidget]);
 
   // Editorial partner cards can deep-link to a particular existing widget
   // tab without creating a new supplier integration or changing script IDs.
@@ -127,7 +128,7 @@ export default function TransferProviderWidgets() {
   }
 
   return (
-    <section aria-labelledby="transfer-provider-heading" className="gth-glass mb-8 w-full min-w-0 scroll-mt-24 overflow-hidden rounded-2xl border border-[var(--border)] p-4 sm:p-6">
+    <section aria-labelledby="transfer-provider-heading" className={"gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
       <span id="transfer-widget-options" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-airport" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-additional" aria-hidden="true" className="block h-0 scroll-mt-24" />
@@ -183,7 +184,7 @@ export default function TransferProviderWidgets() {
             The search form could not display. Try another search option or continue to a listed booking service below.
           </p>
         )}
-        <div key={active} ref={host} aria-label={widgets[active].title} className="mx-auto mt-4 w-full min-w-0 max-w-full overflow-x-auto [&_iframe]:max-w-full [&_iframe]:w-full" />
+        <div key={active} ref={host} aria-label={widgets[active].title} className={"mx-auto mt-4 w-full min-w-0 max-w-full [&_iframe]:max-w-full [&_iframe]:w-full "+(dedicated?"overflow-visible":"overflow-x-auto")} />
         {active === "airport" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
             <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-soft)]">
