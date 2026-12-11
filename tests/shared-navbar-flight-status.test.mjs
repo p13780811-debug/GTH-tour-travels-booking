@@ -10,7 +10,7 @@ test("one central navbar stays route-shared while real estate retains its approv
  assert.match(navbar, /pathname === "\/" \|\| pathname === "\/app"\) return null/);
  assert.match(navbar, /pathname === "\/real-estate" \|\| pathname\?\.startsWith\("\/real-estate\/"\) \? <EstateHeader \/>/);
  assert.match(navbar, /function EcosystemNavbar\(\)/);
- for(const route of ["/mega-aggregator","/travel","/real-estate","/tender","/destinations","/guides","/blog"]) assert.ok(navbar.includes('href: "'+route+'"'));
+ for(const route of ["/mega-aggregator","/travel","/transport","/real-estate","/tender","/destinations","/guides","/blog"]) assert.ok(navbar.includes('href: "'+route+'"'));
 });
 
 test("responsive central navbar fits search and tabs without wrapped buttons or clipped CTA",()=>{
@@ -46,4 +46,15 @@ test("Flights delegates loading and error presentation solely to the original TP
  assert.doesNotMatch(s, /useState|setStatus|setInterval|Loading flight search|Flight search is unavailable|Reload flight search|RefreshCw|role="alert"/);
  assert.match(s, /href="\/flights\/out\/aviasales"/);
  assert.match(page, /<AviasalesWhiteLabel isResultsView=\{isResultsView\} \/>/);
+});
+
+
+test("desktop and mobile share the ordered Transport link without replacing any existing navigation",()=>{
+ const s=read("src/components/Navbar.tsx");
+ const items=s.slice(s.indexOf("const navItems = useMemo"),s.indexOf("], [])",s.indexOf("const navItems = useMemo")));
+ assert.deepEqual([...items.matchAll(/href: "([^"]+)"/g)].map(match=>match[1]),["/mega-aggregator","/travel","/transport","/real-estate","/tender","/destinations","/guides","/blog"]);
+ assert.equal((s.match(/navItems\.map\(/g)||[]).length,2);
+ assert.match(s,/aria-controls="gth-mobile-menu"/);
+ assert.match(s,/data-gth-mobile-links="true"/);
+ assert.match(s,/aria-current=\{active \? "page" : undefined\}/);
 });

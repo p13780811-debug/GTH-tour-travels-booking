@@ -17,6 +17,7 @@ import {
     Compass,
     BookOpen,
     Plane,
+    Route,
     ShieldCheck,
     BadgeCheck,
     ChevronRight,
@@ -105,6 +106,7 @@ function EcosystemNavbar() {
     const navItems = useMemo(() => [
         { name: "Ecosystem", href: "/mega-aggregator", icon: Globe, mega: false },
         { name: "Travel", href: "/travel", icon: Plane, mega: false },
+        { name: "Transport", href: "/transport", icon: Route, mega: false },
         { name: "Real Estate", href: "/real-estate", icon: Building2, mega: false },
         { name: "Tenders", href: "/tender", icon: BriefcaseBusiness, mega: false },
         { name: "Destinations", href: "/destinations", icon: MapPinned, mega: false },
@@ -332,7 +334,7 @@ function EcosystemNavbar() {
                     {/* DESKTOP NAV */}
                     {/* ================================================= */}
 
-                    <div data-gth-desktop-links="true" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex xl:gap-1.5 2xl:gap-2">
+                    <div data-gth-desktop-links="true" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex xl:gap-1 2xl:gap-1.5">
 
                         {navItems.map((item: any) => {
 
@@ -359,6 +361,7 @@ function EcosystemNavbar() {
 
                                     <Link
                                         href={item.href}
+                                        aria-current={active ? "page" : undefined}
                                         className={`
                                             inline-flex
                                             min-h-10
@@ -370,8 +373,8 @@ function EcosystemNavbar() {
                                             rounded-xl
                                             px-2
                                             py-2
-                                            xl:px-2.5
-                                            2xl:px-3
+                                            xl:px-2
+                                            2xl:px-2.5
                                             transition-all
                                             duration-500
 
@@ -621,6 +624,10 @@ function EcosystemNavbar() {
                         {/* mobile */}
 
                         <button
+                            type="button"
+                            aria-label="Open navigation menu"
+                            aria-expanded={menuOpen}
+                            aria-controls="gth-mobile-menu"
                             onClick={() =>
                                 setMenuOpen(!menuOpen)
                             }
@@ -666,7 +673,7 @@ function EcosystemNavbar() {
             {/* MOBILE MENU */}
             {/* ================================================= */}
 
-            <div className={`
+            <div id="gth-mobile-menu" aria-hidden={!menuOpen} className={`
                 fixed
                 inset-0
                 z-[200]
@@ -721,6 +728,8 @@ function EcosystemNavbar() {
                         </div>
 
                         <button
+                            type="button"
+                            aria-label="Close navigation menu"
                             onClick={() =>
                                 setMenuOpen(false)
                             }
@@ -746,7 +755,7 @@ function EcosystemNavbar() {
 
                     {/* nav items */}
 
-                    <div className="mt-6 space-y-3">
+                    <div data-gth-mobile-links="true" className="mt-6 space-y-3">
 
                         {navItems.map((item: any) => {
 
@@ -761,6 +770,7 @@ function EcosystemNavbar() {
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    aria-current={active ? "page" : undefined}
                                     onClick={() =>
                                         setMenuOpen(false)
                                     }
