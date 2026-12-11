@@ -84,3 +84,26 @@ test("lease, exact metadata endpoint, bounded photo checks and preserve previous
  assert.equal(again.skipped,3);assert.equal(again.supplierRequests,1);
  assert.ok(calls.every(u=>!u.includes("/data/places")&&!u.includes("priceIndex")&&!u.includes("publicPrices")));
 });
+
+// The owner-approved renewal workflow must not open the generic deployment boundary.
+test("secondary renewal is narrowly reviewed; privileged or unrelated workflow edits remain blocked",async()=>{
+ const {isProtectedPath,isAuthorizedSecondaryRenewal}=await import("../scripts/check-connected-travel-boundaries.mjs");
+ const path=".github/workflows/gth-secondary-hotel-catalog.yml";
+ const source=await readFile(new URL("../"+path,import.meta.url),"utf8");
+ assert.equal(isProtectedPath(path),true);
+ assert.equal(isAuthorizedSecondaryRenewal(path,source),true);
+ for(const other of [".github/workflows/gth-reusable-cloudflare-release.yml",".github/workflows/cloudflare-open-pr-preview.yml","src/app/globals.css","src/lib/security/auth.ts","supabase/migrations/example.sql"]){
+  assert.equal(isProtectedPath(other),true);
+  assert.equal(isAuthorizedSecondaryRenewal(other,source),false);
+ }
+ for(const changed of [
+  source.replace("contents: read","contents: write"),
+  source.replace("refs/heads/main","refs/heads/other"),
+  source.replace("schedule:","push:"),
+  source.replace("tywrjpivrwvrkugwfera.supabase.co","primary.supabase.co"),
+  source.replace("GTH_SECONDARY_SUPABASE_SERVICE_ROLE_KEY }}","SUPABASE_SERVICE_ROLE_KEY }}"),
+  source.replace("node scripts/renew-secondary-hotel-catalog.mjs --apply","echo bypass && node scripts/renew-secondary-hotel-catalog.mjs --apply"),
+  source+"\n      - run: arbitrary-command\n",
+  ""
+ ])assert.equal(isAuthorizedSecondaryRenewal(path,changed),false);
+});
