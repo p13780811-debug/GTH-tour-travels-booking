@@ -60,7 +60,7 @@ try{
   await page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true}).waitFor();
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"], iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
   const searchHref=new URL(await page.locator('[data-gth-hosted-hotel-search="true"] a').getAttribute("href"));
-  assert.equal(searchHref.hostname,"hotel.gthproglobal.com");assert.equal(searchHref.searchParams.get("language"),"en");assert.equal(searchHref.searchParams.get("currency"),"USD");
+  assert.equal(searchHref.hostname,"hotel.gthproglobal.com");assert.equal(searchHref.searchParams.get("language"),"en");assert.equal(searchHref.searchParams.get("currency"),"INR");
   assert.equal(await page.locator('script[data-gth-white-label]').count(),0,"hub must not duplicate the existing flight widget");
   const roomHref=await page.getByRole("link",{name:/See rooms & availability/}).first().getAttribute("href"),hotel=new URL(roomHref);
   assert.equal(hotel.hostname,"hotel.gthproglobal.com");assert.match(hotel.pathname,/lpfixtureIN/);assert.equal(hotel.searchParams.get("checkin"),"2026-12-10");assert.equal(hotel.searchParams.get("currency"),"USD");assert.equal(JSON.parse(atob(hotel.searchParams.get("occupancies"))).length,2);
@@ -110,7 +110,7 @@ try{
  assert.equal(supplierHotel.searchParams.get("placeId"),"ChIJwe1EZjDG5zsRaYxkjY_tpF0");
  assert.equal(supplierHotel.searchParams.get("checkin"),"2026-12-10");
  assert.equal(supplierHotel.searchParams.get("checkout"),"2026-12-14");
- assert.equal(supplierHotel.searchParams.get("currency"),"USD");
+ assert.equal(supplierHotel.searchParams.get("currency"),"INR");
  assert.deepEqual(JSON.parse(atob(supplierHotel.searchParams.get("occupancies"))).map(x=>x.adults),[2,2]);
  assert.ok(!supplierHotel.searchParams.has("city"),"Never invent a supplier placeId from a typed city");
  // Desktop must open exactly the same hosted supplier results (not embed another GTH results page).
