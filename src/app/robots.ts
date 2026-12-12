@@ -19,6 +19,6 @@ export default function robots(): MetadataRoute.Robots {
     rules: [{ userAgent: "*", allow: "/", disallow: privateRoutes }],
     sitemap: [siteOrigin() + "/sitemap.xml",siteOrigin() + "/sitemap-index.xml"],
   };
-  if (process.env.GTH_OSM_PLACE_PAGES_ENABLED !== "false" && Array.isArray(result.sitemap)) result.sitemap.push(siteOrigin() + "/attractions/sitemap.xml");
+  if (process.env.GTH_OSM_PLACE_PAGES_ENABLED !== "false" && process.env.GTH_OSM_BULK_SITEMAP_ENABLED === "true" && Array.isArray(result.sitemap)) result.sitemap.push(siteOrigin() + "/attractions/sitemap.xml");
   return result;
 }
