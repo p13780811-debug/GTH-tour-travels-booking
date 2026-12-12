@@ -137,3 +137,16 @@ test("static HTML cache skips oversized declared and streamed copies while prese
  await Promise.all(m.tasks);
  assert.equal(m.entries.size,0);
 });
+
+test("only complete anonymous OSM and mobility pages are eligible for one-hour edge HTML reuse",()=>{
+ const wrap=body=>"<!doctype html><html><body>"+body+"</body></html>";
+ for(const path of ["/attractions/osm/way-1384351999","/attractions/osm/node-9295500322","/attractions/osm/relation-16464547","/mobility/salekhard-ru","/mobility/tran-van-thoi-vn","/mobility/verneuil-sur-seine-fr"]){
+  assert.ok(htmlCacheEntry(req(path),env,version));
+  assert.equal(htmlCacheEntry(req(path,{headers:{Cookie:"private=1"}}),env,version),null);
+  assert.equal(htmlCacheEntry(req(path,{headers:{Authorization:"private"}}),env,version),null);
+  assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-route-ready="1"></main>'),path),3600);
+  assert.equal(catalogueHTMLTTL(wrap('<main>Temporarily unavailable</main>'),path),0);
+  assert.equal(catalogueHTMLTTL(wrap('<main data-gth-public-route-ready="1"><template data-dgst="error"/></main>'),path),0);
+ }
+ for(const path of ["/attractions/osm/node-0","/attractions/osm/way-01","/mobility/invalid--slug"])assert.equal(htmlCacheEntry(req(path),env,version),null);
+});
