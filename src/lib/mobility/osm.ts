@@ -19,7 +19,7 @@ export function mobilityOverpassQuery(city:MobilityCity):string|null{
   const centre=reviewedMapCentre(city);
   if(centre){
     const point=centre.join(",");
-    return `[out:json][timeout:6];
+    return `[out:json][timeout:3];
 nwr(around:8000,${point})["highway"="speed_camera"]; out tags 12;
 (nwr(around:8000,${point})["railway"~"^(station|halt)$"];
 nwr(around:8000,${point})["amenity"="bus_station"];
@@ -27,7 +27,7 @@ nwr(around:20000,${point})["aeroway"="aerodrome"]["iata"];); out tags 16;
 way(around:8000,${point})["highway"="construction"]; out tags 8;`;
   }
   const name=JSON.stringify(city.name);
-  return `[out:json][timeout:6];
+  return `[out:json][timeout:3];
 area["ISO3166-1"="${city.countryCode}"]["admin_level"="2"]->.country;
 (node["place"~"^(city|town|village)$"]["name"=${name}](area.country);
 node["place"~"^(city|town|village)$"]["name:en"=${name}](area.country);)->.place;

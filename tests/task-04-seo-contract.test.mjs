@@ -38,11 +38,12 @@ test("actual monitor rejects excluded sitemap URLs before fetching and accepts m
  assert.match(run.stderr,/invalid or excluded listed URL/);
  assert.doesNotMatch(run.stdout+run.stderr,/PRIVATE_REQUEST_ATTEMPTED|invalid shard URL/);
 });
-test("approved index inventory retains mobility and property shards",()=>{
+test("approved index inventory excludes bulk mobility while retaining all approved property and tender shards",()=>{
  const paths=JSON.parse(readFileSync("src/lib/seo/verified-sitemap-index.json","utf8"));
  assert.equal(paths.length,new Set(paths).size);
- assert.equal(paths.filter(p=>p.startsWith("/seo-sitemaps/mobility/")).length,39);
- assert.ok(paths.some(p=>p.startsWith("/seo-sitemaps/properties/")));
+ assert.equal(paths.filter(p=>p.startsWith("/seo-sitemaps/mobility/")).length,0);
+ assert.deepEqual(paths,["/sitemap.xml","/seo-sitemaps/tenders/0.xml",...Array.from({length:12},(_,i)=>"/seo-sitemaps/properties/"+i+".xml")]);
+ const root=readFileSync("src/app/sitemap.ts","utf8");assert.match(root,/MOBILITY_CITIES\.map/);
 });
 
 test("country alias consolidation preserves TASK-03 different-record Mumbai canonical",()=>{

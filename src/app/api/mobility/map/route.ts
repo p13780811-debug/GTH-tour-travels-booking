@@ -1,32 +1,35 @@
 import {unstable_cache} from "next/cache";
 import {createClient} from "@supabase/supabase-js";
-import {getMobilityCity} from "@/lib/mobility/catalog";
+import {getMobilityLookup} from "@/lib/mobility/catalog";
 import type {MobilityCity} from "@/lib/mobility/city";
 import {mobilityOverpassQuery,parseMobilityMap,reviewedMapCentre,validatedMumbaiSnapshot} from "@/lib/mobility/osm";
 
 import mumbaiSnapshot from "@/lib/mobility/mumbai-osm-snapshot.json";
 
 const OVERPASS=["https://overpass.private.coffee/api/interpreter","https://overpass-api.de/api/interpreter"] as const;
-const cacheHeaders={"Cache-Control":"public, max-age=0, s-maxage=21600, stale-while-revalidate=3600"};
+const cacheHeaders={"Cache-Control":"public, s-maxage=3600, stale-while-revalidate=86400"};
 const readMapData=async(city:MobilityCity)=>{
   const query=mobilityOverpassQuery(city);
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!query||!url||!key)throw new Error("Mobility map unavailable");
   const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
+  // A single short deadline covers reservation, all mirrors and body parsing.
+  const signal=AbortSignal.timeout(2800);
   for(const endpoint of OVERPASS){
-    const {data:allowed,error}=await db.rpc("mobility_reserve_map_read").abortSignal(AbortSignal.timeout(2300));
-    if(error||allowed!==true)break;
+    if(signal.aborted)break;
     try{
+      const {data:allowed,error}=await db.rpc("mobility_reserve_map_read").abortSignal(signal);
+      if(signal.aborted||error||allowed!==true)break;
       const response=await fetch(endpoint,{method:"POST",body:new URLSearchParams({data:query}),
         headers:{"User-Agent":"GTH PRO Global Mobility (https://www.gthproglobal.com/about)"},
-        signal:AbortSignal.timeout(process.env.GTH_CLOUDFLARE_INGRESS==="1"?2500:7200),cache:"no-store"});
+        signal,cache:"no-store"});
       if(!response.ok){
         console.warn("Mobility map provider status",new URL(endpoint).hostname,response.status);
         continue;
       }
       if(Number(response.headers.get("content-length")||0)>1500000){await response.body?.cancel();continue;}
-      const raw=await response.text();if(raw.length>1500000)continue;
+      const raw=await response.text();if(signal.aborted||raw.length>1500000)continue;
       const body=JSON.parse(raw);if(!body||typeof body!=="object")continue;
       const parsed=parseMobilityMap(body,!!reviewedMapCentre(city));
       if(parsed)return {state:"available",...parsed,source:"overpass"} as const;
@@ -54,7 +57,8 @@ export async function GET(request:Request){
   try{
     const params=new URL(request.url).searchParams;
     const slug=params.get("city")??"";
-    const city=await getMobilityCity(slug);
+    const {city,unavailable}=await getMobilityLookup(slug);
+    if(!city&&unavailable)return Response.json({state:"unavailable"},{headers:{"Cache-Control":"no-store"}});
     if(!city||city.slug!==slug)return Response.json({state:"unknown"},{status:404,headers:{"Cache-Control":"no-store"}});
     // Prefer the dated local extract for Mumbai to avoid repeated upstream timeouts.
     // After its freshness window expires the existing live lookup remains available.
@@ -71,5 +75,5 @@ export async function GET(request:Request){
       if(snapshot)return Response.json({state:"available",...snapshot},{headers:{"Cache-Control":"no-store"}});
       throw error;
     }
-  }catch{return Response.json({state:"unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});}
+  }catch{return Response.json({state:"unavailable"},{headers:{"Cache-Control":"no-store"}});}
 }
