@@ -12,6 +12,7 @@ import TicketBlogLinks from "@/components/travel/TicketBlogLinks";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import {isPublicLaunch,siteUrl} from "@/lib/seo/site";
 import {findEditorialPexelsPhoto} from "@/lib/editorial/pexels";
+import {detailRobots,detailDate,editorialSearchMeta,validEditorialSlug} from "@/lib/seo/detail-route-seo";
 import JsonLd from "@/components/seo/JsonLd";
 
 type Props={params:Promise<{slug:string}>};
@@ -20,22 +21,23 @@ export function generateStaticParams(){
 }
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   const {slug}=await params;
-  const blog=blogs.find(item=>item.slug===slug);
-  if(!blog)return {title:"Guide not found | GTH PRO",robots:{index:false}};
+  const blog=validEditorialSlug(slug)?blogs.find(item=>item.slug===slug):undefined;
+  if(!blog)notFound();
   const ecosystemGuide=ecosystemGuides.find(item=>item.slug===slug);
   const section=ecosystemGuide?.pillar==="Real Estate"?"Property":ecosystemGuide?.pillar==="Tenders"?"Tender":"Travel";
+  const {title,description}=editorialSearchMeta(blog,section);
   return {
-    title:blog.title+" | GTH PRO "+section+" Guides",
-    description:blog.description,
-    robots:{index:isPublicLaunch(),follow:true},
+    title:{absolute:title},description,
+    robots:detailRobots(isPublicLaunch()),
     alternates:{canonical:"/blog/"+blog.slug},
-    openGraph:{title:blog.title,description:blog.description,type:"article",images:[{url:blog.image,alt:blog.title}]},
+    openGraph:{title,description,type:"article",url:"/blog/"+blog.slug,images:[{url:blog.image,alt:blog.title+" — editorial illustration"}]},
+    twitter:{card:"summary_large_image",title,description,images:[{url:blog.image,alt:blog.title+" — editorial illustration"}]},
   };
 }
 
 export default async function BlogPage({params}:Props){
   const {slug}=await params;
-  const blog=blogs.find(article=>article.slug===slug);
+  const blog=validEditorialSlug(slug)?blogs.find(article=>article.slug===slug):undefined;
   if(!blog)notFound();
   const ticketGuide=ticketBlogGuides.find(item=>item.slug===slug);
   const ecosystemGuide=ecosystemGuides.find(item=>item.slug===slug);
@@ -43,6 +45,8 @@ export default async function BlogPage({params}:Props){
   const pexelsPhoto=await findEditorialPexelsPhoto(blog.slug);
   const related=blogs.filter(item=>item.slug!==blog.slug&&item.category===blog.category).slice(0,3);
   const more=related.length?related:blogs.filter(item=>item.slug!==blog.slug).slice(0,3);
+  const seenImages=new Set([blog.image,pexelsPhoto?.src||blog.image]);
+  const relatedCards=more.map(item=>{const showImage=!seenImages.has(item.image);seenImages.add(item.image);return {item,showImage};});
   const pillar=ecosystemGuide?.pillar||"Travel";
   const hubHref=pillar==="Tenders"?"/knowledge/tenders":pillar==="Real Estate"?"/real-estate/guides":"/blog";
   const minutes=Math.max(2,Math.ceil(blog.content.trim().split(/\s+/).length/190));
@@ -50,10 +54,10 @@ export default async function BlogPage({params}:Props){
     "@context":"https://schema.org","@type": "BlogPosting",
     headline:blog.title,description:blog.description,
     image:siteUrl(blog.image),mainEntityOfPage:siteUrl("/blog/"+blog.slug),
-    publisher:{"@id":siteUrl("/")+"#organization"},
+    publisher:{"@type":"Organization","@id":siteUrl("/")+"#organization",name:"GTH PRO Global"},
+    author:{"@type":"Organization",name:"GTH PRO Global",url:siteUrl("/about")},
     inLanguage:"en",
-    ...(datedGuide?{datePublished:datedGuide.publishedAt,dateModified:datedGuide.publishedAt,
-      author:{"@type":"Organization",name:"GTH PRO",url:siteUrl("/about")}}:{}),
+    ...(datedGuide&&detailDate(datedGuide.publishedAt)?{datePublished:datedGuide.publishedAt}:{}),
   };
   const breadcrumbData={
     "@context":"https://schema.org","@type":"BreadcrumbList",
@@ -88,11 +92,12 @@ export default async function BlogPage({params}:Props){
             <span className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2">{blog.category}</span>
             <span className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2">{minutes} min read</span>
             <span className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2">{pillar} research</span>
+            {datedGuide&&detailDate(datedGuide.publishedAt)&&<time dateTime={datedGuide.publishedAt}>{datedGuide.publishedAt}</time>}
           </div>
         </div>
         <div className="min-w-0">
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[var(--border)]">
-            <Image src={pexelsPhoto?.src||blog.image} alt={pexelsPhoto?.alt||blog.title} fill priority sizes="(max-width: 768px) 100vw, 35vw" className="object-cover"/>
+            <Image src={pexelsPhoto?.src||blog.image} alt={pexelsPhoto?.alt||blog.title+" — editorial illustration"} fill priority sizes="(max-width: 768px) 100vw, 35vw" className="object-cover"/>
           </div>
           {pexelsPhoto&&<p className="mt-2 text-xs leading-5 text-[var(--text-soft)]">
             Illustrative photo by {pexelsPhoto.photographer} via <a href={pexelsPhoto.source} target="_blank" rel="noopener noreferrer" className="underline">Pexels</a>. Not an exact event, venue or official tender photograph.
@@ -130,6 +135,12 @@ export default async function BlogPage({params}:Props){
             Availability, prices, regulations and official procurement conditions may change. Confirm critical details with the original authority, seller or qualified professional before paying or applying.
           </p>
         </div>
+        <section aria-labelledby="related-services" className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <h2 id="related-services" className="text-base font-bold">Continue with GTH PRO tools</h2>
+          <div className="mt-3 flex min-w-0 flex-wrap gap-2">
+            {(pillar==="Real Estate"?[{href:"/real-estate",label:"Property research"},{href:"/tender",label:"Procurement opportunities"},{href:"/travel",label:"Travel planning"},{href:"/flights",label:"Flights"},{href:"/hotels",label:"Hotels"}]:pillar==="Tenders"?[{href:"/tender",label:"Tender discovery"},{href:"/real-estate",label:"Property research"},{href:"/travel",label:"Travel planning"},{href:"/flights",label:"Flights"},{href:"/hotels",label:"Hotels"}]:[{href:"/flights",label:"Flights"},{href:"/hotels",label:"Hotels"},{href:"/travel",label:"Travel planning"},{href:"/real-estate",label:"Property research"},{href:"/tender",label:"Tender discovery"}]).map(item=><Link key={item.href} href={item.href} prefetch={false} className="gth-btn inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold">{item.label}</Link>)}
+          </div>
+        </section>
         <nav aria-label="Article navigation" className="mt-6 flex flex-wrap gap-2 border-t border-[var(--border)] pt-6">
           <Link href="/blog" className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold"><ArrowLeft size={16}/> All articles</Link>
           <Link href={hubHref} className="gth-btn gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold"><Compass size={16}/> {pillar} guides</Link>
@@ -157,11 +168,11 @@ export default async function BlogPage({params}:Props){
       <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
         <h2 id="further-reading" className="text-2xl font-bold">Related knowledge guides</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {more.map(item=><Link href={"/blog/" + item.slug} key={item.slug}
+          {relatedCards.map(({item,showImage})=><Link href={"/blog/" + item.slug} key={item.slug}
             className="gth-glass group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] hover:shadow-lg">
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <Image src={item.image} alt={item.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-300 group-hover:scale-105"/>
-            </div>
+            {showImage&&<div className="relative aspect-[16/10] overflow-hidden">
+              <Image src={item.image} alt={item.title+" — editorial illustration"} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-300 group-hover:scale-105"/>
+            </div>}
             <div className="flex flex-1 flex-col p-4">
               <p className="text-xs font-bold text-[var(--gold)]">{item.category}</p>
               <h3 className="mt-2 text-base font-semibold leading-6">{item.title}</h3>
