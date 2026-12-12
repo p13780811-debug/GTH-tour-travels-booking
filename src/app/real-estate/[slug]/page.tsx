@@ -36,14 +36,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const published = property ? projectCover(property.publishedMedia) : undefined
     const image = published ? siteUrl(publishedMediaUrl(published.id)) : media?.url || "/images/gth-logo.png"
     const canonical = siteUrl(`/real-estate/${encodeURIComponent(slug)}`)
-    const index=(isIndexableProperty(property) || Boolean(property.inventory.length && property.publishedMedia.some((item:{media_type:string})=>item.media_type==="photo"))) && isPublicLaunch()
-    return {
+    const metadata = {
         title: { absolute: title }, description,
         alternates: { canonical },
-        robots: { index: index, follow:true, ...(index?{"max-image-preview":"large" as const,"max-snippet":-1}:{}) },
+        robots: { index: (isIndexableProperty(property) || Boolean(property.inventory.length && property.publishedMedia.some((item:{media_type:string})=>item.media_type==="photo"))) && isPublicLaunch(), follow:true },
         openGraph: { title, description, url: canonical, siteName: "GTH PRO", type: "website", images: [{ url: image, alt: published ? `${property?.title} — ${published.media_type === "render" ? "approved architectural render" : "reviewed project image"}` : media ? property?.title : "GTH PRO logo; project photograph not available" }] },
         twitter: { card: "summary_large_image", title, description, images: [image] },
-    }
+    } satisfies Metadata
+    return {...metadata,robots:{...metadata.robots,...(metadata.robots.index?{"max-image-preview":"large" as const,"max-snippet":-1}:{})}}
 }
 
 export default async function PropertyPage({ params }: PageProps) {
