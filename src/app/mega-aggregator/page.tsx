@@ -32,7 +32,7 @@ const partners = [
     { name: "Explore Experiences", original: "GTH Experiences", reward: "", description: "Discover GTH Experiences through provider-operated booking handoffs; confirm final prices with the supplier", image: "/images/mega/klook.jpg", link: approvedDiscoveryHref("https://klook.tpo.lv/IKb6eSUe") },
     { name: "Airport Pickups", original: "GTH Mobility", reward: "", description: "Explore airport transfer availability and supplier pickup terms", image: "/images/mega/welcome.jpg", link: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk") },
     { name: "Flight Compensation", original: "GTH Travel Assist", reward: "", description: "Check independent flight-disruption eligibility and claim services", image: "/images/mega/airhelp.jpg", link: approvedDiscoveryHref("https://airhelp.tpo.lv/W9baN8JY") },
-    { name: "Travel Insurance", reward: "", description: "Review independent travel insurance terms, coverage and exclusions", image: "/images/mega/insurance.jpg", link: "/insurance" },
+    { name: "Travel Insurance", reward: "", description: "Review independent travel insurance terms, coverage and exclusions", image: "/images/mega/ekta.jpg", link: "/insurance" },
 ];
 
 const featuredCities = [

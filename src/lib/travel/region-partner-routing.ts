@@ -25,6 +25,8 @@ export const REGION_PARTNER_PROGRAMS={
  omio:program("network","conditional",["www.omio.com","www.omio.co.uk"]),
  raileurope:program("network","conditional",["www.raileurope.com"]),
  booking_com:program("unverified","conditional",["www.booking.com","booking.com"]),
+ viator:program("unverified","conditional",["www.viator.com","viator.com"]),
+ expedia:program("unverified","conditional",["www.expedia.com","expedia.com"]),
  rentumi:program("direct","conditional",["gryfino.rentumi.pl","swinoujscie.rentumi.pl"]),
  aviasales:program("travelpayouts","existing",["aviasales.tpo.lv","www.aviasales.com"],"/flights"),
  kiwi:program("travelpayouts","existing",["kiwi.tpo.lv","www.kiwi.com","kiwi.com"],"/transport/book/kiwi"),
@@ -74,7 +76,7 @@ function order(v:PartnerVertical,region:Region,leisure:boolean):readonly RegionP
  const east=region==="india"||region==="asia";
  switch(v){
   case "ground":return east?["12go","bookaway"]:["bookaway","12go","omio","raileurope"];
-  case "tours":return east?["klook","kkday","getyourguide"]:["getyourguide","wegotrip","gocity"];
+  case "tours":return east?["klook","kkday","getyourguide","viator"]:["getyourguide","wegotrip","gocity","viator"];
   case "passes":return east?["klook","kkday","getyourguide"]:["gocity","getyourguide","wegotrip"];
   case "events":return region==="north-america"?["seatgeek","ticketnetwork"]:region==="europe"?["p1travel"]:["p1travel","seatgeek"];
   case "hotels":return ["nuitee","trip"];
