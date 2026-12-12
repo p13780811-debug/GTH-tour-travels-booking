@@ -22,6 +22,12 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
    const removedFixture=new URL("/hotels",HOTEL_BOOKING_ORIGIN);
    removedFixture.search=new URLSearchParams({language:"en",currency:"INR"}).toString();
    assert.equal(hash(JSON.stringify([...urls,removedFixture.href])),hashes[file].urls,file+" only approved generic URL removed");
+  }else if(file==="src/app/mega-aggregator/page.tsx"){
+   // Owner explicitly retired one inactive insurance affiliate. The four
+   // remaining original URLs must retain their exact order and bytes.
+   assert.equal(urls.length,4);
+   assert.equal(hash(JSON.stringify(urls)),"90032eb62fd3f14845c3682841107031ade74bdb18ea62f23b9d9ac51849367d");
+   assert.match(updated,/link: "\/insurance"/);
   }else if(file==="src/app/hotels/stay/[id]/page.tsx"){
    // TASK-03 adds exactly one non-affiliate source-identity literal.
    // Preserve the original hash and the order of every historical URL.

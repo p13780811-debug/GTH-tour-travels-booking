@@ -10,7 +10,6 @@ const targets:Record<string,{url:string;hosts:string[]}>={
  aviasales:{url:approvedDiscoveryHref("https://www.aviasales.com/"),hosts:["aviasales"]},
  airhelp:{url:approvedDiscoveryHref("https://www.airhelp.com/"),hosts:["airhelp"]},
  compensair:{url:approvedDiscoveryHref("https://www.compensair.com/"),hosts:["compensair"]},
- ekta:{url:approvedDiscoveryHref("https://ektatraveling.com/"),hosts:["ektatraveling"]},
  yesim:{url:approvedDiscoveryHref("https://yesim.app/"),hosts:["yesim"]},
  welcome:{url:approvedDiscoveryHref("https://welcomepickups.com/"),hosts:["welcomepickups","welcome-pickups"]},
  gettransfer:{url:approvedDiscoveryHref("https://gettransfer.com/"),hosts:["gettransfer"]},

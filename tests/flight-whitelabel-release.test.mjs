@@ -41,14 +41,14 @@ test("flight page keeps airport journey services separate without removing their
 test("publisher links are allowlisted, never built from visitor URLs", () => {
   const programs = read("src/lib/flights/partners.ts");
   const endpoint = read("src/app/flights/out/[slug]/route.ts");
-  for (const id of ["aviasales", "airhelp", "compensair", "ekta", "yesim", "kiwitaxi",
+  for (const id of ["aviasales", "airhelp", "compensair", "yesim", "kiwitaxi",
     "intui", "welcome", "gettransfer", "qeeq", "localrent", "radical",
     "klook", "wegotrip", "gocity", "kkday", "tiqets"]) {
     assert.match(programs, new RegExp('slug: "' + id + '"'));
   }
   for (const affiliate of [
     "https://aviasales.tpo.lv/hqP8zh9u", "https://airhelp.tpo.lv/W9baN8JY",
-    "https://compensair.tpo.lv/s1kibgeh", "https://ektatraveling.tpo.lv/zRNsrOPf",
+    "https://compensair.tpo.lv/s1kibgeh",
     "https://yesim.tpo.lv/yZBVdtqT", "https://tpo.lv/GFuzmgYk",
     "https://gettransfer.tpo.lv/jpv6nsqO", "https://radicalstorage.tpo.lv/iDuI1UD0",
     "https://klook.tpo.lv/IKb6eSUe", "https://wegotrip.tpo.lv/ZQjE9yR2",
@@ -56,6 +56,7 @@ test("publisher links are allowlisted, never built from visitor URLs", () => {
   ]) {
     assert.ok(programs.includes(affiliate), affiliate);
   }
+  assert.doesNotMatch(programs, /slug: "ekta"/);
   assert.match(endpoint, /findFlightPartner\(slug\)/);
   assert.match(endpoint, /Cache-Control/);
   assert.match(endpoint, /target\.protocol !== "https:"/);
