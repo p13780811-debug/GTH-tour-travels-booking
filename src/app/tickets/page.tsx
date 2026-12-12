@@ -11,7 +11,7 @@ import WorldwideTicketExplorer from "./WorldwideTicketExplorer";
 
 export const metadata:Metadata={
  title:"Worldwide Tickets — Sports, Concerts, Theatre & Attractions | GTH PRO",
- description:"Find worldwide sports, music, theatre, museum, theme park and event ticket sources. Explore official boxes, venue guides and independent platforms, even without affiliate offers.",
+ description: "Find ticket sources for sports, concerts, theatre, museums, theme parks and events worldwide. Explore venue guides and plan your next memorable outing.", openGraph: { title: "Worldwide Tickets — Sports, Concerts, Theatre & Attractions | GTH PRO", description: "Find ticket sources for sports, concerts, theatre, museums, theme parks and events worldwide. Explore venue guides and plan your next memorable outing." },
  alternates:{canonical:siteUrl("/tickets")},
  robots:{index:isPublicLaunch(),follow:true},
 };

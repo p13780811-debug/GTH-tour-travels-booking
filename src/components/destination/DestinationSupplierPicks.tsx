@@ -1,4 +1,5 @@
 import "server-only";
+import DestinationVisualModules,{prepareSights} from "@/components/travel/DestinationVisualModules";
 import Link from "next/link";
 import DiscoveryCardPhoto from "./DiscoveryCardPhoto";
 import {distinctPickImage,isIllustrativeVisual} from "@/lib/destinations/visual-media";
@@ -120,7 +121,10 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     {id:"destination-stadiums",title:"Stadiums in "+city,hint:"Up to 3 host-city venue guides with official schedule references; not live seats",
       empty:"No verified stadium guide mapped to this exact city.",href:"/stadiums",cta:"Browse stadium guide directory",items:venueCards},
   ];
-  const seenPhotos=new Set<string>();
+  // Reuse the city-scoped results above. Keep original product actions
+  // below the rail without printing the same supplier photograph twice.
+  const sights=await prepareSights(city,code,{rows:attractions,products:[...tours,...activities]}).catch(()=>[]);
+  const seenPhotos=new Set(sights.map(card=>card.image));
   return <section id="destination-supplier-picks" data-gth-public-destination-suppliers-ready={hotelCards.length>0&&(toursCards.length>0||activitiesCards.length>0)?"1":undefined} aria-label={"City-matched travel supplier picks for "+city}
      className="border-y border-[var(--border)] bg-[var(--bg-soft)] py-10 text-[var(--text)] sm:py-14">
     <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6">
@@ -128,6 +132,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-soft)]">GTH PRO · Destination supplier discovery</p>
         <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Explore {city}{country?", "+country:""}</h2>
       </header>
+      <DestinationVisualModules city={city} countryCode={code} prepared={sights}/>
       {sections.map(section=><section key={section.id} id={section.id} aria-labelledby={section.id+"-heading"}
         className="scroll-mt-24">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

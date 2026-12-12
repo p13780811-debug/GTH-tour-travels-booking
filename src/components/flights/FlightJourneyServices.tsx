@@ -89,9 +89,9 @@ export default function FlightJourneyServices({mediaUrls}:{mediaUrls?:Readonly<R
       </section>
       <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={16} className="mt-1 shrink-0" aria-hidden="true" />
-        Booking providers operate independently and determine prices, availability and conditions.
+        <span data-nosnippet="">Booking providers operate independently and determine prices, availability and conditions.
         Some referral links may earn GTH PRO a commission.
-        <Link href="/affiliate-disclosure" className="font-semibold underline">Affiliate disclosure</Link>
+        <Link href="/affiliate-disclosure" className="font-semibold underline">Affiliate disclosure</Link></span>
       </p>
     </section>
   );

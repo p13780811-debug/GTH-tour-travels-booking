@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   alternates: { canonical: "/hotels" },
   title: "Explore Hotels & Stays | GTH PRO Travel",
-  description: "Browse actual hotel listings and continue to booking partners for room availability, inclusive prices, taxes, fees and cancellation rules.",
+  description: "Discover hotels and stays around the world, explore destinations and compare room options for your travel dates before choosing your next stay.",
   openGraph: {
     title: "GTH PRO Hotels",
-    description: "Explore hotels worldwide with transparent booking partner information.",
+    description: "Discover hotels and stays around the world, explore destinations and compare room options for your travel dates before choosing your next stay.",
     type: "website",
   },
 };
