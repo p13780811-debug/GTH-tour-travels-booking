@@ -110,7 +110,7 @@ function collectLiteralRoles(file,ast){
     if(file==="tests/flight-whitelabel-release.test.mjs"&&ts.isArrayLiteralExpression(p)&&ts.isForOfStatement(p.parent)&&p.parent.expression===p&&p.parent.initializer.getText(ast)==="const affiliate"){
      const expected={
       "aviasales.tpo.lv":"/hqP8zh9u","airhelp.tpo.lv":"/W9baN8JY",
-      "compensair.tpo.lv":"/s1kibgeh","ektatraveling.tpo.lv":"/zRNsrOPf",
+      "compensair.tpo.lv":"/s1kibgeh",
       "yesim.tpo.lv":"/yZBVdtqT","tpo.lv":"/GFuzmgYk",
       "gettransfer.tpo.lv":"/jpv6nsqO","radicalstorage.tpo.lv":"/iDuI1UD0",
       "klook.tpo.lv":"/IKb6eSUe","wegotrip.tpo.lv":"/ZQjE9yR2",
