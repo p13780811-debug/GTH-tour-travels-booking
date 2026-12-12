@@ -89,18 +89,32 @@ export function nextArrivalDay(date:string):string{
 }
 
 
-/** One rail, maximum four genuine source-photo profiles. Never mix an unverified
- * city fallback into the airport-distance rail or repeat a photo across cards. */
-export function selectArrivalPhotoRail(data:ReturnType<typeof selectArrivalHotels>,failedPhotos:readonly string[]=[]):{kind:"nearby"|"city"|"empty";items:ArrivalHotel[]}{
- const usable=(items:ArrivalHotel[])=>{
-  const seen=new Set(failedPhotos);
-  return items.filter(hotel=>{
-   if(!hotel.image||seen.has(hotel.image))return false;
-   seen.add(hotel.image);return true;
-  }).slice(0,4);
+/** Retain reserves so a failed photo can be replaced without another catalogue request. */
+export const ARRIVAL_PHOTO_LIMIT = 6;
+export function selectArrivalPhotoRail(
+ data:ReturnType<typeof selectArrivalHotels>,
+ failedPhotos:readonly string[] = [],
+ catalogue:ReturnType<typeof selectArrivalHotels> = null,
+):{kind:"nearby"|"city"|"empty";items:ArrivalHotel[]} {
+ const failed=new Set(failedPhotos);
+ const usable=(primary:ArrivalHotel[], fallback:ArrivalHotel[])=>{
+  const ids=new Set<string>(), photos=new Set<string>();
+  const candidates=[...primary,...fallback].filter(hotel=>{
+   if(!hotel.image || failed.has(hotel.image) || ids.has(hotel.id))return false;
+   ids.add(hotel.id);
+   return true;
+  });
+  candidates.sort((a,b)=>(a.distanceKm??Infinity)-(b.distanceKm??Infinity));
+  return candidates.filter(hotel=>{
+   // Supplier CDNs can resize the same photograph using a different query string.
+   const identity=hotel.image!.split(/[?#]/,1)[0];
+   if(photos.has(identity))return false;
+   photos.add(identity);
+   return true;
+  }).slice(0,ARRIVAL_PHOTO_LIMIT);
  };
- const near=usable(data?.nearby??[]);
+ const near=usable(data?.nearby??[],catalogue?.nearby??[]);
  if(near.length)return {kind:"nearby",items:near};
- const city=usable(data?.city??[]);
+ const city=usable(data?.city??[],catalogue?.city??[]);
  return city.length?{kind:"city",items:city}:{kind:"empty",items:[]};
 }
