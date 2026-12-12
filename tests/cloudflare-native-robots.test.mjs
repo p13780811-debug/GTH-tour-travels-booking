@@ -12,11 +12,8 @@ test("production robots is native, preserves exclusions and canonical sitemap UR
  const body=await r.text();
  assert.deepEqual(body.split("\n").filter(l=>l.startsWith("Disallow: ")).map(l=>l.slice(10)),privateRoutes);
  assert.ok(body.includes("User-agent: *\nAllow: /\n"));
- for(const path of ["/sitemap.xml","/sitemap-index.xml"])assert.ok(body.includes("Sitemap: "+origin+path+"\n"));
- assert.ok(!body.includes("/attractions/sitemap.xml"));
- const optedIn=await nativeRobots(new Request(origin+"/robots.txt"),{...env,GTH_OSM_BULK_SITEMAP_ENABLED:"true"}).text();
- assert.ok(optedIn.includes("Sitemap: "+origin+"/attractions/sitemap.xml\n"));
- const disabled=await nativeRobots(new Request(origin+"/robots.txt"),{...env,GTH_OSM_BULK_SITEMAP_ENABLED:"true",GTH_OSM_PLACE_PAGES_ENABLED:"false"}).text();
+ for(const path of ["/sitemap.xml","/sitemap-index.xml","/attractions/sitemap.xml"])assert.ok(body.includes("Sitemap: "+origin+path+"\n"));
+ const disabled=await nativeRobots(new Request(origin+"/robots.txt"),{...env,GTH_OSM_PLACE_PAGES_ENABLED:"false"}).text();
  assert.ok(!disabled.includes("/attractions/sitemap.xml"));
  assert.equal(await nativeRobots(new Request(origin+"/robots.txt",{method:"HEAD"}),env).text(),"");
 });

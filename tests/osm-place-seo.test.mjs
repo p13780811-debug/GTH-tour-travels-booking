@@ -37,7 +37,7 @@ test("metadata and structured data describe real source facts without prices, ra
 });
 test("on-demand pages, discovery links and separate OSM sitemap preserve existing sitemap sources",()=>{
  const page=read("src/app/(mapped-places)/attractions/osm/[id]/page.tsx");
- assert.match(page,/revalidate=86400/);assert.match(page,/generateStaticParams\(\)\{return \[\];\}/);assert.match(page,/dynamicParams=true/);
+ assert.match(page,/revalidate=3600/);assert.match(page,/generateStaticParams\(\)\{return \[\];\}/);assert.match(page,/dynamicParams=true/);
  assert.match(page,/getOsmPlace\(id\)/);assert.match(page,/isPublicLaunch\(\)&&isIndexableOsmPlace\(item\)/);
  assert.match(page,/notFound\(\)/);assert.match(page,/prefetch=\{false\}/);assert.match(page,/not a confirmed ticket/);for(const route of ["bus","train","ferry"])assert.ok(page.includes('"/'+route+'"'));
  for(const path of ["src/app/attractions/page.tsx","src/components/travel/OSMAttractionsRail.tsx"])assert.match(read(path),/href=\{osmPlacePath\(place.source_id\)!\}/);

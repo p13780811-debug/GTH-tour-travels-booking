@@ -6,9 +6,7 @@ const req=(path,init)=>new Request("https://www.gthproglobal.com"+path,init);
 const xml=(headers={},status=200)=>new Response('<?xml version="1.0"?><urlset/>',{status,headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, s-maxage=86400",...headers}});
 test("canonical public sitemap requests only, no private, preview, query, or credential cache keys",()=>{
  for(const path of ["/sitemap.xml","/sitemap-index.xml","/attractions/sitemap.xml","/seo-sitemaps/destinations/0.xml","/attractions/sitemaps/in/1.xml"])
-  assert.equal(new URL(sitemapCacheKey(req(path),{...env,GTH_OSM_BULK_SITEMAP_ENABLED:"true"}).url).pathname,"/__gth_sitemap_cache_v1"+path);
- assert.equal(sitemapCacheKey(req("/attractions/sitemap.xml"),env),null);
- assert.equal(sitemapCacheKey(req("/seo-sitemaps/mobility/0.xml"),env),null);
+  assert.equal(new URL(sitemapCacheKey(req(path),env).url).pathname,"/__gth_sitemap_cache_v1"+path);
  for(const path of ["/api/hotels/discovery","/real-estate/workspace","/sitemap.xml?q=1","/attractions/sitemaps/in/9999999.xml","/go/transport"])
   assert.equal(sitemapCacheKey(req(path),env),null);
  for(const header of ["Cookie","Authorization","RSC","Range"])assert.equal(sitemapCacheKey(req("/sitemap.xml",{headers:{[header]:"test"}}),env),null);

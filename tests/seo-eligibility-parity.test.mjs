@@ -70,7 +70,7 @@ test("OSM sitemap and OSM page keep the existing exact same eligibility rule (no
   assert.match(sitemap,/\.filter\(isIndexableOsmPlace\)/);
   assert.match(sitemap,/OSM_SEO_CACHE_SECONDS/);
   assert.match(rule,/export function isIndexableOsmPlace/);
-  assert.match(detail,/revalidate=86400/);
+  assert.match(detail,/revalidate=3600/);
   assert.match(read("src/app/attractions/sitemap.xml/route.ts"),/osmSitemapCountries/);
   assert.doesNotMatch(sitemap,/service_role|SUPABASE_SERVICE_ROLE_KEY/);
 });

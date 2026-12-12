@@ -35,6 +35,6 @@ export default async function CityMobilityPage({params}:Props){
     description:"Local transit information, community reporting and driver tools for "+city.name+"."};
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeStructuredData(schema)}}/>
-    <MobilityView city={city} cityPage cacheReady={!unavailable}/>
+    <MobilityView city={city} cityPage/>
   </>;
 }

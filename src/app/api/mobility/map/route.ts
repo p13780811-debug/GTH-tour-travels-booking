@@ -7,7 +7,7 @@ import {mobilityOverpassQuery,parseMobilityMap,reviewedMapCentre,validatedMumbai
 import mumbaiSnapshot from "@/lib/mobility/mumbai-osm-snapshot.json";
 
 const OVERPASS=["https://overpass.private.coffee/api/interpreter","https://overpass-api.de/api/interpreter"] as const;
-const cacheHeaders={"Cache-Control":"public, max-age=0, s-maxage=21600, stale-while-revalidate=3600"};
+const cacheHeaders={"Cache-Control":"public, s-maxage=3600, stale-while-revalidate=86400"};
 const readMapData=async(city:MobilityCity)=>{
   const query=mobilityOverpassQuery(city);
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -8,8 +8,6 @@ export function sitemapCacheKey(request,env){
  const u=new URL(request.url);
  if(u.origin!=="https://www.gthproglobal.com"||u.search||BLOCKED.some(h=>request.headers.has(h)))return null;
  const path=u.pathname;
- if(/^\/seo-sitemaps\/mobility\//.test(path))return null;
- if((path==="/attractions/sitemap.xml"||path.startsWith("/attractions/sitemaps/"))&&(env.GTH_OSM_BULK_SITEMAP_ENABLED!=="true"||env.GTH_OSM_PLACE_PAGES_ENABLED==="false"))return null;
  if(!["/sitemap.xml","/sitemap-index.xml","/attractions/sitemap.xml"].includes(path)&&!/^\/seo-sitemaps\/[a-z0-9-]{1,40}\/[0-9]{1,6}\.xml$/.test(path)&&!/^\/attractions\/sitemaps\/[a-zA-Z-]{2,40}\/[0-9]{1,6}\.xml$/.test(path))return null;
  u.pathname="/__gth_sitemap_cache_v1"+path;
  return new Request(u);

@@ -13,8 +13,8 @@ import {directoryHref} from "@/lib/travel/osmAttractions";
 import {ATTRACTION_TICKET_PARTNERS,attractionTicketQueryLabel,isTicketOrientedCategory} from "@/lib/travel/attraction-ticket-partners";
 
 // Never enumerate the imported directory at build time. One requested page is
-// generated, then shared as ISR HTML for 24 hours. Source cache is shared too.
-export const revalidate=86400;
+// generated with one-hour ISR freshness; the existing source cache is shared too.
+export const revalidate=3600;
 export const dynamicParams=true;
 export function generateStaticParams(){return [];}
 type Props={params:Promise<{id:string}>};
@@ -41,7 +41,7 @@ export default async function OsmPlacePage({params}:Props){
  {"@type":"ListItem",position:1,name:"Tours & activities",item:siteUrl("/tours")},
  {"@type":"ListItem",position:2,name:"Mapped attractions",item:siteUrl("/attractions")},
  {"@type":"ListItem",position:3,name:item.name,item:siteUrl(path)}]};
- return <main data-gth-public-route-ready="1" className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+ return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
   {index&&<><JsonLd data={breadcrumb}/><JsonLd data={osmPlaceSchema(item,siteUrl(path))}/></>}
   <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-12">
    <header data-travel-hero="true" className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8">
