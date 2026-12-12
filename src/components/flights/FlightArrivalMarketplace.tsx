@@ -2,50 +2,82 @@ import Link from "next/link";
 import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
-import {partnerSearchHref} from "@/lib/travel/partner-search";
+import {buildPartnerSearch,partnerSearchHref} from "@/lib/travel/partner-search";
+import {destinationExperienceLinks,reviewedKlookExperienceHref} from "@/lib/tours/destination-partner-catalog";
 import {resolveLinkPreferences} from "@/lib/router/deepLinkFactory";
 
 import type {FlightComparison,ComparisonSurface} from "@/lib/flights/partner-comparison";
 import FlightAirportHotels from "./FlightAirportHotels";
+import {transportBookingHref} from "@/lib/travel/transport-marketplace-context";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
-const stripAction="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-xs font-semibold hover:bg-[var(--bg-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
+const external="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
+// PR326: reviewed regional category, otherwise exact city/country results.
+export function flightArrivalActivitiesHref(airport:Awaited<ReturnType<typeof resolveWorldwideAirport>>){
+ if(!airport||! /^[A-Z]{2}$/.test(airport.countryCode))return null;
+ if(airport.code==="DPS"&&airport.countryCode==="ID")return reviewedKlookExperienceHref("c8-bali","activities");
+ const city=(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().replace(/\s+/gu," ");
+ if(!city)return null;
+ const country=new Intl.DisplayNames(["en"],{type:"region",fallback:"none"}).of(airport.countryCode);
+ if(!country)return null;
+ const reviewed=destinationExperienceLinks(city,country,"activities").klook;
+ const target=reviewed?new URL(reviewed).searchParams.get("u"):null;
+ if(target&&new URL(target).pathname.endsWith("/1-things-to-do/"))return reviewed;
+ return buildPartnerSearch({kind:"activities",destination:city+" "+country,category:"tours and activities"});
+}
 export default async function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
  const airport=await resolveWorldwideAirport(context?.destination).catch(()=>null);
  const other=airport?await nearbyWorldwideAirports(airport.code).catch(()=>[]):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;
- const tours=airport?.city?"/tours?"+new URLSearchParams({city:airport.city,country:airport.countryCode}):null;
+ const tours=flightArrivalActivitiesHref(airport);
  const prefs=resolveLinkPreferences({selected:{currency:context?.currency||undefined},destinationCountry:airport?.countryCode});
+ const onward=airport&&context?{
+  from:airport.code,to:[airport.city,airport.countryCode].filter(Boolean).join(", "),
+  date:context.departDate,returnDate:"",people:context.people,currency:prefs.currency,locale:prefs.locale
+ }:null;
  return <section id="flight-arrival-marketplace" aria-labelledby="flight-arrival-title" className="mt-8 min-w-0 scroll-mt-36 space-y-4 sm:mt-10">
   <header><p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Complete your journey</p>
    <h2 id="flight-arrival-title" className="mt-1 text-xl font-bold sm:text-2xl">{airport?"Plan your arrival in "+(airport.city||airport.name):"Flight support and onward travel"}</h2>
    {airport?<p className="mt-2 text-sm text-[var(--text-soft)]"><MapPin size={15} className="inline" aria-hidden="true"/> {airport.name} ({airport.code}) · {airport.countryCode}. Confirm the actual airport and local arrival date on your selected ticket.</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Select a supported exact arrival airport to see destination-specific hotel and ground transport options.</p>}
   </header>
   {airport&&context&&<FlightAirportHotels key={airport.code+":"+context.departDate+":"+context.returnDate+":"+context.people+":"+context.currency} airport={airport} departure={context.departDate} returnDate={context.returnDate} people={context.people} currency={prefs.currency} surface={surface}/>}
-  <nav aria-label="Additional travel services" data-flight-addon-strip="true" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2">
-   <div className="grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
-    {airport&&<a href={transfer??"/transfers"} target={transfer?"_blank":undefined} rel={transfer?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Airport transfers</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
-    {airport&&<a href={cars??"/cars"} target={cars?"_blank":undefined} rel={cars?"noopener noreferrer sponsored":undefined} className={stripAction}><CarFront size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Car rentals</span><span className="text-[var(--text-soft)]">{airport.code}</span></a>}
-    {airport&&tours&&<Link prefetch={false} href={tours} className={stripAction}><Compass size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Tours &amp; activities</span><span className="text-[var(--text-soft)]">{airport.city}</span></Link>}
-    <a href="#flight-protection-title" className={stripAction}><ShieldCheck size={20} className="text-[var(--gold)]" aria-hidden="true"/><span>Flight protection</span><span className="text-[var(--text-soft)]">Delay &amp; cancellation</span></a>
+  {airport&&<div data-flight-addon-strip="true" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+   <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport pickup &amp; transfers</h3>
+    <p className="text-sm text-[var(--text-soft)]">Compare pickup and onward journeys from {airport.code} to your accommodation. Confirm terminal, local arrival time and passenger capacity.</p>
+    {onward&&<Link prefetch={false} href={transportBookingHref("airport-train",onward)} className={action}>Local trains and airport connections</Link>}
+    {transfer&&<a href={transfer} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find transfers at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>}
+    
+   </article>
+   <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport car rental</h3>
+    <p className="text-sm text-[var(--text-soft)]">Search rentals using {airport.city} and {airport.code}. Choose pickup and return dates, exact location, insurance and deposit with the provider.</p>
+    {cars&&<a href={cars} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find cars at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>}
+    
+   </article>
+   <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <Compass size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Explore {airport.city||airport.name}</h3><p className="text-sm text-[var(--text-soft)]">Find local tours and experiences for the exact city and country.</p>{tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={external}>Tours &amp; activities<ArrowUpRight size={15} aria-hidden="true"/></a>}
+    {airport.city&&<Link prefetch={false} href={"/attractions?"+new URLSearchParams({city:airport.city,country:airport.countryCode})} className={action}>Attractions in {airport.city}</Link>}
+    {airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}
+   </article>
+   <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <Plane size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Other nearby airports</h3>
+    {other.length?<ul className="space-y-2 text-sm">{other.map(({airport:alt,km})=><li key={alt.code}><strong>{alt.code} · {alt.city||alt.name}</strong> <span className="text-[var(--text-soft)]">({Math.round(km)} km straight line)</span></li>)}</ul>:<p className="text-sm text-[var(--text-soft)]">No other measured airports are available in the reference coverage.</p>}
+    <p className="text-xs text-[var(--text-soft)]">Never substitute airports without checking your actual ticket and ground transport.</p><Link prefetch={false} href="/travel/airports" className={action}>Airport explorer</Link>
+   </article>
+  </div>}
+  <section aria-labelledby="flight-protection-title" className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+   <h3 id="flight-protection-title" className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={20} className="text-[var(--gold)]" aria-hidden="true"/>Flight protection &amp; disruption support</h3>
+   <p className="mt-2 text-sm text-[var(--text-soft)]">Compare independent claim eligibility, refund assistance and optional protection. Compensation is not guaranteed. Refunds, rebooking and baggage claims should also be raised with your airline or ticket seller.</p>
+   <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border)] p-3"><h4 className="font-semibold">Delayed, cancelled or missed connection</h4><p className="text-xs leading-5 text-[var(--text-soft)]">Eligibility and service fees vary by route, airline and circumstances.</p>
+     <a href="/flights/out/airhelp" target="_blank" rel="noopener noreferrer sponsored" className={external}>Check compensation eligibility<ArrowUpRight size={15} aria-hidden="true"/></a>
+     <a href="/flights/out/compensair" target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare claim assistance<ArrowUpRight size={15} aria-hidden="true"/></a>
+    </div>
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border)] p-3"><h4 className="font-semibold">Refunds, cancellations &amp; ticket flexibility</h4><p className="text-xs leading-5 text-[var(--text-soft)]">Check the seller's change fees, refund method, cancellation rules and baggage allowance before purchase. Insurance is separate and subject to exclusions.</p><Link prefetch={false} href="/insurance" className={action}>Explore travel protection</Link></div>
    </div>
-  </nav>
-  <details className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-   <summary className="cursor-pointer text-sm font-semibold">Airport information &amp; more services</summary>
-   {airport&&<div className="mt-3 space-y-2 text-sm">
-    <p>Confirm your actual terminal, arrival time and pickup location before booking ground transport.</p>
-    <div className="flex flex-wrap gap-2"><Link prefetch={false} href="/transfers#transfer-provider-heading" className={action}>Compare transfers</Link><Link prefetch={false} href="/cars#car-rental-offers" className={action}>Compare rental providers</Link>{airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}</div>
-    <p className="flex items-center gap-2 font-semibold"><Plane size={16} aria-hidden="true"/>Other nearby airports</p>
-    {other.length?<ul className="space-y-1">{other.map(({airport:alt,km})=><li key={alt.code}>{alt.code} · {alt.city||alt.name} ({Math.round(km)} km straight line)</li>)}</ul>:<p className="text-[var(--text-soft)]">No scheduled-service IATA airport found within 150 km.</p>}
-    <Link prefetch={false} href="/travel/airports" className={action}>Airport explorer</Link>
-   </div>}
    <div className="mt-3 flex flex-wrap gap-2"><a href="/flights/out/yesim" target="_blank" rel="noopener noreferrer sponsored" className={action}><Wifi size={16} aria-hidden="true"/>Travel connectivity</a><a href="/flights/out/radical" target="_blank" rel="noopener noreferrer sponsored" className={action}><Luggage size={16} aria-hidden="true"/>Luggage storage</a></div>
-  </details>
-  <section id="flight-protection-title" aria-label="Flight protection and disruption support" className="scroll-mt-36 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-   <div className="flex flex-wrap items-center gap-2"><ShieldCheck size={18} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="text-sm font-semibold">Compare flight disruption assistance</h3></div>
-   <div className="mt-2 flex flex-wrap gap-2"><a href="/flights/out/airhelp" target="_blank" rel="noopener noreferrer sponsored" className={action}>Check eligibility<ArrowUpRight size={14} aria-hidden="true"/></a><a href="/flights/out/compensair" target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare claim help<ArrowUpRight size={14} aria-hidden="true"/></a><Link prefetch={false} href="/insurance" className={action}>Insurance</Link></div>
-   <details className="mt-2 text-xs leading-5 text-[var(--text-soft)]"><summary className="cursor-pointer font-semibold">Refunds, cancellation, baggage &amp; ticket flexibility</summary><p className="mt-2">Eligibility and service fees vary. Compensation is not guaranteed. Contact the airline or ticket seller about refunds, rebooking, baggage and cancellation fees. Insurance has separate exclusions.</p><a href="/flights/out/ekta" target="_blank" rel="noopener noreferrer sponsored" className={action+" mt-2"}>More protection options<ArrowUpRight size={14} aria-hidden="true"/></a></details>
   </section>
  </section>;
 }

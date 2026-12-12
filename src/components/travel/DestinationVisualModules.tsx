@@ -1,4 +1,5 @@
 import "server-only";
+import {inspectImage} from "@/lib/media/image-header";
 import {unstable_cache} from "next/cache";
 import {cleanLinkCountry,cleanLinkPlace} from "@/lib/router/deepLinkFactory";
 import {getSupplierAttractions,getSupplierCatalog,type SupplierAttraction} from "@/lib/tours/supplier-catalog";
@@ -8,14 +9,34 @@ import {selectSightCards,experienceRegion,type SightCandidate} from "@/lib/trave
 import {destinationBanners,visualPartnerHref} from "@/lib/travel/partner-banners";
 import DestinationSightCarousel from "./DestinationSightCarousel";
 
+// Keep only content digests in the cache. Never trust a success code or
+// image extension alone, and never follow a supplier redirect.
 const verifyPhoto=unstable_cache(async(image:string)=>{
- if(!supplierImage(image))return false;
+ if(!supplierImage(image))return null;
+ const limit=2_000_000;
+ const res=await fetch(image,{redirect:"manual",signal:AbortSignal.timeout(3500),cache:"no-store"});
+ const reader=res.body?.getReader();
+ if(!reader)return null;
  try{
-  const res=await fetch(image,{method:"GET",redirect:"manual",signal:AbortSignal.timeout(2200),cache:"no-store"});
-  await res.body?.cancel();
-  return res.status===200&&/^image\/(jpeg|png|webp)(?:;|$)/i.test(res.headers.get("content-type")||"");
- }catch{return false;}
-},["visual-sight-photo-v1"],{revalidate:86400});
+  const mime=res.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if(res.status!==200||!mime||!["image/jpeg","image/png","image/webp"].includes(mime)||Number(res.headers.get("content-length"))>limit)return null;
+  const chunks:Uint8Array[]=[];
+  let length=0;
+  for(;;){
+   const {value,done}=await reader.read();
+   if(done)break;
+   length+=value.byteLength;
+   if(length>limit)return null;
+   chunks.push(value);
+  }
+  const bytes=new Uint8Array(length);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  const header=inspectImage(bytes,limit,16_000_000);
+  if(header.mime!==mime||header.width<280||header.height<280)return null;
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).join(".");
+ }finally{await reader.cancel().catch(()=>{});}
+},["visual-sight-photo-v2"],{revalidate:86400});
 
 type Inventory={rows:readonly SupplierAttraction[];products:readonly SupplierProduct[]};
 const flightInventory=unstable_cache(async(city:string,country:string):Promise<Inventory>=>{
@@ -37,8 +58,8 @@ export async function prepareSights(city:string,countryCode:string|null,inventor
  const candidates:SightCandidate[]=rows.filter(row=>matchesDestinationSupplierCity(identity,row.city)&&supplierImage(row.image)&&cleanLinkPlace(row.name,160)).map(row=>({id:"sight-"+row.id,title:row.name,city:name,country,image:row.image!,category:"Sightseeing"}));
  candidates.push(...products.filter(row=>matchesDestinationSupplierCity(identity,row.city)&&supplierImage(row.image)&&cleanLinkPlace(row.title,160)).slice(0,8).map(row=>({id:"tour-"+row.id,title:row.title,city:name,country,image:row.image,category:row.kind==="audio-tour"?"Audio tour":"Attraction"})));
  const images=[...new Set(candidates.map(row=>row.image))].slice(0,8);
- const checks=await Promise.all(images.map(async image=>({image,ok:await verifyPhoto(image).catch(()=>false)})));
- const verified=new Set(checks.filter(x=>x.ok).map(x=>x.image));
+ const hashes=await Promise.all(images.map(image=>verifyPhoto(image).catch(()=>null)));
+ const verified=new Set(images.filter((_,i)=>hashes[i]&&hashes.indexOf(hashes[i])===i));
  return selectSightCards(candidates,name,country,verified).map(row=>({...row,href:visualPartnerHref(experienceRegion(code)==="asia"?"klook":"guide",name,country,row.title)}));
 }
 

@@ -13,6 +13,12 @@ export async function GET(
   if (!/^[a-z0-9-]{2,40}$/.test(slug)) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 404 });
   }
+  // Legacy bookmarked protection entry now leads to the first-party insurance guide.
+  if (slug === "ekta") {
+    const response = NextResponse.redirect(new URL("/insurance", request.url), {status:302});
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
+  }
   const provider = findFlightPartner(slug);
   if (!provider) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 404 });
@@ -22,7 +28,7 @@ export async function GET(
   if (provider.external) {
     if (target.protocol !== "https:" || target.username || target.password ||
         !["tpo.lv", "aviasales.tpo.lv", "airhelp.tpo.lv", "compensair.tpo.lv",
-          "ektatraveling.tpo.lv", "yesim.tpo.lv", "gettransfer.tpo.lv",
+          "yesim.tpo.lv", "gettransfer.tpo.lv",
           "radicalstorage.tpo.lv", "klook.tpo.lv", "wegotrip.tpo.lv",
           "gocity.tpo.lv", "kkday.tpo.lv"].includes(target.hostname)) {
       return NextResponse.json({ error: "Provider unavailable" }, { status: 503 });

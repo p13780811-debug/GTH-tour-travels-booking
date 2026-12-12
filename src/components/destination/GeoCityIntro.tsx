@@ -42,7 +42,7 @@ export default async function GeoCityIntro({language}: {language?: string}) {
       </p>
       <p className="mt-2 text-sm text-[var(--text-soft)]">
         {geo.countryCode
-          ? "Your region was detected, but an exact city match could not be verified. Select a city manually."
+          ? "Choose a city in your region to discover places to stay, things to do and local travel guides."
           : "Choose a city to explore travel, stadiums, property research and country-level tenders."}
       </p>
       <form method="get" action="/destinations/search" role="search"
@@ -65,7 +65,7 @@ export default async function GeoCityIntro({language}: {language?: string}) {
         </button>
       </form>
       <p className="mt-3 flex items-center gap-2 text-xs text-[var(--text-soft)]">
-        <ShieldCheck size={14}/> No paid IP API, no location storage and no automatic redirect.
+        <ShieldCheck size={14}/> <span data-nosnippet="">Your location is not stored, and you choose where to go.</span>
       </p>
     </div>
   </section>;

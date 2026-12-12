@@ -37,8 +37,10 @@ test("GTH-branded search labels leave provider SDKs, booked handoffs, affiliate 
   const hotels=read("src/components/hotel/NuiteeHotelsListWidget.tsx");
   assert.match(hotels,/HotelsList\.create\(options\)/);
   assert.match(hotels,/GTH Worldwide Stays/);
-  assert.match(read("src/components/travel/GTHTransportSearchWidget.tsx"),/12Go/);
-  assert.match(read("src/components/travel/GTHTransportSearchWidget.tsx"),/12Go/);
+  const widget=read("src/components/travel/GTHTransportSearchWidget.tsx");
+  assert.match(widget,/data-nosnippet="">Choose a booking option for your journey.*commission/);
+  assert.match(widget,/href="\/affiliate-disclosure"/);
+  assert.match(read("src/lib/travel/connected-transport-search.ts"),/new URL\(v.source\).origin==="https:\/\/12go\.asia"/);
   const policy=read("src/app/affiliate-disclosure/page.tsx");
   assert.match(policy,/provider may collect information/);
   const transparency=read("src/app/verification/page.tsx");

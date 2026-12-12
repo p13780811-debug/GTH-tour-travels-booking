@@ -29,6 +29,9 @@ const departure = dayMonth(checkIn), returning = dayMonth(checkOut);
 const dubaiRoundTrip = `/search/BOM${departure}DXB${returning}1`;
 const trip=`tripCountry=IN&tripCity=Mumbai&tripStart=${checkIn}&tripEnd=${checkOut}&tripRooms=2&tripAdults=2&tripChildren=4,9&tripCurrency=USD&tripFrom=LHR&tripTo=BOM`;
 const avia=String.raw`document.getElementById('tpwl-search').innerHTML='<p>Existing Aviasales fixture</p>';document.getElementById('tpwl-tickets').innerHTML='<p>Existing result container</p>';`;
+const arrivalCatalogues=Object.fromEntries(["DMK","RTM"].map(code=>[code,
+ JSON.parse(readFileSync(new URL("../public/data/airport-hotels/"+code+".json",import.meta.url),"utf8")).items]));
+const cataloguePhotos=new Set(Object.values(arrivalCatalogues).flat().map(hotel=>hotel.image));
 const route=async r=>{
  const url=new URL(r.request().url());
  if(url.hostname==="www.aviasales.com")return r.fulfill({contentType:"text/html",body:"<title>Booking handoff fixture</title><p>No search or payment is made.</p>"});
@@ -36,7 +39,7 @@ const route=async r=>{
  if(url.hostname==="hotel.gthproglobal.com")return r.fulfill({contentType:"text/html",body:"<title>Hotel booking handoff fixture</title><p>Supplier-hosted search fixture. No live reservations.</p>"});
  if(url.hostname==="components.liteapi.travel")return r.abort();
  if(["tpwidg.com","tpwgts.com"].includes(url.hostname))return r.fulfill({contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:avia});
- if(url.hostname==="fixture-hotel-photos.invalid"||url.hostname==="app.wegotrip.com")return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" fill="#26354c"/><text x="25" y="125" fill="white">Fixture hotel photo</text></svg>'});
+ if(cataloguePhotos.has(url.href)||url.hostname==="fixture-hotel-photos.invalid"||url.hostname==="app.wegotrip.com")return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" fill="#26354c"/><text x="25" y="125" fill="white">Fixture hotel photo</text></svg>'});
  if(url.origin===origin){
   if(url.pathname==="/travel"&&r.request().headers().rsc)travelRsc++;
   if(url.pathname==="/api/hotels/discovery")hotelDiscovery++;
@@ -190,15 +193,35 @@ try{
   await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();await probe.mouse.wheel(0,80);
   if(desktop)await probe.waitForFunction(()=>{const bar=document.querySelector("[data-flight-sticky]");return bar&&getComputedStyle(bar).position==="fixed"&&bar.getBoundingClientRect().top>=0&&bar.getBoundingClientRect().top<200;});
   else await assertHiddenSummary();
-  await probe.getByText("Explore available stays with the booking providers.",{exact:false}).waitFor();
+  const cards=probe.locator('[data-flight-hotel-rail] li');
+  await cards.nth(5).waitFor();
+  assert.equal(await cards.count(),6);
+  await probe.locator("#arrival-stay-dates summary").click();
+  await probe.locator("#arrival-stay-dates input[type=checkbox]").check();
+  for(const card of await cards.all()){
+   const photo=await card.locator("img").getAttribute("src");
+   const expected=arrivalCatalogues.RTM.find(hotel=>hotel.image===photo);
+   assert.ok(expected,"Original Rotterdam supplier photograph");
+   assert.equal(await card.locator("h4").innerText(),expected.name);
+   const target=new URL(await card.getByRole("link",{name:"Check rooms"}).getAttribute("href"));
+   assert.deepEqual([target.protocol,target.host],["https:","hotel.gthproglobal.com"]);
+   assert.equal(target.pathname,"/hotels/"+expected.id);
+   assert.equal(target.searchParams.get("checkin"),checkDate);
+  }
   assert.equal(arrivalReads,beforeArrival+1);assert.equal(await probe.getByText("Hotel profiles could not be checked.",{exact:false}).count(),0);
-  await probe.getByRole("link",{name:"View all stays",exact:false}).waitFor();await probe.getByRole("link",{name:"Compare on Trip.com",exact:true}).waitFor();
+  await probe.getByRole("link",{name:"View all stays",exact:false}).waitFor();await probe.getByRole("link",{name:"Compare stays",exact:true}).waitFor();
   await probe.screenshot({path:evidence+"/arrival-"+path.split("/").filter(Boolean).join("-")+"-"+width+".png"});
   if(desktop){
    await probe.setViewportSize({width:767,height:640});await assertHiddenSummary();
    await probe.setViewportSize({width:768,height:640});await assertDesktopSummary();
    await probe.setViewportSize({width:390,height:640});await assertHiddenSummary();
   }
+  const unmapped="CCU"+checkDate.slice(8,10)+checkDate.slice(5,7)+"YXU1";
+  await probe.goto(origin+path+"?flightSearch="+unmapped,{waitUntil:"networkidle"});
+  await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();
+  await probe.mouse.wheel(0,80);
+  await probe.getByText("No property photos are available for London.",{exact:false}).waitFor();
+  assert.equal(await probe.locator("[data-flight-hotel-rail] li").count(),0);
   await probe.close();
  }
  arrivalStatus=200;

@@ -131,6 +131,13 @@ try{
   await transferTab.click();
   const landingWidget=page.locator('section[aria-labelledby="transfer-provider-heading"]');
   await landingWidget.getByRole("button",{name:"Search transfers",exact:true}).waitFor({state:"visible"});
+  if(width===390){
+   const fit=await landingWidget.getByRole("form",{name:"Transfer provider fixture"}).evaluate(form=>{
+    const host=form.parentElement,rect=host.getBoundingClientRect();
+    return {left:Math.round(rect.left),width:Math.round(rect.width),overflow:getComputedStyle(host).overflowY,pageFits:document.documentElement.scrollWidth<=innerWidth+1};
+   });
+   assert.deepEqual(fit,{left:0,width,overflow:"visible",pageFits:true});
+  }
   assert.equal(await transferTab.getAttribute("aria-pressed"),"true");
   assert.equal(new URL(page.url()).pathname,"/transport");
   assert.equal(page.context().pages().length,beforeTabs);

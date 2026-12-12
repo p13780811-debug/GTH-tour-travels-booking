@@ -10,7 +10,6 @@ export const flightPartnerPrograms = [
   { slug: "aviasales", name: "Aviasales", group: "Flights", detail: "Full flight supplier search", destination: approvedDiscoveryHref("https://aviasales.tpo.lv/hqP8zh9u"), external: true },
   { slug: "airhelp", name: "AirHelp", group: "Flight protection", detail: "Check eligible disrupted flights", destination: approvedDiscoveryHref("https://airhelp.tpo.lv/W9baN8JY"), external: true },
   { slug: "compensair", name: "Compensair", group: "Flight protection", detail: "Claim eligibility for delays", destination: approvedDiscoveryHref("https://compensair.tpo.lv/s1kibgeh"), external: true },
-  { slug: "ekta", name: "EKTA", group: "Flight protection", detail: "Travel insurance options", destination: approvedDiscoveryHref("https://ektatraveling.tpo.lv/zRNsrOPf"), external: true },
   { slug: "yesim", name: "Yesim", group: "Airport essentials", detail: "eSIM connectivity", destination: approvedDiscoveryHref("https://yesim.tpo.lv/yZBVdtqT"), external: true },
   { slug: "kiwitaxi", name: "Kiwitaxi", group: "Airport transfers", detail: "Airport transfer widget", destination: "/transfers", external: false },
   { slug: "intui", name: "intui.travel", group: "Airport transfers", detail: "Local airport pickup operators", destination: "/transfers", external: false },

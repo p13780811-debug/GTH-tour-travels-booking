@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {CalendarDays,Plane,Users,ArrowDown,Pencil} from "lucide-react";
+import {tripFlightSearchHref} from "@/lib/travel/trip-direct-affiliate";
 import type {FlightComparison} from "@/lib/flights/partner-comparison";
 type Props={context:FlightComparison|null;path:"/flights"|"/app/flights";hasArrival:boolean;originName?:string;destinationName?:string};
 export default function FlightStickySearch({context,path,hasArrival,originName,destinationName}:Props){
@@ -32,7 +33,8 @@ export default function FlightStickySearch({context,path,hasArrival,originName,d
  },[path]);
  const fields=context?new URLSearchParams({origin:context.origin,destination:context.destination,departDate:context.departDate,people:context.people,...(context.returnDate?{returnDate:context.returnDate}:{}),...(context.currency?{currency:context.currency}:{})}):null;
  const edit=fields?path+"?"+fields+"#flight-comparison":"#flight-search";
- const compare=fields?path+"?"+new URLSearchParams({...Object.fromEntries(fields),engine:"trip"})+"#flight-comparison":"#flight-search";
+ const directCompare=context&&!context.returnDate?tripFlightSearchHref(context.origin,context.destination,context.departDate,context.people):null;
+ const compare=directCompare??(fields?path+"?"+new URLSearchParams({...Object.fromEntries(fields),engine:"trip"})+"#flight-comparison":"#flight-search");
  return <div ref={anchor} className="hidden md:block" style={pinned?{minHeight:pinned.height+12}:undefined}><div ref={ref} data-flight-sticky="true" style={pinned?{position:"fixed",top:offset,left:pinned.left,width:pinned.width}:{top:offset}} className="sticky z-30 mb-3 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-sm sm:p-3">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:flex-nowrap">
    <div className="min-w-0 flex-1">
@@ -41,7 +43,7 @@ export default function FlightStickySearch({context,path,hasArrival,originName,d
     {context&&<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-soft)]"><span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden="true"/><time dateTime={context.departDate}>{context.departDate}</time>{context.returnDate&&<> – <time dateTime={context.returnDate}>{context.returnDate}</time></>}</span><span className="inline-flex items-center gap-1"><Users size={13} aria-hidden="true"/>{context.people} adult(s) · Economy</span></p>}
    </div>
    <a href={edit} className="gth-btn-gold inline-flex min-h-11 shrink-0 items-center justify-center gap-1 px-3 text-xs font-semibold sm:text-sm"><Pencil size={14} aria-hidden="true"/>Edit search</a>
-   <a href={compare} className="gth-btn inline-flex min-h-11 shrink-0 items-center px-3 text-xs font-semibold sm:text-sm">Compare Fares</a>
+   <a href={compare} {...(directCompare?{target:"_blank",rel:"noopener noreferrer sponsored"}:{})} className="gth-btn inline-flex min-h-11 shrink-0 items-center px-3 text-xs font-semibold sm:text-sm">Compare Fares</a>
    {hasArrival&&<a href="#flight-arrival-marketplace" className="gth-btn inline-flex min-h-11 shrink-0 items-center gap-1 px-3 text-xs font-semibold sm:text-sm">Arrival services<ArrowDown size={14} aria-hidden="true"/></a>}
   </div>
  </div></div>;

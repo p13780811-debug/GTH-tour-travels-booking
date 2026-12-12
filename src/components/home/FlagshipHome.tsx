@@ -234,7 +234,7 @@ export default function FlagshipHome() {
       <PartnerSpotlight placement="home" />
       <footer className={styles.cityFooter}>
         <div className={styles.cityOverlay}/>
-        <div className={styles.footerContent}>
+        <div data-nosnippet="" className={styles.footerContent}>
           <p className={styles.footerEyebrow}>One global vision. Four connected platforms.</p>
           <Link href="/mega-aggregator" className={styles.portalLink}><Globe2 aria-hidden="true" size={28}/><span>Enter the GTH PRO Ecosystem</span><ArrowUpRight aria-hidden="true" size={25}/></Link>
           <p className={styles.footerCategory}>Real Estate <span>·</span> Travel <span>·</span> Tenders <span>·</span> Tickets</p>

@@ -20,9 +20,10 @@ test("static fallback spans all requested verticals, no fabricated codes, no net
  const {loadDeals}=load("src/lib/travel/deals-feed.ts");
  const {payload,ttl}=await loadDeals();
  assert.equal(payload.source,"approved_config");assert.equal(payload.apiLinks,0);assert.equal(ttl,300);
- assert.equal(payload.offers.length,30);
+ assert.equal(payload.offers.length,29);
  for(const category of ["Flights","Hotels","Trains & buses","Tours & experiences","Transfers"])assert.ok(payload.offers.some(x=>x.category===category));
  assert.ok(payload.offers.every(x=>x.kind==="partner_search"&&!x.code));
+ assert.ok(payload.offers.every(x=>x.id!=="ekta"&&!x.href.toLowerCase().includes("ekta"+"traveling")));
 });
 test("official API batches, credentials server-side, unsafe and unassociated URLs rejected",async()=>{
  const {loadDeals}=load("src/lib/travel/deals-feed.ts",env);
@@ -40,9 +41,9 @@ test("official API batches, credentials server-side, unsafe and unassociated URL
 test("complete link refresh uses 12h TTL; upstream errors preserve same fallback",async()=>{
  const {loadDeals}=load("src/lib/travel/deals-feed.ts",env);
  const ok=await loadDeals(Date.now(),async(url,init)=>Response.json({code:"success",result:{marker:123,trs:456,links:JSON.parse(init.body).links.map(x=>({url:x.url,code:"success",partner_url:"https://tpo.lv/abc123"}))}}));
- assert.equal(ok.ttl,43200);assert.equal(ok.payload.apiLinks,18);
+ assert.equal(ok.ttl,43200);assert.equal(ok.payload.apiLinks,17);
  const failed=await loadDeals(Date.now(),async()=>{throw Error("offline");});
- assert.equal(failed.payload.source,"approved_config");assert.equal(failed.payload.offers.length,30);
+ assert.equal(failed.payload.source,"approved_config");assert.equal(failed.payload.offers.length,29);
 });
 test("fixed cache key rejects arbitrary parameters and private request headers",()=>{
  const {publicReadCacheKey}=load("src/lib/security/public-edge-cache.ts");

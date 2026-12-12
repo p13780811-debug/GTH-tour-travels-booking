@@ -75,7 +75,7 @@ test("final editorial guide booking step uses only existing approved partner des
  const handoff=read("src/components/travel/GuidePartnerHandoffs.tsx");
  const registry=read("src/lib/flights/partners.ts");
  assert.match(detail,/<GuidePartnerHandoffs city=\{city\}\/>/);
- for(const slug of ["klook","wegotrip","aviasales","welcome","ekta","yesim"]){
+ for(const slug of ["klook","wegotrip","aviasales","welcome","yesim"]){
   assert.ok(handoff.includes('slug:"'+slug+'"'),"Missing displayed program "+slug);
   assert.ok(registry.includes('slug: "'+slug+'"'),"Missing approved source program "+slug);
  }

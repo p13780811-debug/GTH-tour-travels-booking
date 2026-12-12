@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {ArrowUpRight,CarFront,Compass,Hotel,Plane,ShieldCheck,Ticket,Wifi} from "lucide-react";
+import {ArrowUpRight,CarFront,Compass,Hotel,Plane,Ticket,Wifi} from "lucide-react";
 import {findFlightPartner} from "@/lib/flights/partners";
 
 /**
@@ -13,7 +13,6 @@ const featured = [
  {slug:"wegotrip",title:"Audio & self-guided tours",description:"Compare independently operated experiences",Icon:Compass,host:"wegotrip.tpo.lv"},
  {slug:"aviasales",title:"Compare flights",description:"Search flights and choose a booking provider",Icon:Plane,host:"aviasales.tpo.lv"},
  {slug:"welcome",title:"Airport transfers",description:"Check pickup locations and service terms",Icon:CarFront,host:"tpo.lv"},
- {slug:"ekta",title:"Travel insurance",description:"Check policy eligibility, coverage and exclusions",Icon:ShieldCheck,host:"ektatraveling.tpo.lv"},
  {slug:"yesim",title:"Travel eSIM",description:"Review device support and destination coverage",Icon:Wifi,host:"yesim.tpo.lv"},
 ] as const;
 
@@ -58,9 +57,9 @@ export default function GuidePartnerHandoffs({city}:{city:string|null}){
     </a>)}
   </div>
   <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">
-   Affiliate disclosure: GTH PRO may earn a commission for eligible partner bookings.
+   <span data-nosnippet="">Affiliate disclosure: GTH PRO may earn a commission for eligible partner bookings.
    We do not issue tickets, hotel vouchers, transfer confirmations or insurance policies.{" "}
-   <Link href="/affiliate-disclosure" className="underline">Read the full disclosure</Link>.
+   <Link href="/affiliate-disclosure" className="underline">Read the full disclosure</Link>.</span>
   </p>
  </section>;
 }

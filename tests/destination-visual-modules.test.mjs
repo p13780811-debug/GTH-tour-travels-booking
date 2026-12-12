@@ -61,19 +61,19 @@ test("any arrival city scopes supplier photos and both tracked offers to the sam
  const media=load("src/lib/tours/supplier-products.ts",{"../router/deepLinkFactory":factory});
  const sampled=[];
  const {prepareSights}=load("src/components/travel/DestinationVisualModules.tsx",{
-  "react/jsx-runtime":{},"server-only":{},"next/cache":{unstable_cache:fn=>fn},
+  "@/lib/media/image-header":load("src/lib/media/image-header.ts",{},{Uint8Array}),"react/jsx-runtime":{},"server-only":{},"next/cache":{unstable_cache:fn=>fn},
   "@/lib/router/deepLinkFactory":factory,"@/lib/tours/supplier-catalog":{},
   "@/lib/tours/supplier-products":media,
   "@/lib/tours/destination-supplier-identity":load("src/lib/tours/destination-supplier-identity.ts"),
   "@/lib/travel/destination-visual-policy.mjs":policy,
   "@/lib/travel/partner-banners":banners,"./DestinationSightCarousel":{}
- },{fetch:async image=>{
+ },{crypto,Uint8Array,fetch:async image=>{
   sampled.push(image);
-  return new Response(null,{status:image.endsWith("2.jpg")?404:200,headers:{"content-type":"image/jpeg"}});
+  return new Response(image.endsWith("5.jpg")?"invalid":readFileSync("public/images/cities/kolkata.jpg"),{status:image.endsWith("2.jpg")?404:200,headers:{"content-type":"image/jpeg"}});
  }});
  for(const [name,code,country] of [["Lisbon","PT","Portugal"],["Kolkata","IN","India"],["Bangkok","TH","Thailand"]]){
   const row=(id,region)=>({id,name:"Museum "+id,city:{name,country:region},image:media.WEGOTRIP_API.split("/api/")[0]+"/media/"+id+".jpg"});
-  const cards=await prepareSights(name,code,{rows:[row(1,country),row(2,country),row(3,"Elsewhere")],products:[]});
+  const cards=await prepareSights(name,code,{rows:[row(1,country),row(2,country),row(3,"Elsewhere"),row(4,country),row(5,country)],products:[]});
   assert.equal(cards.length,1);assert.equal(cards[0].title,"Museum 1");
   const offers=banners.destinationBanners(name,country,code);
   assert.equal(offers.length,2);
@@ -86,6 +86,6 @@ test("any arrival city scopes supplier photos and both tracked offers to the sam
   }
   assert.equal(providers.size,2);
  }
- assert.equal(sampled.length,6);
+ assert.equal(sampled.length,12);
  assert.ok(sampled.every(url=>!url.endsWith("3.jpg")));
 });
