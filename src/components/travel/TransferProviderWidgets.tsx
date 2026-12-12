@@ -128,7 +128,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
   }
 
   return (
-    <section aria-labelledby="transfer-provider-heading" className={"gth-glass mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
+    <section aria-labelledby="transfer-provider-heading" className={"gth-glass max-md:overflow-visible! max-md:bg-none! max-md:shadow-none! max-md:before:hidden mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
       <span id="transfer-widget-options" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-airport" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-additional" aria-hidden="true" className="block h-0 scroll-mt-24" />
@@ -171,7 +171,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
         </button>
       </div>
 
-      <div className="mt-5 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
+      <div className="mt-5 w-full min-w-0 rounded-xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
         <h3 className="font-semibold">{widgets[active].title}</h3>
         <p className="mt-2 text-xs leading-6 text-[var(--text-soft)]">
           Choose pickup, drop-off and passengers in the supplier form. Confirm the travel date and time before payment.
@@ -184,7 +184,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
             The search form could not display. Try another search option or continue to a listed booking service below.
           </p>
         )}
-        <div key={active} ref={host} aria-label={widgets[active].title} className={"mx-auto mt-4 w-full min-w-0 max-w-full [&_iframe]:max-w-full [&_iframe]:w-full "+(dedicated?"overflow-visible":"overflow-x-auto")} />
+        <div key={active} ref={host} aria-label={widgets[active].title} className={"mx-auto mt-4 w-full min-w-0 max-w-full max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full [&_iframe]:w-full "+(dedicated?"overflow-visible":"md:overflow-x-auto")} />
         {active === "airport" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
             <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-soft)]">
