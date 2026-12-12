@@ -13,11 +13,11 @@ import GroundTravelNav from "@/components/travel/GroundTravelNav";
 
 export const metadata: Metadata = {
   title: "Worldwide Car Rental & Self-Drive Booking | GTH PRO Travel",
-  description: "Plan airport car hire, self-drive rentals, family cars and one-way rentals worldwide. Compare GTH Mobility rental-search options and confirm actual vehicle prices and booking conditions with the chosen provider.",
+  description: "Explore worldwide car rental options for airport pickups, city breaks, family trips and one-way journeys. Compare vehicle options and rental terms.",
   alternates: { canonical: "/cars" },
   openGraph: {
     title: "Global Car Rentals & Airport Pickup | GTH PRO",
-    description: "Find car-rental providers, plan dates and pickup locations, and compare terms with trusted rental websites.",
+    description: "Explore worldwide car rental options for airport pickups, city breaks, family trips and one-way journeys. Compare vehicle options and rental terms.",
     images: ["/images/mega/transfers.jpg"],
     type: "website",
   },

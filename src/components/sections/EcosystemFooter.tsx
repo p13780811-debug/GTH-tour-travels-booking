@@ -35,7 +35,7 @@ export default function EcosystemFooter() {
   return (
     <>
     <footer aria-label="GTH PRO ecosystem navigation" className="border-t border-[var(--border)] bg-[var(--card)]/65">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-18">
+      <div data-nosnippet="" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-18">
         <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
           <div className="max-w-sm">
             <Link href="/" className="inline-flex items-center gap-3 text-2xl font-bold tracking-[0.13em] text-[var(--text)]">

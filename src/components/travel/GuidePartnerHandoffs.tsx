@@ -58,9 +58,9 @@ export default function GuidePartnerHandoffs({city}:{city:string|null}){
     </a>)}
   </div>
   <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">
-   Affiliate disclosure: GTH PRO may earn a commission for eligible partner bookings.
+   <span data-nosnippet="">Affiliate disclosure: GTH PRO may earn a commission for eligible partner bookings.
    We do not issue tickets, hotel vouchers, transfer confirmations or insurance policies.{" "}
-   <Link href="/affiliate-disclosure" className="underline">Read the full disclosure</Link>.
+   <Link href="/affiliate-disclosure" className="underline">Read the full disclosure</Link>.</span>
   </p>
  </section>;
 }

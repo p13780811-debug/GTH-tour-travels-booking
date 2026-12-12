@@ -18,9 +18,9 @@ import { ArrowRight, ArrowUpRight, BookOpen, BusFront, CarFront, Compass, Globe2
 
 export const metadata: Metadata = {
   title: "Global Travel | Flights, Hotels, Tours & More | GTH PRO",
-  description: "GTH PRO Travel connects international flight search, hotels, tours, destinations, ground transport, insurance and travel guides in a single destination.",
+  description: "Plan your next journey with GTH PRO: explore flights, hotels, tours, destination guides, airport transfers and ground transport around the world.",
   alternates: { canonical: "/travel" },
-  openGraph: { title: "GTH PRO Travel — Explore the World", description: "One connected travel destination for flights, hotels and experiences.", images: ["/maldives-bg.jpg"] },
+  openGraph: { title: "GTH PRO Travel — Explore the World", description: "Plan your next journey with GTH PRO: explore flights, hotels, tours, destination guides, airport transfers and ground transport around the world.", images: ["/maldives-bg.jpg"] },
 };
 
 const services = [

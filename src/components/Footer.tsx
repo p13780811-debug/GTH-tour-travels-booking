@@ -4,7 +4,7 @@ export default function Footer() {
     return (
         <footer className="bg-[#050505] border-t border-white/10 pt-10 pb-8 px-10">
             {/* 🟢 Neon Dot at the Top - Clean Version */}
-            <div className="flex items-center gap-2 mb-8 border-b border-white/5 pb-6">
+            <div data-nosnippet="" className="flex items-center gap-2 mb-8 border-b border-white/5 pb-6">
                 <span className="relative flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00FF41] opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-3 w-3 bg-[#00FF41]"></span>
@@ -14,7 +14,7 @@ export default function Footer() {
                 </span>
             </div>
 
-            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 text-white">
+            <div data-nosnippet="" className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 text-white">
                 <div>
                     <h2 className="text-xl font-bold">GTH <span className="text-[#00FF41]">PRO</span></h2>
                     <p className="text-xs text-gray-400 mt-4 leading-relaxed">
@@ -39,7 +39,7 @@ export default function Footer() {
                     </ul>
                 </div>
 
-                <div className="gth-glass/5 p-4 rounded-xl border border-white/10">
+                <div data-nosnippet="" className="gth-glass/5 p-4 rounded-xl border border-white/10">
                     <h3 className="text-sm font-semibold mb-2">Security Priority</h3>
                     <p className="text-[10px] text-gray-400 leading-tight">
                         Government-standard encryption and secure data masking enabled for all transactions. your information is protected with the highest level of integrity.
@@ -47,7 +47,7 @@ export default function Footer() {
                 </div>
             </div>
 
-            <div className="mt-12 pt-6 border-t border-white/5 text-center">
+            <div data-nosnippet="" className="mt-12 pt-6 border-t border-white/5 text-center">
                 <p className="text-[10px] text-gray-600 uppercase tracking-widest">
                     © 2026 GTH PRO. All Rights Reserved.
                 </p>

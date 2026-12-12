@@ -28,9 +28,9 @@ import { readDirectoryWithRecovery } from "./directory-read-recovery";
 export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Global Destinations & Travel Discovery | GTH PRO",
-  description: "Explore curated destinations, city guides, stays and travel experiences with GTH PRO. Confirm live inventory and prices with each booking provider.",
+  description: "Find your next destination with GTH PRO city guides, travel inspiration, hotel discovery, local experiences and practical tips for planning your trip.",
   alternates: { canonical: "/destinations" },
-  openGraph: { title: "Global Destinations | GTH PRO", description: "Explore destinations with travel guides and source-backed hotel and tour discovery.", type: "website", url: "/destinations", images: ["/images/global-city.jpg"] },
+  openGraph: { title: "Global Destinations | GTH PRO", description: "Find your next destination with GTH PRO city guides, travel inspiration, hotel discovery, local experiences and practical tips for planning your trip.", type: "website", url: "/destinations", images: ["/images/global-city.jpg"] },
   twitter: { card: "summary_large_image", title: "Global Destinations | GTH PRO", images: ["/images/global-city.jpg"] },
 };
 

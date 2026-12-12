@@ -8,7 +8,7 @@ const portfolioUrl = "https://gth-pro-portfolio.pages.dev/"
 
 export default function RealEstateFooter() {
   return <footer className={`${styles.estateFooter} border-t border-[var(--border)] pt-10 pb-28 md:pb-10`}>
-    <div className="gth-container">
+    <div data-nosnippet="" className="gth-container">
       <div className="grid gap-8 md:grid-cols-3">
         <div>
           <Link href="/real-estate" className="gold-text text-lg font-bold">GTH PRO Global Real Estate</Link>

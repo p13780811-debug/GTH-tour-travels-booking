@@ -54,7 +54,7 @@ export default function PartnerSpotlight({ placement, mediaSession = createMedia
     <PublicWebVitals/>
     <header className={styles.heading}>
       <div><h2 id={"partners-" + placement}>Travel offers</h2>
-        <p>GTH PRO may earn a commission on eligible bookings. <a href="/affiliate-disclosure">Affiliate disclosure</a></p>
+        <p><span data-nosnippet="">GTH PRO may earn a commission on eligible bookings. <a href="/affiliate-disclosure">Affiliate disclosure</a></span></p>
       </div>
       <PromotionControls placement={placement}/>
     </header>
