@@ -1,3 +1,5 @@
+import DestinationVisualModules from "@/components/travel/DestinationVisualModules";
+import {Suspense as VisualSuspense} from "react";
 import {redirect} from "next/navigation";
 import type {Metadata} from "next";
 import Link from "next/link";
@@ -35,6 +37,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
    {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/app/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
    {isKiwiView?<KiwiFlightResults returnPath="/app/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
    <FlightArrivalMarketplace context={arrivalContext} surface="app"/>
+   {arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/app/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
    <p className="mt-5 text-xs text-[var(--text-soft)]">Check final fares and baggage rules with the booking provider. <Link href="/affiliate-disclosure" className="underline">Booking disclosure</Link>.</p>
   </div>

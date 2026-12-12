@@ -1,5 +1,3 @@
-import DestinationVisualModules from "@/components/travel/DestinationVisualModules";
-import {Suspense as VisualSuspense} from "react";
 import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import PhotoCredits from "@/components/media/PhotoCredits";
@@ -276,7 +274,6 @@ export default async function DestinationPage({ params, searchParams }: Props) {
         <DestinationSupplierPicks city={destination.name} country={destination.country} countryCode={destination.countryCode}/>
       </Suspense>
 
-      <VisualSuspense fallback={null}><DestinationVisualModules city={destination.name} countryCode={destinationCountryCode(destination.country,destination.countryCode)}/></VisualSuspense>
       {mobility&&<CityMobility city={mobility} compact/>}
 
       {city ? <CitySpineHub city={city} locale={locale} travelParams={stayParams} compactLinks/> :
