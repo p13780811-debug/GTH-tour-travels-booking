@@ -20,7 +20,14 @@ const origin=process.env.GTH_CONNECTED_QA_ORIGIN||"http://127.0.0.1:4212",eviden
 assert.equal(new URL(origin).hostname,"127.0.0.1");await mkdir(evidence,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.GTH_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 const scenarios=[],errors=[],forbidden=[];let travelRsc=0,hotelDiscovery=0,experienceReads=0,arrivalReads=0,arrivalStatus=200;
-const trip="tripCountry=IN&tripCity=Mumbai&tripStart=2026-12-10&tripEnd=2026-12-14&tripRooms=2&tripAdults=2&tripChildren=4,9&tripCurrency=USD&tripFrom=LHR&tripTo=BOM";
+// Exercise the same four-night itinerary on every run, including across year boundaries.
+const runTime = Date.now();
+const dateAtOffset = days => new Date(runTime + days * 86_400_000).toISOString().slice(0, 10);
+const checkIn = dateAtOffset(30), checkOut = dateAtOffset(34), visitDate = dateAtOffset(40);
+const dayMonth = date => date.slice(8, 10) + date.slice(5, 7);
+const departure = dayMonth(checkIn), returning = dayMonth(checkOut);
+const dubaiRoundTrip = `/search/BOM${departure}DXB${returning}1`;
+const trip=`tripCountry=IN&tripCity=Mumbai&tripStart=${checkIn}&tripEnd=${checkOut}&tripRooms=2&tripAdults=2&tripChildren=4,9&tripCurrency=USD&tripFrom=LHR&tripTo=BOM`;
 const avia=String.raw`document.getElementById('tpwl-search').innerHTML='<p>Existing Aviasales fixture</p>';document.getElementById('tpwl-tickets').innerHTML='<p>Existing result container</p>';`;
 const route=async r=>{
  const url=new URL(r.request().url());
@@ -60,10 +67,10 @@ try{
   await page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true}).waitFor();
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"], iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
   const searchHref=new URL(await page.locator('[data-gth-hosted-hotel-search="true"] a').getAttribute("href"));
-  assert.equal(searchHref.hostname,"hotel.gthproglobal.com");assert.equal(searchHref.searchParams.get("language"),"en");assert.equal(searchHref.searchParams.get("currency"),"INR");
+  assert.equal(searchHref.hostname,"hotel.gthproglobal.com");assert.equal(searchHref.searchParams.get("language"),"en");assert.equal(searchHref.searchParams.get("currency"),"USD");
   assert.equal(await page.locator('script[data-gth-white-label]').count(),0,"hub must not duplicate the existing flight widget");
   const roomHref=await page.getByRole("link",{name:/See rooms & availability/}).first().getAttribute("href"),hotel=new URL(roomHref);
-  assert.equal(hotel.hostname,"hotel.gthproglobal.com");assert.match(hotel.pathname,/lpfixtureIN/);assert.equal(hotel.searchParams.get("checkin"),"2026-12-10");assert.equal(hotel.searchParams.get("currency"),"USD");assert.equal(JSON.parse(atob(hotel.searchParams.get("occupancies"))).length,2);
+  assert.equal(hotel.hostname,"hotel.gthproglobal.com");assert.match(hotel.pathname,/lpfixtureIN/);assert.equal(hotel.searchParams.get("checkin"),checkIn);assert.equal(hotel.searchParams.get("currency"),"USD");assert.equal(JSON.parse(atob(hotel.searchParams.get("occupancies"))).length,2);
   assert.equal(await page.locator('[data-gth-hosted-hotel-search="true"]').count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,"no horizontal overflow "+width+theme);
   await page.locator("#travel-search").screenshot({path:evidence+`/hotels-${width}-${theme}.png`});
@@ -73,13 +80,13 @@ try{
   const flight=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
   assert.equal(flight.origin,origin);assert.equal(flight.pathname,"/go/marketplace");
   assert.equal(flight.searchParams.get("mode"),"flights");assert.equal(flight.searchParams.get("from"),"LHR");
-  assert.equal(flight.searchParams.get("to"),"BOM");assert.equal(flight.searchParams.get("start"),"2026-12-10");assert.equal(flight.searchParams.get("end"),"2026-12-14");
+  assert.equal(flight.searchParams.get("to"),"BOM");assert.equal(flight.searchParams.get("start"),checkIn);assert.equal(flight.searchParams.get("end"),checkOut);
   const worldResponse=await fetch(flight,{redirect:"manual"});assert.equal(worldResponse.status,303);
-  const world=new URL(worldResponse.headers.get("location"));assert.equal(world.origin,"https://www.aviasales.com");assert.equal(world.pathname,"/search/LHR1012BOM14121");assert.equal(world.searchParams.get("marker"),"12345");assert.match(worldResponse.headers.get("cache-control")||"",/no-store/);
+  const world=new URL(worldResponse.headers.get("location"));assert.equal(world.origin,"https://www.aviasales.com");assert.equal(world.pathname,`/search/LHR${departure}BOM${returning}1`);assert.equal(world.searchParams.get("marker"),"12345");assert.match(worldResponse.headers.get("cache-control")||"",/no-store/);
   assert.equal(flight.searchParams.get("people"),"1");
   const fallback=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
   assert.equal(fallback.hostname,"www.aviasales.com");
-  assert.equal(fallback.pathname,"/search/LHR1012BOM14121");
+  assert.equal(fallback.pathname,`/search/LHR${departure}BOM${returning}1`);
   assert.equal(await page.getByRole("link",{name:"Continue booking",exact:true}).getAttribute("href"),"https://hotel.gthproglobal.com");
   assert.equal(await page.getByRole("combobox",{name:"From",exact:true}).count(),1);
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:evidence+`/flights-${width}-${theme}.png`});
@@ -101,6 +108,21 @@ try{
   await page.close();scenarios.push({width,theme,realProductCards:true,destinationCollections:4,flightForm:true,correctTabTheme:true,hotelDates:true,flightsHandoff:true,experienceCity:true,keyboard:true,opaqueOptions:true,noOverflow:true});
  }
  const page=await browser.newPage({viewport:{width:390,height:844}});page.on("pageerror",error=>errors.push(error.message));await page.context().route("**/*",route);
+ // A stale shared itinerary must discard the invalid dates and keep a valid currency.
+ const staleCheckIn = dateAtOffset(-2), staleCheckOut = dateAtOffset(-1);
+ const staleTrip = new URLSearchParams(trip);
+ staleTrip.set("tripStart", staleCheckIn);
+ staleTrip.set("tripEnd", staleCheckOut);
+ await page.goto(origin + "/travel?" + staleTrip, {waitUntil:"networkidle"});
+ const staleLink = page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link", {name:"Find rooms", exact:true});
+ const staleHref = new URL(await staleLink.getAttribute("href"));
+ assert.equal(staleHref.protocol, "https:");
+ assert.equal(staleHref.host, "hotel.gthproglobal.com");
+ assert.equal(staleHref.username, "");
+ assert.equal(staleHref.password, "");
+ assert.equal(staleHref.searchParams.get("currency"), "USD");
+ assert.equal(staleHref.searchParams.has("checkin"), false);
+ assert.equal(staleHref.searchParams.has("checkout"), false);
  await page.goto(origin+"/travel?"+trip,{waitUntil:"networkidle"});
  await page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true}).waitFor();
  assert.equal(await page.getByRole("button",{name:"Find stays",exact:true}).count(),0,"old duplicate hotel form is not rendered");
@@ -108,9 +130,9 @@ try{
  await page.waitForURL(url=>url.hostname==="hotel.gthproglobal.com"&&url.pathname==="/hotels");
  const supplierHotel=new URL(page.url());
  assert.equal(supplierHotel.searchParams.get("placeId"),"ChIJwe1EZjDG5zsRaYxkjY_tpF0");
- assert.equal(supplierHotel.searchParams.get("checkin"),"2026-12-10");
- assert.equal(supplierHotel.searchParams.get("checkout"),"2026-12-14");
- assert.equal(supplierHotel.searchParams.get("currency"),"INR");
+ assert.equal(supplierHotel.searchParams.get("checkin"),checkIn);
+ assert.equal(supplierHotel.searchParams.get("checkout"),checkOut);
+ assert.equal(supplierHotel.searchParams.get("currency"),"USD");
  assert.deepEqual(JSON.parse(atob(supplierHotel.searchParams.get("occupancies"))).map(x=>x.adults),[2,2]);
  assert.ok(!supplierHotel.searchParams.has("city"),"Never invent a supplier placeId from a typed city");
  // Desktop must open exactly the same hosted supplier results (not embed another GTH results page).
@@ -134,7 +156,7 @@ try{
  await page.waitForURL(url=>url.searchParams.get("travelMode")==="experiences");
  await page.reload({waitUntil:"networkidle"});assert.equal(await page.getByRole("tab",{name:"Experiences",exact:true}).getAttribute("aria-selected"),"true");
  await page.getByRole("tab",{name:"Flights",exact:true}).click();await page.getByRole("tab",{name:"Experiences",exact:true}).click();assert.match(await page.getByRole("link",{name:"All experiences",exact:true}).getAttribute("href"),/city=London/);
- await page.locator('input[name="tripVisitDate"]').fill("2026-12-20");await page.getByRole("button",{name:"Find experiences"}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")==="2026-12-20");
+ await page.locator('input[name="tripVisitDate"]').fill(visitDate);await page.getByRole("button",{name:"Find experiences"}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")===visitDate);
  await page.goto(origin+"/travel?tripCity=Dubai",{waitUntil:"networkidle"});
  await page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link",{name:"Find rooms",exact:true}).waitFor();
  await page.goto(origin+"/flights",{waitUntil:"networkidle"});await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.locator("#flight-comparison form").count(),0);
@@ -186,20 +208,20 @@ try{
  await from.fill("London");await page.keyboard.press("ArrowUp");assert.equal(await from.getAttribute("aria-activedescendant"),await page.getByRole("listbox",{name:"From suggestions",exact:true}).getByRole("option").last().getAttribute("id"));await page.keyboard.press("Escape");
  await from.fill("LHR");await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");assert.equal(await from.inputValue(),"London (LHR)");
  await to.fill("BOM");await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");assert.equal(await to.inputValue(),"Mumbai (BOM)");
- await page.locator('input[name="tripStart"]').fill("2026-12-10");
+ await page.locator('input[name="tripStart"]').fill(checkIn);
  let handoff=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
  assert.equal(handoff.pathname,"/go/marketplace");
  assert.equal(handoff.searchParams.get("from"),"LHR");assert.equal(handoff.searchParams.get("to"),"BOM");
- assert.equal(handoff.searchParams.get("start"),"2026-12-10");assert.equal(handoff.searchParams.has("end"),false);
- const oneWayResponse=await fetch(handoff,{redirect:"manual"});assert.equal(oneWayResponse.status,303);const oneWayTarget=new URL(oneWayResponse.headers.get("location"));assert.equal(oneWayTarget.origin,"https://www.aviasales.com");assert.equal(oneWayTarget.pathname,"/search/LHR1012BOM1");assert.equal(oneWayTarget.searchParams.get("marker"),"12345");
+ assert.equal(handoff.searchParams.get("start"),checkIn);assert.equal(handoff.searchParams.has("end"),false);
+ const oneWayResponse=await fetch(handoff,{redirect:"manual"});assert.equal(oneWayResponse.status,303);const oneWayTarget=new URL(oneWayResponse.headers.get("location"));assert.equal(oneWayTarget.origin,"https://www.aviasales.com");assert.equal(oneWayTarget.pathname,`/search/LHR${departure}BOM1`);assert.equal(oneWayTarget.searchParams.get("marker"),"12345");
  await page.getByRole("radio",{name:"Round trip",exact:true}).check();assert.equal(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),"#travel-search");
- await page.locator('input[name="tripEnd"]').fill("2026-12-14");
+ await page.locator('input[name="tripEnd"]').fill(checkOut);
  await page.getByRole("button",{name:"Swap departure and arrival airports"}).click();
  handoff=new URL(await page.getByRole("link",{name:"Search flights",exact:true}).getAttribute("href"),origin);
- assert.equal(handoff.searchParams.get("from"),"BOM");assert.equal(handoff.searchParams.get("to"),"LHR");assert.equal(handoff.searchParams.get("end"),"2026-12-14");
+ assert.equal(handoff.searchParams.get("from"),"BOM");assert.equal(handoff.searchParams.get("to"),"LHR");assert.equal(handoff.searchParams.get("end"),checkOut);
  const fallbackAfterSwap=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
  assert.equal(fallbackAfterSwap.origin,"https://www.aviasales.com");
- assert.equal(fallbackAfterSwap.pathname,"/search/BOM1012LHR14121");
+ assert.equal(fallbackAfterSwap.pathname,`/search/BOM${departure}LHR${returning}1`);
  await page.getByRole("button",{name:"Plan a flight to Dubai",exact:true}).click();assert.equal(await to.inputValue(),"Dubai (DXB)");
  // Verify the existing provider link before navigating across origins. An external
  // browser popup can remain at url="" temporarily even after DOMContentLoaded.
@@ -214,23 +236,23 @@ try{
  assert.equal(handoffResponse.status,303);
  const outbound=new URL(handoffResponse.headers.get("location"));
  assert.equal(outbound.origin,"https://www.aviasales.com");
- assert.equal(outbound.pathname,"/search/BOM1012DXB14121");
+ assert.equal(outbound.pathname,dubaiRoundTrip);
  assert.equal(outbound.searchParams.get("marker"),"12345");
  // Separately exercise the original 12Go flight endpoint so worldwide routing cannot regress it.
- const twelveGo=await fetch(origin+"/go/transport/search?mode=flight&from=Mumbai&to=Dubai&date=2026-12-10&people=1",{redirect:"manual"});assert.equal(twelveGo.status,303);const twelveGoTarget=new URL(twelveGo.headers.get("location"));assert.equal(twelveGoTarget.origin,"https://transport.gthproglobal.com");assert.equal(twelveGoTarget.pathname,"/en/flights/mumbai/dubai");assert.equal(twelveGoTarget.searchParams.get("date"),"2026-12-10");assert.equal(twelveGoTarget.searchParams.get("people"),"1");assert.equal(twelveGoTarget.searchParams.has("z"),false);assert.match(twelveGo.headers.get("cache-control")||"",/no-store/);
+ const twelveGo=await fetch(origin+`/go/transport/search?mode=flight&from=Mumbai&to=Dubai&date=${checkIn}&people=1`,{redirect:"manual"});assert.equal(twelveGo.status,303);const twelveGoTarget=new URL(twelveGo.headers.get("location"));assert.equal(twelveGoTarget.origin,"https://transport.gthproglobal.com");assert.equal(twelveGoTarget.pathname,"/en/flights/mumbai/dubai");assert.equal(twelveGoTarget.searchParams.get("date"),checkIn);assert.equal(twelveGoTarget.searchParams.get("people"),"1");assert.equal(twelveGoTarget.searchParams.has("z"),false);assert.match(twelveGo.headers.get("cache-control")||"",/no-store/);
  assert.match(handoffResponse.headers.get("cache-control")||"",/no-store/);
  const alternate=new URL(await page.getByRole("link",{name:"Advanced flight search",exact:true}).getAttribute("href"));
  assert.equal(alternate.origin,"https://www.aviasales.com");
- assert.equal(alternate.pathname,"/search/BOM1012DXB14121");
+ assert.equal(alternate.pathname,dubaiRoundTrip);
  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),originalLink.click()]);
- await bookingPage.waitForURL(url=>url.hostname==="www.aviasales.com"&&url.pathname==="/search/BOM1012DXB14121",{timeout:15000});
+ await bookingPage.waitForURL(url=>url.hostname==="www.aviasales.com"&&url.pathname===dubaiRoundTrip,{timeout:15000});
  const supplier=new URL(bookingPage.url());
  assert.equal(supplier.origin,"https://www.aviasales.com");
- assert.equal(supplier.pathname,"/search/BOM1012DXB14121");
+ assert.equal(supplier.pathname,dubaiRoundTrip);
  // Supplier may strip the public affiliate parameter after attribution.
  await bookingPage.close();
  await page.goto(origin+"/travel?travelMode=experiences&"+trip,{waitUntil:"networkidle"});await page.locator("[data-experience-product]").first().waitFor();
- await page.locator('input[name="tripVisitDate"]').fill("2026-12-20");await page.getByRole("button",{name:"Find experiences",exact:true}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")==="2026-12-20");assert.match(page.url(),/tripEnd=2026-12-14/);
+ await page.locator('input[name="tripVisitDate"]').fill(visitDate);await page.getByRole("button",{name:"Find experiences",exact:true}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")===visitDate);assert.equal(new URL(page.url()).searchParams.get("tripEnd"),checkOut);
  const before=await fetch("http://127.0.0.1:4313/__fixture").then(r=>r.json());for(let i=0;i<10;i++)assert.equal((await fetch(origin+"/api/travel/experiences?city=Mumbai")).status,200);const after=await fetch("http://127.0.0.1:4313/__fixture").then(r=>r.json());assert.equal(after.requests,before.requests,"warm gallery views do not repeat public supplier calls");
  await page.close();assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[]);
  const results={scenarios,appliedCityAndReload:true,invalidDraftBlocked:true,airportKeyboardAndSwap:true,oneWayAndRoundTrip:true,visitDateIndependent:true,tabServerRerenders:travelRsc,experienceReads,warmCatalogueAdditionalCalls:after.requests-before.requests,missingCountryHonest:true,hostedHotelSearch:true,originalFlightsRetained:true,paidApiRequests:forbidden,errors,fixtureOnly:true};await writeFile(evidence+"/results.json",JSON.stringify(results,null,2));console.log(JSON.stringify(results));

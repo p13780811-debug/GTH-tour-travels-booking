@@ -9,8 +9,10 @@ const noStore={"Cache-Control":"private, no-store","X-Content-Type-Options":"nos
 const cacheHeaders={"Cache-Control":"public, max-age=86400, s-maxage=604800","X-Content-Type-Options":"nosniff"};
 const crawler=/bot|crawler|spider|slurp|preview|headless|curl|wget|python-requests|facebookexternalhit/i;
 export async function GET(request:Request){
- const iata=parseAirportIataQuery(new URL(request.url).searchParams),airport=resolveWorldwideAirport(iata);
+ const iata=parseAirportIataQuery(new URL(request.url).searchParams);
  if(!iata)return Response.json({error:"Invalid IATA code"},{status:400,headers:noStore});
+ const airport=await Promise.resolve().then(()=>resolveWorldwideAirport(iata)).catch(()=>undefined);
+ if(airport===undefined)return Response.json({error:"Airport reference temporarily unavailable"},{status:503,headers:noStore});
  if(!airport)return Response.json({error:"Airport not found"},{status:404,headers:noStore});
  const scope={country:airport.countryCode,city:airport.city,page:1};
  const empty={scope,nearby:[],items:[],available:true,partial:true,placeId:null};

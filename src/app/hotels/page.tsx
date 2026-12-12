@@ -395,7 +395,7 @@ function HotelsContent() {
                     </div></div>
                     {/* Destination booking guidance is owned by the existing supplier SearchBar. */}
                     {/* SEARCH */}
-                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience currency={currency} searchPath={workspacePath} directHandoff><HotelOptionSelector currency={currency} embedded/></HotelBookingExperience></div>}
+                    {hotelMode === "booking" && <div id="hotel-booking-experience" className="scroll-mt-24"><HotelBookingExperience currency={currency} searchPath={workspacePath} directHandoff><HotelOptionSelector currency={currency} marketplaceMode embedded/></HotelBookingExperience></div>}
                     {hotelMode === "directory" && <div className="mt-8 gth-glass border border-[var(--border)] rounded-3xl p-3 md:p-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto] gap-3">
                             <div className="flex items-center gap-3 bg-[var(--card)] rounded-2xl px-4 py-4 min-w-0">
@@ -464,7 +464,7 @@ function HotelsContent() {
 <section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={!initialCity} showNearby={!initialCity} />}
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={false} showNearby={!initialCity} />}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>
@@ -815,7 +815,7 @@ function HotelsContent() {
                 </div>
             </section>
             </>}
-            {hotelMode === "directory" && <HotelsDiscoveryPlacement currency={currency} showNearby={false} />}
+            {hotelMode === "directory" && <HotelsDiscoveryPlacement currency={currency} showNearby={false} showOffers={false} />}
         </div>
     );
 }

@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {readFile} from "node:fs/promises";
+import {join} from "node:path";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
 import {buildAirportRows,encodeAirportRows} from "../scripts/build-worldwide-airports.mjs";
-import {createWorldwideAirportResolver,parseAirportIataQuery,validAirportSearch,arrivalDistanceKm} from "../src/lib/flights/arrival-marketplace.ts";
+import {createWorldwideAirportResolver,parseAirportIataQuery,validAirportIata,validAirportSearch,arrivalDistanceKm} from "../src/lib/flights/arrival-marketplace.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const raw=read("src/data/worldwide-airports.json"),rows=JSON.parse(raw),resolver=createWorldwideAirportResolver(rows);
 test("worldwide scheduled commercial dataset is compact and unique",()=>{
@@ -47,4 +50,40 @@ test("client dependency isolation and cache contract",()=>{
  for(const p of ["src/components/flights/FlightAirportHotels.tsx","src/components/flights/FlightStickySearch.tsx","src/components/mobile/MarketplacePlaceField.tsx","src/lib/flights/arrival-marketplace.ts"])assert.doesNotMatch(read(p),/worldwide-airports\.json|worldwide-airports\.server/);
  for(const p of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx"])assert.match(read(p),/resolveWorldwideAirport\(arrivalContext\?\.destination\)/);
  assert.match(read("src/app/api/flights/airport/route.ts"),/public, max-age=86400, s-maxage=604800/);
+});
+
+test("deployment airport asset preserves every row and is not a JS import",()=>{
+ assert.equal(read("public/reference/worldwide-airports.json"),raw);
+ assert.doesNotMatch(read("src/lib/flights/worldwide-airports.server.ts"),/import\s+\w+\s+from\s+["'][^"']+\.json["']/);
+});
+test("server uses the existing asset binding once, validates input and retries a failed load",async()=>{
+ let calls=0,fail=true;
+ const context={env:{GTH_CLOUDFLARE_INGRESS:"1",ASSETS:{fetch:async request=>{calls++;assert.equal(new URL(request.url).pathname,"/reference/worldwide-airports.json");return fail?new Response(null,{status:503}):new Response(raw);}}}};
+ const lib=loadTenderTs("src/lib/flights/worldwide-airports.server.ts",{"server-only":{},"node:fs/promises":{readFile:()=>{throw Error("No Worker filesystem fallback");}},"node:path":{join:()=>{throw Error("No Worker filesystem fallback");}},"./arrival-marketplace":{createWorldwideAirportResolver,validAirportIata:code=>typeof code==="string"&&/^[A-Z]{3}$/.test(code),validAirportSearch}},{globalThis:{[Symbol.for("__cloudflare-context__")]:context}});
+ assert.equal(await lib.resolveWorldwideAirport("invalid"),null);assert.equal(calls,0);
+ await assert.rejects(lib.resolveWorldwideAirport("CCU"),/Airport reference unavailable/);
+ fail=false;
+ const values=await Promise.all([lib.resolveWorldwideAirport("CCU"),lib.resolveWorldwideAirport("DMK"),lib.nearbyWorldwideAirports("DXB"),lib.searchWorldwideAirports("London")]);
+ assert.equal(calls,2);assert.equal(values[0].code,"CCU");assert.equal(values[1].countryCode,"TH");assert.ok(values[2].some(x=>x.airport.code==="SHJ"));assert.ok(values[3].some(x=>x.code==="LHR"));
+ assert.equal(await lib.resolveWorldwideAirport("ZZZ"),null);assert.equal(calls,2);
+});
+
+test("Node runtime reads the actual deployed filesystem asset and preserves airport API contracts",async()=>{
+ let reads=0;
+ const pure={createWorldwideAirportResolver,validAirportIata,validAirportSearch,parseAirportIataQuery};
+ const lib=loadTenderTs("src/lib/flights/worldwide-airports.server.ts",{"server-only":{},"node:fs/promises":{readFile:async(path,encoding)=>{reads++;assert.equal(path,join(process.cwd(),"public","reference","worldwide-airports.json"));return readFile(path,encoding);}},"node:path":{join},"./arrival-marketplace":pure},{globalThis:{},process:{env:{},cwd:()=>process.cwd()}});
+ const result=await Promise.all(["CCU","BOM","GOI","HND","NRT","DXB"].map(code=>lib.resolveWorldwideAirport(code)));
+ assert.deepEqual(result.map(x=>x.code),["CCU","BOM","GOI","HND","NRT","DXB"]);
+ assert.deepEqual(result.map(x=>x.countryCode),["IN","IN","IN","JP","JP","AE"]);
+ assert.equal(reads,1);
+ // TYO is the Tokyo metropolitan code, not a scheduled commercial airport.
+ assert.equal(await lib.resolveWorldwideAirport("TYO"),null);
+ assert.ok((await lib.searchWorldwideAirports("Tokyo")).some(x=>x.code==="HND"));
+ const detail=loadTenderTs("src/app/api/flights/airport/route.ts",{"@/lib/flights/arrival-marketplace":pure,"@/lib/flights/worldwide-airports.server":lib});
+ const search=loadTenderTs("src/app/api/flights/airport-search/route.ts",{"@/lib/flights/arrival-marketplace":pure,"@/lib/flights/worldwide-airports.server":lib});
+ for(const code of ["CCU","BOM","GOI","DXB"]){const res=await detail.GET(new Request("https://gthproglobal.com/api/flights/airport?iata="+code));assert.equal(res.status,200);assert.equal((await res.json()).airport.code,code);}
+ assert.equal((await detail.GET(new Request("https://gthproglobal.com/api/flights/airport?iata=TYO"))).status,404);
+ const sr=await search.GET(new Request("https://gthproglobal.com/api/flights/airport-search?q=Tokyo"));assert.equal(sr.status,200);assert.ok((await sr.json()).some(x=>x.code==="HND"));
+ for(const path of ["src/app/flights/page.tsx","src/app/app/flights/page.tsx","src/app/transport/page.tsx","src/app/transport/book/[service]/page.tsx","src/components/flights/FlightArrivalMarketplace.tsx","src/components/flights/FlightPartnerComparison.tsx"])assert.match(read(path),/await resolveWorldwideAirport\(/,path);
+ assert.equal(reads,1);
 });

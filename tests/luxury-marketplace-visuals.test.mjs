@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 import {loadTenderTs as load} from "./helpers/tender-upgrade-loader.mjs";
-const m=load("src/lib/destinations/visual-media.ts");
+const m=load("src/lib/destinations/visual-media.ts",{"./service-visuals":load("src/lib/destinations/service-visuals.ts")});
 test("app hero photography is bounded WebP and does not need runtime image transformation",()=>{
  const app=load("src/lib/mobile/editorial-media.ts");
  for(const hero of Object.values(m.MODULE_HEROES)){

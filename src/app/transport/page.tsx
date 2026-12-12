@@ -38,8 +38,8 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
   const initialCar=raw.supplier==="localrent"?"localrent":"qeeq";
   const initialTransfer=raw.supplier==="airport"?"airport":raw.supplier==="compact"?"compact":raw.supplier==="additional"?"additional":"options";
   const active:MarketplaceMode=mode==="kiwi"?"flight":mode;
-  const origin=/^[A-Z]{3}$/.test(journey.from)?resolveWorldwideAirport(journey.from):null;
-  const destination=/^[A-Z]{3}$/.test(journey.to)?resolveWorldwideAirport(journey.to):null;
+  const origin=/^[A-Z]{3}$/.test(journey.from)?await resolveWorldwideAirport(journey.from).catch(()=>null):null;
+  const destination=/^[A-Z]{3}$/.test(journey.to)?await resolveWorldwideAirport(journey.to).catch(()=>null):null;
   const place=destination?.city||journey.to.replace(/,\s*[A-Z]{2}$/,"").trim();
   const country=destination?.countryCode||/,\s*([A-Z]{2})$/.exec(journey.to)?.[1]||"";
   const hotelParams=new URLSearchParams({travelMode:"hotels"});

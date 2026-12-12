@@ -4,7 +4,7 @@ import {usePathname,useSearchParams} from "next/navigation";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 
 export const HOTEL_SEARCH_QUERY_EVENT="gth-hotel-search-query-change";
-export function isHotelSearchPath(path:string){return path==="/hotels"||path==="/app/hotels"||path==="/app/hotels/directory";}
+export function isHotelSearchPath(path:string){return path==="/hotels"||path==="/app/hotels"||path==="/app/hotels/directory"||path==="/hotels/profiles";}
 
 /** Currency is a route-local URL preference, not a second booking state.
  * Next integrates native history with its router. The explicit event also

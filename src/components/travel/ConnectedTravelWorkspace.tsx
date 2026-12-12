@@ -44,6 +44,9 @@ export default function ConnectedTravelWorkspace({trip,initialMode,countries,exp
  const alternateFlightHref=aviaHref||"/flights";
  const stayQuery=connectedHotelStay(trip),countryName=countries.find(item=>item.code===trip.country)?.name;
  const directHotelHref=parsed.ok?connectedHotelBookingHref(parsed.trip):null;
+ const profileParams=new URLSearchParams(connectedHotelStay(draft));
+ if(draft.city)profileParams.set("city",draft.city);if(draft.country)profileParams.set("country",draft.country);profileParams.set("currency",draft.currency);
+ const profileHref="/hotels/profiles?"+profileParams.toString();
  const edit=(change:Partial<ConnectedTrip>)=>setDraft(current=>({...current,...change}));
  function apply(afterHandoff=false){
   const value=parseDraft();if(!value.ok){setError(value.error);return false;}
@@ -63,7 +66,7 @@ export default function ConnectedTravelWorkspace({trip,initialMode,countries,exp
   <div className={styles.searchCard}>
    <div className={styles.searchTop}><h2 id="connected-travel-title">Where will you go next?</h2><span><Globe2 size={15} aria-hidden="true"/>Your journey, connected</span></div>
    <div role="tablist" aria-label="Plan your journey" className={styles.tabs}>{TRAVEL_MODES.map((item,index)=>{const {label,Icon}=tabs[item];return <button key={item} type="button" role="tab" id={"travel-tab-"+item} aria-selected={mode===item} aria-controls={"travel-panel-"+item} tabIndex={mode===item?0:-1} ref={node=>{buttons.current[index]=node;}} onKeyDown={event=>keys(event,index)} onClick={()=>changeMode(item)}><Icon size={20} aria-hidden="true"/>{label}</button>;})}</div>
-   {(mode as TravelMode)==="hotels"?<div className={styles.plan} data-gth-travel-hotel-supplier="direct"><HotelBookingExperience currency={draft.currency} directHandoff hostedSearchHref={directHotelHref??undefined} /></div>:<form ref={form} className={styles.plan} aria-label={tabs[mode].label+" search"} onSubmit={event=>{event.preventDefault();if(mode==="flights"){if(readyFlight)searchLink.current?.click();else apply();}else if((mode as TravelMode)==="hotels"){
+   {(mode as TravelMode)==="hotels"?<div className={styles.plan} data-gth-travel-hotel-supplier="direct"><HotelBookingExperience currency={draft.currency} directHandoff hostedSearchHref={directHotelHref??undefined} /><a href={profileHref} className="gth-btn mt-3 inline-flex min-h-11 items-center px-4 text-sm font-semibold">Explore destination hotel profiles</a></div>:<form ref={form} className={styles.plan} aria-label={tabs[mode].label+" search"} onSubmit={event=>{event.preventDefault();if(mode==="flights"){if(readyFlight)searchLink.current?.click();else apply();}else if((mode as TravelMode)==="hotels"){
      if(!apply())return;
      if(!directHotelHref){setError("Choose valid hotel dates and guests to search available stays.");return;}
      window.location.assign(directHotelHref);
