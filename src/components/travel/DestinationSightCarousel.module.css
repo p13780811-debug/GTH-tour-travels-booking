@@ -1,0 +1,13 @@
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:85%;gap:12px;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding-bottom:8px}
+.card{position:relative;display:block;min-width:0;aspect-ratio:3/4;overflow:hidden;border-radius:1rem;border:1px solid var(--border);scroll-snap-align:start;background:var(--card);color:var(--text)}
+.photo{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.card:hover .photo{transform:scale(1.04)}
+.badge,.caption{position:absolute;left:0;right:0;padding:12px}
+.badge{top:10px;left:10px;right:auto;max-width:90%;border-radius:12px;background:var(--card);color:var(--text);font-size:12px;font-weight:600}
+.caption{bottom:0;display:grid;gap:4px;background:linear-gradient(to top,var(--card) 55%,transparent);padding-top:36px;color:var(--text)}
+.caption strong{font-size:1rem;line-height:1.35}
+.caption span{font-size:.75rem;color:var(--text-soft)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+@media(min-width:640px){.rail{grid-auto-columns:calc((100% - 12px)/2)}}
+@media(min-width:1024px){.rail{grid-auto-columns:calc((100% - 36px)/4)}}
+@media(prefers-reduced-motion:reduce){.photo{transition:none}.card:hover .photo{transform:none}}

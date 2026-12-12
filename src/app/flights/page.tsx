@@ -1,3 +1,5 @@
+import DestinationVisualModules from "@/components/travel/DestinationVisualModules";
+import {Suspense as VisualSuspense} from "react";
 import {redirect} from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -56,6 +58,7 @@ export default async function FlightsPage({searchParams}:Props){
    {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
    {isKiwiView?<KiwiFlightResults returnPath="/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
    <FlightArrivalMarketplace context={arrivalContext} surface="web"/>
+   {arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    {!isResultsView&&!view.trip&&<PopularDestinations destinations={flightDestinations} origin={view.context.origin||"CCU"} mediaUrls={popularMedia}/>}
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
    <details className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
