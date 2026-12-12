@@ -12,7 +12,7 @@ import {transportBookingHref} from "@/lib/travel/transport-marketplace-context";
 const action="gth-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 const external="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold";
 // PR326: reviewed regional category, otherwise exact city/country results.
-export function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWorldwideAirport>){
+export function flightArrivalActivitiesHref(airport:Awaited<ReturnType<typeof resolveWorldwideAirport>>){
  if(!airport||! /^[A-Z]{2}$/.test(airport.countryCode))return null;
  if(airport.code==="DPS"&&airport.countryCode==="ID")return reviewedKlookExperienceHref("c8-bali","activities");
  const city=(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().replace(/\s+/gu," ");
@@ -24,9 +24,9 @@ export function flightArrivalActivitiesHref(airport:ReturnType<typeof resolveWor
  if(target&&new URL(target).pathname.endsWith("/1-things-to-do/"))return reviewed;
  return buildPartnerSearch({kind:"activities",destination:city+" "+country,category:"tours and activities"});
 }
-export default function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
- const airport=resolveWorldwideAirport(context?.destination);
- const other=airport?nearbyWorldwideAirports(airport.code):[];
+export default async function FlightArrivalMarketplace({context,surface}:{context:FlightComparison|null;surface:ComparisonSurface}){
+ const airport=await resolveWorldwideAirport(context?.destination).catch(()=>null);
+ const other=airport?await nearbyWorldwideAirports(airport.code).catch(()=>[]):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;

@@ -1,0 +1,46 @@
+name: GTH Secondary Hotel Catalog Renewal
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write verified hotel metadata to the secondary catalog'
+        type: boolean
+        default: false
+      city_limit:
+        description: 'Number of priority hubs to process (1–18)'
+        type: string
+        required: true
+        default: '18'
+permissions:
+  contents: read
+concurrency:
+  group: gth-secondary-hotel-catalog-renewal
+  cancel-in-progress: false
+jobs:
+  renew:
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CITY_LIMIT: ${{ github.event_name == 'schedule' && '18' || inputs.city_limit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Offline plan and guard tests
+        run: |
+          node --test tests/secondary-hotel-renewal.test.mjs
+          node scripts/renew-secondary-hotel-catalog.mjs --city-limit "$CITY_LIMIT"
+      - name: Approved secondary metadata refresh
+        if: github.event_name == 'schedule' || inputs.apply == true
+        env:
+          GTH_NUITEE_CONTENT_ONLY_APPROVED: ${{ vars.GTH_NUITEE_CONTENT_ONLY_APPROVED }}
+          GTH_SECONDARY_SUPABASE_URL: https://tywrjpivrwvrkugwfera.supabase.co
+          GTH_SECONDARY_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GTH_SECONDARY_SUPABASE_SERVICE_ROLE_KEY }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+        run: node scripts/renew-secondary-hotel-catalog.mjs --apply --city-limit "$CITY_LIMIT"

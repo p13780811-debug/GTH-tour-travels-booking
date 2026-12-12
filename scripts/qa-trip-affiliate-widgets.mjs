@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
+import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
 const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
@@ -62,12 +63,55 @@ try{
   assert.ok(booking.searchParams.get("checkin")&&booking.searchParams.get("checkout")&&booking.searchParams.get("occupancies"));
   assert.ok(nearbyRequests>=1,"App must call automatic discovery without a hardcoded city");
   await page.unroute("**/api/hotels/discovery");
-  // The static app shell must still read the actual browser booking query.
-  await page.route("**/api/hotels/booking?*",route=>route.fulfill({status:200,contentType:"text/plain",body:"Booking handoff fixture"}));
-  const cityHandoff=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/hotels/booking"&&new URL(request.url()).searchParams.get("city")==="Tokyo");
+  // Incoming destination context stays on GTH; booking requires an explicit click.
+  let automaticHandoffs=0,profileRequests=0,bookingClicks=0;
+  const profileBodies=new Set();
+  const origin=HOTEL_BOOKING_ORIGIN;
+  const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10),end=new Date(Date.now()+34*86400000).toISOString().slice(0,10);
+  const legacy="**/api/hotels/booking?*",profileRoute="**/api/hotels/profiles";
+  const supplier=url=>url.origin===origin;
+  await page.route(legacy,route=>{automaticHandoffs++;return route.abort();});
+  await page.context().route(supplier,route=>{bookingClicks++;return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Explicit hotel booking fixture</title>"});});
+  await page.route(profileRoute,route=>{
+   profileRequests++;
+   const p=new URLSearchParams(route.request().postData()||"");
+   profileBodies.add(p.toString());
+   assert.equal(route.request().method(),"POST");
+   assert.equal(p.get("city"),"Tokyo");assert.equal(p.get("country"),"JP");
+   assert.equal(p.get("checkin"),start);assert.equal(p.get("checkout"),end);
+   const params=new URLSearchParams({checkin:start,checkout:end,currency:p.get("currency")||"INR",occupancies:Buffer.from(JSON.stringify([{adults:2,children:[]}])).toString("base64"),language:"en"});
+   const id="lp12345";
+   return route.fulfill({json:{city:"Tokyo",country:"JP",items:[{id,name:"Tokyo QA fixture hotel",city:"Tokyo",address:"Fixture address",image:null,stars:4,href:origin+"/hotels/"+id+"?"+params}],stale:false,exactCity:true,primaryHref:origin+"/hotels?"+params}});
+  });
   await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
-  await cityHandoff;
-  await page.unroute("**/api/hotels/booking?*");
+  const hotelForm=page.locator('[data-gth-hotel-search-form="true"]');
+  await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector('[data-gth-hotel-search-form="true"] input[name="city"]')?.value==="Tokyo"&&document.querySelector('[data-gth-hotel-search-form="true"] input[name="country"]')?.value==="JP");
+  assert.equal(new URL(page.url()).pathname,"/app/hotels");
+  assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);assert.equal(profileRequests,0);
+  await hotelForm.locator('input[name="checkin"]').fill(start);
+  await hotelForm.locator('input[name="checkout"]').fill(end);
+  await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).click();
+  const profiles=page.locator('[data-gth-hotel-marketplace-results="true"]');
+  await profiles.getByRole("heading",{name:"Tokyo QA fixture hotel",exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,"/app/hotels");
+  // Next dev can replay mount effects in React Strict Mode. Both requests must
+  // carry the identical selected stay; never allow a background or booking call.
+  assert.ok(profileRequests>=1&&profileRequests<=2,"One search, at most one development effect replay");
+  assert.equal(profileBodies.size,1);assert.equal(automaticHandoffs,0);assert.equal(bookingClicks,0);
+  const cta=profiles.getByRole("link",{name:"Check rooms on booking site",exact:true});
+  const href=new URL(await cta.getAttribute("href"));
+  assert.equal(href.origin,origin);assert.equal(href.pathname,"/hotels/lp12345");
+  assert.equal(href.searchParams.get("checkin"),start);assert.equal(href.searchParams.get("checkout"),end);
+  assert.deepEqual(JSON.parse(Buffer.from(href.searchParams.get("occupancies"),"base64").toString()),[{adults:2,children:[]}]);
+  const hotelPopup=page.waitForEvent("popup");
+  await cta.click();
+  const hotelBookingPage=await hotelPopup;
+  await hotelBookingPage.waitForURL(href.href);
+  assert.equal(bookingClicks,1);assert.equal(automaticHandoffs,0);
+  assert.ok(profileRequests<=2);assert.equal(profileBodies.size,1);
+  await hotelBookingPage.close();
+  await page.unroute(profileRoute);await page.unroute(legacy);await page.context().unroute(supplier);
   // Exercise the real transfer component with a deterministic supplier-script
   // response. This proves rendering and tracking, not live provider inventory.
   const transferRequests=[];
@@ -77,17 +121,29 @@ try{
    return route.fulfill({contentType:"application/javascript",body:`const form=document.createElement("form");form.setAttribute("aria-label","Transfer provider fixture");const pickup=document.createElement("input");pickup.setAttribute("aria-label","Pickup location");const dropoff=document.createElement("input");dropoff.setAttribute("aria-label","Drop-off location");const button=document.createElement("button");button.type="button";button.textContent="Search transfers";form.append(pickup,dropoff,button);document.currentScript.after(form);`});
   });
   await page.goto(base+"/transport",{waitUntil:"domcontentloaded",timeout:60000});
-  const transferTab=page.getByRole("navigation",{name:"Choose transport service",exact:true}).getByRole("button",{name:"Airport transfers",exact:true});
+  // The marketplace category is an in-page selector; only a journey card
+  // explicitly opens a dedicated booking workspace in another tab.
+  const transportNav=page.getByRole("navigation",{name:"Choose transport service",exact:true});
+  const transferTab=transportNav.getByRole("button",{name:"Airport transfers",exact:true});
+  await transferTab.waitFor({state:"visible"});
+  assert.equal(await page.locator('section[aria-labelledby="transfer-provider-heading"]').count(),0);
+  const beforeTabs=page.context().pages().length;
   await transferTab.click();
-  await page.getByRole("form",{name:"Transfer provider fixture",exact:true}).waitFor();
+  const landingWidget=page.locator('section[aria-labelledby="transfer-provider-heading"]');
+  await landingWidget.getByRole("button",{name:"Search transfers",exact:true}).waitFor({state:"visible"});
   assert.equal(await transferTab.getAttribute("aria-pressed"),"true");
-  const pickupCard=page.getByRole("link",{name:/Mumbai airport pickup/});
-  assert.equal(await pickupCard.getAttribute("target"),"_blank");
-  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),pickupCard.click()]);
-  await bookingPage.waitForURL(url=>url.pathname==="/transport/book/transfer"&&url.searchParams.get("to")==="Mumbai, IN");
-  await bookingPage.locator('[data-transport-booking="true"]').waitFor();
-  assert.equal(await bookingPage.locator('[data-transport-booking="true"]').count(),1);
   assert.equal(new URL(page.url()).pathname,"/transport");
+  assert.equal(page.context().pages().length,beforeTabs);
+  assert.equal(await landingWidget.count(),1);
+  const transferCard=page.getByRole("region",{name:"Airport transfers · Popular journeys (inspiration)",exact:true}).getByRole("link",{name:/Mumbai airport pickup/});
+  assert.equal(await transferCard.getAttribute("target"),"_blank");
+  const cardTarget=new URL(await transferCard.getAttribute("href"),base);
+  assert.equal(cardTarget.pathname,"/transport/book/transfer");
+  assert.equal(cardTarget.searchParams.get("to"),"Mumbai, IN");
+  const [bookingPage]=await Promise.all([page.waitForEvent("popup"),transferCard.click()]);
+  await bookingPage.waitForURL(url=>url.pathname==="/transport/book/transfer"&&url.searchParams.get("to")==="Mumbai, IN");
+  assert.equal(await bookingPage.locator('[data-transport-booking="true"]').count(),1);
+  assert.equal(await landingWidget.count(),1);
   const transferWidget=bookingPage.locator('section[aria-labelledby="transfer-provider-heading"]');
   await transferWidget.getByRole("heading",{name:"Search transfer options",exact:true}).waitFor({state:"visible"});
   const supplierForm=transferWidget.getByRole("form",{name:"Transfer provider fixture",exact:true});

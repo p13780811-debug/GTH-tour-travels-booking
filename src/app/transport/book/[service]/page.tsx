@@ -17,7 +17,7 @@ export default async function DedicatedTransportPage({params,searchParams}:{para
  const config=services[service as TransportBookingService],raw=await searchParams;
  const {journey}=readTransportMarketplace({...raw,mode:config.mode});
  if(service==="flight"){
-  const origin=resolveWorldwideAirport(journey.from)?.code??"",destination=resolveWorldwideAirport(journey.to)?.code??"";
+  const origin=(await resolveWorldwideAirport(journey.from).catch(()=>null))?.code??"",destination=(await resolveWorldwideAirport(journey.to).catch(()=>null))?.code??"";
   const {context}=readFlightComparison({origin,destination,departDate:journey.date,returnDate:journey.returnDate,people:journey.people,currency:journey.currency});
   const result=whiteLabelFlightHref(context,"web");
   if(result)redirect(result);

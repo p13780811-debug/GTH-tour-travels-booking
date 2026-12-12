@@ -20,16 +20,22 @@ const sdk=String.raw`(()=>{
  }}};
 })();`;
 const fixtures=[{id:"osm-12345",name:"Fixture directory hotel",city:"Mumbai",country:"India",image:"/placeholder.jpg",stars:null,affiliate_link:null,source:"OpenStreetMap",booking_ready:false,category:"hotel"}];
-let blockSdk=false;let apiCalls=0;let proxyCalls=0;const unproxied=[];
+let blockSdk=false;let apiCalls=0;let proxyCalls=0;let sdkRequests=0;const unproxied=[];
 const browser=await chromium.launch({headless:true,executablePath:process.env.GTH_CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
 const route=async r=>{
  const url=new URL(r.request().url());
- if(url.hostname==="components.liteapi.travel")return blockSdk?r.abort():r.fulfill({contentType:"application/javascript",body:sdk});
+ if(url.hostname==="components.liteapi.travel"){sdkRequests++;return r.abort();}
  if(url.hostname==="hotel.gthproglobal.com"&&url.pathname==="/v1/places/search"){unproxied.push(url.href);return r.abort();}
  if(url.hostname==="hotel.gthproglobal.com"||url.hostname==="www.trip.com")return r.fulfill({contentType:"text/html",body:"<title>Supplier navigation fixture</title><p>QA handoff target. No booking or payment.</p>"});
  if(url.hostname==="fixture-hotel-photos.invalid")return r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" fill="#26354c"/><text x="25" y="125" font-family="sans-serif" font-size="22" fill="white">QA fixture photo</text></svg>'});
  if(url.origin===origin){
   if(url.pathname==="/api/hotels/places-search"){proxyCalls++;return r.abort();}
+  if(url.pathname==="/api/hotels/profiles"){
+   const p=new URLSearchParams(r.request().postData()||""),city=p.get("city"),country=p.get("country");
+   const stay={checkin:p.get("checkin"),checkout:p.get("checkout"),currency:p.get("currency"),occupancies:Buffer.from(JSON.stringify([{adults:Number(p.get("adults")||2),children:[]}])).toString("base64"),language:"en"};
+   const items=Array.from({length:8},(_,i)=>{const id="lp"+(10000+i).toString(16)+"a";return {id,name:city+" fixture hotel "+(i+1),city,address:city+" fixture address "+(i+1),image:"https://fixture-hotel-photos.invalid/"+id+".jpg",stars:i%2===0?5:3,href:HOTEL_BOOKING_ORIGIN+"/hotels/"+id+"?"+new URLSearchParams(stay)};});
+   return r.fulfill({contentType:"application/json",body:JSON.stringify({city,country,items,stale:false,exactCity:true,primaryHref:HOTEL_BOOKING_ORIGIN+"/hotels?"+new URLSearchParams(stay)})});
+  }
 
   if(url.pathname==="/api/hotels/discovery")return r.continue({headers:{...r.request().headers(),"x-vercel-ip-country":"IN","x-vercel-ip-city":"Mumbai","x-vercel-ip-latitude":"19.01","x-vercel-ip-longitude":"72.8"}});
   if(url.pathname==="/api/hotels"){apiCalls++;return r.fulfill({contentType:"application/json",headers:{"X-GTH-Total":"1","X-GTH-Has-More":"false"},body:JSON.stringify(fixtures)});}
@@ -91,20 +97,15 @@ try{
   await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
   const frame=page.locator(formSelector);
   await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
-  await page.locator('[data-gth-nuitee-supplier-hotels="true"] [data-fixture], [data-gth-nuitee-supplier-hotels="true"][data-fixture]').waitFor();
+  assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),0,"metadata-only landing must not mount rate-list SDK");
   assert.equal(apiCalls,before,"booking landing must not query Supabase hotel directory");
   await assertTwoActions(page);
-  assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.inits),1,"only the catalogue SDK initializes");
+  assert.equal(sdkRequests,0,"metadata-only hotel landing never loads supplier rate-list SDK");
   assert.equal(await frame.locator('input[name="city"]').inputValue(),"");
   await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
   assert.equal(new URL(page.url()).pathname,"/hotels","empty search must not navigate to supplier");
   assert.equal(await frame.locator("form").evaluate(f=>f.checkValidity()),false);
-  assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),1,"only the selected supplier list is mounted");
-  const palette=await page.locator('[data-gth-nuitee-supplier-hotels="true"] a').first().evaluate(card=>({background:getComputedStyle(card).backgroundColor,title:getComputedStyle(card.querySelector('h3')).color,price:getComputedStyle(card.querySelector('strong')).color,badge:getComputedStyle(card.querySelector('[data-fixture-badge]')).backgroundColor,expectedBackground:getComputedStyle(document.documentElement).getPropertyValue('--bg-soft').trim()}));
-  assert.equal(palette.title,palette.price,"SDK black prices and inherited titles share readable theme text");
-  assert.equal(palette.badge,"rgb(76, 175, 80)","keep supplier badge colours");
-  assert.equal(palette.title,theme==="night"?"rgb(243, 244, 246)":"rgb(17, 24, 39)");
-  assert.equal(palette.background,theme==="night"?"rgb(15, 23, 42)":"rgb(242, 245, 250)");
+  assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),0);
   const inHero=await frame.evaluate(e=>!!e.closest('[data-travel-hero="true"]'));assert.equal(inHero,true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width}/${theme} overflow`);
   const buttonBox=await frame.getByRole("button",{name:"Find rooms",exact:true}).boundingBox();
@@ -112,11 +113,21 @@ try{
   assert.equal(await page.locator("html").evaluate(e=>e.classList.contains("dark")),theme==="night");
   await page.getByRole("heading",{name:"Around Mumbai",exact:true}).waitFor();
   const localBox=await page.getByRole("heading",{name:"Around Mumbai",exact:true}).boundingBox(),countryBox=await page.getByRole("heading",{name:"More stays in India",exact:true}).boundingBox();assert.ok(localBox.y<countryBox.y);
-  const supplierBox=await page.getByRole("heading",{name:"Find your kind of stay.",exact:true}).boundingBox(),guideBox=await page.getByRole("heading",{name:"Where will you wake up next?",exact:true}).boundingBox();assert.ok(supplierBox.y<guideBox.y,"real supplier hotels appear before destination inspiration");
+  const guideBox=await page.getByRole("heading",{name:"Where will you wake up next?",exact:true}).boundingBox();assert.ok(countryBox.y<guideBox.y,"metadata previews appear before destination inspiration");
   await page.screenshot({path:`${evidence}/hotel-${width}-${theme}.png`,fullPage:true});if(width===390||width===1440)await page.screenshot({path:`${evidence}/hotel-${width}-${theme}-viewport.png`});
-  await page.getByRole("button",{name:"London, UK",exact:true}).click();await page.getByRole("link",{name:/London fixture hotel 1/}).waitFor();
-  assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),1);
-  await page.getByRole("button",{name:"Mumbai, India",exact:true}).click();await page.getByRole("link",{name:/Mumbai fixture hotel 1/}).waitFor();
+  await selectStay(page,"Mumbai","IN");
+  await frame.getByRole("button",{name:"Search hotels",exact:true}).click();
+  const profiles=frame.locator('[data-gth-hotel-marketplace-results="true"]');
+  await profiles.getByRole("heading",{name:"Hotels in Mumbai, IN",exact:true}).waitFor();
+  const grid=profiles.locator('[data-hotel-profile-grid="true"]');
+  assert.equal(await grid.locator("article").count(),6);
+  assert.equal(await grid.locator("img").count(),6);
+  assert.equal(await grid.locator("a").count(),6);
+  for(const link of await grid.locator("a").all()){const url=new URL(await link.getAttribute("href"));assert.equal(url.origin,HOTEL_BOOKING_ORIGIN);assert.match(url.pathname,/^\/hotels\/lp[0-9a-f]+$/);assert.equal(url.searchParams.get("checkin"),start);assert.equal(url.searchParams.get("checkout"),end);}
+  assert.equal(await profiles.getByText(/Fixture price/).count(),0);
+  await profiles.getByRole("button",{name:"Show more loaded hotels"}).click();assert.equal(await grid.locator("article").count(),8);
+  await profiles.getByRole("combobox",{name:"Star classification",exact:true}).selectOption("5");assert.equal(await grid.locator("article").count(),4);
+  assert.equal(await profiles.getByRole("heading",{name:"Complete your trip in Mumbai"}).count(),1);
   if(width===390&&theme==="night"){
    await page.getByRole("combobox",{name:"Hotel discovery country",exact:true}).selectOption("GB");await page.getByRole("textbox",{name:"Hotel discovery city",exact:true}).fill("London");await page.getByRole("button",{name:"Explore area",exact:true}).click();await page.getByRole("heading",{name:"Around London",exact:true}).waitFor();await page.getByRole("heading",{name:"More stays in United Kingdom",exact:true}).waitFor();
    assert.equal(await page.getByRole("heading",{name:"Around Mumbai",exact:true}).count(),0);await page.getByRole("button",{name:"Explore more in United Kingdom",exact:true}).click();
@@ -126,7 +137,7 @@ try{
   await page.getByRole("button",{name:"Hotel directory",exact:true}).click();await page.getByText("Fixture directory hotel",{exact:true}).first().waitFor();
   const country=page.getByRole("combobox",{name:"Country",exact:true});assert.equal(await country.evaluate(s=>getComputedStyle(s).colorScheme),theme==="night"?"dark":"light");
   assert.equal(await frame.count(),0);
-  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.equal(await page.locator("html").evaluate(()=>window.__hotelFixture.inits),1);
+  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.equal(sdkRequests,0);
   await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,theme!=="night");
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }
@@ -228,7 +239,7 @@ try{
  assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);assert.equal(target.searchParams.get("currency"),"USD");
  assert.deepEqual(JSON.parse(Buffer.from(target.searchParams.get("occupancies"),"base64").toString()),[{adults:2,children:[]}]);
  await fallback.close();
- assert.equal(unproxied.length,0);assert.equal(proxyCalls,0);
+ assert.equal(unproxied.length,0);assert.equal(proxyCalls,0);assert.equal(sdkRequests,0,"no supplier rate-list SDK requests on hotel landing");
  const retired=await fetch(origin+"/api/hotels/places-search?query=Dubai&language=en",{redirect:"manual"});assert.equal(retired.status,404,"retired API must not return the old 502");
  const result={status:"PASS",fixtureOnly:true,proxyCalls,hostedHandoffCases,scenarios,mobileHandoff:"PASS: hosted search entry and saved stay currency, dates, rooms and child ages retained",desktopResults:"PASS: identical saved stay href",sdkIndependentHandoff:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){

@@ -51,7 +51,7 @@ test("invalid scopes, missing credentials and protected preview fail closed; no 
 });
 test("Cloudflare Next reader shares the binding for destination cards and hotel feeds, never falls through to Redis",async()=>{
  const a=fixture();let guard=0;const binding={idFromName(n){assert.equal(n,"global-hotel-content-v1");return n;},get(){return a.object;}};
- function reader(env){return load("src/lib/travel/nuitee-free-hotels.ts",{"server-only":{},"next/cache":{unstable_cache(){throw Error("Must not use Next cache in Cloudflare");}},"./nuitee-read-budget":{reserveNuiteeRefresh:async()=>{guard++;}},"./nuitee-hotel-content-core":a.core},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1"}},globalThis:{[Symbol.for("__cloudflare-context__")]:{env}}});}
+ function reader(env){return load("src/lib/travel/nuitee-free-hotels.ts",{"server-only":{},"next/cache":{unstable_cache(){throw Error("Must not use Next cache in Cloudflare");}},"./nuitee-read-budget":{reserveNuiteeRefresh:async()=>{guard++;}},"./secondary-hotel-catalog":{getSecondaryHotelSnapshot:async()=>null},"./nuitee-hotel-content-core":a.core},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1"}},globalThis:{[Symbol.for("__cloudflare-context__")]:{env}}});}
  const api=reader({GTH_CLOUDFLARE_INGRESS:"1",GTH_HOTEL_CONTENT:binding});assert.equal((await api.getFreeHotelProfiles("IN","Kolkata",1)).items[0].id,"lp12345");
  await api.getFreeHotelProfiles("IN","Kolkata",1);assert.equal(a.calls.length,1);
  await assert.rejects(reader({GTH_CLOUDFLARE_INGRESS:"1"}).getFreeHotelProfiles("IN","Kolkata",1));assert.equal(guard,0);

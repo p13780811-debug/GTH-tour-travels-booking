@@ -47,47 +47,8 @@ export const REGIONAL_EDITORIAL_PHOTOS={
 } as const;
 export const GLOBAL_EDITORIAL_FALLBACK="/images/global-city.jpg";
 const illustrativeRegional=new Set<string>(Object.values(REGIONAL_EDITORIAL_PHOTOS));
-const media:Readonly<Record<string,string>>={
-  "hotels": "/images/mega/hotels.jpg",
-  "list-hotel": "/images/app/resort.webp",
-  "flights": "/images/mega/flights.jpg",
-  "packages": "/images/app/travel.webp",
-  "tours": "/images/mega/tours.jpg",
-  "activities": "/images/mega/klook.jpg",
-  "attractions": "/images/editorial/attractions.svg",
-  "stadiums": "/images/luxury/melbourne.webp",
-  "tickets": "/images/luxury/tickets.webp",
-  "transfers": "/images/mega/transfers.jpg",
-  "cars": "/images/destination-cards/car-rental.svg",
-  "cruises": "/images/cruises/disney-adventure.jpg",
-  "insurance": "/images/mega/insurance.jpg",
-  "bus": "/images/dighabus.jpg",
-  "train": "/images/luxury/transport.webp",
-  "transport": "/images/destination-cards/ground-connections.svg",
-  "destinations": "/images/global-city.jpg",
-  "guides": "/images/app/tours.webp",
-  "blog": "/brand/travel-story.jpg",
-  "properties": "/images/real-estate.jpg",
-  "property": "/images/real-estate.jpg",
-  "post-property": "/images/luxury/property.webp",
-  "tenders": "/images/tender.jpg",
-  "tender-assistant": "/images/editorial/tender-rfp.svg",
-  "flight-aviasales": "/images/destination-cards/flight-worldwide.svg",
-  "flight-12go": "/images/destination-cards/flight-connections.svg",
-  "flight-nuitee": "/images/destination-cards/flight-stays.svg",
-  "experience-wegotrip": "/images/destination-cards/experience-audio.svg",
-  "experience-getyourguide": "/images/destination-cards/experience-guided.svg",
-  "experience-klook": "/images/destination-cards/experience-city.svg",
-  "stay-nuitee": "/images/destination-cards/stay-worldwide.svg",
-  "stay-hopegoo": "/images/destination-cards/stay-asia.svg",
-  "hub-ground": "/images/destination-cards/ground-connections.svg",
-  "hub-transfer": "/images/destination-cards/airport-transfer.svg",
-  "hub-venue": "/images/destination-cards/venue-guide.svg",
-  "hub-property": "/images/destination-cards/property-guide.svg",
-  "hub-tender": "/images/destination-cards/tender-guide.svg",
-  "destination-overview": "/images/destination-cards/destination-overview.svg"
-};
-export function destinationServicePhoto(key:string):string{return Object.prototype.hasOwnProperty.call(media,key)?media[key]:GLOBAL_EDITORIAL_FALLBACK;}
+import {destinationServicePhoto} from "./service-visuals";
+export {destinationServicePhoto};
 export function isIllustrativeVisual(path:string|null|undefined):boolean{
  return !path||path===GLOBAL_EDITORIAL_FALLBACK||illustrativeRegional.has(path)||(path.startsWith("/images/luxury/")||path.startsWith("/images/regions/")||path.startsWith("/images/destination-cards/")||path.startsWith("/images/editorial/"))||path==="/images/default-city.jpg"||path==="/images/cities/default.jpg"||path==="/images/cities/hotel.jpg";
 }

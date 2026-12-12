@@ -235,7 +235,7 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
  const resolver=createWorldwideAirportResolver(rows);
  const {flightArrivalActivitiesHref,default:Marketplace}=loadTenderTs("src/components/flights/FlightArrivalMarketplace.tsx",{
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"next/link":{default:"link"},
-  "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:resolver.get,nearbyWorldwideAirports:()=>[]},
+  "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:async code=>resolver.get(code),nearbyWorldwideAirports:async()=>[]},
   "@/lib/travel/nuiteeAirportDirectory":{airportByCode:()=>null},"@/lib/travel/partner-search":partner,
   "@/lib/tours/destination-partner-catalog":catalog,"@/lib/router/deepLinkFactory":factory,
   "@/lib/travel/transport-marketplace-context":loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{"../router/deepLinkFactory":factory}),
@@ -250,12 +250,12 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
  assert.equal(flightArrivalActivitiesHref({code:"DPS",city:"Bali",countryCode:"<script>"}),null);
  const find=(node,predicate)=>Array.isArray(node)?node.flatMap(n=>find(n,predicate)):node&&typeof node==="object"?[...(predicate(node)?[node]:[]),...find(node.props?.children,predicate)]:[];
  for(const surface of ["web","app"]){
-  const tree=Marketplace({surface,context:{origin:"CCU",destination:"DPS",departDate:"2026-12-16",returnDate:"",people:"1",currency:"INR"}});
+  const tree=await Marketplace({surface,context:{origin:"CCU",destination:"DPS",departDate:"2026-12-16",returnDate:"",people:"1",currency:"INR"}});
   assert.equal(find(tree,n=>n.type==="article").length,4);
   const [link]=find(tree,n=>n.type==="a"&&n.props?.href===flightArrivalActivitiesHref(resolver.get("DPS")));
   assert.ok(link);assert.equal(link.props.target,"_blank");assert.equal(link.props.rel,"noopener noreferrer sponsored");
   assert.equal(find(tree,n=>n.type==="hotel-rail").length,1);
-  assert.equal(find(Marketplace({surface,context:null}),n=>n.type==="hotel-rail").length,0);
+  assert.equal(find(await Marketplace({surface,context:null}),n=>n.type==="hotel-rail").length,0);
  }
 });
 

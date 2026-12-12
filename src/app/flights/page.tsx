@@ -28,8 +28,8 @@ export default async function FlightsPage({searchParams}:Props){
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.submitted&&view.valid?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
- const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
- const originAirport=resolveWorldwideAirport(arrivalContext?.origin);
+ const arrivalAirport=await resolveWorldwideAirport(arrivalContext?.destination).catch(()=>null);
+ const originAirport=await resolveWorldwideAirport(arrivalContext?.origin).catch(()=>null);
  const hasArrival=Boolean(arrivalAirport);
  const destinationCity=typeof query.destinationCity==="string"&&/^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim())?query.destinationCity.trim():"";
  const selectedRoute=flightContextFromWhiteLabel(query.flightSearch)??view.context;

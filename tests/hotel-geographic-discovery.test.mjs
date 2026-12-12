@@ -12,7 +12,7 @@ function service({key="fixture-key",fetcher,budget=async()=>{}}={}){
  const fetchMock=async(url,options)=>{calls.push({url:new URL(url),options});return fetcher?fetcher(url,options):new Response(JSON.stringify({data:[profile("lp12345")]}));};
  const core=loadTenderTs("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds},{fetch:fetchMock});
  const api=loadTenderTs("src/lib/travel/nuitee-free-hotels.ts",{
-  "server-only":{},"./nuitee-hotel-content-core":core,"./nuitee-read-budget":{reserveNuiteeRefresh:budget},
+  "server-only":{},"./nuitee-hotel-content-core":core,"./nuitee-read-budget":{reserveNuiteeRefresh:budget},"./secondary-hotel-catalog":{getSecondaryHotelSnapshot:async()=>null},
   "next/cache":{unstable_cache:(fn,keys,options)=>{assert.equal(options.revalidate,86400);return ()=>{const key=JSON.stringify(keys);if(!cache.has(key))cache.set(key,fn().catch(error=>{cache.delete(key);throw error;}));return cache.get(key);};}},
  },{process:{env:{NUITEE_PRODUCTION_API_KEY:key}},fetch:fetchMock});
  return {api,calls};

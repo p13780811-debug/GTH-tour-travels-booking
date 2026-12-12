@@ -22,8 +22,8 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
  const arrivalContext=isResultsView?decodedArrival:(view.submitted&&view.valid?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
- const arrivalAirport=resolveWorldwideAirport(arrivalContext?.destination);
- const originAirport=resolveWorldwideAirport(arrivalContext?.origin);
+ const arrivalAirport=await resolveWorldwideAirport(arrivalContext?.destination).catch(()=>null);
+ const originAirport=await resolveWorldwideAirport(arrivalContext?.origin).catch(()=>null);
  const hasArrival=Boolean(arrivalAirport);
  return <main className="min-h-dvh min-w-0 bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
