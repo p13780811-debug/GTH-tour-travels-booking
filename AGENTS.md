@@ -1,51 +1,210 @@
-# AGENTS.md — GTH PRO repository constitution
+# AGENTS.md — GTH PRO GLOBAL ENGINEERING CONSTITUTION
 
-Read the roadmap and actual repository before changing anything. Harden existing modules; do not rewrite working features. Keep changes isolated and preserve unmerged work.
+- **Repository:** `p13780811-debug/GTH-tour-travels-booking`
+- **Production Domain:** `https://www.gthproglobal.com`
+- **Scope:** Mandatory for ALL agents, ALL sessions, and ALL GTH PRO Global verticals (Travel, Flights, Hotels, Transport, Real Estate, Tenders, Stadiums, Tickets, Mobility, and future modules).
 
-- Use `src/lib/router/deepLinkFactory.ts` as the central public booking-link contract; preserve itinerary, locale, currency, occupancy and attribution. Never fabricate a supplier contract.
-- Use `src/lib/media/mediaFactory.ts` as the central image resolution contract. Preserve verified product identity, provenance and author/license. Prefer real verified supplier photography, then licensed static assets, then distinct category-matched editorial assets.
-- No repeated image URL or identical asset in a single page/list/grid/carousel. Allocate with a page-scoped session, deterministic selection and no reuse on exhaustion: show a labeled text-only state rather than an invented photo. Never append cache-busting params to conceal duplication. Validate visible and lazy-loaded images in mobile/desktop day/night QA.
-- No runtime native image-processing binaries or sharp imports. Offline asset conversion only; bounded, decoded and re-encoded WebP uploads must retain all existing auth, quotas, privacy, metadata stripping and storage MIME policies.
-- Use only environment variables or existing deployment secrets. No hardcoded private keys, privileged client logic, public secret leakage, or raw internal errors. Validate and bound all untrusted input on the server.
-- Preserve `src/app/globals.css`, RootLayout, working hotel SDK and theme, Supabase schema/records, DNS/bindings, recovery fast-path scripts, and approved links. Do not add a second CSS system.
-- Check all automatic workflows (including database-writing push jobs) before merge. Do not modify protected data or production configuration to force a green check.
-- Exact-SHA tests, production build, Worker runtime exercise, strict audit, licensed-media review and production smoke checks are mandatory before claiming completion. No fake live claims or blanket baseline exemptions.
+## FINAL ENGINEERING PRIORITY
+`SECURITY > WORKING FUNCTIONALITY > DATA INTEGRITY > ARCHITECTURE > COST CONTROL > PERFORMANCE > PREMIUM UI`
 
-## Owner-mandated P0: worldwide travel marketplace and non-regression contract (2026-12-09)
+---
 
-This is the shared, editable source of truth for every human and coding agent. Read it before any change, including refactors, cleanup and automated tasks. Preserve all preceding rules. Record verified changes and owner-approved amendments here; never silently weaken a requirement, delete a working feature or redefine acceptance to make CI green.
+## 0. MANDATORY PRE-WORK GATE (READ BEFORE EDITING ANY FILE)
+Before modifying a single file, every agent MUST:
+1. Read this entire `AGENTS.md` file and comply with all rules below.
+2. Inspect open PRs and recent `main` commits to avoid overlapping edits or overwriting another agent's working changes.
+3. Identify the **last verified working baseline** of the affected vertical so working features are preserved, not overwritten.
+4. Check blast radius: if editing any shared component, layout, adapter, CSS, or script, list every affected vertical before writing code.
 
-### White-Label Marketplace Branding Rule (mandatory, non-negotiable)
-- Zero third-party partner brand names or logos on any customer-facing search console, CTA, tab, booking card or other marketplace UI across gthproglobal.com, including embedded surfaces and mobile. Partner names and credits belong ONLY on `/partners` (Our Partners) and Affiliate Disclosure. Use clean GTH PRO labels such as Search Flights, Compare Fares, Explore Stays, Trains & Buses and Airport Transfers. Supplier routing, deep links and affiliate tracking remain under the hood; preserve existing functionality and attribution. External supplier-owned checkout after handoff is outside GTH PRO UI. If mandatory supplier branding or contractual disclosure conflicts with this rule, report the blocker to the owner; do not silently strip required branding or deploy a conflicting surface.
-- Flight search must expose exactly two primary customer-facing actions: Search Flights and Compare Fares; no extra partner-named buttons. Test visible labels on desktop/mobile, day/night, before and after search. Internal provider identifiers are allowed only for engineering/routing, never as customer-facing labels.
+Do not stop after reviewing, planning, recommending, or explaining problems. Execute authorized work to verified functional completion.
 
-### Product contract
-- P0 is complete Hotels + Flights + Tours/Activities/Attractions worldwide multi-supplier marketplace. Commission, markup, paid add-ons and billing changes are deferred. Rail and other transport must retain existing functionality and use the same journey-context pattern as integration progresses.
-- A single search per service drives results. Keep existing supplier-owned results, search forms, compare buttons and exact handoffs. Before valid search, do not mount search-dependent recommendation rails or trigger supplier requests. Editorial discovery, if already approved, remains separate.
-- After a successful flight search, the results page MUST retain the primary flight results and working fare comparison with matching itinerary/dates, followed by arrival-destination-specific nearby hotel cards, tours, activities, attractions, transport and relevant services. Use actual arrival airport-to-city/country resolution (not origin, GeoIP, hardcoded Dubai, or ambiguous city name). Preserve exact destination, dates, passenger counts, currency and locale as supported; clearly label fields requiring supplier confirmation. Round-trip and one-way flows must work. Keep date semantics appropriate to each service; never invent a checkout date as user-confirmed.
-- Do not remove recommendation rails because a supplier is unavailable, a cache is empty, or an unrelated component changes. Isolate failures per section; show honest contextual empty states and verified destination-specific search alternatives, not blank page, fake cards, fake inventory, fake prices or unrelated cities. Render real available cached cards with correct distinct licensed images, links and identity. Do not label directory profiles as live bookable offers.
-- Hotels: preserve Nuitee working widget/white-label, exact hotel/place IDs, existing comparison and direct-property paths. Native cached profile search is additive, not a replacement. Activities: preserve real catalogue and all approved supplier routes, exact product IDs, city/country and supported visit-date handoff. Transport: preserve each mode's working entry and route/date handoff, do not route to unrelated tours. All three marketplaces must cross-sell the same submitted destination context, not unsubmitted draft inputs.
-- Desktop/mobile and day/night must have functional parity (approved layout differences allowed). No mobile-only loss of cards, search fields, comparison or booking actions.
-- Audit every approved affiliate program, including those outside the central registry. Reuse existing providerRegistry, affiliateRouter, deepLinkFactory, adapters and existing tracking. Do not invent support, partner agreements, URL parameters or coverage. Nuitee, Trip.com, Aviasales, HopeGoo, Klook, GetYourGuide, WeGoTrip, Tiqets, KKday, Go City, 12Go and other existing programs must be evaluated against their real approved service capabilities. Do not treat HopeGoo flights or Nuitee flight-prefill as proven merely from a diagram. Unsupported or missing configuration must be reported explicitly; provider failure must not break other providers.
-- No new billable supplier calls, no paid Places, rates polling, background fanout or paid subscription activation. Use existing static/cache data and approved click-triggered white-label/deep links; live pricing stays with suppliers. No secret exposure. Any exception requires explicit owner approval and documented cost/entitlement.
+---
 
-### Change protocol (mandatory)
-1. Inspect current main, open PRs, exact files, nested AGENTS files, and last verified working behavior. Check git history and existing tests; do not assume current broken production is the desired baseline. Identify affected routes, dependencies and protected contracts before editing.
-2. For a regression, compare the last known working commit against the failing code, reproduce the failure, then restore the smallest necessary behavior without reverting unrelated approved work. Owner-reported active regression: flight results formerly showed arrival-based hotel/tour/activity/attraction/transport/service cards; now reported missing. This is NOT verified fixed. Restore and prove this before declaring the flight marketplace complete.
-3. Keep changes isolated on a feature branch; coordinate overlapping open PRs rather than blindly cherry-picking, duplicating or overwriting. Preserve current preview-only status unless owner explicitly authorizes production. Never trigger production deploy or DB-writing workflow merely to test. Do not rerun unchanged CI repeatedly or bypass failed checks. Protect existing global CSS, SDK, theme, data, bindings, workflows and unrelated Real Estate/Tender functions.
-4. Add or strengthen behavior-level regression tests before claiming the fix. Do not delete, weaken, skip, mock away, or rewrite existing acceptance to hide failures. Verify unchanged routes too where shared modules are touched. Use offline fixtures or request interception for supplier tests; no artificial affiliate clicks or paid requests. Distinguish offline evidence from real browser/partner evidence.
-5. Required acceptance: no-search state; valid submitted flight search; exact arrival city/country mapping including ambiguous cities and worldwide airports; one-way/round-trip and passenger counts; primary flight results and fare comparison preserved with exactly two clean GTH PRO actions and no partner branding; all six contextual rails present with real cards where available; correct deep-link attribution and supported dates; changing destination removes stale results; independent empty/error states; mobile/desktop day/night parity; no extra billable network calls; protected files unchanged; production build and Worker bundle within actual deployment limit; exact-head preview smoke. Test with representative India and international routes, including previously failing CCU–RTM. Do not report an untested combination as passed.
-6. Record exact branch/PR/head SHA, changed files, regression cause, tests and results, preview URL, unresolved blockers and next action in the PR. After explicit authorized merge, verify actual production deployment and smoke tests before calling it LIVE GREEN. Never claim completion based only on a commit or a green unrelated check.
+## 1. EXECUTION FIRST
+- Identify the actual root cause before editing.
+- Implement the smallest complete, production-quality, surgical solution.
+- Resolve routine technical issues independently (TypeScript, lint, build, lifecycle, integration, test regressions).
+- Test actual functionality and deliver working evidence.
+- Recommendations, documentation, empty database tables, and green CI alone do NOT constitute completion.
 
-### Shared handoff ledger (editable by all authorized agents)
-- 2026-12-09: Owner requires marketplace-first, no commission/markup work. Flight arrival-context rails reported missing; cause and repair pending verification.
-- PR #340 transport marketplace and #341 native hotel profiles were observed open/draft in this session; refresh status and exact head before action. Neither alone establishes full marketplace completion. OWNER HOLD: do not merge or patch either PR until explicit owner approval.
-- Every agent must append a dated entry when changing a protected marketplace contract: scope, exact evidence, affected routes, test results, outstanding issues and next owner decision. Keep history; mark superseded entries rather than deleting them. Do not put secrets or personal booking data here.
-- 2026-12-10 · PR #347, flight results on /flights and /app/flights. An empty city cache hid the arrival hotel cards. The rail now also reads small first-party airport catalogues made from Nuitée's published country exports. Keep the supplier ID, original photograph, airport coordinates, six-card limit, replacement photos and exact property handoff together. DMK and RTM have individually checked catalogues. Other airports retain their scoped cache and directory fallback. The initial search and protected preview may never spend supplier quota. Hotel search and its optional, entitlement-gated refresh belong to #341. The flight rail consumes its existing shared cache reader. Verify cold-cache and unavailable-cache results in both browser layouts and record the exact branch and run evidence in the PR.
+---
 
-## Owner-mandated permanent rule: one task, one PR; preview-first acceptance (2026-12-11)
+## 2. ONE TASK — ONE PR
+- Continue the existing assigned PR for that task; never create duplicate PRs for the same task, regression, or review fix.
+- Complete foundational PRs before dependent PRs when shared code or data dependencies exist.
+- Rebase cleanly after owner-approved foundational merges.
+- Never overwrite another agent's working implementation.
+- Never force-push or destructively reset branches without explicit owner authorization.
 
-- One active PR per logical task. Inspect main and all relevant open PRs before editing; continue the existing assigned PR rather than opening a duplicate for fixes, failed checks, or review feedback. Coordinate shared-file changes with other active PRs and reconcile against their latest heads. Separate PRs are justified only for genuinely independent scope or an explicitly approved exception. Never close or overwrite another agent's work automatically.
-- Protect approved behavior, not immutable source blobs. Authorized bug fixes, refactoring, performance work and improvements may modify necessary files while preserving unrelated working functionality, centralized CSS, security and supplier contracts. Repair incorrect legacy tests narrowly with documented behavior evidence; never weaken acceptance to hide regressions. Record intentional owner-approved changes to the baseline.
-- CI green is not completion. Reuse GTH Open PR Cloudflare Preview and GTH PRO Browser QA for the exact final PR head, without production merge. Verify active preview version before/after QA. Open affected customer-facing pages and directly affected shared journeys in a browser, exercise search/results, visible cards/photos, exact destination and booking handoffs, error/empty states and mobile/desktop day/night behavior. Core smoke alone is not full acceptance; extend existing targeted coverage where necessary. Use cost-safe fixtures for external integrations and explicitly distinguish simulated checks from real supplier evidence; do not generate artificial affiliate traffic or paid calls. Record exact SHA, preview URL, run link, screenshots, failed/untested cases and remaining blockers. Reuse existing build/QA evidence where valid; no repetitive unchanged CI, duplicate workflows or arbitrary file locks. Owner must review the preview and explicitly approve before merge/production release.
-- Current acceptance: #347 preserves the approved live flight search/results and comparison, adds mobile-only scroll to the results section on successful submitted search (desktop unchanged), lowest-first fare ordering only where supported without breaking supplier search, and the full arrival-context visual marketplace. #341 owns genuine authorized Nuitee metadata/photo cards, exact destination and property White Label handoffs with stay context, shared secondary catalogue and demonstrably operational seven-day renewal within approved entitlement. Keep paid rates/Places/booking APIs blocked; no extra primary DB I/O or new paid infrastructure. An empty cache, inactive renewal or fixture-only result is not proof of operational coverage. Preserve existing owner holds; this amendment alone authorizes no production merge, paid requests, database writes or changes to unrelated PRs.
+---
+
+## 3. GOLDEN FUNCTIONAL BASELINE & ZERO REGRESSION
+- Always inspect the last verified working implementation before repairing regressions.
+- Reuse and recover working code rather than rebuilding from scratch.
+- Never break existing working search engines, supplier adapters, booking flows, white-label handoffs, approved Real Estate `RootLayout` protection, or customer journeys while building new features.
+- **Cross-Vertical Protection:** Every revenue-critical flow (`Search -> Results -> Visual Cards -> Exact Partner Handoff`) must remain intact and covered by automated checks. Never edit shared files outside your assigned vertical without verifying affected verticals.
+
+---
+
+## 4. PROTECT FUNCTIONALITY, NOT FILES
+- Authorized bug fixes, refactoring, and improvements must always remain possible.
+- No permanent file locks.
+- No hardcoded PR-number or commit-specific restrictions inside permanent code, workflows, or this constitution.
+- Never delete working features just to reduce bundle size or pass CI.
+
+---
+
+## 5. CENTRALIZED ARCHITECTURE & PREMIUM UI
+Reuse existing shared components, supplier adapters, security helpers, database clients, Day/Night theme, and QA workflows. Do not add unnecessary dependencies.
+
+- **Centralized Design Tokens Only (`src/app/globals.css`):**
+  - Use approved theme variables and classes: `bg-[var(--bg)]`, `bg-[var(--card)]`, `text-[var(--text)]`, `border-[var(--border)]`, `gth-glass`, `gth-btn`, `gth-btn-gold`.
+  - No duplicate theme systems, hardcoded colors (`text-white`, `bg-black`, etc.), random gradients, or inline style overrides.
+  - Full Day and Night mode visual parity is mandatory.
+- **Homepage Exception:** Preserve the approved cinematic globe, orbit effects, gold glow, glass effects, video hero, and homepage-specific motion, kept isolated and connected to the global Day/Night theme.
+
+---
+
+## 6. SECURITY FIRST
+- **Zero Leakage:** Never hardcode, log, or commit secrets/API keys. Store credentials strictly in `.env` or Cloudflare Secrets. Never expose private credentials through `NEXT_PUBLIC_*` variables or browser bundles.
+- **Server-Side Data Guard:** Strictly validate and sanitize all user-controlled inputs server-side (IATA codes, dates, guests, currency, slugs, query parameters).
+- **Outbound Safety:** Enforce outbound supplier URL allowlists and safe redirects.
+- **Access & Cache Safety:** Preserve authentication, authorization, and Supabase RLS. Never allow private, authenticated, cookie-bound, or geo-personalized content into shared public caches.
+- Never bypass security protections just to pass tests or open previews.
+
+---
+
+## 7. ZERO UNAPPROVED SPEND
+- Preserve authorized free supplier entitlements and strictly block unapproved paid APIs (including paid Nuitee `Places`, `Price Index`, `Public Prices`, and unapproved paid booking/pricing endpoints).
+- Never trigger paid or real-time search APIs automatically on page load.
+- Preserve dual-database separation (Primary vs. Secondary DB) and database I/O budgets; never silently fall back to Primary DB on Secondary-only cache paths.
+- Use caching, request deduplication, pagination, and bounded retries.
+- Verify supplier entitlements before enabling any automated consumption. Zero additional spend without explicit owner approval.
+
+---
+
+## 8. CLOUDFLARE PERFORMANCE, ROUTING & SUBDOMAIN SAFETY
+- Maintain the compressed Cloudflare Worker bundle strictly below the **5120 KiB** internal limit (and within platform limits).
+- Preserve working behavior of:
+  - `scripts/cloudflare-shell-routing.mjs`
+  - `scripts/cloudflare-public-html-cache.mjs`
+  - `scripts/cloudflare-sitemap-cache.mjs`
+  - `src/middleware.ts` (active middleware)
+- Never edit or recreate obsolete `src/app/middleware.ts`.
+- Never cache private or geo-personalized HTML in a shared public cache.
+- Preserve DNS-only white-label subdomains (`hotel.gthproglobal.com`, `hotels.gthproglobal.com`, `transport.gthproglobal.com`) — never propose proxying them unless explicitly migrating SSL/origin architecture.
+- Measure actual bundle size and performance; never claim optimization without evidence.
+
+---
+
+## 9. DATABASE & AUTOMATION INTEGRITY
+- Preserve existing database records, schemas, and RLS; use backward-compatible migrations wherever possible.
+- Never run destructive database operations without explicit owner authorization.
+- Keep sync jobs bounded, idempotent, and resumable with hard request caps.
+- Preserve the last valid snapshot whenever a supplier refresh fails.
+- Prevent duplicate scheduled jobs and log sync status, renewal timestamps, and failures.
+- Automation is complete ONLY when configuration, scheduler, execution, and resulting stored data are all verified. Creating tables or writing cron code alone is not completion.
+
+---
+
+## 10. TRUTHFUL DATA & MEDIA INTEGRITY
+- Genuine authorized supplier content and original supplier photographs only.
+- No fake listings, dummy/hardcoded prices, or misleading live availability claims.
+- Distinguish indicative cached fares from live bookable prices.
+- No 404/broken images, no duplicate photos within the same marketplace page, and no unrelated destination imagery.
+- Never use generic supplier links when an exact supported destination or property deep link is available; preserve exact destination, dates, guests, and currency during handoff wherever supported.
+- When valid data is unavailable, show an honest fallback instead of fabricating content.
+
+---
+
+## 11. COMPLETE CUSTOMER EXPERIENCE
+Verify the full end-to-end journey:
+`Search -> Results -> Visual Marketplace -> Exact Listing -> Supplier Handoff`
+
+- No broken links, unexpected auto-redirects, unnecessary double-clicks, horizontal overflow, or inaccessible controls.
+- Maintain desktop and mobile functional parity; avoid unwanted mobile sticky panels, and smoothly reveal results after mobile search where the search form fills the viewport.
+- Respect `prefers-reduced-motion`.
+
+---
+
+## 12. HONEST TESTING
+Never:
+- Delete working features to pass CI.
+- Weaken test assertions to hide regressions.
+- Suppress real errors or present mocked responses as live supplier results.
+- Report live, verified, or production-ready status without supporting evidence.
+
+Run relevant unit/integration tests and required builds. Report genuine failures transparently.
+
+---
+
+## 13. MANDATORY PROTECTED PREVIEW & BROWSER QA
+Reuse existing workflows — do not create redundant pipelines:
+- `GTH Open PR Cloudflare Preview`
+- `GTH PRO Browser QA`
+
+Deploy and verify the exact final PR commit in a real browser across:
+- **Viewports:** Desktop (`1440px`), Tablet (`768px`), Mobile (`390px`)
+- **Themes:** Day and Night modes
+- **Checks:** Search & results, genuine cards/photos, exact destination matching, booking handoffs, existing functionality, and loading/empty/error states.
+
+Note: Cloudflare Cache API is bypassed on Access-protected preview Workers — verify functional behavior, DB reads, UI, and handoffs on preview, and clearly separate production-only cache-hit measurements.
+
+---
+
+## 14. BUILD ONCE — DEPLOY MANY
+- Reuse valid build artifacts for the same verified source and compatible deployment config.
+- Avoid redundant rebuilds and unchanged CI reruns.
+- Run targeted verification for changed modules and affected dependencies; rerun full checks whenever edits invalidate prior evidence.
+
+---
+
+## 15. INDEPENDENT EXECUTION — NO EXCUSE LOOPS
+- Solve routine engineering blockers independently without stalling.
+- Escalate ONLY genuine blockers requiring owner permissions, commercial/billing approval, missing credentials, or external supplier intervention.
+- Every escalation must include: exact log/evidence, solutions already attempted, and the minimum required owner action.
+- Continue all permitted independent work even if an unrelated blocker exists.
+
+---
+
+## 16. OWNER APPROVAL & RELEASE SAFETY
+**NO VERIFIED PREVIEW — NO MERGE.**
+
+- Never merge to `main` or deploy to production without explicit owner approval.
+- Never treat green CI alone as merge/release approval.
+- Preserve a known-good rollback path.
+- After an authorized production release, verify live health and production-only cache metrics.
+
+---
+
+## 17. MULTI-VERTICAL BOUNDARY GUARD
+- Keep every GTH PRO Global vertical (`Travel`, `Flights`, `Hotels`, `Transport`, `Real Estate`, `Tenders`, `Stadiums/Tickets`, `Mobility`, and future modules) strictly isolated within its own domain boundary.
+- Never modify approved `Real Estate` (`RootLayout` protection, MahaRERA flows, calculators, or lead/outreach contracts), `Tenders`, `Stadiums/Tickets`, or `Mobility` routes while executing tasks in another vertical.
+- Preserve all existing booking, lead-capture, and partner contracts across unaffected verticals.
+
+---
+
+## 18. SEO, INDEXING & REVENUE ATTRIBUTION GUARD
+- Preserve canonical domain enforcement (`https://www.gthproglobal.com` with 308 apex redirect), `sitemap-index.xml`, `robots.ts`, `sitemap.ts`, and the production search indexing gate (`VERCEL_ENV === "production" && GTH_PUBLIC_LAUNCH_ENABLED === "true"`).
+- Preserve Cloudflare WAF & AI crawl control rules: keep `Googlebot`, `BingBot`, `Applebot`, and `OAI-SearchBot` allowed, and keep heavy scrapers (`Meta-ExternalAgent`, `SemrushBot`, `GPTBot`, `Amazonbot`) blocked.
+- Never strip, disable, or break global revenue/analytics scripts (`gth-impact-stat`, `gth-travelpayouts-drive` skipped on `/app/*`, `NEXT_PUBLIC_GA_ID`), affiliate markers, or outbound click attribution on partner links (`Nuitee`, `12Go`, `Bookaway`, `Aviasales`, `Kiwi.com`, `Klook`, `GetYourGuide`, `Trip.com`, `Impact`, `Travelpayouts`).
+
+---
+
+## 19. PR HYGIENE & CLEAN BRANCH POLICY
+- Prevent duplicate, overlapping, or zombie PRs from accumulating in the repository.
+- Before starting work on any task, inspect for stale or superseded PRs touching the same vertical and flag them for owner cleanup instead of layering another parallel branch.
+- Keep every PR diff strictly scoped to its assigned task (never mix unrelated constitution updates or cross-vertical edits into feature PRs), and delete merged feature branches after owner-approved release.
+
+---
+
+## 20. MANDATORY COMPLETION EVIDENCE
+Before declaring any task complete, report with exact status labels (`PASS`, `FAIL`, `BLOCKED`, `NOT TESTED` — never mark untested work as `PASS`):
+- Exact PR number, branch, and full 40-character final commit SHA
+- Exact files changed and implemented functionality
+- CI check results and exact failing-check count
+- Actual compressed Cloudflare Worker bundle size (KiB)
+- Database record counts and sync/scheduler evidence (where applicable)
+- Protected Preview URL, Browser QA run link, and Desktop/Tablet/Mobile + Day/Night verification proof
+- Exact supplier handoff verification and confirmation of preserved existing functionality
+- Any remaining genuine blockers
