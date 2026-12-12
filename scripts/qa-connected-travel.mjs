@@ -116,7 +116,10 @@ try{
  await page.goto(origin + "/travel?" + staleTrip, {waitUntil:"networkidle"});
  const staleLink = page.locator('[data-gth-hosted-hotel-search="true"]').getByRole("link", {name:"Find rooms", exact:true});
  const staleHref = new URL(await staleLink.getAttribute("href"));
- assert.equal(staleHref.origin, "https://hotel.gthproglobal.com");
+ assert.equal(staleHref.protocol, "https:");
+ assert.equal(staleHref.host, "hotel.gthproglobal.com");
+ assert.equal(staleHref.username, "");
+ assert.equal(staleHref.password, "");
  assert.equal(staleHref.searchParams.get("currency"), "USD");
  assert.equal(staleHref.searchParams.has("checkin"), false);
  assert.equal(staleHref.searchParams.has("checkout"), false);
