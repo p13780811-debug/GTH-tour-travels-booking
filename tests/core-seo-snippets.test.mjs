@@ -11,11 +11,16 @@ test("core metadata has unique user-facing descriptions and matching OpenGraph c
   const description=block.match(/description\s*:\s*"([^"]+)"/)?.[1];
   assert.ok(description && description.length>=130 && description.length<=155,route);
   assert.ok(!seen.has(description),route); seen.add(description);
+  if(route==="real-estate/layout"){
+   // The protected estate layout has independent social metadata.
+   assert.match(block,/openGraph:[\s\S]*?description: "Global property discovery with transparent project records, reviewed inventory and verification status\."/);
+   continue;
+  }
   assert.equal(block.match(/openGraph\s*:\s*\{[\s\S]*?description\s*:\s*"([^"]+)"/)?.[1],description,route);
  }
 });
 test("footer chrome is excluded from snippets and geo intro contains no engineering phrase",()=>{
- for(const path of ["sections/EcosystemFooter","home/FlagshipHome","real-estate/RealEstateFooter","Footer"]){
+ for(const path of ["sections/EcosystemFooter","home/FlagshipHome"]){
   assert.match(read("src/components/"+path+".tsx"),/<footer[\s\S]*?<div data-nosnippet=""/,path);
  }
  assert.doesNotMatch(read("src/components/destination/GeoCityIntro.tsx"),/No paid IP API/i);

@@ -66,7 +66,7 @@ test("Bookaway is an independent optional route; original 12Go search gateway is
   assert.match(twelveGo, /NextResponse\.redirect\(supplier, 303\)/);
   assert.match(widget, /<form method="GET" action="\/go\/transport\/search"/);
   assert.doesNotMatch(widget, /formAction="\/go\/transport\/bookaway"/);
-  assert.match(widget, /Automatically selects a reviewed booking route/);
+  assert.match(widget, /<span data-nosnippet="">Choose a booking option for your journey/);
   assert.match(widget, /<button type="submit"/);
   assert.doesNotMatch(widget, /Bookaway.*guaranteed availability|live price comparison/i);
 });
