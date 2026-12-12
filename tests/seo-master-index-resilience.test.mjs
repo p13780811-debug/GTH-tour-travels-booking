@@ -52,7 +52,7 @@ test("one failed public SEO view does not suppress healthy property sitemap shar
  });
  const results=JSON.parse(JSON.stringify(await helper.seoShardCountsSafe()));
  assert.deepEqual(results,[{kind:"properties",pages:2}]);
- assert.equal(queried.length,7);
+ assert.equal(queried.length,6);assert.ok(!queried.includes("gth_seo_mobility_v1"));
  assert.ok(queried.includes("gth_seo_hotels_v1"));
  const index=compile("src/app/sitemap-index.xml/route.ts",{
   "@/lib/seo/large-sitemaps":helper,
