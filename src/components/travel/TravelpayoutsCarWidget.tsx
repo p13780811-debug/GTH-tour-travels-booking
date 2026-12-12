@@ -99,7 +99,7 @@ export default function TravelpayoutsCarWidget({initialSupplier="qeeq",dedicated
 
   return (
     <section id="car-rental-offers" aria-labelledby="car-widget-heading"
-      className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7">
+      className="scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] bg-[var(--card)] p-5 sm:p-7">
       <p className="hidden sm:block text-xs font-bold uppercase tracking-widest text-[var(--gold)]">GTH Mobility · Rental Search Options</p>
       <h2 id="car-widget-heading" className="mt-0 sm:mt-3 text-xl sm:text-2xl font-semibold">Find car rentals</h2>
 
@@ -115,7 +115,7 @@ export default function TravelpayoutsCarWidget({initialSupplier="qeeq",dedicated
         ))}
       </div>
 
-      <div className="mt-5 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 sm:p-5">
+      <div className="mt-5 min-w-0 rounded-xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] bg-[var(--bg)] p-3 sm:p-5">
         <h3 className="font-semibold">{suppliers[active].title}</h3>
 
         {status === "loading" && <p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Loading supplier tool…</p>}
@@ -144,7 +144,7 @@ export default function TravelpayoutsCarWidget({initialSupplier="qeeq",dedicated
             </details>
           </div>
         )}
-        <div key={active + ":" + attempt} ref={mountRef} className={"mt-5 min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full "+(dedicated?"overflow-visible":"overflow-x-auto")}
+        <div key={active + ":" + attempt} ref={mountRef} className={"mt-5 min-h-24 min-w-0 max-w-full max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full "+(dedicated?"overflow-visible":"md:overflow-x-auto")}
           aria-label={suppliers[active].title} />
         <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">{suppliers[active].description}</p>
       </div>
