@@ -2,6 +2,7 @@ import EventShockwave from "@/components/intelligence/EventShockwave";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
+import {unstable_noStore as noStore} from "next/cache";
 import {ArrowLeft,ArrowUpRight,Compass,ExternalLink,MapPin,Navigation,Route,ShieldCheck,Ticket} from "lucide-react";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import JsonLd from "@/components/seo/JsonLd";
@@ -18,15 +19,18 @@ export const dynamicParams=true;
 export function generateStaticParams(){return [];}
 type Props={params:Promise<{id:string}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{
- const {id}=await params,item=await getOsmPlace(id);
- if(!item)notFound();
+ const {id}=await params,lookup=await getOsmPlace(id).then(item=>({item,unavailable:false}),()=>({item:null,unavailable:true}));
+ if(lookup.unavailable){noStore();return {title:"Mapped attraction temporarily unavailable | GTH PRO",robots:{index:false,follow:true}};}
+ const item=lookup.item;if(!item)notFound();
  const path=osmPlacePath(item.source_id)!,seo=osmPlaceSeo(item);
  const index=isPublicLaunch()&&isIndexableOsmPlace(item);
  return {...seo,alternates:{canonical:path},robots:{index,follow:true},
  openGraph:{...seo,url:path,type:"website",images:[]},twitter:{card:"summary",...seo,images:[]}};
 }
 export default async function OsmPlacePage({params}:Props){
- const {id}=await params,item=await getOsmPlace(id);if(!item)notFound();
+ const {id}=await params,lookup=await getOsmPlace(id).then(item=>({item,unavailable:false}),()=>({item:null,unavailable:true}));
+ if(lookup.unavailable){noStore();return <main className="gth-container py-12 text-[var(--text)]"><h1 className="text-2xl font-bold">Mapped attraction temporarily unavailable</h1><p className="mt-3 text-[var(--text-soft)]" role="status">The source record could not be refreshed. Please try again shortly or explore other mapped attractions.</p><Link href="/attractions" className="gth-btn-gold mt-5 inline-flex min-h-11 items-center px-4">Explore attractions</Link></main>;}
+ const item=lookup.item;if(!item)notFound();
  const path=osmPlacePath(item.source_id)!,links=osmPlaceLinks(item);
  const location=[item.city,item.country_name].filter(Boolean).join(", ");
  const related=item.country_code?(await relatedOsmPlaces(item.country_code).catch(()=>[])).filter(row=>row.source_id!==item.source_id).slice(0,5):[];
@@ -37,7 +41,7 @@ export default async function OsmPlacePage({params}:Props){
  {"@type":"ListItem",position:1,name:"Tours & activities",item:siteUrl("/tours")},
  {"@type":"ListItem",position:2,name:"Mapped attractions",item:siteUrl("/attractions")},
  {"@type":"ListItem",position:3,name:item.name,item:siteUrl(path)}]};
- return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+ return <main data-gth-public-route-ready="1" className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
   {index&&<><JsonLd data={breadcrumb}/><JsonLd data={osmPlaceSchema(item,siteUrl(path))}/></>}
   <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-12">
    <header data-travel-hero="true" className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8">

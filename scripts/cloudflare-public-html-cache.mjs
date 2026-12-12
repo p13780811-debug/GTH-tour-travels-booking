@@ -5,6 +5,7 @@ const STATIC=new Set(["/","/travel","/hotels","/real-estate","/real-estate/tools
 const TOURS=new Set(["/tours","/activities"]);
 const STABLE_SHELL=new Set(["/travel","/real-estate/tools"]);
 const destinationDetail=path=>/^\/destinations\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=154;
+const resilientDetail=path=>(/^\/attractions\/osm\/(?:node|way|relation)-[1-9][0-9]{0,18}$/.test(path)||(/^\/mobility\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=150));
 const BLOCKED=["authorization","cookie","range","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch","next-action","x-middleware-prefetch","cf-access-jwt-assertion","if-none-match","if-modified-since","if-match","if-unmodified-since","if-range"];
 const VARY=new Set(["accept-encoding","rsc","next-router-state-tree","next-router-prefetch","next-router-segment-prefetch"]);
 const LIMIT=1_500_000;
@@ -20,7 +21,7 @@ export function htmlCacheEntry(request,env,version){
  const accept=request.headers.get("accept")||"*/*";
  if(!accept.includes("text/html")&&!accept.includes("*/*"))return null;
  if(/(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")||"")||/no-cache/i.test(request.headers.get("pragma")||""))return null;
- if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path)&&!preview)return null;
+ if(!STATIC.has(path)&&!TOURS.has(path)&&path!=="/tender"&&path!=="/flights"&&!destinationDetail(path)&&!resilientDetail(path)&&!preview)return null;
  const key=new URL(url.origin);
  key.pathname=(preview?"/__gth_preview_public_html_v1/":"/__gth_public_html_v2/")+version+path;
  if(path==="/tender"){
@@ -88,6 +89,7 @@ async function boundedHTML(response,signal){
 
 export function catalogueHTMLTTL(html,path,now=Date.now(),preview=false){
  if(typeof html!=="string"||!/^<!doctype html>/i.test(html)||!/<\/html>/i.test(html)||/NEXT_HTTP_ERROR_FALLBACK|BAILOUT_TO_CLIENT_SIDE_RENDERING|Application error: a server-side exception|data-dgst=/i.test(html)||!preview&&/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html))return 0;
+ if(resilientDetail(path))return /<main\b[^>]*\bdata-gth-public-route-ready="1"/.test(html)?3600:0;
  if(TOURS.has(path)){
   if(!html.includes('data-gth-public-supplier-ready="1"')||!html.includes('data-gth-public-directory-ready="1"'))return 0;
   return 120;
@@ -112,6 +114,11 @@ function outward(response,entry,ttl,hit){
  headers.set("Vary","Accept, Accept-Encoding, Cookie, Authorization, RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch"+(entry.localized?", Accept-Language":""));
  // Tender is cached only under its internal country/language variant, not
  // advertised as a shared URL-cache response to browsers or external CDNs.
+ if(resilientDetail(entry.path)&&!entry.localized){
+  const policy="public, s-maxage="+Math.min(ttl,3600)+", stale-while-revalidate=86400";
+  headers.set("Cache-Control",policy);headers.set("CDN-Cache-Control",policy);headers.set("Cloudflare-CDN-Cache-Control",policy);
+  return new Response(response.body,{status:200,headers});
+ }
  headers.set("Cache-Control",entry.localized?"private, no-store":"public, max-age=0, must-revalidate");
  // The 24h build-versioned regional shell key cannot outlive its build.
  // External unversioned HTML stays short-lived to avoid stale chunk URLs
@@ -142,6 +149,7 @@ export async function publicHtmlResponse(request,env,ctx,version,render,cache=gl
  }catch{/* Cache failures never prevent original rendering. */}
  const response=await render(entry.request);
  if(!safeHtml(response,entry.preview)||(!entry.localized&&(response.headers.get("vary")||"").toLowerCase().includes("accept-language")))return response;
+ if(resilientDetail(entry.path)&&/\b(?:private|no-store|no-cache)\b/i.test(response.headers.get("cache-control")||""))return response;
  const ttl=staticHtmlTTL(response,entry);
  if(ttl>0){
   try{

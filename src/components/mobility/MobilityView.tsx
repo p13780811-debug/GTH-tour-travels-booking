@@ -7,10 +7,10 @@ import DriverTraffic from "@/components/mobility/DriverTraffic";
 import MobilityMap from "@/components/mobility/MobilityMap";
 import {mobilityCityKey,type MobilityCity} from "@/lib/mobility/city";
 
-export default function MobilityView({city,cityPage=false}:{city:MobilityCity;cityPage?:boolean}){
+export default function MobilityView({city,cityPage=false,cacheReady=false}:{city:MobilityCity;cityPage?:boolean;cacheReady?:boolean}){
   const key=mobilityCityKey(city);
   const isMumbai=city.countryCode==="IN"&&city.name.toLocaleLowerCase("en")==="mumbai";
-  return <main className="min-h-screen bg-[var(--bg)] pb-12 text-[var(--text)]">
+  return <main data-gth-public-route-ready={cityPage&&cacheReady?"1":undefined} className="min-h-screen bg-[var(--bg)] pb-12 text-[var(--text)]">
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:space-y-9 sm:px-6 sm:py-10">
       <header>
         <p className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)]"><CarFront size={16} aria-hidden="true"/> GTH PRO Mobility</p>
