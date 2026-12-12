@@ -1,0 +1,113 @@
+{
+  "iata": "RTM",
+  "scope": {
+    "country": "NL",
+    "city": "Rotterdam",
+    "page": 1
+  },
+  "verifiedOn": "2026-12-10",
+  "available": true,
+  "nearby": [],
+  "items": [
+    {
+      "id": "lp6561c5c5",
+      "name": "Single family home in Hillegersberg - Schiebroek",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.96451,
+      "longitude": 4.4715,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/326723290.jpg?k=7f9a4cab3c78565f15096c1cbb66af06993b571a0d8746cbc97b54e55985c095&o=",
+      "address": "De Villeneuvestraat 17"
+    },
+    {
+      "id": "lp1d9bb8",
+      "name": "MyCityLofts - Heemskerk Apartments",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.934114,
+      "longitude": 4.46389,
+      "image": "https://i.travelapi.com/hotels/35000000/34840000/34832300/34832234/2d787213_t.jpg",
+      "address": "90 Heemskerkstraat, Noord"
+    },
+    {
+      "id": "lp656ba94c",
+      "name": "Imagine My B&B",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.93962,
+      "longitude": 4.47698,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/261076880.jpg?k=a7337d0f4ae63356d89d78036e7e59a736cc81dcc0d88b769a60f49dbeea39b1&o=",
+      "address": "Bergselaan 46b"
+    },
+    {
+      "id": "lp656b6f4d",
+      "name": "Bed & Breakfast Maria",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.93862,
+      "longitude": 4.47689,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/26147265.jpg?k=8fdf47d4a6c14f16b69e5354c74cab61bcba4d9fcf0d3ace294b2c61f8ac802b&o=",
+      "address": "Sint Agathastraat 25"
+    },
+    {
+      "id": "lp656bacfd",
+      "name": "Bed & Breakfast Walenburg",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.93021,
+      "longitude": 4.4685,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/62673572.jpg?k=7e84d7d44f2c307e74257d27d735430ff0b27910123ef2888dc91fdf43fc8c30&o=",
+      "address": "Walenburgerweg 23"
+    },
+    {
+      "id": "lp656359ba",
+      "name": "Appartement Rotterdam Noord",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.93409,
+      "longitude": 4.47756,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/286046777.jpg?k=d665e5d4e325572435dbe8703c1df6fc2f897fdfea68ace19f1580e424f0a964&o=",
+      "address": "Gerard Scholtenstraat 80 begane grond"
+    },
+    {
+      "id": "lp84d41",
+      "name": "Hotel Bienvenue",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.928451,
+      "longitude": 4.467592,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/68193433.jpg?k=36c3e37d76f57265a0bad93e88db0afc64801cbf461fba0874609f04132c3c82&o=",
+      "address": "Spoorsingel 24b"
+    },
+    {
+      "id": "lpec36e",
+      "name": "MyCityLofts - Provenierssingel",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.9271,
+      "longitude": 4.47013,
+      "image": "https://i.travelapi.com/hotels/27000000/26830000/26824700/26824661/9863ebbf_t.jpg",
+      "address": "Provenierssingel 59"
+    },
+    {
+      "id": "lpd494a",
+      "name": "MyCityLofts - Schiekade",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.92835,
+      "longitude": 4.47378,
+      "image": "https://i.travelapi.com/hotels/24000000/23260000/23257500/23257410/daf2c4e6_t.jpg",
+      "address": "Schiekade 91"
+    },
+    {
+      "id": "lpd496a",
+      "name": "MyCityLofts - Teilinger",
+      "city": "Rotterdam",
+      "country": "NL",
+      "latitude": 51.92943,
+      "longitude": 4.47646,
+      "image": "https://i.travelapi.com/hotels/24000000/23260000/23258000/23257997/8f7b1507_t.jpg",
+      "address": "Teilingerstraat 49C"
+    }
+  ]
+}

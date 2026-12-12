@@ -28,9 +28,10 @@ test("gateway photos are local bounded assets and hero links target existing mod
  assert.match(hero,/gateway\?index===active:/);
  assert.match(hero,/priority=\{index===0\}/);
 });
-test("five existing external programmes remain tracked",()=>{
- for(const tracking of ["partner_id=DF3NBKA","klook.tpo.lv/IKb6eSUe","tpo.lv/GFuzmgYk","airhelp.tpo.lv/W9baN8JY","ektatraveling.tpo.lv/zRNsrOPf"])
+test("four remaining external programmes retain tracking; retired insurance is first-party only",()=>{
+ for(const tracking of ["partner_id=DF3NBKA","klook.tpo.lv/IKb6eSUe","tpo.lv/GFuzmgYk","airhelp.tpo.lv/W9baN8JY"])
   assert.ok(page.includes(tracking),tracking);
+ assert.match(page,/link: "\/insurance"/);
  assert.match(page,/GTHNetwork partners=\{partners\} discoveryOnly gateway/);
  const gatewayCss=read("src/app/mega-aggregator/Gateway.module.css");
  assert.doesNotMatch(gatewayCss, /:global\(\.gth-btn(?:-gold)?\)|#[0-9a-f]{3,8}\b|--btn-(?:bg|text)\s*:/i);
