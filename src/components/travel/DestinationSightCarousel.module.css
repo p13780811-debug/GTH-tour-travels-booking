@@ -1,0 +1,29 @@
+.rail {
+ display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,19rem);gap:1rem;
+ min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;
+ scrollbar-width:none;
+}
+.card {--shade:var(--text);--ink:var(--btn-text);position:relative;min-width:0;aspect-ratio:2/3;overflow:hidden;border-radius:1.25rem;scroll-snap-align:start;background:var(--shade)}
+.link,.photo {display:block;width:100%;height:100%}
+.photo {object-fit:cover;transition:transform .35s ease}
+.save,.arrow,.badge {display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--text);border:1px solid var(--border)}
+.save,.arrow {cursor:pointer;border-radius:50%;width:2.75rem;height:2.75rem}
+.arrow:disabled {opacity:.4;cursor:default}
+.save,.badge {position:absolute;top:.875rem;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.save {right:.875rem}
+.save[aria-pressed=true] {background:var(--gold);color:var(--shade)}
+.badge {left:.875rem;max-width:calc(100% - 5rem);padding:.35rem .625rem;font-size:.75rem;font-weight:650;border-radius:.625rem}
+.caption {
+ position:absolute;inset:auto 0 0;display:grid;gap:.45rem;padding:5rem 1.125rem 1.25rem;
+ background:linear-gradient(transparent,color-mix(in srgb,var(--shade) 82%,transparent) 40%,var(--shade));
+ color:var(--ink);overflow-wrap:anywhere;
+}
+.caption strong {font-size:1.125rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.caption span {display:flex;align-items:center;gap:.25rem;font-size:.8125rem;font-weight:550}
+.caption span:last-child {color:var(--gold)}
+.card:focus-within,.arrow:focus-visible {outline:3px solid var(--gold);outline-offset:-3px}
+@media(min-width:640px){.rail{grid-auto-columns:calc((100% - 2rem)/2.4)}}
+@media(min-width:1024px){.rail{grid-auto-columns:calc((100% - 3rem)/4)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.link:hover .photo{transform:scale(1.055)}}
+@media(prefers-reduced-motion:reduce){.photo{transition:none}}
+:global(html.dark) .card {--shade:var(--bg);--ink:var(--text)}
