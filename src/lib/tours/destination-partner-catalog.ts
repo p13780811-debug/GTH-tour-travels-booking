@@ -39,12 +39,12 @@ export function destinationProductLink(value: string) {
 }
 
 // Only observed provider destination/category contracts can reach this adapter.
-const reviewedKlookDestinationIds = ["c178-goa", "c132-mumbai", "c106-london", "c78-dubai", "c93-new-york", "c271-kolkata", "co1039-india"] as const;
+const reviewedKlookDestinationIds = ["c178-goa", "c132-mumbai", "c106-london", "c78-dubai", "c93-new-york", "c271-kolkata", "co1039-india", "c8-bali"] as const;
 type ReviewedKlookDestinationId = typeof reviewedKlookDestinationIds[number];
 
 export function reviewedKlookExperienceHref(id: ReviewedKlookDestinationId, group: Group) {
   if (!reviewedKlookDestinationIds.includes(id) || (group !== "tours" && group !== "activities")) return null;
-  if ((id === "c271-kolkata" || id === "co1039-india") && group !== "activities") return null;
+  if ((id === "c271-kolkata" || id === "co1039-india" || id === "c8-bali") && group !== "activities") return null;
   return trackKlookDestination(new URL("https://www.klook.com/en-IN/destination/" + id
     + (group === "tours" ? "/1001-tours/" : "/1-things-to-do/")), "gth_destination_" + group);
 }

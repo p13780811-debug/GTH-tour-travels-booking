@@ -46,8 +46,7 @@ export const crossTravelGuides:readonly EcosystemGuide[]=[
     "partnerSlugs": [
       "aviasales",
       "airhelp",
-      "compensair",
-      "ekta"
+      "compensair"
     ],
     "resources": [
       {

@@ -1,4 +1,3 @@
-import {approvedDiscoveryHref} from "@/lib/router/deepLinkFactory";
 import type { Metadata } from "next";
 import Link from "next/link";
 import TravelServicePage from "@/components/travel/TravelServicePage";
@@ -24,16 +23,12 @@ export default function InsurancePage() {
         "Review the underwriter's identity, claims procedure, support number and cancellation policy.",
         "Check destination visa and mandatory travel insurance rules with official authorities.",
       ]}
-      partners={[{
-        name: "EKTA Travel Insurance",
-        url: approvedDiscoveryHref("https://ektatraveling.tpo.lv/zRNsrOPf"),
-        description: "External affiliate referral. Review actual coverage, eligibility and policy conditions directly with the provider.",
-      }]}
+      partners={[]}
     >
       <div className="mb-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 md:p-7">
         <h2 className="text-xl font-bold">Compare the policy, not just the headline</h2>
         <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">
-          Travel insurance is separate from other travel reservations. GTH PRO may earn referral commission for outbound provider visits. Never substitute advertising for the insurer's official policy wording.
+          Travel insurance is separate from other travel reservations. No insurance affiliate is currently offered on this page. Never substitute advertising for the insurer's official policy wording.
         </p>
         <nav aria-label="Related travel services" className="mt-5 flex flex-wrap gap-4 text-sm underline">
           <Link href="/flights">Flights</Link>

@@ -1,0 +1,113 @@
+{
+  "iata": "DMK",
+  "scope": {
+    "country": "TH",
+    "city": "Bangkok",
+    "page": 1
+  },
+  "verifiedOn": "2026-12-10",
+  "available": true,
+  "nearby": [],
+  "items": [
+    {
+      "id": "lpa3623",
+      "name": "Sleep Owl Hostel",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.916398,
+      "longitude": 100.598242,
+      "image": "https://i.travelapi.com/hotels/18000000/17500000/17497600/17497558/34df6d7a_t.jpg",
+      "address": "199/153 Soi.Cherdwuthakard 9"
+    },
+    {
+      "id": "lp33b0c7",
+      "name": "SleepCatsHostel",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.916137,
+      "longitude": 100.597845,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/217711685.jpg?k=b5afa4c2307c5075882d68d1d34bc353dfcf64b90ae2437fea1dee38864f283b&o=",
+      "address": "199/182 Choet Wutthakat Rd, Don Mueang"
+    },
+    {
+      "id": "lpc44c3",
+      "name": "Sloth Hostel Don Mueang",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.916684,
+      "longitude": 100.597719,
+      "image": "https://i.travelapi.com/hotels/22000000/21880000/21875900/21875857/71705624_t.jpg",
+      "address": "199/138 Soi Choet Wutthakat 9"
+    },
+    {
+      "id": "lpbbe95",
+      "name": "Diamond & Rust Hostel",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.916725,
+      "longitude": 100.597666,
+      "image": "https://i.travelapi.com/hotels/21000000/20520000/20519000/20518954/57c1317f_t.jpg",
+      "address": "199/136 Soi Choet Wutthakat 9"
+    },
+    {
+      "id": "lp655d5067",
+      "name": "Dragon XIV",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.92291,
+      "longitude": 100.60206,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/226196315.jpg?k=ed842614e402140afe604f8ac289342266c250308c6573521e2635f2893bd62c&o=",
+      "address": "14 Thanon Song Prapha"
+    },
+    {
+      "id": "lpbecf4",
+      "name": "ZZZ Hostel - Don Mueang Airport",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.92308,
+      "longitude": 100.60023,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/209682121.jpg?k=ec80eace0bf8d19698cf3751cbbd2aca03281b6b57b96b2df0619a55bf747630&o=",
+      "address": "222/4 Song Prapha Road"
+    },
+    {
+      "id": "lpa98e5",
+      "name": "Sleep Box by Miracle",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.907314,
+      "longitude": 100.595284,
+      "image": "https://i.travelapi.com/hotels/19000000/18420000/18416100/18416036/6b6180df_t.jpg",
+      "address": "4th Flr., Domestic Passenger Terminal 2"
+    },
+    {
+      "id": "lp655db08b",
+      "name": "Petra Boutique Donmuang",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.92389,
+      "longitude": 100.60008,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/308148912.jpg?k=988178e49889faae0925537b5a04c7e4c2f50496832aa4ee501b78cbaf961eaf&o=",
+      "address": "276/3 Songprapha Soi 2 Rd., Si Kan, Don Muang, Bangkok"
+    },
+    {
+      "id": "lpae753",
+      "name": "D Hub Hostel",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.923687,
+      "longitude": 100.599564,
+      "image": "https://i.travelapi.com/hotels/20000000/19150000/19149900/19149869/ace76146_t.jpg",
+      "address": "291/87 Song Prabha Road, Donmuang"
+    },
+    {
+      "id": "lp33759e",
+      "name": "7 Days Premium Hotel Don Mueang Airport",
+      "city": "Bangkok",
+      "country": "TH",
+      "latitude": 13.911596,
+      "longitude": 100.593174,
+      "image": "https://q-xx.bstatic.com/xdata/images/hotel/max300/223884830.jpg?k=f6fbef17c5c47a61256c620afef525ffefea2cc2f011d1b08f0fcd81d4c35edf&o=",
+      "address": "58 Soi Chang Akat Uthit 3"
+    }
+  ]
+}

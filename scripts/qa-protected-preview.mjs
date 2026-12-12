@@ -51,7 +51,7 @@ const soon=new Date(Date.now()+86400000).toISOString().slice(0,10);
 const q=(mode,from,to,date=future,path="/go/transport/marketplace-search")=>path+"?"+new URLSearchParams({mode,from,to,date,people:"2"});
 const viewports=[["desktop",1440,900],["tablet",768,1024],["mobile",390,844]];
 const routes=["/transport","/transport?view=marketplace","/train","/app/train","/bus","/ferry","/cars","/transfers","/cruises","/travel/airports","/flights","/app/flights",...["train","bus","cars","qeeq","localrent","transfer","kiwitaxi","intui","quick-transfer","other-transfer","airport-train","airport-bus","pass","ferry","cruise","flight","kiwi"].map(s=>"/transport/book/"+s)];
-const core=["/","/travel","/hotels","/app/hotels","/flights","/app/flights","/transport","/tours","/real-estate","/tender"];
+const core=["/","/travel","/hotels","/app/hotels","/flights","/app/flights","/transport","/tours","/real-estate","/tender","/destinations"];
 const labels=["Trains","Buses","Car rentals","Airport transfers","Airport trains & buses","Rail passes","Ferries","Cruises","Flights"];
 // Structured assertions, not navigable supplier URLs. These expected targets
 // are never used to initiate a network request.
@@ -74,6 +74,73 @@ async function check(name,fn,page){
   if(page&&page.url().startsWith(origin+"/"))await page.screenshot({path:join(evidence,name.replace(/[^a-z0-9-]+/gi,"-").slice(0,110)+"-FAIL.png"),timeout:10000}).catch(()=>{});
  }
 }
+// Audit public metadata using only same-origin navigation. External images
+// stay blocked: record the server-selected URLs before client error removal.
+async function inspectSearchPages(page,device,theme){
+ const details=[
+  ["airport","/travel/airports/nmi"],
+  ["project","/real-estate/shri-krishna-kunj-chs-ltd-ae50263e7ad172ba"],
+  ["article","/blog/how-to-compare-flight-fares"]
+ ];
+ if(device==="mobile")for(const [kind,path] of details){
+  const label=device+"-"+theme+"-"+kind;
+  await check(label,async()=>{
+   await open(page,path,theme);
+   await page.locator('meta[name="description"]').first().waitFor({state:"attached"});
+   await layout(page);
+   const meta=await page.evaluate(()=>({
+    title:document.title.trim().length,
+    description:document.querySelector('meta[name="description"]')?.content.trim().length,
+    canonical:document.querySelector('link[rel="canonical"]')?.href,
+    graphs:document.querySelectorAll('script[type="application/ld+json"]').length,
+    heading:!!document.querySelector("h1")?.textContent.trim()
+   }));
+   assert.ok(meta.title&&meta.description&&meta.heading&&meta.graphs,"Missing public metadata");
+   assert.equal(new URL(meta.canonical).pathname,path);
+   console.log("SEO",label,meta.title,meta.description,meta.graphs);
+   await page.screenshot({path:join(evidence,label+".png")});
+  },page);
+ }
+ if(theme!=="day")return;
+ if(device==="mobile"){
+  for(const [path,expected] of [["/cars","Partner widgets may earn"],["/transfers","Affiliate disclosure: GTH PRO"],["/transport","Photographs are representative"]]){
+   await check("snippet"+path.replace("/","-"),async()=>{
+    await open(page,path);
+    await page.locator("[data-nosnippet]").filter({hasText:expected}).first().waitFor({state:"visible",timeout:15000});
+    await layout(page);
+   },page);
+  }
+  // Record the precise HTTP response separately from browser-rendered errors.
+  for(const path of ["/attractions/osm/node-10000443466","/attractions/osm/node-0","/mobility/mumbai","/mobility/invalid-city-000000"]){
+   const response=await previewGet(path);
+   const html=await response.text();
+   console.log("CRAWL",path,response.status,"noindex",/name="robots"[^>]+noindex/i.test(html),"record",/Southern Lookout|Mumbai Mobility/i.test(html));
+  }
+ }
+ const path="/flights?flightSearch=BOM"+future.slice(8,10)+future.slice(5,7)+"BKK1";
+ await check(device+"-arrival-content",async()=>{
+  await open(page,path);
+  await layout(page);
+  const response=await previewGet(path);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  const summary=await page.evaluate(source=>{
+   const doc=new DOMParser().parseFromString(source,"text/html");
+   const rail=doc.querySelector("[data-destination-visual-city]");
+   if(!rail)return null;
+   const images=Array.from(rail.querySelectorAll("article img"),img=>img.getAttribute("src"));
+   const offers=rail.querySelectorAll('a[href^="/api/travel/visual-partner?"]');
+   return {city:rail.getAttribute("data-destination-visual-city"),photos:images.length,unique:new Set(images).size,links:offers.length};
+  },html);
+  console.log("ARRIVAL",device,JSON.stringify(summary));
+  if(summary){
+   assert.equal(summary.city,"Bangkok");
+   assert.equal(summary.photos,summary.unique);
+   assert.equal(summary.links,summary.photos+2);
+  }
+ },page);
+}
+
 async function layout(page){
  const d=await page.evaluate(()=>{
   const rails=[...document.querySelectorAll('[data-transport-rail="true"]')].map(section=>{
@@ -307,12 +374,14 @@ try{
    await check(device+"-train-advance-submit",()=>submit(page,hits,"Trains","CSMT","PUNE",expected.pune),page);
    await check(device+"-train-short-submit",()=>submit(page,hits,"Trains","CSMT","PUNE",null,soon),page);
   }
+  if(env.GTH_QA_SCOPE==="core")await inspectSearchPages(page,device,"day");
   await check(device+"-night-theme",async()=>{
    await open(page,"/transport");
    await page.getByRole("button",{name:"Switch to night theme",exact:true}).first().click({timeout:12000});
    await page.waitForFunction(()=>document.documentElement.classList.contains("dark"),undefined,{timeout:12000});
    await layout(page);await page.screenshot({path:join(evidence,device+"-night.png"),timeout:10000});
   },page);
+  if(env.GTH_QA_SCOPE==="core")await inspectSearchPages(page,device,"night");
   await context.close();
  }
 }catch(e){report.cases.push({name:"audit-preflight-or-runner",status:"FAIL",reason:safeError(e)});console.log("FAIL audit-preflight-or-runner",safeError(e));}
