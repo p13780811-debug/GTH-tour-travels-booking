@@ -8,10 +8,9 @@ import {transportBookingHref,readTransportMarketplace} from "@/lib/travel/transp
  * supplier route, hotel distance, vehicle, fare or booking.
  * The IATA code stays in flight/transfer context; hotel city is a search hint.
  */
-export async function airportPlanningLinks(airport:AirportRecord){
+export async function airportPlanningLinks(airport:AirportRecord,hotel:string){
  const origin=airport.code==="CCU"?"BOM":"CCU";
  const flight="/flights?"+new URLSearchParams({origin,destination:airport.code});
- const hotel="/hotels?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode});
  const {journey}=readTransportMarketplace({mode:"transfer",from:airport.code,to:airport.city+", "+airport.countryCode});
  const transfers="/transfers";
  const context={country:airport.countryCode,city:airport.city};

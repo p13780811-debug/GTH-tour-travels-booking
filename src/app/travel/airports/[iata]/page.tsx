@@ -42,7 +42,8 @@ export default async function AirportGuidePage({ params }: Props) {
   const airport = publicAirport(iata);
   if (!airport) notFound();
 
-  const {flights:flightHref,hotels:hotelHref,transfer:transferHref}=await airportPlanningLinks(airport);
+  const hotelSearchHref="/hotels?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode});
+  const {flights:flightHref,hotels:hotelHref,transfer:transferHref}=await airportPlanningLinks(airport,hotelSearchHref);
   const questions=airportQuestions(airport);
   const canonical=siteUrl("/travel/airports/"+airport.code.toLowerCase());
   const otherAirports = airports
