@@ -225,19 +225,19 @@ export default function AviasalesWhiteLabel({ isResultsView = false, resultsPath
   return (
     <section id="flight-search" aria-labelledby="flight-white-label-heading"
       className="mt-4 w-full min-w-0 scroll-mt-24">
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 sm:p-5">
         <h2 id="flight-white-label-heading" className="sr-only">
           {isResultsView ? "Flight results" : "Find flights for your trip"}
         </h2>
         <div id="tpwl-search"
-          className="min-h-24 min-w-0 max-w-full [&_iframe]:max-w-full"
+          className="min-h-24 min-w-0 max-w-full max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full"
           aria-label="GTH Global Booking Engine flight search form" />
         {!isResultsView&&<p className="mt-2 text-xs text-[var(--text-soft)]">For flights only, leave the supplier&apos;s Show hotels checkbox unchecked.</p>}
       </div>
       {/* TPWL owns the real results grid and filter sidebar. Give it the full
           available desktop width; never synthesize prices or duplicate filters. */}
       <div id="tpwl-tickets" data-gth-flight-results
-        className="mt-4 w-full min-w-0 max-w-full [&_iframe]:max-w-full"
+        className="mt-4 w-full min-w-0 max-w-full max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full"
         aria-label="Flight search results and provider filters" />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
         <p className="flex max-w-2xl items-start gap-2 text-xs leading-5 text-[var(--text-soft)]">
