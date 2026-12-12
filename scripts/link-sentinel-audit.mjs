@@ -119,6 +119,35 @@ function collectLiteralRoles(file,ast){
      if(Object.hasOwn(expected,u.hostname)&&expected[u.hostname]===u.pathname&&p.parent.statement.getText(ast).includes("assert.ok(programs.includes(affiliate), affiliate)"))setRole(n,"verified-qa-publisher-contract");
     }
    }
+   // Offline region routing fixtures: exact AST positions and literal values.
+   // No generic test-path or live navigation exemption.
+   if(file==="tests/region-partner-routing.test.mjs"&&u){
+    const fixtureSignatures={
+     welcome:["tpo.lv","/GFuzmgYk",""],
+     "12go":["transport.gthproglobal.com","/train/tokyo/kyoto",""],
+     bookaway:["www.bookaway.com","/bus/reviewed","?offer_id=34&aff_id=123"],
+     getyourguide:["www.getyourguide.com","/s/","?partner_id=fixture&cmp=city"],
+     trip:["www.trip.com","/hotels/","?Allianceid=123&SID=456&trip_sub1=&trip_sub3=fixture"]
+    };
+    const signature=(spec)=>spec&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.hash&&u.hostname===spec[0]&&u.pathname===spec[1]&&u.search===spec[2];
+    if(ts.isPropertyAssignment(p)&&p.initializer===n&&ts.isObjectLiteralExpression(p.parent)&&ts.isVariableDeclaration(p.parent.parent)&&p.parent.parent.name.getText(ast)==="hrefs"){
+     const key=ts.isStringLiteral(p.name)?p.name.text:p.name.getText(ast);
+     if(Object.hasOwn(fixtureSignatures,key)&&signature(fixtureSignatures[key]))setRole(n,"verified-offline-region-fixture");
+    }
+    const isNuitee=signature(["hotel.gthproglobal.com","/hotels/lp12345","?currency=USD"]);
+    const isTripGeneric=signature(["www.trip.com","/hotels/",""]);
+    const isGygInvalid=signature(["getyourguide.tpo.lv","/fixture",""]);
+    if(ts.isCallExpression(p)&&p.expression.getText(ast)==="preserve"&&p.arguments.length===2&&p.arguments[1]===n&&ts.isStringLiteral(p.arguments[0])&&ts.isCallExpression(p.parent)&&p.parent.expression.getText(ast)==="assert.equal"&&p.parent.arguments[0]===p){
+     const key=p.arguments[0].text;
+     if((key==="nuitee"&&isNuitee)||(key==="trip"&&isTripGeneric)||(key==="getyourguide"&&isGygInvalid))setRole(n,"verified-offline-region-assertion");
+    }
+    if(isNuitee&&ts.isCallExpression(p)&&p.expression.getText(ast)==="assert.equal"&&p.arguments[1]===n&&ts.isCallExpression(p.arguments[0])&&p.arguments[0].expression.getText(ast)==="preserve"&&p.arguments[0].arguments[1]?.getText(ast)===n.getText(ast))setRole(n,"verified-offline-region-assertion");
+   }
+   // Owner-supplied public program URLs, only the exact registry initializer.
+   if(file==="src/lib/travel/region-partner-routing.ts"&&u&&ts.isCallExpression(p)&&p.expression.getText(ast)==="program"&&p.arguments.length===5&&p.arguments[4]===n&&ts.isPropertyAssignment(p.parent)&&p.parent.initializer===p&&p.arguments[1].getText(ast)==='"owner-supplied"'&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.hash&&!u.search){
+    const key=p.parent.name.getText(ast);
+    if((key==="airalo"&&u.hostname==="airalo.tpo.lv"&&u.pathname==="/WVsRyntc")||(key==="autoeurope"&&u.hostname==="autoeurope.tpo.lv"&&u.pathname==="/2hEC8e6X"))setRole(n,"approved-owner-program-contract");
+   }
    if(file===factoryPath&&ts.isArrayLiteralExpression(p)&&discoveryUrls.has(n.text)){
     const container=ts.isAsExpression(p.parent)?p.parent.parent:p.parent;
     if(ts.isVariableDeclaration(container)&&container.name.getText(ast)==="APPROVED_DISCOVERY_URLS")setRole(n,"approved-discovery-contract");

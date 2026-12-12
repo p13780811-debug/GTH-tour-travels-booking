@@ -9,8 +9,8 @@ import {cleanLinkPlace} from "../router/deepLinkFactory";
 export type PartnerNetwork="direct"|"travelpayouts"|"network"|"unverified";
 export type Region="india"|"asia"|"europe"|"north-america"|"global";
 export type PartnerVertical="ground"|"tours"|"passes"|"events"|"hotels"|"cars"|"scooters"|"transfers"|"esim"|"luggage"|"claims"|"flights";
-type Program={network:PartnerNetwork;hosts:readonly string[];evidence:"existing"|"conditional"|"missing";entry?:string};
-const program=(network:PartnerNetwork,evidence:Program["evidence"],hosts:readonly string[],entry?:string):Program=>({network,evidence,hosts,entry});
+type Program={network:PartnerNetwork;hosts:readonly string[];evidence:"existing"|"conditional"|"missing"|"owner-supplied";entry?:string;approvedHref?:string};
+const program=(network:PartnerNetwork,evidence:Program["evidence"],hosts:readonly string[],entry?:string,approvedHref?:string):Program=>({network,evidence,hosts,entry,approvedHref});
 export const REGION_PARTNER_PROGRAMS={
  nuitee:program("direct","existing",["hotel.gthproglobal.com","hotels.gthproglobal.com"],"/hotels"),
  "12go":program("direct","existing",["transport.gthproglobal.com","12go.asia"],"/go/transport"),
@@ -38,13 +38,13 @@ export const REGION_PARTNER_PROGRAMS={
  welcome:program("travelpayouts","existing",["tpo.lv","welcomepickups.com","www.welcomepickups.com"]),
  intui:program("travelpayouts","existing",["intui.tpo.lv","www.intui.travel","intui.travel"],"/transport/book/intui"),
  gettransfer:program("travelpayouts","existing",["gettransfer.tpo.lv","gettransfer.com","www.gettransfer.com"]),
- autoeurope:program("travelpayouts","missing",["autoeurope.tpo.lv","www.autoeurope.com","www.autoeurope.eu","www.autoeurope.co.uk"]),
+ autoeurope:program("travelpayouts","owner-supplied",["autoeurope.tpo.lv","www.autoeurope.com","www.autoeurope.eu","www.autoeurope.co.uk"],undefined,"https://autoeurope.tpo.lv/2hEC8e6X"),
  qeeq:program("travelpayouts","existing",["qeeq.tpo.lv","www.qeeq.com","qeeq.com"],"/transport/book/qeeq"),
  economybookings:program("travelpayouts","missing",["economybookings.tpo.lv","www.economybookings.com","economybookings.com"]),
  localrent:program("travelpayouts","existing",["localrent.tpo.lv","localrent.com","www.localrent.com"],"/transport/book/localrent"),
  bikesbooking:program("travelpayouts","missing",["bikesbooking.tpo.lv","bikesbooking.com","www.bikesbooking.com"]),
  gigsky:program("travelpayouts","missing",["gigsky.tpo.lv","www.gigsky.com","gigsky.com"]),
- airalo:program("travelpayouts","missing",["airalo.tpo.lv","www.airalo.com","airalo.com"]),
+ airalo:program("travelpayouts","owner-supplied",["airalo.tpo.lv","www.airalo.com","airalo.com"],undefined,"https://airalo.tpo.lv/WVsRyntc"),
  saily:program("travelpayouts","missing",["saily.tpo.lv","saily.com","www.saily.com"]),
  drimsim:program("travelpayouts","missing",["drimsim.tpo.lv","drimsim.com","www.drimsim.com"]),
  yesim:program("travelpayouts","existing",["yesim.tpo.lv","yesim.app"]),
@@ -103,11 +103,12 @@ export function preservePartnerHref(id:RegionPartnerId,href:unknown):string|null
   const u=new URL(href);
   if(u.protocol!=="https:"||u.username||u.password||u.port||u.hash||!p.hosts.includes(u.hostname))return null;
   if([...u.searchParams.keys()].some(k=>/^(redirect|redirect_url|redirect_uri|next|target|return_url|url)$/i.test(k)))return null;
+  if(p.approvedHref&&u.hostname.endsWith(".tpo.lv")&&href!==p.approvedHref)return null;
   if(u.hostname==="tpo.lv"&&(id!=="welcome"||u.pathname!=="/GFuzmgYk"||u.search))return null;
   if(u.hostname==="tp.media"){
    if(id!=="klook"||u.pathname!=="/r"||u.searchParams.getAll("u").length!==1)return null;
    const inner=new URL(u.searchParams.get("u")??"");
-   if(inner.origin!=="https://www.klook.com"||inner.username||inner.password||inner.hash||[...inner.searchParams.keys()].some(k=>/^(redirect|url|next|target|return_url|u)$/i.test(k)))return null;
+   if(inner.protocol!=="https:"||inner.hostname!=="www.klook.com"||inner.port||inner.username||inner.password||inner.hash||[...inner.searchParams.keys()].some(k=>/^(redirect|url|next|target|return_url|u)$/i.test(k)))return null;
   }else if(u.searchParams.has("u"))return null;
   // Never accept an untracked direct external affiliate as a tracked candidate.
   if(id==="trip"&&(!u.searchParams.get("Allianceid")||!u.searchParams.get("SID")))return null;

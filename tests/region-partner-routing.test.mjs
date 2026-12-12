@@ -13,7 +13,7 @@ const mod={exports:{}};
 vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,URL,URLSearchParams,require(name){if(name==="server-only")return {};if(name.includes("worldwide-airports"))return {resolveWorldwideAirport:async code=>airports.get(code)??null};if(name.includes("deepLinkFactory"))return {cleanLinkPlace};throw Error(name);}});
 const {resolveRegionPartners:resolve,preservePartnerHref:preserve,REGION_PARTNER_PROGRAMS:registry}=mod.exports;
 const hrefs={welcome:"https://tpo.lv/GFuzmgYk","12go":"https://transport.gthproglobal.com/train/tokyo/kyoto","bookaway":"https://www.bookaway.com/bus/reviewed?offer_id=34&aff_id=123","getyourguide":"https://www.getyourguide.com/s/?partner_id=fixture&cmp=city","trip":"https://www.trip.com/hotels/?Allianceid=123&SID=456&trip_sub1=&trip_sub3=fixture"};
-function candidate(id,country,city,vertical){return {id,country,city,vertical,href:hrefs[id]??"https://"+registry[id].hosts[0]+"/fixture",coverageVerified:true,attributionVerified:true};}
+function candidate(id,country,city,vertical){return {id,country,city,vertical,href:hrefs[id]??registry[id].approvedHref??"https://"+registry[id].hosts[0]+"/fixture",coverageVerified:true,attributionVerified:true};}
 async function ids(vertical,country,city,iata,available,extra={}){
  const res=await resolve({vertical,country,city,iata,...extra},available.map(id=>candidate(id,country,city,vertical)));
  return Array.from(res,x=>x.id);
@@ -57,6 +57,9 @@ test("direct attribution is returned byte-for-byte and unsafe URLs fail closed",
  assert.equal(preserve("12go","/go/transport?next=https://evil.test"),null);
  assert.equal(preserve("getyourguide","https://getyourguide.tpo.lv/fixture"),null);
  assert.equal(preserve("ekta","https://example.com"),null);
+});
+test("owner-supplied program URLs preserve exact attribution",()=>{
+ for(const id of ["airalo","autoeurope"]){const p=registry[id];assert.equal(p.evidence,"owner-supplied");assert.equal(preserve(id,p.approvedHref),p.approvedHref);assert.equal(preserve(id,p.approvedHref+"?extra=1"),null);}
 });
 test("retired insurance host absent from all tracked repository text",()=>{
  const retired="ekta"+"traveling";

@@ -25,13 +25,17 @@ The server resolver ranks only adapter-provided candidates with validated destin
 | WeGoTrip, Klook, KKday, Go City | Travelpayouts | flightPartnerPrograms, experience link builders |
 | Kiwitaxi, Welcome Pickups, intui.travel, GetTransfer | Travelpayouts | flight registry, transfer widgets |
 | QEEQ, Localrent | Travelpayouts | car widgets; Localrent fixed preset requires coverage check |
-| AutoEurope, Economybookings, BikesBooking | Owner-listed Travelpayouts | no tracked source located |
-| GigSky, Airalo, Saily, Drimsim | Owner-listed Travelpayouts | no tracked source located |
+| AutoEurope | Travelpayouts | owner-supplied tracked link added 12 December; coverage/hosted acceptance pending |
+| Economybookings, BikesBooking | Owner-listed Travelpayouts | no tracked source located |
+| Airalo | Travelpayouts | owner-supplied tracked link added 12 December; coverage/hosted acceptance pending |
+| GigSky, Saily, Drimsim | Owner-listed Travelpayouts | no tracked source located |
 | Yesim | Travelpayouts | flight registry |
 | Radical Storage, AirHelp, Compensair | Travelpayouts | flight registry |
 | Tiqets | Unconfirmed attribution | public landing/widget, attraction-ticket-partners |
 | Hotellook | Travelpayouts metadata | travelpayouts.ts; no live booking claim |
 | DiscoverCars, Rentalcars, Priority Pass, ParkVia | Unconfirmed attribution | public discovery allowlist; no active contract asserted |
+
+P1 Travel affiliate link is still required from the owner\u2019s approved Partnerize or TradeTracker program. Airalo and AutoEurope supplied links are program-level discovery, not proof of a destination-specific deep link.
 
 ## Attribution protection
 The resolver does not rewrite direct links or add a Travelpayouts wrapper. Existing direct handoff endpoints and RootLayout remain intact. Travelpayouts Drive is an external script: its documented brand-exclusion settings are the necessary account-side control for site-wide link switching. Exclude direct Nuitee, 12Go, Bookaway, GetYourGuide, Trip.com, P1 Travel, SeatGeek and other approved direct/network merchants from link switching; review Impact merchant settings too. Do not disable either global script. No dashboard setting has been changed or verified. See https://support.travelpayouts.com/hc/en-us/articles/32083238510482-Drive-functionalities-and-settings and https://support.travelpayouts.com/hc/en-us/articles/19313846427538-How-does-Drive-interact-with-other-affiliate-scripts-on-the-website.
