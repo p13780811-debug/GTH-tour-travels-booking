@@ -5,8 +5,11 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("customer booking copy stays concise with clear attribution and unchanged actions",()=>{
  const widget=read("src/components/travel/GTHTransportSearchWidget.tsx");
  assert.doesNotMatch(widget,/public affiliate tracking|Choose 12Go transport type/);
- assert.match(widget,/Automatically selects a reviewed booking route/);
- assert.match(widget,/powered by 12Go, Bookaway or an official operator/);
+ assert.match(widget,/<span data-nosnippet="">Choose a booking option for your journey/);
+ assert.doesNotMatch(widget,/12Go|Bookaway/);
+ const routing=read("src/lib/travel/connected-transport-search.ts");
+ assert.match(routing,/provider="12go"/);
+ assert.match(routing,/provider="bookaway"/);
  assert.match(widget,/GTH PRO may earn a commission on eligible bookings/);
  assert.match(widget,/href="\/affiliate-disclosure"/);
  assert.match(widget,/action="\/go\/marketplace"/);

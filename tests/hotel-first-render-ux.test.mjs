@@ -35,7 +35,7 @@ test("hotels continue to reuse approved global design, SEO canonical and route",
  const page=read("src/app/hotels/page.tsx");
  const meta=read("src/app/hotels/layout.tsx");
  assert.match(meta, /canonical: "\/hotels"/);
- assert.match(meta, /Browse actual hotel listings/);
+ assert.match(meta, /Discover hotels and stays around the world, explore destinations and compare room options for your travel dates/);
  assert.match(page, /bg-\[var\(--bg\)\]/);
  assert.match(page, /gth-btn-gold/);
  assert.match(page, /focus-visible:outline-\[var\(--gold\)\]/);

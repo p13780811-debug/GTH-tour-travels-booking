@@ -18,7 +18,7 @@ import BidReadinessReport from "@/components/tender/BidReadinessReport";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Tender Opportunities & Procurement Intelligence | GTH PRO",
-  description: "Search source-verified, publicly released tender notices by country, sector and deadline. Review original documents with issuing authorities.",
+  description: "Discover public tender opportunities by country, sector and deadline. Research procurement notices, original documents and bid requirements with GTH PRO.", openGraph: { title: "Tender Opportunities & Procurement Intelligence | GTH PRO", description: "Discover public tender opportunities by country, sector and deadline. Research procurement notices, original documents and bid requirements with GTH PRO." },
   alternates: { canonical: "/tender" }
 };
 

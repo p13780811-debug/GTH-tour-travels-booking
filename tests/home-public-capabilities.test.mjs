@@ -54,7 +54,7 @@ test("no fake live metrics, provider guarantees, security internals or new datab
  assert.doesNotMatch(proof,/service[_-]role|SUPABASE|secret|NEXT_PUBLIC_|access[_-]token|database shard|API key/i);
  assert.match(proof,/final price, availability and checkout/);
  assert.match(proof,/confirm deadlines and eligibility with the issuing authority/);
- assert.match(home,/source-backed public tender research/);
+ assert.match(home,/property research and public tender opportunities/);
 });
 
 test("styles remain in the existing homepage module and respect its existing navy/gold theme",()=>{

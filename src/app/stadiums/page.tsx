@@ -20,7 +20,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Stadium Tickets & Venue Guides | GTH PRO",
-  description: "Explore stadium event calendars, seating sources, partner tickets and venue tours. Plan hotels, flights and airport transfers for your trip.",
+  description: "Explore stadium guides, event calendars and venue experiences worldwide. Plan your match-day trip with ticket sources, nearby stays and transport options.", openGraph: { title: "Stadium Tickets & Venue Guides | GTH PRO", description: "Explore stadium guides, event calendars and venue experiences worldwide. Plan your match-day trip with ticket sources, nearby stays and transport options." },
   alternates: { canonical: siteUrl("/stadiums") },
   robots: { index: isPublicLaunch(), follow: true },
 };

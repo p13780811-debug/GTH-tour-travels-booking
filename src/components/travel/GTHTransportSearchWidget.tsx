@@ -99,10 +99,10 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
 
         </div>
       </form>}
-      {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
+      {activeMode==="flight"?<p className="mt-3 text-xs text-[var(--text-soft)]"><span data-nosnippet="">Confirm your flight details and final fare with the booking provider. Eligible bookings may earn GTH PRO a commission. <a href="/affiliate-disclosure" className="underline">Details</a>.</span></p>:<p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
         Continue to booking options for your journey. Confirm the dates, travelers, departure point and final fare before payment.
-        {" "}<span>Automatically selects a reviewed booking route. Supported journeys may be powered by 12Go, Bookaway or an official operator.</span>{" "}GTH PRO may earn a commission on eligible bookings.{" "}
-        <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.
+        {" "}<span data-nosnippet="">Choose a booking option for your journey. GTH PRO may earn a commission on eligible bookings.{" "}
+        <a href="/affiliate-disclosure" className="underline underline-offset-2">Details</a>.</span>
       </p>}
 
     </section>
