@@ -48,9 +48,10 @@ async function readSupplier(path:string,params:Record<string,string>,ttl:number)
 function list(value:unknown){return Array.isArray(value)?value.slice(0,100):[];}
 export type SupplierCatalog={items:SupplierProduct[];status:"ready"|"empty"|"unavailable"|"invalid"};
 /** Public supplier catalogue only: no seed records, privileged DB key or customer data. */
-export async function getSupplierCatalog(raw:TourFilters,mode:ExperiencePath,expectedCountry?:string):Promise<SupplierCatalog>{
+export async function getSupplierCatalog(raw:TourFilters,mode:ExperiencePath|"arrival",expectedCountry?:string):Promise<SupplierCatalog>{
  const parsed=parseTourFilters(raw);if(!parsed.ok)return {items:[],status:"invalid"};
  const filters=parsed.filters,currency=filters.currency||"USD";
+ if(mode==="arrival"&&(!filters.city||!expectedCountry))return {items:[],status:"invalid"};
  // This supplier offers audio tours and ticket products, not guided day trips or city passes.
  if(filters.category&&!["audio-tour","attraction-ticket"].includes(filters.category))return {items:[],status:"empty"};
  try{
@@ -97,7 +98,7 @@ export async function getSupplierCatalog(raw:TourFilters,mode:ExperiencePath,exp
   }));
   const products=uniqueSupplierProducts(batches.flatMap(batch=>batch.status==="fulfilled"?batch.value:[])).filter(row=>{
    const category=filters.category||(mode==="/activities"?"attraction-ticket":"audio-tour");
-   return row.kind===category&&row.currency===currency&&(!filters.minPrice||row.price!==null&&row.price>=Number(filters.minPrice))&&(!filters.maxPrice||row.price!==null&&row.price<=Number(filters.maxPrice));
+   return ((mode==="arrival"&&!filters.category)||row.kind===category)&&row.currency===currency&&(!filters.minPrice||row.price!==null&&row.price>=Number(filters.minPrice))&&(!filters.maxPrice||row.price!==null&&row.price<=Number(filters.maxPrice));
   });
   if(filters.sort==="price")products.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
   return {items:products.slice(0,12),status:products.length?"ready":batches.some(batch=>batch.status==="rejected")?"unavailable":"empty"};

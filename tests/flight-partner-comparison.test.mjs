@@ -234,6 +234,7 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
  const rows=JSON.parse(readFileSync(new URL("../src/data/worldwide-airports.json",import.meta.url),"utf8"));
  const resolver=createWorldwideAirportResolver(rows);
  const {flightArrivalActivitiesHref,default:Marketplace}=loadTenderTs("src/components/flights/FlightArrivalMarketplace.tsx",{
+  "react":{Suspense:"suspense"},"./ArrivalExtras":{ArrivalPhoto:"arrival-photo",ArrivalTours:"arrival-tours",arrivalPhotos:()=>[1,2,3,4]},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"next/link":{default:"link"},
   "lucide-react":{},"@/lib/flights/worldwide-airports.server":{resolveWorldwideAirport:async code=>resolver.get(code),nearbyWorldwideAirports:async()=>[]},
   "@/lib/travel/nuiteeAirportDirectory":{airportByCode:()=>null},"@/lib/travel/partner-search":partner,
@@ -252,6 +253,10 @@ test("PR326 exact arrival handoff and four original service cards on both surfac
  for(const surface of ["web","app"]){
   const tree=await Marketplace({surface,context:{origin:"CCU",destination:"DPS",departDate:"2026-12-16",returnDate:"",people:"1",currency:"INR"}});
   assert.equal(find(tree,n=>n.type==="article").length,4);
+  assert.equal(find(tree,n=>n.type==="arrival-photo").length,4);
+  const bangkok=await Marketplace({surface,context:{destination:"BKK",currency:"USD",people:"2"}});
+  const [tours]=find(bangkok,n=>n.type==="arrival-tours");
+  assert.deepEqual({...tours.props},{city:"Bangkok",countryCode:"TH"});
   const [link]=find(tree,n=>n.type==="a"&&n.props?.href===flightArrivalActivitiesHref(resolver.get("DPS")));
   assert.ok(link);assert.equal(link.props.target,"_blank");assert.equal(link.props.rel,"noopener noreferrer sponsored");
   assert.equal(find(tree,n=>n.type==="hotel-rail").length,1);

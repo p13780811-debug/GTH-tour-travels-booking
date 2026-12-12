@@ -106,3 +106,13 @@ test('supplier city attractions are never inferred from another country or forge
  assert.equal(wrongCountry.length,0);
  assert.equal(h.calls.filter(([url])=>url.includes('/attractions/')).length,1);
 });
+
+test("arrival tours and tickets share one exact-country lookup and product batch",async()=>{
+ const h=harness(url=>json({results:url.pathname.endsWith("/search/")?[{...city,type:"city",available:true}]:[row,{...row,id:26,title:"Ticket",slug:"ticket",type:2}]}));
+ assert.equal((await h.search({city:"City"},"arrival")).status,"invalid");
+ assert.equal(h.calls.length,0);
+ const result=await h.search({city:"City"},"arrival","Country");
+ assert.deepEqual(Array.from(result.items,item=>item.kind),["audio-tour","attraction-ticket"]);
+ assert.equal(h.calls.length,2);
+ assert.equal((await h.search({city:"City"},"arrival","Elsewhere")).items.length,0);
+});

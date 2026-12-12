@@ -1,5 +1,7 @@
+import {Suspense} from "react";
+import {ArrivalPhoto,ArrivalTours,arrivalPhotos} from "./ArrivalExtras";
 import Link from "next/link";
-import {ArrowUpRight,CarFront,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
+import {ArrowUpRight,MapPin,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
 import {buildPartnerSearch,partnerSearchHref} from "@/lib/travel/partner-search";
@@ -28,6 +30,7 @@ export default async function FlightArrivalMarketplace({context,surface}:{contex
  const airport=await resolveWorldwideAirport(context?.destination).catch(()=>null);
  const other=airport?await nearbyWorldwideAirports(airport.code).catch(()=>[]):[];
  const destination=airport?(airport.city||airport.name).replace(/[^\p{L}\p{M}\p{N} .’'-]/gu," ").trim().slice(0,60)+" "+airport.code+" "+airport.countryCode:"";
+ const photos=airport?arrivalPhotos(airport.code):[];
  const transfer=airport?partnerSearchHref("transfers",destination):null;
  const cars=airport?partnerSearchHref("cars",destination):null;
  const tours=flightArrivalActivitiesHref(airport);
@@ -42,27 +45,28 @@ export default async function FlightArrivalMarketplace({context,surface}:{contex
    {airport?<p className="mt-2 text-sm text-[var(--text-soft)]"><MapPin size={15} className="inline" aria-hidden="true"/> {airport.name} ({airport.code}) · {airport.countryCode}. Confirm the actual airport and local arrival date on your selected ticket.</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Select a supported exact arrival airport to see destination-specific hotel and ground transport options.</p>}
   </header>
   {airport&&context&&<FlightAirportHotels key={airport.code+":"+context.departDate+":"+context.returnDate+":"+context.people+":"+context.currency} airport={airport} departure={context.departDate} returnDate={context.returnDate} people={context.people} currency={prefs.currency} surface={surface}/>}
+  {airport?.city&&<Suspense fallback={null}><ArrivalTours city={airport.city} countryCode={airport.countryCode}/></Suspense>}
   {airport&&<div data-flight-addon-strip="true" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-    <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport pickup &amp; transfers</h3>
+    <ArrivalPhoto photo={photos[0]}/><h3 className="font-bold">Airport pickup &amp; transfers</h3>
     <p className="text-sm text-[var(--text-soft)]">Compare pickup and onward journeys from {airport.code} to your accommodation. Confirm terminal, local arrival time and passenger capacity.</p>
     {onward&&<Link prefetch={false} href={transportBookingHref("airport-train",onward)} className={action}>Local trains and airport connections</Link>}
     {transfer&&<a href={transfer} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find transfers at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>}
     
    </article>
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-    <CarFront size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Airport car rental</h3>
+    <ArrivalPhoto photo={photos[1]}/><h3 className="font-bold">Airport car rental</h3>
     <p className="text-sm text-[var(--text-soft)]">Search rentals using {airport.city} and {airport.code}. Choose pickup and return dates, exact location, insurance and deposit with the provider.</p>
     {cars&&<a href={cars} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find cars at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>}
     
    </article>
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-    <Compass size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Explore {airport.city||airport.name}</h3><p className="text-sm text-[var(--text-soft)]">Find local tours and experiences for the exact city and country.</p>{tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={external}>Tours &amp; activities<ArrowUpRight size={15} aria-hidden="true"/></a>}
+    <ArrivalPhoto photo={photos[2]}/><h3 className="font-bold">Explore {airport.city||airport.name}</h3><p className="text-sm text-[var(--text-soft)]">Find local tours and experiences for the exact city and country.</p>{tours&&<a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={external}>Tours &amp; activities<ArrowUpRight size={15} aria-hidden="true"/></a>}
     {airport.city&&<Link prefetch={false} href={"/attractions?"+new URLSearchParams({city:airport.city,country:airport.countryCode})} className={action}>Attractions in {airport.city}</Link>}
     {airportByCode(airport.code)&&<Link prefetch={false} href={"/travel/airports/"+airport.code.toLowerCase()} className={action}>Airport guide</Link>}
    </article>
    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-    <Plane size={24} className="text-[var(--gold)]" aria-hidden="true"/><h3 className="font-bold">Other nearby airports</h3>
+    <ArrivalPhoto photo={photos[3]}/><h3 className="font-bold">Other nearby airports</h3>
     {other.length?<ul className="space-y-2 text-sm">{other.map(({airport:alt,km})=><li key={alt.code}><strong>{alt.code} · {alt.city||alt.name}</strong> <span className="text-[var(--text-soft)]">({Math.round(km)} km straight line)</span></li>)}</ul>:<p className="text-sm text-[var(--text-soft)]">No other measured airports are available in the reference coverage.</p>}
     <p className="text-xs text-[var(--text-soft)]">Never substitute airports without checking your actual ticket and ground transport.</p><Link prefetch={false} href="/travel/airports" className={action}>Airport explorer</Link>
    </article>
