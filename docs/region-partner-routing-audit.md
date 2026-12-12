@@ -11,8 +11,8 @@ The server resolver ranks only adapter-provided candidates with validated destin
 | Bookaway | Direct | go/transport/bookaway; GTH_BOOKAWAY_AFFILIATE_ID conditional |
 | GetYourGuide | Direct | cruise-provider-search, stadium-affiliates; existing publisher tracking |
 | Trip.com | Direct | trip-direct-affiliate, trip-affiliate-widgets; existing |
-| P1 Travel | Owner-listed direct | no exact tracked source located; configuration needed |
-| SeatGeek | Owner-listed direct | SEATGEEK_CLIENT_ID config reference only; no tracked link located |
+| P1 Travel | Owner-listed direct | B2B concierge only, excluded from public handoffs |
+| SeatGeek | Owner-listed direct | server configuration only, no API calls or public routing until Impact verification |
 | Impact | Network | RootLayout script and spotlight; no merchant-specific contract inferred |
 | TicketNetwork | Conditional network | NEXT_PUBLIC_TICKETNETWORK_AFFILIATE_URL deployment reference |
 | HopeGoo | Conditional network | providerRegistry, GTH_HOPEGOO_AFFILIATE_URL |
@@ -35,7 +35,7 @@ The server resolver ranks only adapter-provided candidates with validated destin
 | Hotellook | Travelpayouts metadata | travelpayouts.ts; no live booking claim |
 | DiscoverCars, Rentalcars, Priority Pass, ParkVia | Unconfirmed attribution | public discovery allowlist; no active contract asserted |
 
-P1 Travel affiliate link is still required from the owner\u2019s approved Partnerize or TradeTracker program. Airalo and AutoEurope supplied links are program-level discovery, not proof of a destination-specific deep link.
+P1 Travel remains concierge only. Airalo and AutoEurope supplied links are program-level discovery, not proof of a destination-specific deep link.
 
 ## Attribution protection
 The resolver does not rewrite direct links or add a Travelpayouts wrapper. Existing direct handoff endpoints and RootLayout remain intact. Travelpayouts Drive is an external script: its documented brand-exclusion settings are the necessary account-side control for site-wide link switching. Exclude direct Nuitee, 12Go, Bookaway, GetYourGuide, Trip.com, P1 Travel, SeatGeek and other approved direct/network merchants from link switching; review Impact merchant settings too. Do not disable either global script. No dashboard setting has been changed or verified. See https://support.travelpayouts.com/hc/en-us/articles/32083238510482-Drive-functionalities-and-settings and https://support.travelpayouts.com/hc/en-us/articles/19313846427538-How-does-Drive-interact-with-other-affiliate-scripts-on-the-website.

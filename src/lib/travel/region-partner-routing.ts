@@ -78,7 +78,7 @@ function order(v:PartnerVertical,region:Region,leisure:boolean):readonly RegionP
   case "ground":return east?["12go","bookaway"]:["bookaway","12go","omio","raileurope"];
   case "tours":return east?["klook","kkday","getyourguide","viator"]:["getyourguide","wegotrip","gocity","viator"];
   case "passes":return east?["klook","kkday","getyourguide"]:["gocity","getyourguide","wegotrip"];
-  case "events":return region==="north-america"?["seatgeek","ticketnetwork"]:region==="europe"?["p1travel"]:["p1travel","seatgeek"];
+  case "events":return region==="north-america"?["ticketnetwork"]:[];
   case "hotels":return ["nuitee","trip"];
   case "cars":return region==="europe"?["autoeurope","localrent","qeeq"]:["qeeq","economybookings","localrent"];
   case "scooters":return leisure?["bikesbooking","localrent"]:[];
@@ -94,6 +94,9 @@ function order(v:PartnerVertical,region:Region,leisure:boolean):readonly RegionP
  * the reviewed booking entries; the caller is responsible for route validity. */
 export function preservePartnerHref(id:RegionPartnerId,href:unknown):string|null{
  if(!Object.hasOwn(REGION_PARTNER_PROGRAMS,id)||typeof href!=="string"||href.length>2048||/[\u0000-\u0020\\]/u.test(href))return null;
+ // Concierge only for P1. SeatGeek has no verified Impact adapter.
+ // Neither can be activated by candidate-supplied verification flags.
+ if(id==="p1travel"||id==="seatgeek")return null;
  const p:Program=REGION_PARTNER_PROGRAMS[id];
  if(href.startsWith("/")){
   if(!p.entry||href.startsWith("//")||/%(?:00|2f|5c)/i.test(href.split("?")[0]))return null;

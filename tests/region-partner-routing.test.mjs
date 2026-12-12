@@ -31,8 +31,10 @@ test("vertical priority, eligibility and strict cap",async()=>{
  assert.deepEqual(await ids("tours","GB","London","LON",["gocity","wegotrip","getyourguide"]),["getyourguide","wegotrip"]);
  assert.deepEqual(await ids("passes","GB","London","LON",["gocity","wegotrip","getyourguide"]),["gocity","getyourguide"]);
  assert.deepEqual(await ids("tours","TH","Bangkok","BKK",["getyourguide","kkday","klook"]),["klook","kkday"]);
- assert.deepEqual(await ids("events","GB","London","LON",["p1travel","seatgeek"]),["p1travel"]);
- assert.deepEqual(await ids("events","US","New York","NYC",["p1travel","seatgeek"]),["seatgeek"]);
+ assert.deepEqual(await ids("events","GB","London","LON",["p1travel","seatgeek"]),[]);
+ assert.deepEqual(await ids("events","US","New York","NYC",["p1travel","seatgeek"]),[]);
+ assert.deepEqual(await ids("events","US","New York","NYC",["p1travel","seatgeek","ticketnetwork"]),["ticketnetwork"]);
+ for(const id of ["p1travel","seatgeek"])assert.equal(preserve(id,candidate(id,"US","New York","events").href),null);
  assert.deepEqual(await ids("hotels","JP","Tokyo","TYO",["trip","nuitee"]),["nuitee","trip"]);
  assert.deepEqual(await ids("cars","GB","London","LON",["qeeq","autoeurope","localrent"]),["autoeurope","localrent"]);
  assert.deepEqual(await ids("cars","IN","Mumbai","BOM",["qeeq","economybookings","localrent"]),["qeeq","economybookings"]);

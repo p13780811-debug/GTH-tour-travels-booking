@@ -87,6 +87,17 @@ function collectLiteralRoles(file,ast){
     if(p.expression.text==="reviewedExperienceProductHref"&&exactProduct(u))setRole(n,"verified-product-factory");
    }
 
+   // Offline deals response and expected banner prefix only. Reject any
+   // change to the literal, its role or the required tracking parameters.
+   if(file==="tests/travelpayouts-deals-feed.test.mjs"&&u&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.href===n.text){
+    if(u.hostname==="tpo.lv"&&u.pathname==="/abc123"&&ts.isPropertyAssignment(p)&&p.name.getText(ast)==="partner_url"&&p.initializer===n&&
+       ts.isObjectLiteralExpression(p.parent)&&p.parent.getText(ast)==='{url:x.url,code:"success",partner_url:"'+n.text+'"}')
+     setRole(n,"verified-offline-deals-response");
+    if(u.hostname==="www.trip.com"&&u.pathname==="/partners/ad/"&&ts.isBinaryExpression(p)&&p.left===n&&
+       ts.isCallExpression(p.parent.parent)&&p.parent.parent.getText(ast)==='assert.equal(w.src,"'+n.text+'"+w.id+"?Allianceid=11527727&SID=337245420&trip_sub1=")')
+     setRole(n,"verified-offline-banner-assertion");
+   }
+
    // Reviewed non-navigation fixture assertions for PR320. These two files
    // changed UI expectations; their historic supplier URL checks remain exact.
    // Restrict by AST role, exact argument/host/path, and clean HTTPS identity.
