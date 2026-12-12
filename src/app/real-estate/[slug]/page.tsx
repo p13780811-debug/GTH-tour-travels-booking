@@ -11,6 +11,7 @@ import {readPublicProjectForPage} from "@/lib/real-estate/public-property-page"
 import { supabase } from "@/lib/supabase"
 import {RecordPropertyView} from "@/components/real-estate/RecentlyViewed"
 import PropertyDetailClient from "@/components/real-estate/PropertyDetailClient"
+import { compactDetailData, detailText, projectSearchMeta } from "@/lib/seo/detail-route-seo"
 import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 
 const readProperty = cache(async (slug: string) => {
@@ -29,18 +30,20 @@ type PageProps = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params
     const property = await readProperty(slug)
-    const { title, description } = propertySeo(property)
+    if (!property) notFound()
+    const { title, description } = detailText(property.title) ? projectSearchMeta(property,isIndexableProperty(property)) : propertySeo(property)
     const media = approvedMedia(slug, property?.image)
     const published = property ? projectCover(property.publishedMedia) : undefined
     const image = published ? siteUrl(publishedMediaUrl(published.id)) : media?.url || "/images/gth-logo.png"
     const canonical = siteUrl(`/real-estate/${encodeURIComponent(slug)}`)
-    return {
+    const metadata = {
         title: { absolute: title }, description,
         alternates: { canonical },
-        robots: { index: (isIndexableProperty(property) || Boolean(property?.inventory.length && property?.publishedMedia.some((item:{media_type:string})=>item.media_type==="photo"))) && isPublicLaunch(), follow: Boolean(property) },
+        robots: { index: (isIndexableProperty(property) || Boolean(property.inventory.length && property.publishedMedia.some((item:{media_type:string})=>item.media_type==="photo"))) && isPublicLaunch(), follow:true },
         openGraph: { title, description, url: canonical, siteName: "GTH PRO", type: "website", images: [{ url: image, alt: published ? `${property?.title} — ${published.media_type === "render" ? "approved architectural render" : "reviewed project image"}` : media ? property?.title : "GTH PRO logo; project photograph not available" }] },
         twitter: { card: "summary_large_image", title, description, images: [image] },
-    }
+    } satisfies Metadata
+    return {...metadata,robots:{...metadata.robots,...(metadata.robots.index?{"max-image-preview":"large" as const,"max-snippet":-1}:{})}}
 }
 
 export default async function PropertyPage({ params }: PageProps) {
@@ -59,6 +62,7 @@ export default async function PropertyPage({ params }: PageProps) {
     const canonical = siteUrl(`/real-estate/${encodeURIComponent(slug)}`)
     const cover = projectCover(publishedMedia)
     const listing = realEstateListingSchema(property, inventory, publishedMedia, canonical)
+    const projectDescription=detailText(property.description,600)
     const indexedRegistry=isIndexableProperty(property)
     const sourceUpdated=typeof property.updated_at==="string"&&Number.isFinite(Date.parse(property.updated_at))
         ?property.updated_at:null
@@ -72,7 +76,7 @@ export default async function PropertyPage({ params }: PageProps) {
                 url: canonical,
                 name: property.title,
                 ...(cover ? { primaryImageOfPage: { "@type": "ImageObject", url: siteUrl(publishedMediaUrl(cover.id)), caption: `${property.title} — ${cover.media_type === "render" ? "architectural render" : "reviewed project photo"}` } } : {}),
-                ...(property.description ? { description: property.description } : {}),
+                ...(projectDescription ? { description: projectDescription } : {}),
                 ...(sourceUpdated ? { dateModified: sourceUpdated } : {}),
                 ...(indexedRegistry ? { about: {
                     "@type": "Place", name: property.title, identifier: property.rera_id,
@@ -95,7 +99,7 @@ export default async function PropertyPage({ params }: PageProps) {
         ],
     } : null
     return <>
-        {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
+        {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(compactDetailData(structuredData)).replace(/</g, "\\u003c") }} />}
         <RecordPropertyView slug={slug} title={property.title} city={property.city||""}/>
         <PropertyDetailClient slug={slug} initialData={{...property,infraPulse}} related={related} inventory={inventory} publishedMedia={publishedMedia} />
         {indexedRegistry && <aside aria-label="MahaRERA registry record provenance"
@@ -107,9 +111,9 @@ export default async function PropertyPage({ params }: PageProps) {
                     {property.developer && <> Recorded developer: {property.developer}.</>}
                     {property.district && <> District: {property.district}.</>}
                     {property.ingestion_source && <> Dataset source: {property.ingestion_source}.</>}
-                    Imported historical records are not a live registration-status feed.
+                    <span data-nosnippet>Imported historical records are not a live registration-status feed.
                     Confirm current status, registration changes and possession directly with MahaRERA.
-                    No price, carpet area, completion or sale availability is inferred from missing source fields.
+                    No price, carpet area, completion or sale availability is inferred from missing source fields.</span>
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3">
                     <a href={officialReraHref(property.official_source_url) || "https://maharera.maharashtra.gov.in/projects-search-result"}
@@ -121,8 +125,8 @@ export default async function PropertyPage({ params }: PageProps) {
                     </a>
                 </div>
                 <p className="mt-3 text-xs leading-6 text-[var(--text-soft)]">
-                    Use the registration reference above on the official portal.
-                    The official search link is not a verified direct project-detail link.
+                    <span data-nosnippet>Use the registration reference above on the official portal.
+                    The official search link is not a verified direct project-detail link.</span>
                 </p>
             </div>
             {property.historicalRegistry && <section aria-labelledby="historical-project-record-heading"
