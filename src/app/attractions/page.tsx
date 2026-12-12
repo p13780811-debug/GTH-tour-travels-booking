@@ -14,7 +14,7 @@ import {ATTRACTION_TICKET_PARTNERS} from "@/lib/travel/attraction-ticket-partner
 export const dynamic="force-dynamic";
 export const metadata:Metadata={
  title:"Worldwide Community-Mapped Attractions | GTH PRO",
- description:"Search real OpenStreetMap landmarks by country, city and category with original source links and transparent regional sync progress.",
+ description: "Explore mapped landmarks, beaches, museums, parks and other places of interest worldwide. Browse by destination or category to plan your visit.", openGraph: { title: "Worldwide Community-Mapped Attractions | GTH PRO", description: "Explore mapped landmarks, beaches, museums, parks and other places of interest worldwide. Browse by destination or category to plan your visit." },
  robots:{index:false,follow:true}
 };
 type Props={searchParams:Promise<Record<string,string|string[]|undefined>>};
@@ -45,7 +45,7 @@ export default async function AttractionsDirectory({searchParams}:Props){
    </nav>
    <p className="mt-5 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-soft)]"><Globe2 size={16}/> Worldwide open attractions · © OpenStreetMap contributors</p>
    <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Discover mapped places around the world</h1>
-   <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">Explore source-linked beaches, landmarks, forts, museums and parks. Coverage grows as official Geofabrik extracts finish importing. A map record does not certify an operating venue, ticket or attraction availability.</p>
+   <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">Explore beaches, landmarks, forts, museums and parks around the world. Check local opening hours and admission details before your visit.</p>
 </header>
 <TravelSectionNav />
    <section aria-label="Real source directory progress" className="mt-7 grid gap-3 sm:grid-cols-3">

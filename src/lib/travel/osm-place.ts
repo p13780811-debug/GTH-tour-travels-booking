@@ -10,10 +10,14 @@ export function osmPlacePath(sourceId:string):string|null{
  const match=SOURCE.exec(sourceId);return match?`/attractions/osm/${match[1]}-${match[2]}`:null;
 }
 export function osmSourceId(slug:string):string|null{
+ if(typeof slug!=="string")return null;
  const match=SLUG.exec(slug);return match?`${match[1]}/${match[2]}`:null;
 }
 export function validOsmPlace(row:OsmPlace|null):row is OsmPlace{
  return !!row&&!!osmPlacePath(row.source_id)&&typeof row.name==="string"&&row.name.trim().length>=3&&row.name.length<=180&&
+ [row.city,row.country_code,row.country_name].every(value=>value===null||typeof value==="string")&&
+ (row.updated_at===undefined||row.updated_at===null||typeof row.updated_at==="string")&&
+ (row.wikidata_qid===undefined||row.wikidata_qid===null||typeof row.wikidata_qid==="string")&&
  CATEGORIES.has(row.category)&&row.source_url==="https://www.openstreetmap.org/"+row.source_id&&row.source_license==="ODbL-1.0"&&
  Number.isFinite(row.latitude)&&Number.isFinite(row.longitude)&&Math.abs(row.latitude)<=90&&Math.abs(row.longitude)<=180;
 }

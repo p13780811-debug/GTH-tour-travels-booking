@@ -1,5 +1,4 @@
 import "server-only";
-import {mobilityCity} from "@/lib/mobility/city";
 import {isIndexableProperty} from "@/lib/real-estate/property-seo";
 import {createClient} from "@supabase/supabase-js";
 import type {MetadataRoute} from "next";
@@ -61,7 +60,7 @@ export function isIndexableAttraction(value:unknown):boolean{
   typeof row.description==="string"&&row.description.trim().length>=90;
 }
 export function eligibleSeoRow(kind:SeoKind,row:Record<string,unknown>):boolean{
- if(kind==="mobility")return mobilityCity({name:row.name,slug:row.slug,country:row.country,countryCode:row.country_code})?.slug===row.slug;
+ if(kind==="mobility")return false; // Curated hubs already live in the root sitemap.
  if(kind==="hotels")return UUID.test(String(row.id||""))&&isIndexableHotel({
   name:row.name as string,city:row.city as string,country:row.country_code as string,
   category:(row.category as string)||"hotel",source:row.source_name as string,
@@ -88,6 +87,7 @@ export async function seoShardCounts():Promise<{kind:SeoKind;count:number;pages:
  // Keep counts bounded separately; paginated row reads retain their 5-second limit.
  const signal=AbortSignal.timeout(12_000);
  const output=await Promise.all(SEO_KINDS.map(async kind=>{
+  if(kind==="mobility")return {kind,count:0,pages:0};
   const {count,error}=await client.from(CONFIG[kind].view).select(CONFIG[kind].key,{head:true,count:"exact"}).abortSignal(signal);
   if(error)throw new Error("SEO count unavailable: "+kind);
   const total=Math.max(0,count||0);
@@ -104,7 +104,7 @@ export async function seoShardCounts():Promise<{kind:SeoKind;count:number;pages:
  * full sitemap index without querying the other five catalogues.
  */
 export async function seoShardPages(kind:SeoKind):Promise<number>{
- if(!isPublicLaunch())return 0;
+ if(!isPublicLaunch()||kind==="mobility")return 0;
  const cfg=CONFIG[kind];
  const {count,error}=await db().from(cfg.view).select(cfg.key,{head:true,count:"exact"})
   .abortSignal(AbortSignal.timeout(12_000));
@@ -124,14 +124,14 @@ export async function seoShardCountsSafe():Promise<{kind:SeoKind;pages:number}[]
  })));
  const available:{kind:SeoKind;pages:number}[]=[];
  outcomes.forEach((entry,index)=>{
-  if(entry.status==="fulfilled")available.push(entry.value);
+  if(entry.status==="fulfilled"){if(entry.value.pages>0)available.push(entry.value);}
   else console.warn("SEO master sitemap source temporarily unavailable:",SEO_KINDS[index]);
  });
  return available;
 }
 
 export async function seoShard(kind:SeoKind,page:number):Promise<MetadataRoute.Sitemap>{
- if(!isPublicLaunch()||!Number.isInteger(page)||page<0||page>=SEO_MAX_PAGES)return [];
+ if(!isPublicLaunch()||kind==="mobility"||!Number.isInteger(page)||page<0||page>=SEO_MAX_PAGES)return [];
  const cfg=CONFIG[kind],start=page*SEO_PAGE_SIZE;
  const {data,error}=await db().from(cfg.view).select(cfg.fields)
   .order(cfg.key,{ascending:true}).range(start,start+SEO_PAGE_SIZE-1)

@@ -2,7 +2,7 @@ import {osmSitemapCountries,escapeXml,OSM_XML_HEADERS} from "@/lib/seo/osm-sitem
 import {isPublicLaunch,siteOrigin} from "@/lib/seo/site";
 export const dynamic="force-dynamic";
 export async function GET(){
- if(!isPublicLaunch()||process.env.GTH_OSM_PLACE_PAGES_ENABLED==="false")return new Response("Not published",{status:404,headers:{"Cache-Control":"no-store"}});
+ if(!isPublicLaunch()||process.env.GTH_OSM_PLACE_PAGES_ENABLED==="false"||process.env.GTH_OSM_BULK_SITEMAP_ENABLED!=="true")return new Response("Not published",{status:404,headers:{"Cache-Control":"no-store"}});
  try{
   const countries=await osmSitemapCountries();
   const urls=countries.flatMap(row=>Array.from({length:row.pages},(_,page)=>`${siteOrigin()}/attractions/sitemaps/${row.country}/${page}.xml`));

@@ -4,7 +4,7 @@ export const dynamic="force-dynamic";
 type Props={params:Promise<{country:string;page:string}>};
 export async function GET(_request:Request,{params}:Props){
  const {country,page}=await params;
- if(!isPublicLaunch()||process.env.GTH_OSM_PLACE_PAGES_ENABLED==="false"||!/^[A-Z]{2}$/.test(country)||!/^(0|[1-9][0-9]{0,5})\.xml$/.test(page))
+ if(!isPublicLaunch()||process.env.GTH_OSM_PLACE_PAGES_ENABLED==="false"||process.env.GTH_OSM_BULK_SITEMAP_ENABLED!=="true"||!/^[A-Z]{2}$/.test(country)||!/^(0|[1-9][0-9]{0,5})\.xml$/.test(page))
   return new Response("Not published",{status:404,headers:{"Cache-Control":"no-store"}});
  try{
   const rows=await osmSitemapShard(country,Number(page.slice(0,-4)));

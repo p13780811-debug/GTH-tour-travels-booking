@@ -14,7 +14,7 @@ import {readTransportMarketplace,transportMarketplaceHref,type MarketplaceMode} 
 export const metadata:Metadata={
   alternates:{canonical:"/transport"},
   title:"Worldwide Transport Marketplace | GTH PRO",
-  description:"Plan flights, trains, buses, ferries, airport transfers, car rentals, cruises and rail passes in one connected travel workspace.",
+  description: "Plan your journey with worldwide flights, trains, buses, ferries, airport transfers, car rentals, cruises and rail passes in one travel marketplace.", openGraph: { title: "Worldwide Transport Marketplace | GTH PRO", description: "Plan your journey with worldwide flights, trains, buses, ferries, airport transfers, car rentals, cruises and rail passes in one travel marketplace." },
 };
 const categories=[
   {mode:"flight",label:"Flights",Icon:Plane},

@@ -16,8 +16,8 @@ import { ArrowRight, CarFront, MapPin } from "lucide-react";
 export const metadata: Metadata = {
   alternates: { canonical: "/transfers" },
   title: "Airport Transfer Hub | Private Pickups, Shuttles & Partners | GTH PRO",
-  description: "Explore visual airport pickup, private car, family transfer and shuttle guides. Compare GTH Mobility airport transfers, private pickups and shuttles through independently operated booking handoffs.",
-  openGraph: { title: "GTH Mobility | Airport Transfers & Private Pickups | GTH PRO", description: "Discover arrival airports and compare airport transfer providers with clearly labeled partner booking options.", url: "/transfers", type: "website", images: ["/images/mega/transfers.jpg"] },
+  description: "Plan airport transfers, private pickups and shuttle journeys worldwide. Explore arrival airports and find transport options for your onward trip.",
+  openGraph: { title: "GTH Mobility | Airport Transfers & Private Pickups | GTH PRO", description: "Plan airport transfers, private pickups and shuttle journeys worldwide. Explore arrival airports and find transport options for your onward trip.", url: "/transfers", type: "website", images: ["/images/mega/transfers.jpg"] },
 };
 
 export default function TransfersPage() {

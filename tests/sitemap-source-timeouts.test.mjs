@@ -57,7 +57,7 @@ test("production-launch sitemap completes through timed-out DB sources and retai
 test("SEO shard count outages fail explicitly and the launch gate avoids all DB reads",async()=>{
  const h=harness();
  await assert.rejects(h.shards.seoShardCounts(),/SEO count unavailable/);
- assert.equal(h.signals.length,7);
+ assert.equal(h.signals.length,6);assert.ok(h.signals.every(({table})=>table!=="gth_seo_mobility_v1"));
  assert.ok(h.signals.every(({deadline})=>deadline===12000));
  const preview=harness(false);
  assert.equal((await preview.sitemap()).length,0);
