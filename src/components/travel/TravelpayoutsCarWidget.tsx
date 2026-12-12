@@ -156,11 +156,11 @@ export default function TravelpayoutsCarWidget({initialSupplier="qeeq",dedicated
 
       <p className="mt-5 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={17} className="mt-1 shrink-0" aria-hidden="true" />
-        Partner widgets may earn GTH PRO an affiliate commission. Always verify the correct pickup city,
-        vehicle class, mileage, card deposit, insurance, final taxes and cancellation conditions with the rental provider.
+        <span data-nosnippet="">Partner widgets may earn GTH PRO an affiliate commission. Always verify the correct pickup city,
+        vehicle class, mileage, card deposit, insurance, final taxes and cancellation conditions with the rental provider.</span>
       </p>
       <a href="/affiliate-disclosure" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)] underline">
-        Our affiliate disclosure <ExternalLink size={14} aria-hidden="true" />
+        <span data-nosnippet="">Our affiliate disclosure</span> <ExternalLink size={14} aria-hidden="true" />
       </a>
     </section>
   );

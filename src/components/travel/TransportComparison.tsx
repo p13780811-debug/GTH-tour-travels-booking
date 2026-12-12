@@ -35,6 +35,6 @@ export default function TransportComparison({mode,from,to,date,people}:{
     {options.discoveryHref&&<a className={link} href={options.discoveryHref} target="_blank" rel="noopener noreferrer sponsored">Explore this route <ArrowUpRight size={15} aria-hidden="true"/></a>}
    </article>
   </div>
-  <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Partners handle payment and confirmation. GTH PRO may earn a commission on eligible referral bookings.</p>
+  <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]"><span data-nosnippet="">Partners handle payment and confirmation. GTH PRO may earn a commission on eligible referral bookings.</span></p>
  </section>;
 }

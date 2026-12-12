@@ -3,7 +3,7 @@ import FlagshipHome from "@/components/home/FlagshipHome";
 
 export const metadata: Metadata = {
   title: "GTH PRO Global | Travel, Real Estate, Tenders & Worldwide Tickets",
-  description: "Explore GTH PRO property records and buyer tools, flight and hotel searches, worldwide tickets, stadium guides, tours, destination guides, and source-backed public tender research.",
+  description: "Explore worldwide travel, hotels, flights and event tickets with GTH PRO, alongside property research and public tender opportunities in one place.", openGraph: { title: "GTH PRO Global | Travel, Real Estate, Tenders & Worldwide Tickets", description: "Explore worldwide travel, hotels, flights and event tickets with GTH PRO, alongside property research and public tender opportunities in one place." },
   alternates: { canonical: "/" },
 };
 

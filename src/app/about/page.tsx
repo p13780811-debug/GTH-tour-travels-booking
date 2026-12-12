@@ -2,7 +2,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, Globe2, Handshake, Plane, SearchCheck, ShieldCheck, Ticket } from "lucide-react";
-export const metadata: Metadata = {title:"About GTH PRO | Global Technical Hub",description:"Learn about GTH PRO, an independent travel, real estate, tender and worldwide tickets research ecosystem.",alternates:{canonical:"/about"}};
+export const metadata: Metadata = {title:"About GTH PRO | Global Technical Hub",description: "Learn about GTH PRO Global, an independent discovery platform connecting worldwide travel, property research, public tenders and event ticket sources.", openGraph: { title: "About GTH PRO | Global Technical Hub", description: "Learn about GTH PRO Global, an independent discovery platform connecting worldwide travel, property research, public tenders and event ticket sources." },alternates:{canonical:"/about"}};
 const divisions=[
  {title:"Travel discovery",Icon:Plane,href:"/travel",text:"Research destinations, hotels, flights, tours and travel planning. Availability and bookings remain subject to each provider's terms."},
  {title:"Real estate",Icon:Building2,href:"/real-estate",text:"Browse property information, markets and project listings with clearly distinguished verification statuses."},

@@ -94,6 +94,6 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  </div></section>
  <div className="grid w-full min-w-0 grid-cols-1 gap-5"><Rail title={active.label+" · Popular journeys (inspiration)"} cards={popular} href={href}/><Rail title="Featured booking options" cards={bookingOptions} href={href}/><Rail title="Other transport services (inspiration)" cards={relatedUnique} href={href}/></div>
  <Rail title="Explore other transport options" cards={other} href={href}/>
- <p className="text-xs text-[var(--text-soft)]">Photographs are representative editorial imagery, not supplier inventory. Verify availability and final fares with the booking provider. <a href="/affiliate-disclosure" className="underline">Affiliate disclosure</a>.</p>
+ <p className="text-xs text-[var(--text-soft)]"><span data-nosnippet="">Photographs are representative editorial imagery, not supplier inventory. Verify availability and final fares with the booking provider. <a href="/affiliate-disclosure" className="underline">Affiliate disclosure</a>.</span></p>
  </div></>;
 }

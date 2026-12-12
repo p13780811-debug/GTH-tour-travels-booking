@@ -207,8 +207,8 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
 
       <div className="mt-5 flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs leading-6 text-[var(--text-soft)]">
-          Affiliate disclosure: GTH PRO may earn a commission when you book through a partner.
-          Your booking and support agreement is with that partner.
+          <span data-nosnippet="">Affiliate disclosure: GTH PRO may earn a commission when you book through a partner.
+          Your booking and support agreement is with that partner.</span>
         </p>
         <a href={approvedDiscoveryHref("https://tpo.lv/GFuzmgYk")} target="_blank" rel="noopener noreferrer sponsored"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold">
