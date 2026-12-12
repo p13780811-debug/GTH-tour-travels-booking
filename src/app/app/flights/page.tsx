@@ -20,7 +20,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
  if(view.redirectHref)redirect(view.redirectHref);
  const isKiwiView=!isResultsView&&!view.showForm&&query.engine==="kiwi";
  const decodedArrival=flightContextFromWhiteLabel(query.flightSearch);
- const arrivalContext=isResultsView?decodedArrival:(view.context.destination?view.context:null);
+ const arrivalContext=isResultsView?decodedArrival:(view.submitted&&view.valid?view.context:null);
  const stickyContext=isResultsView?decodedArrival:(view.valid?view.context:null);
  const arrivalAirport=await resolveWorldwideAirport(arrivalContext?.destination).catch(()=>null);
  const originAirport=await resolveWorldwideAirport(arrivalContext?.origin).catch(()=>null);
