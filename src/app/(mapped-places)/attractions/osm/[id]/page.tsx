@@ -13,8 +13,8 @@ import {directoryHref} from "@/lib/travel/osmAttractions";
 import {ATTRACTION_TICKET_PARTNERS,attractionTicketQueryLabel,isTicketOrientedCategory} from "@/lib/travel/attraction-ticket-partners";
 
 // Never enumerate the imported directory at build time. One requested page is
-// generated with one-hour ISR freshness; the existing source cache is shared too.
-export const revalidate=3600;
+// generated, then shared as ISR HTML for 24 hours. Source cache is shared too.
+export const revalidate=86400;
 export const dynamicParams=true;
 export function generateStaticParams(){return [];}
 type Props={params:Promise<{id:string}>};

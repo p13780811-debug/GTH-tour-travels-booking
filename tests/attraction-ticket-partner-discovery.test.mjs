@@ -65,7 +65,7 @@ test("each OSM detail offers contextual existing Klook/GYG search plus correctly
  assert.match(files.detail,/rel="noopener noreferrer nofollow"/);
  assert.match(files.detail,/not an exact ticket for \{item\.name\}/);
  assert.match(files.detail,/not a confirmed ticket/);
- assert.match(files.detail,/revalidate=3600/);
+ assert.match(files.detail,/revalidate=86400/);
  assert.match(files.osm,/marker:"417668"/);
  assert.match(files.osm,/p:"4110"/);
  assert.match(files.osm,/trs:"504342"/);
