@@ -1,3 +1,4 @@
+import FlagshipDiscovery from "./FlagshipDiscovery";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
@@ -200,6 +201,8 @@ export default function FlagshipHome() {
           </Link>
         </div>
       </section>
+
+      <FlagshipDiscovery reserved={pillars.map(pillar => pillar.image)} />
 
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
