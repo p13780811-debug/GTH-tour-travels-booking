@@ -1,7 +1,7 @@
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CarFront, Globe2, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CarFront, Globe2, MapPin } from "lucide-react";
 import TourCarousel from "@/components/tours/TourCarousel";
 import TransferSpotlightImage from "./TransferSpotlightImage";
 import {
@@ -35,8 +35,7 @@ export default function TransferHubShowcase({mediaSession=createMediaResolverSes
               Pick a transfer experience
             </h2>
             <p className="mt-2 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">
-              Swipe through transfer types, then check real availability in the existing booking tools.
-              These cards explain services, not supplier inventory or guaranteed vehicle classes.
+              Browse service types, not supplier inventory or guaranteed vehicle classes.
             </p>
           </div>
           <a href="#transfer-provider-heading" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">
@@ -79,8 +78,7 @@ export default function TransferHubShowcase({mediaSession=createMediaResolverSes
               Find transfers by destination
             </h2>
             <p className="mt-2 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">
-              These are city guides and airport reference points, not photographed cars
-              available to book. Airport codes help you avoid selecting the wrong terminal or city.
+              City views, not photographed cars. Match the airport code to your ticket.
             </p>
           </div>
           <Link href="/travel/airports"
@@ -148,8 +146,7 @@ export default function TransferHubShowcase({mediaSession=createMediaResolverSes
             Continue your transfer search
           </h2>
           <p className="mt-2 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">
-            Choose a service below. GTH PRO keeps the original embedded widgets and tracked
-            booking links; payments and reservations remain with independent suppliers.
+            Choose a ride for your arrival.
           </p>
         </header>
 
@@ -166,7 +163,7 @@ export default function TransferHubShowcase({mediaSession=createMediaResolverSes
                 </span>
                 <h3 className="mt-2 text-sm font-bold">{supplier.name}</h3>
                 <p className="mt-1.5 line-clamp-3 text-xs leading-[18px] text-[var(--text-soft)]">{supplier.description}</p>
-                <p className="mt-2 line-clamp-2 text-[10px] leading-4 text-[var(--text-soft)]">{supplier.disclosure}</p>
+
                 {supplier.external ? (
                   <a href={supplier.href} target="_blank" rel="noopener noreferrer sponsored"
                     aria-label={`${supplier.action} (external booking)`}
@@ -183,12 +180,7 @@ export default function TransferHubShowcase({mediaSession=createMediaResolverSes
             </article>
           ))}
         </TourCarousel>
-        <p className="mt-3 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
-          <ShieldCheck size={16} className="mt-1 shrink-0" aria-hidden="true" />
-          Affiliate disclosure: GTH PRO may earn a commission from eligible bookings.
-          These images illustrate travel; they are not actual supplier products or guaranteed vehicles.
-          Provider booking, support and payment terms apply.
-        </p>
+
       </section>
     </div>
   );
