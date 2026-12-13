@@ -113,7 +113,7 @@ export async function getSupplierCatalog(raw:TourFilters,mode:ExperiencePath,exp
 export type SupplierAttraction=Readonly<{
  id:number;name:string;image:string|null;city:SupplierCity;href:string;
 }>;
-export async function getSupplierAttractions(cityName:string,countryName:string):Promise<SupplierAttraction[]>{
+export async function getSupplierAttractions(cityName:string,countryName:string,limit:3|8=3):Promise<SupplierAttraction[]>{
  const parsed=parseTourFilters({city:cityName});
  if(!parsed.ok||!parsed.filters.city||!countryName||countryName.length>100)return [];
  try{
@@ -136,7 +136,7 @@ export async function getSupplierAttractions(cityName:string,countryName:string)
    if(statedCity.id!==undefined&&statedCity.id!==city.id)continue;
    seen.add(id);
    items.push({id,name,image:supplierImage(row.preview)||supplierImage(row.cover),city,href});
-   if(items.length===3)break;
+   if(items.length===(limit===8?8:3))break;
   }
   return items;
  }catch{return [];}
