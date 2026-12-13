@@ -1,3 +1,4 @@
+import JourneyGallery from "@/components/travel/JourneyGallery";
 import type { Metadata } from "next";
 import FlagshipTransportPage from "@/components/travel/FlagshipTransportPage";
 
@@ -8,5 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default function FerryPage() {
-  return <FlagshipTransportPage mode="ferry"/>;
+  return <>
+    <FlagshipTransportPage mode="ferry"/>
+    <JourneyGallery mode="ferry"/>
+  </>;
 }

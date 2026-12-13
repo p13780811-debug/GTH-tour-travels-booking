@@ -1,3 +1,4 @@
+import JourneyGallery from "@/components/travel/JourneyGallery";
 import PlannedAirportTransfer from "@/components/travel/PlannedAirportTransfer";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
@@ -22,15 +23,14 @@ export const metadata: Metadata = {
 
 export default function TransfersPage() {
   const mediaSession=createMediaResolverSession();
-  return (
+  return (<>
     <TravelServicePage
       mediaSession={mediaSession}
       searchFirstLayout
       eyebrow="GTH PRO · Airport pickups"
       title="Airport transfers, built around your journey"
-      description="Explore your airport and compare transfer providers in one full-width GTH PRO experience. Book and pay only with the selected supplier."
+      description="Choose your pickup point and compare rides to your stay."
       image="/images/mega/transfers.jpg"
-      noLiveDataNotice="The search widgets below are operated by an external provider. GTH PRO does not dispatch vehicles, guarantee availability, or process transport reservations. Always confirm final prices, pickup details and conditions with the provider."
       whatToCheck={[
         "Confirm exact terminal, pickup point and flight arrival or departure time.",
         "Allow appropriate time for immigration, baggage collection and terminal transfers.",
@@ -38,7 +38,7 @@ export default function TransfersPage() {
         "Review the final price, refund policy and provider support contact before paying.",
       ]}
       partners={[
-        { name: "Welcome Pickups", url: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"), actionLabel: "Explore pickup options", description: "Check airport pickups and final availability with the selected supplier. Affiliate referral and supplier-managed checkout." },
+        { name: "Private airport pickup", url: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk"), actionLabel: "Explore pickup options", description: "Compare meeting points and pickup options." },
       ]}
     >
       <Link href="/transport" className="gth-btn mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore all transport modes <ArrowRight size={16} aria-hidden="true"/></Link>
@@ -53,6 +53,7 @@ export default function TransfersPage() {
           Airport Explorer <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
+      <JourneyGallery mode="transfers"/>
       <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
       <PlannedAirportTransfer/>
@@ -62,8 +63,7 @@ export default function TransfersPage() {
           More transfer experiences with GTH Mobility
         </summary>
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
-          This opens an additional destination-specific partner activity search, not a confirmed private-transfer reservation.
-          It opens the independent provider in a new tab; reconfirm destination and availability there.
+          Explore activities and rides at your destination.
         </p>
         <div className="mt-4"><TravelPartnerSearch kind="transfers" /></div>
       </details>
@@ -74,6 +74,12 @@ export default function TransfersPage() {
         <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">If you are still planning, review pickup details below. This checklist does not transfer your answers into the supplier widgets.</p>
       </div>
       <TransportPlanner mode="transfer" />
+      <details className="my-4 text-sm text-[var(--text-soft)]">
+        <summary className="cursor-pointer">Booking responsibilities</summary>
+        An external provider handles your booking. GTH PRO does not dispatch vehicles, guarantee availability, or process transport reservations.
+      </details>
     </TravelServicePage>
+    <p data-nosnippet="" className="mx-auto max-w-7xl px-4 pb-5 text-xs text-[var(--text-soft)]">We may earn a commission. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link></p>
+    </>
   );
 }
