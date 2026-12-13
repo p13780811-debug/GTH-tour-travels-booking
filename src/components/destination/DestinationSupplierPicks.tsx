@@ -75,13 +75,13 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     href:p.href,image:p.image,external:true,
   }));
   const attractionCards:Pick[]=attractions.filter(matching).slice(0,3).map(p=>({
-    id:"attraction-"+p.id,title:p.name,detail:"Supplier attraction reference; browse the matching city collection",
+    id:"attraction-"+p.id,title:p.name,detail:"Explore the matching city collection",
     href:p.href,image:p.image,external:true,
   }));
   const hotelCards:Pick[]=hotels.filter(p=>p&&typeof p.id==="string"&&cityName(p.city)===cityName(city)&&p.country===code&&safeHotelId(p.id)).slice(0,3).map(p=>{
     const url=new URL("/hotels/"+encodeURIComponent(p.id),HOTEL_BOOKING_ORIGIN);
     url.searchParams.set("language","en");url.searchParams.set("currency","INR");
-    return {id:"hotel-"+p.id,title:p.name,detail:"Supplier hotel profile · room availability and prices require dates",
+    return {id:"hotel-"+p.id,title:p.name,detail:"Hotel profile · check availability and prices for your dates",
       href:url.toString(),image:p.image,external:true};
   });
   const venueCards:Pick[]=code?stadiums.filter(v=>v.countryCode===code&&cityName(v.city)===cityName(city))
@@ -114,8 +114,8 @@ export default async function DestinationSupplierPicks({city,country,countryCode
     {id:"destination-attractions",title:"Attractions in "+city,hint:"Sights and visitor guides",
       empty:"No verified attraction cards to show. Open the local guide.",href:"/attractions"+(attractionQuery.size?"?"+attractionQuery:""),
       cta:"Explore attractions",items:[...attractionCards,...mappedCards].slice(0,3)},
-    {id:"destination-hotels",title:"Stays in "+city,hint:"Supplier hotel profiles only; no fabricated dates or live room rates",
-      empty:"No exact city-matched supplier hotel profiles available.",
+    {id:"destination-hotels",title:"Stays in "+city,hint:"Explore hotel profiles; check room prices for your selected dates",
+      empty:"No hotel profiles available for this city yet.",
       href:reviewedHotelHref || "/hotels?" + hotelQuery.toString() + "#hotel-booking-experience",
       cta:"Search stays with dates",items:hotelCards},
     {id:"destination-stadiums",title:"Stadiums in "+city,hint:"Up to 3 host-city venue guides with official schedule references; not live seats",
@@ -125,11 +125,11 @@ export default async function DestinationSupplierPicks({city,country,countryCode
   // below the rail without printing the same supplier photograph twice.
   const sights=await prepareSights(city,code,{rows:attractions,products:[...tours,...activities]}).catch(()=>[]);
   const seenPhotos=new Set(sights.map(card=>card.image));
-  return <section id="destination-supplier-picks" data-gth-public-destination-suppliers-ready={hotelCards.length>0&&(toursCards.length>0||activitiesCards.length>0)?"1":undefined} aria-label={"City-matched travel supplier picks for "+city}
+  return <section id="destination-supplier-picks" data-gth-public-destination-suppliers-ready={hotelCards.length>0&&(toursCards.length>0||activitiesCards.length>0)?"1":undefined} aria-label={"Travel ideas for "+city}
      className="border-y border-[var(--border)] bg-[var(--bg-soft)] py-10 text-[var(--text)] sm:py-14">
     <div className="mx-auto max-w-7xl space-y-10 px-4 sm:px-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-soft)]">GTH PRO · Destination supplier discovery</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-soft)]">GTH PRO · Explore the destination</p>
         <h2 className="mt-2 text-2xl font-bold sm:text-3xl">Explore {city}{country?", "+country:""}</h2>
       </header>
       <DestinationVisualModules city={city} countryCode={code} prepared={sights}/>
