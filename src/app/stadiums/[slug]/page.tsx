@@ -67,7 +67,7 @@ export default async function StadiumPage({ params }: Props) {
     }],
   };
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
-    <MarketplaceHero title="Match-day discovery" subtitle="Venue information and independent ticket booking handoffs" image={venueVisual(venue.slug)}/>
+    <MarketplaceHero title="Match-day discovery" subtitle="Venue information and ticket booking options" image={venueVisual(venue.slug)}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeStructuredData(schema) }}/>
     <TravelSectionNav/>
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -122,7 +122,7 @@ export default async function StadiumPage({ params }: Props) {
           <p className="text-xs font-bold text-[var(--gold)]">{product.kind}</p>
           <h3 className="my-3 text-lg font-semibold">{product.label}</h3>
           <ExternalLink href={product.href} sponsored>{product.kind === "Event tickets" ? "Check game dates & tickets" : "Explore experience"}</ExternalLink>
-          <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">The selected ticket provider confirms included access, dates, prices and availability. Affiliate link.</p>
+          <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">The selected ticket provider confirms included access, dates, prices and availability.</p>
         </article>)}</div>
         <p className="mt-4 text-sm text-[var(--text-soft)]">Check the product’s included access before booking a tour, museum visit or event ticket.</p>
       </section>}
@@ -130,16 +130,16 @@ export default async function StadiumPage({ params }: Props) {
         <h2 id="stadium-specific-partner-search" className="text-2xl font-bold">Reviewed exact venue experiences</h2>
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
           These are individually reviewed product links for {partnerSearch.venueName} in {partnerSearch.city}, not fuzzy keyword search results.
-          Confirm the included admission and dates with the supplier.
+          Confirm the included admission and dates with the seller.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           {partnerSearch.klook&&<ExternalLink href={partnerSearch.klook} sponsored>{partnerSearch.klookLabel||"View reviewed venue ticket"}</ExternalLink>}
           {partnerSearch.getyourguide&&<ExternalLink href={partnerSearch.getyourguide} sponsored>{partnerSearch.getyourguideLabel||"View reviewed venue experience"}</ExternalLink>}
         </div>
       </section> : <section aria-labelledby="stadium-no-verified-tour" className="gth-glass mt-6 rounded-2xl border border-[var(--border)] p-6">
-        <h2 id="stadium-no-verified-tour" className="text-xl font-bold">No verified partner stadium tour listed</h2>
+        <h2 id="stadium-no-verified-tour" className="text-xl font-bold">No confirmed stadium tour listing</h2>
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
-          We have no reviewed, exact-match partner tour product for {venue.name}. Generic supplier searches can match unrelated
+          We have no confirmed tour listing for {venue.name}. General searches can match unrelated
           places with similar names, so we do not present those as {venue.name} tours. Check the official calendar and
           venue notices above for confirmed events, access rules or tour announcements.
         </p>
@@ -154,7 +154,7 @@ export default async function StadiumPage({ params }: Props) {
           <Link prefetch={false} href={"/travel/packages?"+new URLSearchParams({city:venue.city,country:venue.countryCode})+"#package-builder"} className="gth-btn-gold inline-flex min-h-12 items-center rounded-xl px-4">Plan your match-day trip</Link>
         </nav>
       </section>
-      <footer className="mt-6 text-sm leading-6 text-[var(--text-soft)]">Venue sources reviewed 10 November 2026. Booking terms and confirmation come from the selected seller. GTH PRO may earn commission on qualifying partner bookings. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link></footer>
+      <footer className="mt-6 text-sm leading-6 text-[var(--text-soft)]">Venue sources reviewed 10 November 2026. Booking terms and confirmation come from the selected seller. <Link href="/affiliate-disclosure" className="underline">Booking information</Link></footer>
     </div>
   </main>;
 }

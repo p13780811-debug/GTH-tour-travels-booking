@@ -3,7 +3,7 @@ import Link from "next/link";
 import TravelServicePage from "@/components/travel/TravelServicePage";
 
 export const metadata: Metadata = {
-  title: "Travel Insurance Guide & Provider Handoff | GTH PRO",
+  title: "Travel Insurance Guide & Coverage | GTH PRO",
   description: "Understand international travel insurance coverage, exclusions, cancellation and claims rules, then verify policy terms with the provider.",
   alternates: { canonical: "/insurance" },
 };
@@ -28,7 +28,7 @@ export default function InsurancePage() {
       <div className="mb-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 md:p-7">
         <h2 className="text-xl font-bold">Compare the policy, not just the headline</h2>
         <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">
-          Travel insurance is separate from other travel reservations. No insurance affiliate is currently offered on this page. Never substitute advertising for the insurer's official policy wording.
+          Travel insurance is separate from other travel reservations. This guide does not offer insurance for purchase. Never substitute advertising for the insurer's official policy wording.
         </p>
         <nav aria-label="Related travel services" className="mt-5 flex flex-wrap gap-4 text-sm underline">
           <Link href="/flights">Flights</Link>

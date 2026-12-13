@@ -243,7 +243,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--text-soft)] sm:text-base">
               {destination.country ? destination.country+(destination.region?" · "+destination.region:"")+" · ":""}
               Connect this destination with the full Travel, Real Estate and Tender ecosystem.
-              Booking, current prices, local conditions and room availability require independent supplier confirmation.
+              Booking, current prices, local conditions and room availability must be confirmed before booking.
             </p>
             <nav aria-label="Destination page sections" className="mt-6 flex flex-wrap gap-3">
               <Link href={city?"#city-spine-hub":"#destination-ecosystem"} className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"><Globe2 size={17}/> Explore categories</Link>
@@ -268,9 +268,9 @@ export default async function DestinationPage({ params, searchParams }: Props) {
       <DestinationTravelSearch key={slug + ":" + destination.country} city={destination.name} country={destination.country}
         countryCode={destination.countryCode ?? countryCodeForDestinationName(destination.country)}/>
       <div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><Link prefetch={false} href={links.find(item=>item.key==="packages")?.href??"/travel/packages"} className="gth-btn-gold inline-flex min-h-12 items-center gap-2 px-5">Build your {destination.name} travel plan <ArrowRight size={17}/></Link></div>
-      {tripHotels&&<div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><a href={tripHotels} target="_blank" rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center gap-2 px-4" data-trip-destination-hotel="true"><Hotel size={17}/> Compare stays in {destination.name} on Trip.com</a><p className="mt-2 text-xs text-[var(--text-soft)]">Affiliate link to destination hotel listings. Select dates and confirm availability with the booking provider.</p></div>}
+      {tripHotels&&<div className="mx-auto max-w-7xl px-4 pb-5 sm:px-6"><a href={tripHotels} target="_blank" rel="sponsored noopener noreferrer" className="gth-btn inline-flex min-h-11 items-center gap-2 px-4" data-trip-destination-hotel="true"><Hotel size={17}/> Compare stays in {destination.name}</a><p className="mt-2 text-xs text-[var(--text-soft)]">Select dates and confirm room availability before booking.</p></div>}
       <TravelSectionNav />
-      <Suspense fallback={<p role="status" className="mx-auto max-w-7xl px-4 py-6 text-sm text-[var(--text-soft)]">Loading city-matched supplier options…</p>}>
+      <Suspense fallback={<p role="status" className="mx-auto max-w-7xl px-4 py-6 text-sm text-[var(--text-soft)]">Loading travel options for this city…</p>}>
         <DestinationSupplierPicks city={destination.name} country={destination.country} countryCode={destination.countryCode}/>
       </Suspense>
 

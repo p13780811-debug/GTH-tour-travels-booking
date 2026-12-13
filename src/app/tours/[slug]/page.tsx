@@ -133,7 +133,7 @@ export default async function TourDetailPage({ params, searchParams }: Props) {
           <p className="mt-2 max-w-3xl text-sm text-[var(--text-soft)]">
             Listing price, if available, is not a live date-specific quote. Confirm all costs and conditions on the partner site.
           </p>
-          {(requestedDate||requestedPeople||requestedCurrency||requestedLocale)&&<p className="mt-3 text-sm text-[var(--text-soft)]" role="status" data-gth-tour-intent="true">Requested experience: {[requestedDate,requestedPeople?requestedPeople+" travellers":null,requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm these preferences with the provider; availability and supplier prefill are not guaranteed.</p>}
+          {(requestedDate||requestedPeople||requestedCurrency||requestedLocale)&&<p className="mt-3 text-sm text-[var(--text-soft)]" role="status" data-gth-tour-intent="true">Requested experience: {[requestedDate,requestedPeople?requestedPeople+" travellers":null,requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm these preferences with the provider; availability and saved preferences are not guaranteed.</p>}
           {partner ? (
             <a href={partner} target="_blank" rel="noopener noreferrer sponsored"
               className="gth-btn-gold mt-6 inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold">
