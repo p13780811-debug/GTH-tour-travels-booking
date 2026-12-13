@@ -7,7 +7,7 @@ const columns = [
   { heading: "Travel", links: [
     ["Travel Homepage","/travel"], ["Flights","/flights"], ["Hotels","/hotels"],
     ["Tours & Activities","/tours"], ["Destinations","/destinations"],
-    ["Airport Transfers","/transfers"], ["Car Rentals","/cars"], ["Bus","/bus"], ["Rail","/train"], ["Ferries","/ferry"], ["Cruises","/cruises"]
+    ["Transport","/transport"], ["Airport Transfers","/transfers"], ["Car Rentals","/cars"], ["Bus","/bus"], ["Rail","/train"], ["Ferries","/ferry"], ["Cruises","/cruises"]
   ] },
   { heading: "Real Estate", links: [
     ["Property Marketplace","/real-estate"], ["Explore Properties","/real-estate#property-search"],
@@ -45,9 +45,7 @@ export default function EcosystemFooter() {
               Global Technical Hub connects Travel, Real Estate, Tender Intelligence and worldwide ticket-source discovery in one ecosystem.
             </p>
             <OfficialSocialLinks />
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs text-[var(--text-soft)]">
-              <ShieldCheck size={15} aria-hidden="true" /> Confirm bookings and policy terms with each provider
-            </div>
+
           </div>
           <nav aria-label="Ecosystem footer links" className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-5 bg-transparent! [box-shadow:none]! border-0! backdrop-filter-none! [-webkit-backdrop-filter:none]!">
             {columns.map(({heading,links})=>(
@@ -66,6 +64,10 @@ export default function EcosystemFooter() {
             ))}
           </nav>
         </div>
+        <section aria-labelledby="affiliate-booking-disclosure" className="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 sm:p-5">
+          <h2 id="affiliate-booking-disclosure" className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]"><ShieldCheck size={17} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/> Affiliate &amp; Booking Disclosure</h2>
+          <p className="mt-2 max-w-4xl text-xs leading-6 text-[var(--text-soft)]">Select travel services may be fulfilled by trusted global travel providers. GTH PRO may earn a referral commission at no extra cost to you. Review final prices, booking terms and cancellation policies before confirming a reservation. <Link href="/affiliate-disclosure" className="font-semibold underline underline-offset-2">Read our full disclosure.</Link></p>
+        </section>
         <div className="mt-12 flex flex-col gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-soft)] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} GTH PRO · Global Technical Hub</p>
           <a href={`mailto:${SITE_CONFIG.supportEmail}`} className="break-all font-semibold text-[var(--text)] underline">{SITE_CONFIG.supportEmail}</a><Link href="/contact#ai-voice-team" className="inline-flex items-center gap-2 font-semibold text-[var(--text)]">Talk to our team <ArrowUpRight size={14} aria-hidden="true" /></Link>
