@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
+import HotelRail from "./HotelRail";
 import Image from "next/image";
 
 
@@ -39,14 +40,15 @@ function RelatedServices({city,country,currency}:{city:string;country:string;cur
  const visualItems=items.map(item=>{const photo=destinationServicePhoto(item.category);if(seen.has(photo))return {...item,photo:null};seen.add(photo);return {...item,photo};});
  return <section aria-labelledby="hotel-related-services-title" className="space-y-3 border-t border-[var(--border)] pt-5">
   <h3 id="hotel-related-services-title" className="text-xl font-semibold">Complete your trip in {city}</h3>
-  <p className="text-xs text-[var(--text-soft)]">Category illustrations; confirm details with the provider.</p>
-  <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">{visualItems.map(item=><article key={item.title} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-   {item.photo&&<Image src={item.photo} alt={item.title+" — category illustration"} width={320} height={200} unoptimized className="aspect-[16/10] w-full object-cover"/>}
+  <HotelRail label="trip services">
+  <div className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3">{visualItems.map(item=><article key={item.title} className="gth-glass flex w-[82%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[45%] lg:w-[calc((100%-3rem)/4)] border border-[var(--border)] bg-[var(--card)]">
+   {item.photo&&<Image src={item.photo} alt={item.title+" — category illustration"} width={320} height={200} unoptimized className="aspect-[4/3] w-full object-cover"/>}
    <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-sm font-semibold">{item.title}</h4>
     <a href={item.href} className={action}>Explore options</a>
     {"partner" in item&&item.partner&&<a href={item.partner} target="_blank" rel="noopener noreferrer sponsored" className={action}>Search with provider ↗</a>}
    </div>
   </article>)}</div>
+  </HotelRail>
  </section>;
 }
 export default function HotelProfileResults({query}:{query:string}){
@@ -70,28 +72,30 @@ export default function HotelProfileResults({query}:{query:string}){
  },[data,name,stars,sort]);
  const trip=data?tripHotelComparisonHref(params,data.primaryHref):null;
  return <section aria-label="Destination hotel marketplace" data-gth-hotel-marketplace-results="true" className="mt-5 min-w-0 space-y-4">
-  {loading&&<p role="status" className="text-sm">Loading destination property profiles…</p>}
-  {error&&<div role="alert" className="space-y-2 rounded-xl border border-[var(--border)] p-3"><p className="text-sm">Hotel profiles could not be checked. Your selected search is still available above.</p><button type="button" className={action} onClick={()=>setAttempt(n=>n+1)}>Try again</button></div>}
+  {loading&&<p role="status" className="text-sm">Finding stays…</p>}
+  {error&&<div role="alert" className="space-y-2 rounded-xl border border-[var(--border)] p-3"><p className="text-sm">Unable to load stays. Please try again.</p><button type="button" className={action} onClick={()=>setAttempt(n=>n+1)}>Try again</button></div>}
   {data&&<>
    <div className="flex flex-wrap justify-between gap-3">
     <div><h3 className="text-xl font-semibold">Hotels in {data.city}, {data.country}</h3><p className="mt-1 text-xs text-[var(--text-soft)]">{params.get("checkin")} → {params.get("checkout")} · {params.get("currency")||"INR"}</p></div>
-    <div className="flex flex-wrap gap-2"><a href={data.primaryHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold">{data.exactCity?"View all stays":"Open worldwide booking search"} ↗</a>{trip&&<a href={trip} target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare on Trip.com ↗</a>}</div>
+    <div className="flex flex-wrap gap-2"><a href={data.primaryHref} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold">{data.exactCity?"View all stays":"Open worldwide booking search"} ↗</a>{trip&&<a href={trip} target="_blank" rel="noopener noreferrer sponsored" className={action}>Compare stays ↗</a>}</div>
    </div>
    <p className="text-xs text-[var(--text-soft)]">Property photos and details only. Confirm rates and availability on the booking site.</p>
-   {data.stale&&<p className="text-xs text-[var(--text-soft)]">Showing cached property information. Confirm details on the booking site.</p>}
-   {!data.items.length&&<div className="space-y-2 rounded-xl border border-[var(--border)] p-3"><p className="text-sm">{data.unavailable?"Hotel profiles are temporarily unavailable.":"No matching cached profiles were found for this destination."} This does not mean rooms are sold out.</p><button type="button" className={action} onClick={()=>setAttempt(n=>n+1)}>Retry hotel profiles</button></div>}
+   {data.stale&&<p className="text-xs text-[var(--text-soft)]">Property details may have changed.</p>}
+   {!data.items.length&&<div className="space-y-2 rounded-xl border border-[var(--border)] p-3"><p className="text-sm">Explore more stays using the booking link above.</p><button type="button" className={action} onClick={()=>setAttempt(n=>n+1)}>Retry hotel profiles</button></div>}
    {data.items.length>0&&<div className="grid min-w-0 gap-2 sm:grid-cols-3" aria-label="Filter loaded hotel profiles">
     <label className="text-xs font-semibold"><span className="block"> Hotel name or address</span><input type="search" className={field} value={name} maxLength={100} onChange={e=>{setName(e.target.value);setLimit(6);}}/></label>
     <label className="text-xs font-semibold">Star classification<select aria-label="Star classification" className={field} value={stars} onChange={e=>{setStars(e.target.value);setLimit(6);}}><option value="all">All classifications</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label>
-    <label className="text-xs font-semibold">Sort loaded profiles<select aria-label="Sort loaded profiles" className={field} value={sort} onChange={e=>{setSort(e.target.value);setLimit(6);}}><option value="recommended">Supplier order</option><option value="stars">Highest star classification</option><option value="name">Name A–Z</option></select></label>
+    <label className="text-xs font-semibold">Sort hotels<select aria-label="Sort hotels" className={field} value={sort} onChange={e=>{setSort(e.target.value);setLimit(6);}}><option value="recommended">Recommended</option><option value="stars">Highest star classification</option><option value="name">Name A–Z</option></select></label>
    </div>}
-   {data.items.length>0&&<p role="status" className="text-sm text-[var(--text-soft)]">Showing {Math.min(limit,filtered.length)} of {filtered.length} loaded profiles</p>}
-   <div data-hotel-profile-grid="true" className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3">{filtered.slice(0,limit).map(item=><article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-    <HotelPropertyImage src={item.image} name={item.name} className="aspect-[16/10] w-full object-cover" placeholderClassName="aspect-[16/10] flex items-center justify-center"/>
-    <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-sm font-semibold">{item.name}</h4><p className="text-xs text-[var(--text-soft)]">{item.address||item.city}</p>
-    {item.stars&&<p className="text-xs text-[var(--text-soft)]">{item.stars}-star supplier classification</p>}
+   {data.items.length>0&&<p role="status" className="text-sm text-[var(--text-soft)]">Showing {Math.min(limit,filtered.length)} of {filtered.length} stays</p>}
+   <HotelRail label="hotel stays" key={JSON.stringify([name,stars,sort])}>
+   <div data-hotel-profile-grid="true" className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3">{filtered.slice(0,limit).map(item=><article key={item.id} className="gth-glass flex w-[86%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-3rem)/4)] hover:border-[var(--gold)] border border-[var(--border)] bg-[var(--card)]">
+    <HotelPropertyImage src={item.image} name={item.name} className="aspect-[4/3] w-full object-cover" placeholderClassName="aspect-[4/3] flex items-center justify-center"/>
+    <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-base font-bold [overflow-wrap:anywhere]">{item.name}</h4><p className="text-xs text-[var(--text-soft)]">{item.address||item.city}</p>
+    {item.stars&&<p className="text-xs text-[var(--text-soft)]">{item.stars}-star hotel</p>}
     <a href={item.href} target="_blank" rel="noopener noreferrer sponsored" className="gth-btn-gold mt-auto inline-flex min-h-11 items-center justify-center px-2 text-center text-xs font-semibold">Check rooms on booking site</a></div>
    </article>)}</div>
+   </HotelRail>
    {filtered.length>limit&&<button type="button" className={action+" w-full"} onClick={()=>setLimit(n=>n+6)}>Show more loaded hotels</button>}
    {!data.exactCity&&<p className="text-xs text-[var(--text-soft)]">Select {data.city} again on the booking site; your stay details are retained.</p>}
    <RelatedServices city={data.city} country={data.country} currency={params.get("currency")||"INR"}/>
