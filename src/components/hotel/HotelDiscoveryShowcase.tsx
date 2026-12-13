@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import HotelRail from "./HotelRail";
+import sights from "../travel/DestinationSightCarousel.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BedDouble, ChevronRight, MapPin, Search } from "lucide-react";
@@ -102,7 +104,7 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
         </form>
         {message && <p role="alert" className="mt-2 text-sm text-[var(--text)]">{message}</p>}
         <p className="mt-2 text-xs text-[var(--text-soft)]">
-          Search for bookable hotels through the connected provider. Room prices, availability and dates are confirmed by the provider; OSM directory research is separate.
+          Choose dates and check availability on the booking site.
         </p>
 
         <div className="mt-7 flex items-center justify-between gap-3">
@@ -111,23 +113,23 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
             More <ChevronRight size={15} aria-hidden="true" />
           </Link>
         </div>
+        <HotelRail label="hotel destinations">
         <nav aria-label="Featured hotel destination booking searches"
-          className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 sm:mx-0 sm:gap-4 sm:px-0">
+          className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:mx-0 sm:gap-4 sm:px-0">
           {destinations.map(place => <Link key={place.city}
             href={destinationHotelHref(place.city)||route("booking",place.city)} prefetch={false}
             rel={trackedHotelCityHref(place.city)&&resolveHotelRoute({destination:place.city}).status!=="ready"?"sponsored noopener noreferrer":undefined}
-            className="group flex h-48 w-[43vw] max-w-56 min-w-36 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] sm:h-56 sm:w-48"
+            className={sights.card+" bg-[var(--card)] border border-[var(--border)] w-[68vw] max-w-72 shrink-0 sm:w-60 lg:w-[calc((100%-3rem)/4)]"}
             aria-label={"Search bookable stays in " + place.city}>
-            <span className="relative block min-h-0 flex-1 overflow-hidden">
-              <Image src={place.image} alt={place.city + " destination scenery"} fill
-                sizes="(max-width: 640px) 43vw, 192px" className="object-cover transition-transform duration-300 group-hover:scale-105" />
-            </span>
-            <span className="block border-t border-[var(--border)] bg-[var(--card)] p-3 text-[var(--text)]">
-              <span className="block text-base font-bold">{place.city}</span>
-              <span className="mt-1 block text-xs text-[var(--text-soft)]">{place.label}</span>
+            <Image src={place.image} alt={place.city + " destination scenery"} fill
+              sizes="(max-width: 640px) 68vw, 288px" className={sights.photo}/>
+            <span className={sights.caption}>
+              <strong>{place.city}</strong>
+              <span>{place.label} <ArrowRight size={16} aria-hidden="true"/></span>
             </span>
           </Link>)}
         </nav>
+        </HotelRail>
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <div>

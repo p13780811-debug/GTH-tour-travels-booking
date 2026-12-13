@@ -125,6 +125,24 @@ try{
   assert.equal(await grid.locator("a").count(),6);
   for(const link of await grid.locator("a").all()){const url=new URL(await link.getAttribute("href"));assert.equal(url.origin,HOTEL_BOOKING_ORIGIN);assert.match(url.pathname,/^\/hotels\/lp[0-9a-f]+$/);assert.equal(url.searchParams.get("checkin"),start);assert.equal(url.searchParams.get("checkout"),end);}
   assert.equal(await profiles.getByText(/Fixture price/).count(),0);
+  const nextStay=profiles.getByRole("button",{name:"Next hotel stays",exact:true});
+  await nextStay.waitFor({state:"visible"});
+  for(let step=0;step<6 && await nextStay.isVisible();step++){
+   await nextStay.click();
+   await grid.evaluate(el=>new Promise(resolve=>{
+    let x=el.scrollLeft,stable=0;
+    function check(){
+     stable=x===el.scrollLeft?stable+1:0;
+     x=el.scrollLeft;
+     if(stable>=8)resolve();else requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+   }));
+  }
+  assert.ok(await grid.evaluate(el=>el.lastElementChild.getBoundingClientRect().right<=el.getBoundingClientRect().right+2),"sixth stay reachable");
+  await profiles.getByRole("button",{name:"Previous hotel stays",exact:true}).click();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await profiles.screenshot({path:evidence+"/stays-"+width+"-"+theme+".png"});
   await profiles.getByRole("button",{name:"Show more loaded hotels"}).click();assert.equal(await grid.locator("article").count(),8);
   await profiles.getByRole("combobox",{name:"Star classification",exact:true}).selectOption("5");assert.equal(await grid.locator("article").count(),4);
   assert.equal(await profiles.getByRole("heading",{name:"Complete your trip in Mumbai"}).count(),1);
