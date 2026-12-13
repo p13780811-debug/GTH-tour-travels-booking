@@ -3,6 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock3, Compass, Hotel, MapPin, Plane, ShieldCheck, Ticket } from "lucide-react";
+import JsonLd from "@/components/seo/JsonLd";
+import {isPublicLaunch,siteUrl} from "@/lib/seo/site";
+import {airportSearchMeta,airportQuestions,airportSchema,detailRobots} from "@/lib/seo/detail-route-seo";
+import {airportPlanningLinks} from "./planning-links";
 import { airportByCode, airports } from "@/lib/travel/nuiteeAirportDirectory";
 
 type Props = { params: Promise<{ iata: string }> };
@@ -14,31 +18,22 @@ export const dynamic = "force-dynamic";
 
 // Keep the original finite, lowercase public route contract.
 function publicAirport(iata: string) {
-  if (!/^[a-z]{3}$/.test(iata)) return undefined;
+  if (typeof iata !== "string" || !/^[a-z]{3}$/.test(iata)) return undefined;
   return airportByCode(iata);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { iata } = await params;
   const airport = publicAirport(iata);
-  if (!airport) return { title: "Airport not found | GTH PRO", robots: { index: false } };
+  if (!airport) notFound();
+  const {title,description}=airportSearchMeta(airport);
   return {
-    title: `${airport.city} Airport Guide (${airport.code}) | GTH PRO`,
-    description: `Explore ${airport.name} (${airport.code}): airport details, local time zone, flight planning and ground transport links on GTH PRO.`,
+    title:{absolute:title+" | GTH PRO"},description,
+    robots:detailRobots(isPublicLaunch()),
     alternates: { canonical: `/travel/airports/${airport.code.toLowerCase()}` },
-    openGraph: {
-      title: `${airport.name} (${airport.code}) Airport Guide | GTH PRO`,
-      description: `Airport codes and local time zone for ${airport.name} in ${airport.city}. Continue to flight and ground transfer planning with GTH PRO.`,
-      url: `/travel/airports/${airport.code.toLowerCase()}`,
-      type: "article",
-      images: [{ url: "/images/mega/flights.jpg", alt: "Airport and flight route research with GTH PRO" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${airport.city} Airport (${airport.code}) | GTH PRO`,
-      description: `Plan flights and airport transfers using verified reference information for ${airport.name}.`,
-      images: ["/images/mega/flights.jpg"],
-    },
+    openGraph:{title,description,type:"website",url:`/travel/airports/${airport.code.toLowerCase()}`,
+      images:[{url:"/images/mega/flights.jpg",alt:"Flight and airport travel planning illustration"}]},
+    twitter:{card:"summary_large_image",title,description,images:[{url:"/images/mega/flights.jpg",alt:"Flight and airport travel planning illustration"}]},
   };
 }
 
@@ -47,38 +42,38 @@ export default async function AirportGuidePage({ params }: Props) {
   const airport = publicAirport(iata);
   if (!airport) notFound();
 
-  const origin = airport.code === "CCU" ? "BOM" : "CCU";
+  const hotelSearchHref="/hotels?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode});
+  const {flights:flightHref,hotels:hotelHref,transfer:transferHref}=await airportPlanningLinks(airport,hotelSearchHref);
+  const questions=airportQuestions(airport);
+  const canonical=siteUrl("/travel/airports/"+airport.code.toLowerCase());
   const otherAirports = airports
     .filter(item => item.code !== airport.code && item.countryCode === airport.countryCode)
     .slice(0, 5);
   // Destination hints go to existing discovery pages, without new API requests.
   // No hotel inventory, event ticket availability or proximity is inferred.
-  const hotelHref="/hotels?"+new URLSearchParams({view:"booking",city:airport.city,country:airport.countryCode});
   const tourHref="/tours?"+new URLSearchParams({city:airport.city});
   const ticketsHref="/tickets?"+new URLSearchParams({q:airport.city});
 
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      {isPublicLaunch()&&<JsonLd data={airportSchema(airport,canonical,siteUrl("/travel/airports"))}/>}
       <TravelSectionNav />
       <article>
         <header className="border-b border-[var(--border)] bg-[var(--card)]">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-12">
             <Link href="/travel/airports" className="inline-flex items-center gap-2 text-sm text-[var(--text-soft)] underline">
               <ArrowLeft size={16} aria-hidden="true" /> All airports
             </Link>
-            <p className="mt-7 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-soft)]">GTH PRO · Airport planning guide</p>
-            <h1 className="mt-3 max-w-4xl text-4xl font-bold leading-tight md:text-5xl">{airport.name}</h1>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-soft)]">GTH PRO · Airport planning guide</p>
+            <h1 className="mt-2 max-w-4xl break-words text-3xl font-bold leading-tight md:text-5xl">{airport.name} ({airport.code})</h1>
             <p className="mt-4 text-base text-[var(--text-soft)]">{airport.city}, {airport.country} · {airport.code}</p>
-            <p className="mt-6 max-w-3xl text-sm leading-7 md:text-base">{airport.description}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={`/flights?origin=${origin}&destination=${airport.code}`}
-                className="gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold">
-                Explore flights to {airport.code} <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              <Link href="/transfers" className="gth-glass inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold">
-                Plan transfers
-              </Link>
-            </div>
+            <nav aria-label="Airport booking options" className="mt-5 grid min-w-0 gap-2 sm:grid-cols-3">
+              <Link prefetch={false} href={flightHref} className="gth-btn-gold flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"><Plane size={17} className="shrink-0" aria-hidden="true"/> Flights to {airport.code}</Link>
+              <Link prefetch={false} href={hotelHref} className="gth-btn flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold"><Hotel size={17} className="shrink-0" aria-hidden="true"/> Find nearby hotels</Link>
+              <Link prefetch={false} href={transferHref} className="gth-btn flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold"><MapPin size={17} className="shrink-0" aria-hidden="true"/> Private airport transfers</Link>
+            </nav>
+            <p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Hotel search starts with {airport.city}; confirm distance to {airport.code}. Check transfer coverage, pickup and fares with the booking provider.</p>
+            <p className="mt-4 max-w-3xl text-sm leading-7 md:text-base">{airport.description}</p>
           </div>
         </header>
 
@@ -110,9 +105,9 @@ export default async function AirportGuidePage({ params }: Props) {
               <h2 id="plan-journey" className="text-2xl font-bold">Plan your journey through {airport.code}</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {[
-                  { title: "Flight dates and fares", text: "Use the flight provider search to confirm available routes, final prices and baggage conditions. Airport reference data is not a flight offer.", href: "/flights", Icon: Plane },
+                  { title: "Flight dates and fares", text: "Use the flight provider search to confirm available routes, final prices and baggage conditions. Airport reference data is not a flight offer.", href: flightHref, Icon: Plane },
                   { title: "Accommodation", text: `Start a hotel booking search for ${airport.city}. Confirm the exact destination and dates with the booking provider.`, href: hotelHref, Icon: Hotel },
-                  { title: "Ground transfer", text: "Check pickup location, meeting instructions, luggage policy and the correct airport code before booking transportation.", href: "/transfers", Icon: MapPin },
+                  { title: "Ground transfer", text: "Check pickup location, meeting instructions, luggage policy and the correct airport code before booking transportation.", href: transferHref, Icon: MapPin },
                   { title: "Destination activities", text: `Browse source-backed ${airport.city} tours and check each product with its operator.`, href: tourHref, Icon: Compass },
                   { title: "Stadium tickets & events", text: `Search curated ${airport.city} venue and ticket sources. Results are guides, not guaranteed live events or seats.`, href: ticketsHref, Icon: Ticket },
                 ].map(({ title, text, href, Icon }) => (
@@ -128,24 +123,9 @@ export default async function AirportGuidePage({ params }: Props) {
             <section aria-labelledby="airport-faq" className="mt-12">
               <h2 id="airport-faq" className="text-2xl font-bold">Common questions</h2>
               <div className="mt-6 space-y-4">
-                <div className="gth-glass rounded-2xl border border-[var(--border)] p-5">
-                  <h3 className="font-semibold">What is the airport code for {airport.name}?</h3>
-                  <p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">
-                    The IATA code is {airport.code} and the ICAO code is {airport.icao}. Always confirm that your ticket uses the airport you intended.
-                  </p>
-                </div>
-                <div className="gth-glass rounded-2xl border border-[var(--border)] p-5">
-                  <h3 className="font-semibold">Which time zone should I use for this airport?</h3>
-                  <p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">
-                    The airport reference lists <strong>{airport.timezone}</strong>. Flight schedules generally show local times for each airport; verify the airline&apos;s current schedule.
-                  </p>
-                </div>
-                <div className="gth-glass rounded-2xl border border-[var(--border)] p-5">
-                  <h3 className="font-semibold">Can I book a flight directly from this guide?</h3>
-                  <p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">
-                    This is a planning page. Use GTH PRO&apos;s existing flight search, select your dates and confirm the total price, availability and booking terms with the provider.
-                  </p>
-                </div>
+                {questions.map(q=><div key={q.question} className="gth-glass rounded-2xl border border-[var(--border)] p-5">
+                  <h3 className="font-semibold">{q.question}</h3><p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">{q.answer}</p>
+                </div>)}
               </div>
             </section>
           </div>
