@@ -6,6 +6,34 @@ const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 try{
+ // First-party flagship cards. Keep external media and supplier activity isolated.
+ for(const width of [390,768,1440])for(const mode of ["day","night"]){
+  const preview=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
+  await preview.addInitScript(value=>localStorage.setItem("theme-mode",value),mode);
+  await preview.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  await preview.goto(base+"/",{waitUntil:"domcontentloaded"});
+  const picks=preview.locator("#home-picks");
+  const next=preview.getByRole("button",{name:"Next picks",exact:true});
+  await next.waitFor();
+  assert.equal(await picks.locator("li a").count(),8);
+  const photos=await picks.locator("img").evaluateAll(async images=>Promise.all(images.map(async image=>{
+   image.loading="eager";
+   await image.decode();
+   return image.naturalWidth>0?image.currentSrc:null;
+  })));
+  assert.equal(photos.length,8);
+  assert.ok(photos.every(Boolean));
+  assert.equal(new Set(photos).size,8);
+  assert.ok(await picks.locator("a").evaluateAll(links=>links.every(link=>link.origin===location.origin)));
+  assert.ok(await preview.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await picks.scrollIntoViewIfNeeded();
+  await preview.screenshot({path:folder+"discovery-"+width+"-"+mode+".png"});
+  await next.click();
+  await preview.waitForFunction(()=>document.getElementById("home-picks").scrollLeft>0);
+  await preview.getByRole("button",{name:"Previous picks",exact:true}).click();
+  await preview.waitForFunction(()=>document.getElementById("home-picks").scrollLeft<=1);
+  await preview.close();
+ }
  // Regression: users arriving on the public mobile flagship or Ecosystem can
  // visibly enter the unified app and their device-local Research Desk.
  const linksContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
