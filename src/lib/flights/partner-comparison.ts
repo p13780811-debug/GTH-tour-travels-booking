@@ -29,11 +29,13 @@ export function readFlightComparison(query: Query, now = new Date()) {
   const today = now.toISOString().slice(0,10);
   const latest = new Date(now.valueOf() + 364 * day).toISOString().slice(0,10);
   const context: FlightComparison = {origin,destination,departDate,returnDate,people,currency};
-  const valid = Boolean(origin && destination && origin !== destination && departDate >= today && departDate <= latest &&
-    (query.returnDate === undefined || query.returnDate === "" || returnDate > departDate && returnDate <= latest) &&
+  const routeValid = Boolean(origin && destination && origin !== destination &&
     (query.people === undefined || validPeople) &&
     (query.currency === undefined || query.currency === "" || currency));
-  return {context, valid, today, latest, submitted:query.compare === "1"};
+  const valid = routeValid && departDate >= today && departDate <= latest &&
+    (query.returnDate === undefined || query.returnDate === "" || returnDate > departDate && returnDate <= latest);
+  const undated = routeValid && [query.departDate,query.returnDate].every(value=>value===undefined || value==="");
+  return {context, valid, undated, today, latest, submitted:query.compare === "1"};
 }
 
 export function flightComparisonLinks(context: FlightComparison, surface: ComparisonSurface) {
@@ -93,6 +95,8 @@ export function readFlightWorkspace(query: FlightWorkspaceQuery, now = new Date(
   const results=typeof query.flightSearch==="string"&&/^[A-Za-z0-9]{10,40}$/.test(query.flightSearch);
   const trip=!results&&query.engine==="trip";
   const prefill=!results&&!trip&&query.engine!=="legacy"&&(comparison.submitted||Boolean(comparison.context.origin||comparison.context.destination||comparison.context.departDate||(typeof query.destinationCity==="string"&&query.destinationCity.trim())));
-  return { ...comparison, results, trip, prefill, showForm:trip||prefill,
+  // Discovery is allowed without dates, booking validation remains separate.
+  const shortcut = prefill && !comparison.submitted && query.flightSearch === undefined && comparison.undated;
+  return { ...comparison, results, trip, prefill, shortcut, showForm:trip||prefill,
     redirectHref:prefill&&comparison.submitted&&comparison.valid?whiteLabelFlightHref(comparison.context,surface,now):null };
 }

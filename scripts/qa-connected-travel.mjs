@@ -220,8 +220,23 @@ try{
   await probe.goto(origin+path+"?flightSearch="+unmapped,{waitUntil:"networkidle"});
   await probe.locator("#flight-airport-hotels").scrollIntoViewIfNeeded();
   await probe.mouse.wheel(0,80);
-  await probe.getByText("No property photos are available for London.",{exact:false}).waitFor();
+  await probe.getByText("Explore all stays in London.",{exact:true}).waitFor();
+  const cleanArrival=async()=>{
+   const copy=await probe.locator("#flight-arrival-marketplace").innerText();
+   assert.doesNotMatch(copy,/No airport-nearby photo profiles|limited result|proximity is not confirmed|cached or incomplete|No verified sightseeing|No property photos/i);
+  };
+  await cleanArrival();
   assert.equal(await probe.locator("[data-flight-hotel-rail] li").count(),0);
+  const beforeShortcut=arrivalReads;
+  await probe.goto(origin+path+"?origin=CCU&destination=RTM&people=2",{waitUntil:"networkidle"});
+  await probe.getByRole("heading",{name:"Plan your arrival in Rotterdam"}).waitFor();
+  await probe.locator("[data-flight-hotel-rail] li").first().waitFor({state:"attached"});
+  assert.equal(await probe.locator("#arrival-stay-dates input[type=date]").first().inputValue(),"");
+  assert.equal(await probe.locator("[data-flight-addon-strip] article").count(),4);
+  assert.equal(await probe.locator("[data-flight-addon-strip] article").evaluateAll(nodes=>nodes.every(n=>n.querySelectorAll("a").length===1)),true);
+  assert.equal(await probe.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  assert.equal(arrivalReads,beforeShortcut);
+  await cleanArrival();
   await probe.close();
  }
  arrivalStatus=200;

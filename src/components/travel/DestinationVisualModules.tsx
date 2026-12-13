@@ -63,8 +63,8 @@ export async function prepareSights(city:string,countryCode:string|null,inventor
  return selectSightCards(candidates,name,country,verified).map(row=>({...row,href:visualPartnerHref(experienceRegion(code)==="asia"?"klook":"guide",name,country,row.title)}));
 }
 
-type Props={city:string;countryCode:string|null;prepared?:Awaited<ReturnType<typeof prepareSights>>};
-export default async function DestinationVisualModules({city,countryCode,prepared}:Props){
+type Props={flight?:boolean;city:string;countryCode:string|null;prepared?:Awaited<ReturnType<typeof prepareSights>>};
+export default async function DestinationVisualModules({city,countryCode,prepared,flight}:Props){
  const name=cleanLinkPlace(city,80),code=cleanLinkCountry(countryCode);
  if(!name||!code)return null;
  const country=new Intl.DisplayNames(["en"],{type:"region",fallback:"none"}).of(code);
@@ -73,7 +73,7 @@ export default async function DestinationVisualModules({city,countryCode,prepare
  const banners=destinationBanners(name,country,code);
  return <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 py-5" data-destination-visual-city={name}>
   {cards.length?<DestinationSightCarousel key={code+":"+name} city={name} cards={cards}/>:
-   <p className="text-sm text-[var(--text-soft)]">No verified sightseeing photos for {name} yet. Explore local options below.</p>}
+   !flight&&<p className="text-sm text-[var(--text-soft)]">No verified sightseeing photos for {name} yet. Explore local options below.</p>}
   {banners.length>0&&<section aria-label="Destination travel offers" className="min-w-0">
    <h2 className="mb-3 text-xl font-semibold">Explore more in {name}</h2>
    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -81,7 +81,7 @@ export default async function DestinationVisualModules({city,countryCode,prepare
      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">{b.category}</span>
      <span className="mt-2 text-xl font-bold">{b.title}</span><span className="mt-1 text-sm text-[var(--text-soft)]">{b.description}</span><span className="mt-3 text-sm font-semibold text-[var(--gold)]">Explore options →</span>
     </a>)}
-   </div><p className="mt-2 text-xs text-[var(--text-soft)]">Eligible bookings may earn a commission. Check current terms with the booking provider.</p>
+   </div>{!flight&&<p className="mt-2 text-xs text-[var(--text-soft)]">Eligible bookings may earn a commission. Check current terms with the booking provider.</p>}
   </section>}
  </div>;
 }

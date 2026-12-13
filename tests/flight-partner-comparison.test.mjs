@@ -286,3 +286,20 @@ test("published airport catalogues contain exact supplier IDs and different orig
   assert.equal(new Set(rail.items.map(h=>h.image.split("?")[0])).size,rail.items.length);
  }
 });
+
+test("undated shortcuts allow discovery only and never create bookable dates",()=>{
+ for(const surface of ["web","app"]){
+  for(const destination of ["BKK","LHR","DXB","RTM","AKL"]){
+   const query={origin:"CCU",destination,people:"2",currency:"USD"};
+   const view=readFlightWorkspace(query,now,surface);
+   assert.equal(view.shortcut,true);
+   assert.equal(view.valid,false);
+   assert.equal(view.context.departDate,"");
+   assert.equal(view.redirectHref,null);
+   assert.equal(whiteLabelFlightHref(view.context,surface,now),null);
+   for(const bad of [{origin:destination},{destination:["BKK"]},{people:"0"},{currency:"AAA"},{departDate:"invalid"},{returnDate:"2027-01-02"},{flightSearch:"invalid"},{compare:"1"}]){
+    assert.equal(readFlightWorkspace({...query,...bad},now,surface).shortcut,false);
+   }
+  }
+ }
+});
