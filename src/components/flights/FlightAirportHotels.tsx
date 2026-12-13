@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {Hotel,MapPin,ArrowUpRight} from "lucide-react";
+import {Hotel,MapPin,ArrowUpRight,ChevronLeft,ChevronRight} from "lucide-react";
 import {hotelBookingParams,hotelWhiteLabelUrl,parseHotelBookingSearch} from "@/lib/travel/hotel-whitelabel";
 import catalogues from "@/data/airport-hotel-catalogues.json";
 import {tripDestinationHotelHref,tripArrivalHotelHref} from "@/lib/travel/trip-direct-affiliate";
@@ -74,10 +74,33 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  const tripPath=tripArrivalHotelHref(airport.city,airport.countryCode,checkin,checkout,adults,rooms,currency)??tripDestinationHotelHref(tripSlug,airport.countryCode);
  const cityPath=directStay??(surface==="app"?"/app/hotels":"/hotels")+"?"+new URLSearchParams({view:"booking",...(airport.city?{city:airport.city}:{}),country:airport.countryCode,...(suggestedStay?{checkin,checkout,adults,rooms,currency}:{})});
  const rail=selectArrivalPhotoRail(data,failedPhotos,catalogue);
+ const list=useRef<HTMLUListElement>(null);
+ const [edges,setEdges]=useState({start:true,end:true});
+ useEffect(()=>{
+  const node=list.current;
+  if(!node)return;
+  const update=()=>{
+   const start=node.scrollLeft<=1,end=node.scrollLeft+node.clientWidth>=node.scrollWidth-1;
+   setEdges(old=>old.start===start&&old.end===end?old:{start,end});
+  };
+  const resize=new ResizeObserver(update);
+  resize.observe(node);
+  node.addEventListener("scroll",update,{passive:true});
+  update();
+  return ()=>{resize.disconnect();node.removeEventListener("scroll",update);};
+ },[rail.items.length]);
+ function move(direction:number){
+  const node=list.current;
+  if(!node||node.children.length<2)return;
+  const step=node.children[1].getBoundingClientRect().left-node.children[0].getBoundingClientRect().left;
+  const count=Math.max(1,Math.round(node.clientWidth/step));
+  node.scrollBy({left:direction*count*step,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+ }
+ const arrow="absolute top-1/3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-lg hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-[var(--gold)] disabled:invisible";
  const openStayDates=()=>{
   if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
  };
- const cards=(items:ArrivalHotel[])=> <ul aria-label="Hotel photo cards" data-flight-hotel-rail="true" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:gap-4">{items.map(hotel=>{
+ const cards=(items:ArrivalHotel[])=> <ul ref={list} id="flight-stays-list" aria-label="Hotel photo cards" data-flight-hotel-rail="true" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:gap-4">{items.map(hotel=>{
   const link=propertyLink(hotel);
   return <li key={hotel.id} className="flex w-[min(76vw,252px)] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] sm:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]">
    {hotel.image&&<div className="aspect-[16/10] overflow-hidden bg-[var(--bg-soft)]"><img src={hotel.image} alt={hotel.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailedPhotos(old=>old.includes(hotel.image!)?old:[...old,hotel.image!])}/></div>}
@@ -95,7 +118,11 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
   </div>
   {!visible&&!rail.items.length&&!checkingCatalogue&&<button type="button" onClick={()=>setVisible(true)} className="gth-btn mt-3 inline-flex min-h-11 items-center px-3 text-sm">Show hotel options</button>}
   {(loading||checkingCatalogue)&&!rail.items.length&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Finding destination stays…</p>}
-  {rail.items.length>0&&<div className="mt-3">{cards(rail.items)}</div>}
+  {rail.items.length>0&&<div className="relative mt-3">
+   {cards(rail.items)}
+   <button type="button" aria-label="Previous stays" aria-controls="flight-stays-list" className={arrow+" -left-3"} disabled={edges.start} onClick={()=>move(-1)}><ChevronLeft aria-hidden="true"/></button>
+   <button type="button" aria-label="Next stays" aria-controls="flight-stays-list" className={arrow+" -right-3"} disabled={edges.end} onClick={()=>move(1)}><ChevronRight aria-hidden="true"/></button>
+  </div>}
   {visible&&!loading&&!checkingCatalogue&&!rail.items.length&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Explore all stays in {airport.city||airport.code}.</p>}
   <details ref={stayDetails} id="arrival-stay-dates" className="mt-3 scroll-mt-36 rounded-xl border border-[var(--border)] p-3">
    <summary className="cursor-pointer text-sm font-semibold">{validStay?"Stay dates confirmed · Edit":"Confirm stay dates and guests"}</summary>

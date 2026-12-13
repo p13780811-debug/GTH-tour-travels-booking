@@ -33,7 +33,7 @@ function Sight({card,city,fail}:{card:Card;city:string;fail:()=>void}){
  </article>;
 }
 
-export default function DestinationSightCarousel({city,cards}:{city:string;cards:Card[]}){
+export default function DestinationSightCarousel({city,cards,flight}:{city:string;cards:Card[];flight?:boolean}){
  const rail=useRef<HTMLDivElement>(null);
  const [failed,setFailed]=useState<string[]>([]);
  const [edges,setEdges]=useState({start:true,end:true});
@@ -63,7 +63,7 @@ export default function DestinationSightCarousel({city,cards}:{city:string;cards
     <button type="button" disabled={edges.end} aria-label="Next sights" onClick={()=>move(1)} className={styles.arrow}><ChevronRight size={20}/></button>
    </div>}
   </header>
-  <div ref={rail} className={styles.rail}>
+  <div ref={rail} data-count={flight?visible.length:undefined} className={styles.rail}>
    {visible.map(card=><Sight key={card.id} card={card} city={city} fail={()=>setFailed(old=>[...old,card.image])}/>)}
   </div>
  </section>;

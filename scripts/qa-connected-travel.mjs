@@ -196,6 +196,27 @@ try{
   const cards=probe.locator('[data-flight-hotel-rail] li');
   await cards.nth(5).waitFor();
   assert.equal(await cards.count(),6);
+  const nextStays=probe.getByRole("button",{name:"Next stays",exact:true});
+  const previousStays=probe.getByRole("button",{name:"Previous stays",exact:true});
+  const railEdge=async last=>probe.waitForFunction(last=>{
+   const rail=document.getElementById("flight-stays-list");
+   const card=(last?rail.lastElementChild:rail.firstElementChild).getBoundingClientRect();
+   const bounds=rail.getBoundingClientRect();
+   return card.left>=bounds.left-1&&card.right<=bounds.right+1;
+  },last);
+  await probe.emulateMedia({reducedMotion:"reduce"});
+  await railEdge(false);
+  for(let i=0;i<(desktop?1:5);i++){
+   await nextStays.click();
+   if(!desktop)await probe.waitForFunction(index=>{
+    const rail=document.getElementById("flight-stays-list");
+    return rail.children[index].getBoundingClientRect().right<=rail.getBoundingClientRect().right+1;
+   },i+1);
+  }
+  await railEdge(true);
+  await nextStays.waitFor({state:"hidden"});
+  await previousStays.click();
+  if(desktop)await railEdge(false);
   await probe.locator("#arrival-stay-dates summary").click();
   await probe.locator("#arrival-stay-dates input[type=checkbox]").check();
   for(const card of await cards.all()){

@@ -30,7 +30,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
  const originAirport=await resolveWorldwideAirport(arrivalContext?.origin).catch(()=>null);
  const stickyContext=arrivalAirport&&originAirport?arrivalContext:null;
  const hasArrival=Boolean(stickyContext);
- const media=flightMedia(MODULE_HEROES.flights.image);
+ const media=flightMedia(MODULE_HEROES.flights.image,arrivalAirport);
  return <main className="min-h-dvh min-w-0 bg-[var(--bg)] pb-[calc(90px+env(safe-area-inset-bottom))] text-[var(--text)]">
   <MobileAppHeader/>
   {!isResultsView&&<ModuleHomeHero compact module="Flights" title="Flights" subtitle="Find and compare flights for your next journey." image={MODULE_HEROES.flights.image}><h1 className="sr-only">Flights</h1></ModuleHomeHero>}
@@ -41,7 +41,7 @@ export default async function AppFlights({searchParams}:{searchParams:Promise<Fl
    {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/app/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
    {isKiwiView?<KiwiFlightResults returnPath="/app/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="app" />:<AviasalesWhiteLabel isResultsView={isResultsView} resultsPath="/app/flights"/>}
    <FlightArrivalMarketplace context={arrivalContext} banners={media.banners} surface="app">
-    {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
+    {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight art={media.art} city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    </FlightArrivalMarketplace>
    <PopularDestinations session={media.session} surface="app" origin={originAirport?.code||view.context.origin} exclude={arrivalAirport?.code}/>
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/app/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}

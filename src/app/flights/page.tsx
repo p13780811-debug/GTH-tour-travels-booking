@@ -33,7 +33,7 @@ export default async function FlightsPage({searchParams}:Props){
  const originAirport=await resolveWorldwideAirport(arrivalContext?.origin).catch(()=>null);
  const stickyContext=arrivalAirport&&originAirport?arrivalContext:null;
  const hasArrival=Boolean(stickyContext);
- const media=flightMedia(MODULE_HEROES.flights.image);
+ const media=flightMedia(MODULE_HEROES.flights.image,arrivalAirport);
  const destinationCity=typeof query.destinationCity==="string"&&/^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim())?query.destinationCity.trim():"";
  const selectedRoute=flightContextFromWhiteLabel(query.flightSearch)??view.context;
  const {origin,destination}=selectedRoute;
@@ -57,7 +57,7 @@ export default async function FlightsPage({searchParams}:Props){
    {!isResultsView&&!view.showForm&&!isKiwiView&&<a href="/flights?engine=kiwi#additional-flight-search" className="gth-btn mt-3 inline-flex items-center">Explore more flight options</a>}
    {isKiwiView?<KiwiFlightResults returnPath="/flights"/>:view.showForm?<FlightPartnerComparison query={query} surface="web" />:<AviasalesWhiteLabel isResultsView={isResultsView} />}
    <FlightArrivalMarketplace context={arrivalContext} banners={media.banners} surface="web">
-    {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
+    {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight art={media.art} city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    </FlightArrivalMarketplace>
    <PopularDestinations session={media.session} surface="web" origin={originAirport?.code||view.context.origin} exclude={arrivalAirport?.code}/>
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}

@@ -27,3 +27,13 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.link:hover .photo{transform:scale(1.055)}}
 @media(prefers-reduced-motion:reduce){.photo{transition:none}}
 :global(html.dark) .card {--shade:var(--bg);--ink:var(--text)}
+
+@media(min-width:640px){
+ .rail[data-count="1"]{grid-auto-columns:100%}
+ .rail[data-count="2"]{grid-auto-columns:calc((100% - 1rem)/2)}
+ .rail:is([data-count="1"],[data-count="2"]) .card{aspect-ratio:auto;height:clamp(18rem,32vw,26rem)}
+}
+@media(min-width:1024px){
+ .rail[data-count="3"]{grid-auto-columns:calc((100% - 2rem)/3)}
+ .rail[data-count="3"] .card{aspect-ratio:4/5}
+}
