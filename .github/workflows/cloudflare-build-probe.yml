@@ -94,7 +94,7 @@ jobs:
           # the adaptation or deploy the result from this workflow.
           ICON='src/app/app-icon/[size]/route.ts'
           INTEL='src/app/intelligence/page.tsx'
-          test "$(git hash-object "$ICON")" = '11a6cce4e49dda95070dd8250759a48a92ffa671'
+          test "$(git hash-object "$ICON")" = 'd32f8260c31f47e29cddc5f80532c2d2570f9841'
           test "$(git hash-object "$INTEL")" = '101e0bc46d7ae0438082d5821177a58fac770fbf'
           trap 'git restore -- "$ICON" "$INTEL"' EXIT
           python3 - <<'PY'
