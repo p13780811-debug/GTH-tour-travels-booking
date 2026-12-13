@@ -237,7 +237,7 @@ async function main() {
   // Keep every route, component, API and original rendering implementation intact.
   const { readFileSync: readSource } = await import("node:fs");
   const adaptations = [
-    ["src/app/app-icon/[size]/route.ts", 'export const runtime="edge";', 'export const runtime="nodejs";', "11a6cce4e49dda95070dd8250759a48a92ffa671"],
+    ["src/app/app-icon/[size]/route.ts", 'export const runtime="edge";', 'export const runtime="nodejs";', "d32f8260c31f47e29cddc5f80532c2d2570f9841"],
     ["src/app/intelligence/page.tsx", 'export const runtime = "edge";', 'export const runtime = "nodejs";', "101e0bc46d7ae0438082d5821177a58fac770fbf"],
   ];
   const originals = new Map();
