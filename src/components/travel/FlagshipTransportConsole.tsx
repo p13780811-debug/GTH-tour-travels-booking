@@ -4,7 +4,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { cleanLinkPlace, cleanLinkCurrency, cleanLinkLocale, linkDate } from "@/lib/router/deepLinkFactory";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import {railBookingChoices} from "@/lib/travel/rail-booking-choices";
+import {connectedGroundPlan} from "@/lib/travel/connected-transport-search";
 import RailStationInput from "./RailStationInput";
 import GroundCityInput from "./GroundCityInput";
 import {isTerminalMode,transportTerminals,terminalSearchHref} from "@/lib/travel/transport-terminals";
@@ -31,7 +31,7 @@ const trust = [
   {Icon:Headphones,title:"24/7 Support",detail:"Where offered by your booking provider"},
 ];
 const faqs = [
-  ["Where do I book and pay?","Continue to the selected booking partner to check seats, confirm your stations and pay. Your partner handles confirmation and booking support."],
+  ["Where do I book and pay?","Check seats, confirm your stations and review payment terms in the booking search."],
   ["Are the displayed fares live?","The route cards use published reference fares and example journey times. Check the partner for the price, schedule and fees on your date."],
   ["Do my preferences carry over to checkout?","Preferences help you explore the route cards. Confirm the speed, price, direct service or sleeper class in the partner’s results. Some partners also ask you to confirm your date and passenger count."],
   ["Does a rail pass include a seat reservation?","It depends on the network and the service. Check pass eligibility, whether you need a separate reservation and any supplement before purchase."],
@@ -133,10 +133,10 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           onSubmit={event=>{
             if(mode==="train"){
               event.preventDefault();
-              const choice=railBookingChoices({from,to,date,people},undefined,stations);
               // Only the existing reviewed station-pair mapping can produce a
               // train-only partner URL. Other pairs keep official options inline.
-              if(choice?.partner){window.location.assign(choice.partner);return;}
+              const plan=connectedGroundPlan({mode:"train",from,to,date,people:String(people)},new Date(),stations);
+              if(plan?.target&&plan.provider!=="irctc"){window.location.assign(plan.target);return;}
               setRailFallback(false);
               setRailResults(true);
               return;
@@ -188,7 +188,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
               </select>
             </div>
             <p className="text-xs leading-5 text-[var(--text-soft)] sm:col-span-2">Exact terminal booking searches are available on reviewed routes. Leave both blank for a city-to-city search. Confirm your boarding stop with the operator.</p>
-            {terminalError&&<div role="alert" className="text-sm sm:col-span-2"><p>No verified booking link for this terminal pair. Select another pair, or intentionally search by city.</p><button type="button" className="gth-btn mt-2 min-h-11 px-3" onClick={()=>{setFromTerminal("");setToTerminal("");setTerminalError(false);}}>Use city-to-city search</button></div>}
+            {terminalError&&<div role="alert" className="text-sm sm:col-span-2"><p>Select another terminal pair or continue with a city-to-city search.</p><button type="button" className="gth-btn mt-2 min-h-11 px-3" onClick={()=>{setFromTerminal("");setToTerminal("");setTerminalError(false);}}>Use city-to-city search</button></div>}
           </fieldset>}
           <div aria-label="Quick dates" role="group" className="mt-3 flex flex-wrap gap-2">
             {["Today","Tomorrow","Weekend"].map(label=><button key={label} type="button" aria-pressed={Boolean(date)&&date===dateChoice(label)} onClick={()=>setDate(dateChoice(label))} className={pill(Boolean(date)&&date===dateChoice(label))}>{label}</button>)}
@@ -263,7 +263,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
       </div>
     </section>
 
-    <ul aria-label="Booking partner benefits" className="grid grid-cols-2 gap-3 py-8 md:grid-cols-4">
+    <ul aria-label="Booking benefits" className="grid grid-cols-2 gap-3 py-8 md:grid-cols-4">
       {trust.map(({Icon,title,detail})=><li key={title} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
         <Icon className="text-[var(--gold)]" size={21} aria-hidden="true"/>
         <p className="mt-2 text-sm font-semibold">{title}</p>

@@ -4,15 +4,16 @@ import {readFileSync} from "node:fs";
 import ts from "typescript";
 import vm from "node:vm";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-function load(path,imports={}){const mod={exports:{}};vm.runInNewContext(ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,require:n=>{if(n in imports)return imports[n];throw Error(n);}});return mod.exports;}
+function load(path,imports={}){const mod={exports:{}};vm.runInNewContext(ts.transpileModule(read(path),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,Date,URL,URLSearchParams,Response,btoa,atob,require:n=>{if(n in imports)return imports[n];throw Error(n);}});return mod.exports;}
 const station=load("src/lib/travel/rail-stations.ts"),choices=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":station}),book=load("src/lib/travel/bookaway-routes.ts"),data=load("src/lib/travel/transport-console-data.ts");
 const terminals=load("src/lib/travel/transport-terminals.ts");
-const {connectedGroundPlan:plan,readGroundIntent,retainedGroundHref,resolveModeAwareLegacyTransport}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals});
+const trip=load("src/lib/travel/trip-direct-affiliate.ts"),wl=load("src/lib/travel/hotel-whitelabel.ts"),hotel=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":wl});
+const {groundHotelHref,connectedGroundPlan:plan,readGroundIntent,retainedGroundHref,resolveModeAwareLegacyTransport}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals,"./trip-direct-affiliate":trip,"./hotel-routing":hotel});
 const now=new Date("2026-12-10T06:00:00Z"),base={mode:"train",from:"IN-CSMT",to:"IN-PUNE",people:"2",date:"2026-12-17"};
 test("India rail uses reviewed branded route only after conservative 96 hours",()=>{
  const later=plan(base,now);assert.equal(later.provider,"12go");assert.equal(later.city,"Pune");assert.equal(later.prefilled,true);assert.equal(new URL(later.target,"https://gthproglobal.com").searchParams.get("to"),"Pune Jn");
- const early=plan({...base,date:"2026-12-14"},now);assert.equal(early.target,null);assert.equal(early.official,true);assert.equal(early.shortNotice,true);
- const howrah=plan({...base,to:"IN-HWH"},now,[...station.railStationSeeds,{code:"HWH",name:"Howrah Jn",area:"",country:"IN"}]);assert.equal(howrah.city,"Howrah");assert.equal(howrah.target,null);assert.equal(howrah.official,true);
+ const early=plan({...base,date:"2026-12-14"},now);assert.equal(new URL(early.target).hostname,"www.irctc.co.in");assert.equal(early.official,true);assert.equal(early.shortNotice,true);
+ const howrah=plan({...base,to:"IN-HWH"},now,[...station.railStationSeeds,{code:"HWH",name:"Howrah Jn",area:"",country:"IN"}]);assert.equal(howrah.city,"Howrah");assert.equal(new URL(howrah.target).hostname,"www.irctc.co.in");assert.equal(howrah.official,true);
 });
 test("reviewed Bookaway train is independent; no invented prefill or wrong-country routing",()=>{
  const p=plan({...base,from:"Bangkok, TH",to:"Chiang Mai, TH"},now);assert.equal(p.provider,"bookaway");assert.equal(p.prefilled,false);assert.match(p.target,/^\/go\/transport\/bookaway\?/);
@@ -20,7 +21,7 @@ test("reviewed Bookaway train is independent; no invented prefill or wrong-count
 });
 test("single-submit surface gates arrival section and preserves validated search",()=>{
  const ui=read("src/components/travel/ConnectedGroundSearch.tsx"),landing=read("src/components/travel/TransportMarketplaceLanding.tsx");
- assert.match(ui,/event.preventDefault\(\)/);assert.match(ui,/window.open\("\/go\/transport\/marketplace-search\?"/);assert.match(ui,/result&&<Arrival/);assert.match(landing,/aria-pressed=\{selected===id\}/);assert.doesNotMatch(landing,/href=\{transportBookingHref\(id,journey/);assert.match(ui,/data-gth-arrival-city=\{plan.city\}/);
+ assert.match(ui,/event.preventDefault\(\)/);assert.match(ui,/window.open\(plan.target.startsWith/);assert.match(ui,/result&&<Arrival/);assert.match(landing,/aria-pressed=\{selected===id\}/);assert.doesNotMatch(landing,/href=\{transportBookingHref\(id,journey/);assert.match(ui,/data-gth-arrival-city=\{plan.city\}/);
 });
 
 test("Mumbai and Mazgaon ferry searches use the real crossing, never 12Go taxi",()=>{
@@ -36,19 +37,19 @@ test("Mumbai and Mazgaon ferry searches use the real crossing, never 12Go taxi",
  const back=plan({mode:"ferry",from:"Mandwa, IN",to:"Mumbai, IN",date:base.date,people:"2"},now);
  assert.equal(back.from,"Mandwa Jetty");assert.equal(back.to,"Bhaucha Dhakka, Mumbai");assert.equal(back.provider,"official-ferry");
  const wrong=plan({mode:"ferry",from:"Mumbai, IN",to:"Mandwa, IN",date:base.date,people:"2",fromTerminal:"rassada"},now);
- assert.equal(wrong.target,null);
+ assert.equal(wrong.provider,"portal");assert.equal(wrong.prefilled,false);
  assert.equal(plan({mode:"ferry",from:"Mumbai, GB",to:"Mandwa, IN",date:base.date,people:"2"},now),null);
 });
 test("reviewed ferry and inland transport are distinct; invalid terminal pairs never guess",()=>{
  const q={date:base.date,people:"2"};
- assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).target,null);
+ assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).provider,"portal");
  assert.equal(plan({...q,mode:"bus",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).provider,"bookaway");
  const terminal=plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"ton-sai-phi-phi"},now);
  assert.equal(terminal.provider,"12go");assert.equal(terminal.city,"Koh Phi Phi");
  assert.equal(new URL(terminal.target,"https://gthproglobal.com").searchParams.get("to"),"Ton Sai Pier Koh Phi Phi");
- assert.equal(plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"pune-jn"},now).target,null);
+ assert.equal(plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"pune-jn"},now).provider,"portal");
  assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn"},now).provider,"12go");
- assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn",date:"2026-12-12"},now).target,null);
+ assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn",date:"2026-12-12"},now).provider,"irctc");
 });
 test("all default ground gateways share request parsing and retain unsupported intent",()=>{
  const input=readGroundIntent(new URLSearchParams({mode:"ferry",from:"Mumbai, IN",to:"Alibaug, IN",date:base.date,people:"2"}));
@@ -69,7 +70,14 @@ test("native and framework legacy route share decision; verified Thai train keep
  const input={mode:"train",from:"Bangkok",to:"Chiang Mai",date,people:"2"};
  assert.equal(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams(input),resolve),expectedLegacyTarget);
  const blocked=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry"}),resolve));
- assert.equal(blocked.hostname,"www.gthproglobal.com");assert.equal(blocked.searchParams.get("search"),"unsupported");assert.equal(calls,1);
+ assert.equal(blocked.hostname,"transport.gthproglobal.com");assert.equal(blocked.pathname,"/");assert.equal(calls,1);
  const ferry=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry",from:"Mazgaon",to:"Alibaug"}),resolve));
  assert.equal(ferry.hostname,"www.m2mferries.com");assert.equal(calls,1);
+});
+
+test("unmapped rail and hotel destinations retain honest fallback",()=>{
+ const rail=plan({...base,from:"Nuremberg, DE",to:"Munich, DE"},now);assert.equal(rail.provider,"trip");assert.equal(rail.prefilled,false);assert.equal(new URL(rail.target).pathname,"/trains/");
+ const known=new URL(groundHotelHref("Mumbai","IN",base.date,"2","INR",now));assert.equal(known.hostname,"hotel.gthproglobal.com");assert.ok(known.searchParams.get("placeId"));assert.equal(known.searchParams.get("checkin"),base.date);
+ const unknown=new URL(groundHotelHref("Pune","IN",base.date,"2","INR",now),"https://www.gthproglobal.com");assert.equal(unknown.pathname,"/hotels");assert.equal(unknown.searchParams.get("city"),"Pune");assert.equal(unknown.searchParams.get("adults"),"2");
+ assert.equal(groundHotelHref("https://evil.test","IN",base.date,"2","INR",now),null);
 });

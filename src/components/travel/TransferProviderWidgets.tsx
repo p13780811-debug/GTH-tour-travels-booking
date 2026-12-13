@@ -10,7 +10,7 @@ import { ArrowUpRight, CarFront, MapPin } from "lucide-react";
 const widgets = {
   airport: {
     title: "GTH Mobility · Airport Transfers",
-    description: "Search GTH Mobility airport pickup and drop-off options using the connected supplier widget. Confirm geographic coverage and pickup details with the provider.",
+    description: "Find airport pickups and drop-offs. Confirm pickup details and coverage.",
     src: "https://tpwidg.com/content?trs=504342&shmarker=417668.gth_transfers_intui&locale=en&header=Worldwide%20Airport%20%26%20Private%20Transfers&powered_by=true&color_scheme=basic&b_counter=false&b_benefit=false&b_descr=false&b_about=false&b_map=false&b_reviews=false&b_breadcrumbs=false&b_poweredby=false&b_numbers=false&b_trustpilot=false&b_assortment=false&b_reliable=false&b_extended=false&b_how=false&b_faq=false&b_why=false&b_easybook=false&campaign_id=22&promo_id=1504",
   },
   options: {
@@ -20,7 +20,7 @@ const widgets = {
   },
   additional: {
     title: "More travel services",
-    description: "Additional GTH Mobility provider widget; its services have not been independently verified. Use only after checking the displayed supplier.",
+    description: "Explore additional transfer services. Confirm coverage before booking.",
     src: "https://tpwidg.com/content?trs=504342&shmarker=417668&locale=en&show_header=true&powered_by=true&campaign_id=627&promo_id=8951",
   },
   compact: {
@@ -128,7 +128,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
   }
 
   return (
-    <section aria-labelledby="transfer-provider-heading" className={"gth-glass max-md:overflow-visible! max-md:bg-none! max-md:shadow-none! max-md:before:hidden mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
+    <section aria-labelledby="transfer-provider-heading" className={"gth-glass max-md:overflow-x-hidden! max-md:pb-24! max-md:bg-none! max-md:shadow-none! max-md:before:hidden mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
       <span id="transfer-widget-options" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-airport" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-additional" aria-hidden="true" className="block h-0 scroll-mt-24" />
@@ -138,7 +138,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
           <CarFront size={21} aria-hidden="true" />
         </span>
         <div>
-          <p className="hidden sm:block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-soft)]">GTH PRO · Supplier-powered transfer search</p>
+          <p className="hidden sm:block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-soft)]">GTH PRO · Transfer search</p>
           <h2 id="transfer-provider-heading" className="mt-1 text-xl font-bold sm:text-2xl">Search transfer options</h2>
         </div>
       </div>
@@ -167,29 +167,27 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
           className={active === "additional"
             ? "gth-btn-gold inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
             : "inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-semibold"}>
-          <ArrowUpRight size={16} aria-hidden="true" /> Other partner widget
+          <ArrowUpRight size={16} aria-hidden="true" /> More Transfer Options
         </button>
       </div>
 
       <div className="mt-5 w-full min-w-0 rounded-xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] bg-[var(--card)] p-3 sm:p-5">
         <h3 className="font-semibold">{widgets[active].title}</h3>
         <p className="mt-2 text-xs leading-6 text-[var(--text-soft)]">
-          Choose pickup, drop-off and passengers in the supplier form. Confirm the travel date and time before payment.
-          Partner booking, payment and support remain on the supplier side.
+          Select your pickup, drop-off, and passengers below to check live availability.
         </p>
 
         {loadState === "loading" && <p role="status" className="mt-4 text-sm text-[var(--text-soft)]">Loading transfer search…</p>}
         {loadState === "error" && (
           <p role="alert" className="mt-4 text-sm text-[var(--text-soft)]">
-            The search form could not display. Try another search option or continue to a listed booking service below.
+            The search form could not display. Switch Search Option option or continue to a listed booking service below.
           </p>
         )}
-        <div key={active} ref={host} aria-label={widgets[active].title} className={"mx-auto mt-4 w-full min-w-0 max-w-full max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full [&_iframe]:w-full "+(dedicated?"overflow-visible":"md:overflow-x-auto")} />
+        <div key={active} ref={host} aria-label={widgets[active].title} className="mx-auto mt-4 w-full min-w-0 max-w-full box-border px-2 overflow-x-hidden [&>*]:mx-auto [&>*]:max-w-full [&_iframe]:block [&_iframe]:mx-auto [&_iframe]:w-full! [&_iframe]:max-w-full!" />
         {active === "airport" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
             <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-soft)]">
-              intui.travel may block embedded booking on some browsers. If the supplier panel is blank,
-              compare GTH Mobility transfer options or continue through a direct supplier booking handoff.
+              If the search does not appear, switch search options or explore pickup services.
             </p>
             <button type="button" onClick={() => select("options")}
               className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text)]">
@@ -206,10 +204,6 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
         <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">{widgets[active].description}</p>
 
       <div className="mt-5 flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-6 text-[var(--text-soft)]">
-          <span data-nosnippet="">Affiliate disclosure: GTH PRO may earn a commission when you book through a partner.
-          Your booking and support agreement is with that partner.</span>
-        </p>
         <a href={approvedDiscoveryHref("https://tpo.lv/GFuzmgYk")} target="_blank" rel="noopener noreferrer sponsored"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold">
           Explore pickup services <ArrowUpRight size={16} aria-hidden="true" />
@@ -220,8 +214,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
         </a>
       </div>
       <p className="mt-4 text-sm leading-7 text-[var(--text-soft)]">
-        Search using GTH Mobility provider-operated transfer widgets. Supplier results, locations, prices, availability,
-        payments and confirmations are handled by the external provider, not by GTH PRO.
+        Confirm your pickup location, travel date, price and booking terms before payment.
       </p>
     </section>
   );
