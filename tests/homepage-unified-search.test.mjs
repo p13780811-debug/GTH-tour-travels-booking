@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {loadTenderTs} from "./helpers/tender-upgrade-loader.mjs";
+const read=path=>readFileSync(path,"utf8");
+const flight=loadTenderTs("src/lib/flights/partner-comparison.ts");
+const cleanLinkPlace=value=>typeof value==="string"&&/^[\p{L}\p{N} .,'’-]{2,100}$/u.test(value)?value.trim():null;
+const linkDate=value=>{const n=Date.parse(value+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:NaN;};
+const transport=loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{"../router/deepLinkFactory":{cleanLinkPlace,linkDate,cleanLinkCurrency:()=>null,cleanLinkLocale:()=>null}});
+const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]}});
+const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+const request=params=>GET(new Request("https://example.test/home-search?"+new URLSearchParams(params)));
+test("homepage sends validated searches to fixed existing routes",()=>{
+ for(const [mode,params,path] of [
+  ["stays",{city:"Mumbai",country:"IN",checkin:day(4),checkout:day(6),adults:"2"},"/hotels"],
+  ["flights",{origin:"BOM",destination:"DXB",departDate:day(5),people:"2"},"/flights"],
+  ["transport",{service:"train",from:"Mumbai",to:"Pune",date:day(5),people:"2"},"/transport"],
+  ["estate",{q:"Mumbai"},"/real-estate"],["tenders",{q:"Kolkata"},"/tender"],["tickets",{q:"Wankhede"},"/tickets"]
+ ]){
+  const response=request({mode,...params});assert.equal(response.status,303);assert.equal(new URL(response.headers.get("location"),"https://example.test").pathname,path);assert.equal(response.headers.get("cache-control"),"no-store");
+ }
+});
+test("homepage rejects unsafe or invalid requests",()=>{
+ for(const params of [{mode:"bad"},{mode:"estate",q:"<script>"},{mode:"tickets",q:"Mumbai",redirect:"evil"},{mode:"flights",origin:"BOM",destination:"BOM",departDate:day(4),people:"2"},{mode:"stays",city:"Mumbai",country:"IN",checkin:day(6),checkout:day(4),adults:"2"},{mode:"transport",service:"train",from:"Mumbai",to:"Mumbai",date:day(5),people:"2"}])assert.equal(request(params).status,400);
+ assert.equal(GET(new Request("https://example.test/home-search?mode=tickets&q=Mumbai&q=Delhi")).status,400);
+});
+test("mobile grid and desktop console remain homepage-only",()=>{
+ const ui=read("src/components/home/HomepageSearchConsole.tsx");
+ assert.match(ui,/grid-cols-4/);assert.match(ui,/md:grid-cols-6/);assert.match(ui,/aria-expanded/);
+ assert.match(ui,/action="\/home-search"/);
+ assert.doesNotMatch(ui,/style=\{\{|text-white|bg-black|text-yellow-500/);
+ assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageSearchConsole \/>/);
+ assert.match(read("src/components/home/DiscoveryRail.tsx"),/overflow-x-auto/);
+});
