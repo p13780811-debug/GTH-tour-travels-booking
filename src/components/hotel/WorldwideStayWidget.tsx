@@ -5,15 +5,18 @@ import {connectNuiteeWidgetTheme} from "./nuitee-widget-theme";
 import styles from "./NuiteeHotelsListWidget.module.css";
 import {HOTEL_CURRENCY_OPTIONS,hotelCurrency} from "@/lib/travel/hotel-currency";
 import {hotelWhiteLabelSearchUrl} from "@/lib/travel/hotel-routing";
+import {hotelWidgetSearchParams} from "@/lib/travel/hotel-whitelabel";
 
 /** The official hosted SearchBar owns destination selection, dates, occupancies
- * and navigation. No REST proxy, credential or custom autocomplete is used.
+ * and dates/guests. The documented click callback uses the existing validated
+ * booking redirect. No REST proxy, credential or custom autocomplete is used.
  * Mount only when visible; keep the existing known-destination search as a
  * separate recovery path rather than asking for the same details twice. */
 function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
  const id="gth-stay-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
  const root=useRef<HTMLDivElement>(null);
  const [ready,setReady]=useState(false);
+ const [searchError,setSearchError]=useState(false);
  useEffect(()=>{
   const node=root.current;if(!node)return;
   let live=true,started=false,timer=0;
@@ -27,7 +30,13 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
     if(!live)return;
     initializeNuiteeSdk(sdk);
     const color=getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
-    await sdk.SearchBar.create({selector:"#"+id,deepLinkParams:new URLSearchParams({language:"en",currency}).toString(),labelsOverride:{searchAction:"Find rooms",placePlaceholderText:"City, airport or hotel destination"},...(/^#[0-9a-f]{6}$/i.test(color)?{primaryColor:color}:{})});
+    await sdk.SearchBar.create({selector:"#"+id,onSearchClick:(searchData:unknown)=>{
+     if(!live)return;
+     const params=hotelWidgetSearchParams(searchData,currency);
+     if(!params){setSearchError(true);return;}
+     setSearchError(false);
+     window.location.assign("/api/hotels/booking?"+params.toString());
+    },deepLinkParams:new URLSearchParams({language:"en",currency}).toString(),labelsOverride:{searchAction:"Find rooms",placePlaceholderText:"City, airport or hotel destination"},...(/^#[0-9a-f]{6}$/i.test(color)?{primaryColor:color}:{})});
     if(!live)return;
     if(node.querySelector("input,button"))setReady(true);
     else timer=window.setTimeout(fail,12000);
@@ -40,6 +49,7 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
  return <div className="min-w-0">
   {!ready&&<p role="status" className="text-sm text-[var(--text-soft)]">Loading worldwide hotel search…</p>}
   <div ref={root} id={id} data-gth-worldwide-stay-search="true" className={"min-h-16 min-w-0 w-full "+styles.supplier}/>
+  {searchError&&<p role="alert" className="text-sm text-[var(--text)]">Choose a destination from the suggestions and confirm valid dates and guests. If suggestions are unavailable, use saved destinations or open the booking site.</p>}
  </div>;
 }
 export default function WorldwideStayWidget({fallback,initialCurrency="INR"}:{fallback:ReactNode;initialCurrency?:string}){
