@@ -30,7 +30,7 @@ export function impactPlan(paths){
    if(path.startsWith("src/lib/destinations/")||path.includes("destination-catalog.ts")){domains.add("mobile");shared=true;}
    else if(!found.length&&!media.test(path)&&!localStyle.test(path))shared=true;
  }
- const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||p===stageControl||operationOnlyPaths.includes(p));
+ const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||p===stageControl||p==="scripts/cloudflare-release-pr273.mjs"||operationOnlyPaths.includes(p));
  const risk=!runtime.length?"none":controlChanged||shared?"protected":runtime.every(p=>media.test(p)||localStyle.test(p))?"routine":"protected";
  // Executable page fixes get an explicit affected domain, not permission to skip security or deploy blindly.
  const targetedDestination=runtime.length>0&&runtime.every(p=>destinationPage.test(p)||media.test(p)||localStyle.test(p))&&domains.has("destinations");

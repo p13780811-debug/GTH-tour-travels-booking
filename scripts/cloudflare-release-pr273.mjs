@@ -335,7 +335,8 @@ async function main() {
   console.log("Worker size: " + rawKiB + " KiB uncompressed; " + gzipKiB + " KiB gzip.");
   if ((rawKiB + 0.005) * 1024 > 64 * 1024 * 1024) stop("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
   if (gzipKiB >= 5120) stop("Worker exceeds GTH internal compressed bundle limit.");
-  console.log("Worker bundle passed current platform and GTH internal size limits.");
+  console.log("Worker bundle passed current platform size limit.");
+  console.log("Worker bundle passed GTH internal compressed size limit.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
   await verifyProtection();
   if(publicRelease)writeFileSync(join(process.env.RUNNER_TEMP,"gth-release-upload-attempted"),"1",{mode:0o600,flag:"wx"});

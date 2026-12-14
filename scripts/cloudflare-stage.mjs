@@ -1,7 +1,7 @@
 // Trusted staging operator only. Never run this with secrets in a pull_request job.
 import { parse } from "dotenv";
 import { spawnSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync, mkdtempSync, rmSync, existsSync, readFileSync as readEventFile } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./travel-db-deployment-env.mjs";
@@ -92,7 +92,7 @@ async function main() {
   let autoEvent = false;
   if (process.env.GITHUB_EVENT_NAME === "workflow_run" &&
       process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main") {
-    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).workflow_run;
+    const event = JSON.parse(readEventFile(process.env.GITHUB_EVENT_PATH, "utf8")).workflow_run;
     const branch = process.env.GTH_AUTO_PREVIEW_BRANCH;
     const head = process.env.GTH_AUTO_PREVIEW_HEAD;
     autoEvent = Boolean(branch) && /^[a-f0-9]{40}$/.test(head || "") &&
@@ -388,7 +388,8 @@ async function main() {
   console.log("Worker size: " + rawKiB + " KiB uncompressed; " + gzipKiB + " KiB gzip.");
   if ((rawKiB + 0.005) * 1024 > 64 * 1024 * 1024) stop("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
   if (gzipKiB >= 5120) stop("Worker exceeds GTH internal compressed bundle limit.");
-  console.log("Worker bundle passed current platform and GTH internal size limits.");
+  console.log("Worker bundle passed current platform size limit.");
+  console.log("Worker bundle passed GTH internal compressed size limit.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
   await verifyProtection();
   const deploy = spawnSync("./node_modules/.bin/wrangler", ["deploy","--secrets-file",file], {
