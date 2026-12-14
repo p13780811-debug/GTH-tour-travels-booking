@@ -128,7 +128,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
   }
 
   return (
-    <section aria-labelledby="transfer-provider-heading" className={"gth-glass max-md:overflow-x-hidden! max-md:pb-24! max-md:bg-none! max-md:shadow-none! max-md:before:hidden mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
+    <section aria-labelledby="transfer-provider-heading" style={{overflow:"visible"}} className={"gth-glass max-md:pb-24! max-md:bg-none! max-md:shadow-none! max-md:before:hidden mb-8 w-full min-w-0 scroll-mt-24 rounded-2xl max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 border border-[var(--border)] p-4 sm:p-6 "+(dedicated?"overflow-visible":"overflow-hidden")}>
       <span id="transfer-widget-options" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-airport" aria-hidden="true" className="block h-0 scroll-mt-24" />
       <span id="transfer-widget-additional" aria-hidden="true" className="block h-0 scroll-mt-24" />
@@ -183,7 +183,7 @@ export default function TransferProviderWidgets({initialWidget,dedicated=false}:
             The search form could not display. Switch Search Option option or continue to a listed booking service below.
           </p>
         )}
-        <div key={active} ref={host} aria-label={widgets[active].title} className="mx-auto mt-4 w-full min-w-0 max-w-full box-border px-2 overflow-x-hidden [&>*]:mx-auto [&>*]:max-w-full [&_iframe]:block [&_iframe]:mx-auto [&_iframe]:w-full! [&_iframe]:max-w-full!" />
+        <div key={active} ref={host} aria-label={widgets[active].title} style={{overflow:"visible"}} className="mx-auto mt-4 w-full min-w-0 max-w-full box-border px-0 max-md:w-screen max-md:max-w-[100vw] max-md:mx-[calc(50%_-_50vw)] sm:px-2 [&>*]:mx-auto [&>*]:max-w-full [&_iframe]:block [&_iframe]:mx-auto [&_iframe]:w-full! [&_iframe]:max-w-full!" />
         {active === "airport" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
             <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-soft)]">
