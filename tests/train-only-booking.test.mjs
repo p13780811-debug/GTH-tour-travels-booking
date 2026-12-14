@@ -65,7 +65,7 @@ test("Find Trains directly submits reviewed station pairs and retains official-o
  function submit(overrides={}){
   const navigations=[],states=[];let prevented=0;
   const context={mode:"train",...point,stations:stations.railStationSeeds,
-   railBookingChoices:(input,_now,rows)=>railBookingChoices(input,now,rows),
+   connectedGroundPlan:(input,_now,rows)=>loadConnectedGround().connectedGroundPlan(input,now,rows),
    window:{location:{assign:href=>navigations.push(href)}},
    setRailFallback:v=>states.push(["fallback",v]),setRailResults:v=>states.push(["results",v]),
    ...overrides};

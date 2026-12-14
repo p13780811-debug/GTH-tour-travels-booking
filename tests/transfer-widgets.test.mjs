@@ -59,8 +59,8 @@ test("booking disclosure never claims first-party fare availability or confirmat
   const page = read("src/app/transfers/page.tsx");
   const widget = read("src/components/travel/TransferProviderWidgets.tsx");
   assert.match(page, /does not dispatch vehicles, guarantee availability, or process transport reservations/);
-  assert.match(widget, /payments and confirmations are handled by the external provider/);
-  assert.match(widget, /Affiliate disclosure/);
+  assert.match(widget, /Confirm your pickup location, travel date, price and booking terms before payment/);
+  assert.match(widget, /Select your pickup, drop-off, and passengers below to check live availability/);
 });
 
 

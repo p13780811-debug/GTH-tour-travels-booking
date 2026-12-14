@@ -65,7 +65,6 @@ export default function CarsPage() {
         </nav>
       </div>
     </section>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
       <TravelSectionNav />
 
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-3 sm:py-6 sm:px-6">
@@ -134,5 +133,6 @@ export default function CarsPage() {
         <BadgeInfo size={17} className="mt-1 shrink-0"/> We may earn a commission. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link>.
       </p>
     </div>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
   </main>;
 }

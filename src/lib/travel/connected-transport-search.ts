@@ -3,9 +3,11 @@ import {lookupRailStation,railStationSeeds,type RailStation} from "./rail-statio
 import {findBookawayRoute} from "./bookaway-routes";
 import {transportCityCountries,transportRoutes} from "./transport-console-data";
 import {terminalSearchHref,reviewedTerminalPair,transportTerminals} from "./transport-terminals";
+import {tripDirectHref} from "./trip-direct-affiliate";
+import {resolveHotelRoute} from "./hotel-routing";
 export type GroundMode="train"|"bus"|"ferry";
 export type GroundIntent={mode:GroundMode;from:string;to:string;date:string;people:string;fromTerminal?:string;toTerminal?:string;currency?:string;locale?:string};
-export type GroundPlan={from:string;to:string;city:string;country:string;date:string;people:string;target:string|null;provider:"12go"|"bookaway"|"official-ferry"|null;prefilled:boolean;official:boolean;shortNotice:boolean;note?:string};
+export type GroundPlan={from:string;to:string;city:string;country:string;date:string;people:string;target:string|null;provider:"12go"|"bookaway"|"official-ferry"|"trip"|"irctc"|null;prefilled:boolean;official:boolean;shortNotice:boolean;note?:string};
 const DAY=86400000;
 const key=(s:string)=>s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
 const countries:Readonly<Record<string,string>>={...transportCityCountries,dubrovnik:"HR",split:"HR",krabi:"TH",mazgaon:"IN",mazagon:"IN","bhaucha dhakka":"IN","bhaucha dhakka ferry wharf":"IN","ferry wharf":"IN","ferry wharf mazgaon":"IN",mandwa:"IN","mandwa jetty":"IN",alibaug:"IN",alibag:"IN"};
@@ -21,6 +23,8 @@ const east=new Set(["mandwa","mandwa jetty","alibaug","alibag"]);
 const alibaug=new Set(["alibaug","alibag"]);
 // Source: https://www.m2mferries.com/travel-guide. This is an independent
 // official operator, not a claim of affiliate tracking or date prefill.
+const IRCTC="https://www.irctc.co.in/nget/train-search";
+
 const M2M_BOOKING="https://www.m2mferries.com/";
 const makeTarget=(mode:GroundMode,from:string,to:string,date:string,people:string)=>"/go/transport/search?"+new URLSearchParams({mode,from,to,date,people});
 export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:readonly RailStation[]=railStationSeeds):GroundPlan|null{
@@ -36,8 +40,8 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
   if(oldPair||from.startsWith("IN-")||to.startsWith("IN-")){
    if(!a||!b)return null;
    const choice=railBookingChoices({from:"IN-"+a.code,to:"IN-"+b.code,date,people:Number(people)},now,stations);if(!choice)return null;
-   const target=early?null:choice.partner;
-   return {from:choice.from,to:choice.to,city:Object.hasOwn(stationCities,b.code)?stationCities[b.code]:"",country:"IN",date,people,target,provider:target?"12go":null,prefilled:!!target,official:true,shortNotice:early};
+   const target=early?IRCTC:choice.partner||IRCTC;
+   return {from:choice.from,to:choice.to,city:Object.hasOwn(stationCities,b.code)?stationCities[b.code]:"",country:"IN",date,people,target,provider:target===IRCTC?"irctc":"12go",prefilled:target!==IRCTC,official:true,shortNotice:early};
   }
  }
  if(mode!=="train"&&!i.fromTerminal&&!i.toTerminal){
@@ -65,7 +69,18 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
  let target:string|null=null,provider:GroundPlan["provider"]=null;
  if(twelve&&!(india&&early)){target=makeTarget(mode,twelve.from,twelve.to,date,people);provider="12go";}
  else if(book){target="/go/transport/bookaway?"+new URLSearchParams({mode,from:book.from,to:book.to,date,people});provider="bookaway";}
+ if(india&&early)return {...base,target:IRCTC,provider:"irctc",prefilled:false};
+ if(!target){if(india){target=IRCTC;provider="irctc";}else if(mode==="train"){const tripTarget=tripDirectHref("trains");if(tripTarget){target=tripTarget;provider="trip";}}}
  return {...base,target,provider,prefilled:provider==="12go"};
+}
+export function groundHotelHref(city:string,country:string,date:string,people:string,currency?:string,now=new Date()):string|null{
+ if(!/^[\p{L}\p{M}\p{N} .’'-]{2,80}$/u.test(city)||! /^[A-Z]{2}$/.test(country)||! /^[1-8]$/.test(people)||! /^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ const start=Date.parse(date+"T00:00:00Z");if(!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==date)return null;
+ const checkout=new Date(start+DAY).toISOString().slice(0,10);
+ const route=resolveHotelRoute({destination:city,countryCode:country,checkIn:date,checkOut:checkout,adults:people,rooms:1,currency},now);
+ if(route.status==="invalid")return null;
+ if(route.status==="ready")return route.url;
+ return "/hotels?"+new URLSearchParams({view:"booking",city,country,checkin:date,checkout,adults:people,...(currency&&/^[A-Z]{3}$/.test(currency)?{currency}:{})})+"#hotel-booking-experience";
 }
 export function readGroundIntent(p:URLSearchParams):GroundIntent|null{
  const allowed=["mode","from","to","date","people","fromTerminal","toTerminal","currency","locale"];
