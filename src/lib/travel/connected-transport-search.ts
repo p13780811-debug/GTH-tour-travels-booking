@@ -61,7 +61,7 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
   if(mode==="train")return null;
   const exact=i.fromTerminal&&i.toTerminal?terminalSearchHref({mode,fromCity:from,toCity:to,fromTerminal:i.fromTerminal,toTerminal:i.toTerminal,date,people:Number(people)},now):null;
   const start=transportTerminals(mode,from).find(t=>t.id===i.fromTerminal),end=transportTerminals(mode,to).find(t=>t.id===i.toTerminal);
-  if(i.fromTerminal&areturn {...base,from:start?.name??base.from,to:end?.name??base.to,target:exact,provider:exact?"12go":null,prefilled:!!exact,note:exact?undefined:"Select another boarding pair or search without specific terminals."};&i.fromTerminal!==expectedFrom||i.toTerminal&&i.toTerminal!==expectedTo)return {...base,target:null,provider:null,prefilled:false,note:"Selected boarding terminals do not match this crossing."};
+  return {...base,from:start?.name??base.from,to:end?.name??base.to,target:exact||null,provider:exact?"12go":null,prefilled:!!exact,note:exact?undefined:"No verified booking link for the selected terminal pair. Do not substitute a city or another mode."};
  }
  const reviewed=Object.hasOwn(countries,a.k)&&Object.hasOwn(countries,b.k);
  const book=reviewed?findBookawayRoute(mode,a.name,b.name):undefined;

@@ -47,7 +47,8 @@ test("reviewed ferry and inland transport are distinct; invalid terminal pairs n
  const terminal=plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"ton-sai-phi-phi"},now);
  assert.equal(terminal.provider,"12go");assert.equal(terminal.city,"Koh Phi Phi");
  assert.equal(new URL(terminal.target,"https://gthproglobal.com").searchParams.get("to"),"Ton Sai Pier Koh Phi Phi");
- assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).target,null);
+ const invalid=plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"pune-jn"},now);
+ assert.equal(invalid.target,null);assert.equal(invalid.provider,null);assert.equal(invalid.prefilled,false);
  assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn"},now).provider,"12go");
  assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn",date:"2026-12-12"},now).provider,"irctc");
 });
