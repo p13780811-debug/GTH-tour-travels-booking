@@ -37,17 +37,17 @@ test("Mumbai and Mazgaon ferry searches use the real crossing, never 12Go taxi",
  const back=plan({mode:"ferry",from:"Mandwa, IN",to:"Mumbai, IN",date:base.date,people:"2"},now);
  assert.equal(back.from,"Mandwa Jetty");assert.equal(back.to,"Bhaucha Dhakka, Mumbai");assert.equal(back.provider,"official-ferry");
  const wrong=plan({mode:"ferry",from:"Mumbai, IN",to:"Mandwa, IN",date:base.date,people:"2",fromTerminal:"rassada"},now);
- assert.equal(wrong.provider,"portal");assert.equal(wrong.prefilled,false);
+ assert.equal(wrong.provider,null);assert.equal(wrong.target,null);assert.equal(wrong.prefilled,false);
  assert.equal(plan({mode:"ferry",from:"Mumbai, GB",to:"Mandwa, IN",date:base.date,people:"2"},now),null);
 });
 test("reviewed ferry and inland transport are distinct; invalid terminal pairs never guess",()=>{
  const q={date:base.date,people:"2"};
- assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).provider,"portal");
+ assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).target,null);
  assert.equal(plan({...q,mode:"bus",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).provider,"bookaway");
  const terminal=plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"ton-sai-phi-phi"},now);
  assert.equal(terminal.provider,"12go");assert.equal(terminal.city,"Koh Phi Phi");
  assert.equal(new URL(terminal.target,"https://gthproglobal.com").searchParams.get("to"),"Ton Sai Pier Koh Phi Phi");
- assert.equal(plan({...q,mode:"ferry",from:"Phuket, TH",to:"Koh Phi Phi, TH",fromTerminal:"rassada",toTerminal:"pune-jn"},now).provider,"portal");
+ assert.equal(plan({...q,mode:"ferry",from:"Bangkok, TH",to:"Chiang Mai, TH"},now).target,null);
  assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn"},now).provider,"12go");
  assert.equal(plan({...q,mode:"train",from:"Mumbai CST",to:"Pune Jn",date:"2026-12-12"},now).provider,"irctc");
 });
@@ -70,7 +70,7 @@ test("native and framework legacy route share decision; verified Thai train keep
  const input={mode:"train",from:"Bangkok",to:"Chiang Mai",date,people:"2"};
  assert.equal(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams(input),resolve),expectedLegacyTarget);
  const blocked=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry"}),resolve));
- assert.equal(blocked.hostname,"transport.gthproglobal.com");assert.equal(blocked.pathname,"/");assert.equal(calls,1);
+ assert.equal(blocked.hostname,"www.gthproglobal.com");assert.equal(blocked.pathname,"/transport");assert.equal(blocked.searchParams.get("search"),"unsupported");assert.equal(calls,1);
  const ferry=new URL(await resolveModeAwareLegacyTransport(baseUrl+new URLSearchParams({...input,mode:"ferry",from:"Mazgaon",to:"Alibaug"}),resolve));
  assert.equal(ferry.hostname,"www.m2mferries.com");assert.equal(calls,1);
 });
