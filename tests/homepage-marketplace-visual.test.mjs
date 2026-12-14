@@ -16,10 +16,11 @@ test("customer marketplace precedes the cinematic brand and uses existing local 
 test("homepage inventory uses cache only and does not render price fields",()=>{
  const route=read("src/app/api/homepage-stays/route.ts");
  assert.match(route,/getCachedFlightHotelProfiles/);
- assert.match(route,/if\(refresh&&!data\.items\.length\)data=await getFreeHotelProfiles\(country,city,1\)/);
+ assert.doesNotMatch(route,/getFreeHotelProfiles|refresh/);
  assert.doesNotMatch(route,/reserveNuiteeRefresh|readHotelContent/);
  const ui=read("src/components/home/HomepageSupplierRails.tsx");
  assert.match(ui,/\/api\/travel\/experiences/);
+ assert.doesNotMatch(ui,/refresh:"1"/);
  assert.doesNotMatch(ui,/item\.price|row\.price|item\.stars/);
 });
 
