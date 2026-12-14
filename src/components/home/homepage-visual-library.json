@@ -165,6 +165,44 @@
     ]
   },
   {
+    "id": "mountains",
+    "title": "Escape to the mountains",
+    "description": "Discover hill stations and mountain holidays.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Manali",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Manali&country=IN",
+        "editorial": "/images/cities/manali.jpg"
+      },
+      {
+        "title": "Shimla",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Shimla&country=IN",
+        "editorial": "/images/cities/shimla.jpg"
+      },
+      {
+        "title": "Darjeeling",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Darjeeling&country=IN",
+        "editorial": "/images/cities/darjeeling.jpg"
+      },
+      {
+        "title": "Munnar",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Munnar&country=IN",
+        "editorial": "/images/cities/munnar.jpg"
+      },
+      {
+        "title": "Gulmarg",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Gulmarg&country=IN",
+        "editorial": "/images/cities/gulmarg.jpg"
+      }
+    ]
+  },
+  {
     "id": "transport",
     "title": "Make every journey count",
     "description": "Choose your mode of travel and open its dedicated search.",

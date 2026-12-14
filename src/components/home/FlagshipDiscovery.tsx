@@ -7,6 +7,7 @@ import {resolveLocationPhoto} from "@/lib/media/locationMedia";
 import {licensedPhotoPool,type MediaCategory} from "@/lib/media/mediaRegistry";
 import {campaignActive,customerCampaigns,promotionDestination} from "@/lib/partners/spotlight";
 import sections from "./homepage-visual-library.json";
+import HomepageSupplierRails from "./HomepageSupplierRails";
 
 type Card = {title:string;detail:string;href:string;city?:string;country?:string;venue?:string;category?:string;file?:string;editorial?:string};
 
@@ -52,6 +53,7 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
           </ul>
         </section>;
       })}
+      <HomepageSupplierRails/>
       <PhotoCredits photos={credits}/>
     </div>
   </div>;
