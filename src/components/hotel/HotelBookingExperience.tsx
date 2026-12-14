@@ -7,6 +7,7 @@ import { HOTEL_BOOKING_ORIGIN, hotelBookingParams,
   hotelWhiteLabelUrl, parseHotelBookingSearch } from "@/lib/travel/hotel-whitelabel";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import NativeHotelSearch from "./NativeHotelSearch";
+import WorldwideStayWidget from "./WorldwideStayWidget";
 import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
 import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
 
@@ -117,7 +118,7 @@ export default function HotelBookingExperience({ searchPath = "/hotels", currenc
       <span className="min-w-0">Requested hotel: <strong>{hotelHint}</strong>. Select its actual matching record in worldwide search; GTH will not substitute a similarly named directory listing.</span>
     </p>}
     {!children && showSearch && !cityBookingHref && <div id="hotel-live-search" className="gth-hotel-search-panel">
-      <NativeHotelSearch key={displayCurrency} currency={displayCurrency} href={unmappedCityHref||hostedSearchHref}/>
+      <WorldwideStayWidget key={displayCurrency} initialCurrency={displayCurrency} fallback={<NativeHotelSearch currency={displayCurrency} href={unmappedCityHref||hostedSearchHref}/>}/>
     </div>}
     {invalidStay && <p role="alert" className="gth-hotel-booking-note">This saved booking link has incomplete or expired stay details. Please choose your destination, dates and guests again.</p>}
     {!children && !handoff && (!showSearch||Boolean(cityBookingHref)) && <a className="gth-btn gth-hotel-booking-action mt-3" href={handoff || `${HOTEL_BOOKING_ORIGIN}/?language=en&currency=${displayCurrency}`}

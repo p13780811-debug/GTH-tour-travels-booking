@@ -108,7 +108,9 @@ test("one Travel hotel search, compact shared currency and isolated supplier con
  const travel=read("src/components/travel/ConnectedTravelWorkspace.tsx"),widget=read("src/components/hotel/WorldwideStayWidget.tsx"),css=read("src/components/travel/ConnectedTravelWorkspace.module.css");
  assert.equal((travel.match(/<TravelStaySearch /g)||[]).length,1);
  assert.doesNotMatch(travel,/<HotelBookingExperience/);
- assert.match(widget,/initialMode="saved"/);
+ assert.match(widget,/initialMode="worldwide"/);
+ assert.doesNotMatch(widget,/onSearchClick\s*:|window\.location\.assign\(|\/api\/hotels\/booking/);
+ assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/useState\(!profileMode\)/);
  assert.match(widget,/w-auto! max-w-32/);
  assert.match(css,/:not\(\[data-gth-worldwide-stay-search\] \*\)/);
  assert.match(read("src/app/transport/page.tsx"),/travel\?["']\+hotelParams\.toString\(\)/);
