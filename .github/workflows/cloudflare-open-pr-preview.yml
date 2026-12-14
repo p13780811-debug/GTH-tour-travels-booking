@@ -1,6 +1,9 @@
 name: GTH Open PR Cloudflare Preview
 
 on:
+  workflow_run:
+    workflows: ['GTH Production Check']
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -24,17 +27,20 @@ permissions:
   actions: read
 
 concurrency:
-  group: gth-cloudflare-protected-preview-operations
+  group: ${{ ((github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && vars.GTH_AUTO_PREVIEW_BRANCH != '' && github.event.workflow_run.head_branch == vars.GTH_AUTO_PREVIEW_BRANCH))) && 'gth-cloudflare-protected-preview-operations' || format('gth-preview-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   preview:
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && vars.GTH_AUTO_PREVIEW_BRANCH != '' && github.event.workflow_run.head_branch == vars.GTH_AUTO_PREVIEW_BRANCH))
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
       pr_sha: ${{ steps.pr.outputs.sha }}
       version: ${{ steps.version.outputs.version }}
+      pr_number: ${{ steps.pr.outputs.number }}
+      tree: ${{ steps.source.outputs.tree }}
+      scope: ${{ steps.pr.outputs.scope }}
     env:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
@@ -58,8 +64,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ inputs.pr_number }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          AUDIT_SCOPE: ${{ inputs.audit_scope }}
+          AUTO_BRANCH: ${{ vars.GTH_AUTO_PREVIEW_BRANCH }}
+          AUTO_HEAD: ${{ github.event.workflow_run.head_sha }}
+          AUTO_ACTOR: ${{ github.event.workflow_run.actor.login }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            # Only the single owner-selected same-repo branch can use the shared protected Worker.
+            [[ "$AUTO_HEAD" =~ ^[a-f0-9]{40}$ ]] && [ -n "$AUTO_BRANCH" ] && [ "$AUTO_ACTOR" = "$OWNER" ]
+            candidates="$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main -f head="$OWNER:$AUTO_BRANCH")"
+            PR_NUMBER="$(jq -er --arg sha "$AUTO_HEAD" --arg branch "$AUTO_BRANCH" --arg owner "$OWNER" --arg repo "$GITHUB_REPOSITORY" '[.[] | select(.head.sha==$sha and .head.ref==$branch and .head.repo.full_name==$repo and .user.login==$owner)] | select(length==1) | .[0].number' <<<"$candidates")"
+            EXPECTED_SHA="$AUTO_HEAD"
+            AUDIT_SCOPE=core
+          fi
+          [[ "$AUDIT_SCOPE" = core || "$AUDIT_SCOPE" = transport ]]
           if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
             echo "Invalid PR number. Enter digits only (e.g. 340)."
             exit 1
@@ -87,15 +107,28 @@ jobs:
           if [ -n "$EXPECTED_SHA" ] && [ "$EXPECTED_SHA" != "$head_sha" ]; then
             echo "PR head does not match approved SHA."; exit 1
           fi
-          runs="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$head_sha&event=pull_request&per_page=100")"
-          jq -e --arg sha "$head_sha" '
-            [.[].workflow_runs[] | select(.head_sha==$sha)] |
-            group_by(.workflow_id) | map(max_by(.id)) as $runs |
-            ($runs|length)>0 and
-            all($runs[]; .status=="completed" and .conclusion=="success") and
-            (["GTH Production Check","Deep-link sentinel","Cloudflare OpenNext compatibility build"] -
-              [$runs[].name] | length)==0
-          ' <<<"$runs" >/dev/null || { echo "Exact PR head CI not fully green; no preview deployment."; exit 1; }
+          # Other PR checks may still be completing when Production Check finishes.
+          # Poll only read-only GitHub evidence; never rerun CI.
+          attempts=1
+          [ "$GITHUB_EVENT_NAME" != workflow_run ] || attempts=30
+          green=false
+          for ((attempt=1; attempt<=attempts; attempt++)); do
+            current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+            jq -e --arg sha "$head_sha" '.state=="open" and .base.ref=="main" and .head.sha==$sha' <<<"$current" >/dev/null || { echo "PR changed; refusing stale preview."; exit 1; }
+            runs="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$head_sha&event=pull_request&per_page=100")"
+            if jq -e --arg sha "$head_sha" '
+              [.[].workflow_runs[] | select(.head_sha==$sha)] |
+              group_by(.workflow_id) | map(max_by(.id)) as $runs |
+              ($runs|length)>0 and
+              all($runs[]; .status=="completed" and .conclusion=="success") and
+              (["GTH Production Check","Deep-link sentinel","Cloudflare OpenNext compatibility build"] -
+                [$runs[].name] | length)==0
+            ' <<<"$runs" >/dev/null; then green=true; break; fi
+            if [ "$attempt" -lt "$attempts" ]; then sleep 20; fi
+          done
+          [ "$green" = true ] || { echo "Exact PR head CI not fully green; no preview deployment."; exit 1; }
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "scope=$AUDIT_SCOPE" >> "$GITHUB_OUTPUT"
           echo "sha=$head_sha" >> "$GITHUB_OUTPUT"
           echo "ref=$head_ref" >> "$GITHUB_OUTPUT"
 
@@ -105,11 +138,13 @@ jobs:
           ref: ${{ steps.pr.outputs.sha }}
 
       - name: Verify checked-out commit matches exact PR head
+        id: source
         env:
           EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -166,6 +201,8 @@ jobs:
             > scripts/cloudflare-stage.mjs 
       - name: Deploy open PR to protected preview Worker (never production)
         env:
+          GTH_AUTO_PREVIEW_BRANCH: ${{ vars.GTH_AUTO_PREVIEW_BRANCH }}
+          GTH_AUTO_PREVIEW_HEAD: ${{ steps.pr.outputs.sha }}
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
@@ -219,7 +256,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          version="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
           [[ "$version" =~ ^[a-f0-9-]{36}$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -227,12 +264,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PR_NUMBER: ${{ inputs.pr_number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
           PR_SHA: ${{ steps.pr.outputs.sha }}
           PR_BRANCH: ${{ steps.pr.outputs.ref }}
         run: |
           set -euo pipefail
-          subdomain="$(curl --silent --show-error --fail --max-time 25 \
+          subdomain="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
             | jq -r '.result.subdomain // ""')"
@@ -254,7 +291,7 @@ jobs:
     needs: preview
     permissions:
       contents: read
-    if: needs.preview.result == 'success' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main'
+    if: needs.preview.result == 'success' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && vars.GTH_AUTO_PREVIEW_BRANCH != '' && github.event.workflow_run.head_branch == vars.GTH_AUTO_PREVIEW_BRANCH)) && github.workflow_ref == 'p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: preview-qa
@@ -269,10 +306,10 @@ jobs:
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-          GTH_QA_PR: ${{ inputs.pr_number }}
+          GTH_QA_PR: ${{ needs.preview.outputs.pr_number }}
           GTH_QA_PR_SHA: ${{ needs.preview.outputs.pr_sha }}
           GTH_QA_WORKER_VERSION: ${{ needs.preview.outputs.version }}
-          GTH_QA_SCOPE: ${{ inputs.audit_scope }}
+          GTH_QA_SCOPE: ${{ needs.preview.outputs.scope }}
           GTH_QA_TOOL_DIR: ${{ runner.temp }}/gth-browser-qa
           GTH_QA_EVIDENCE_DIR: ${{ runner.temp }}/gth-preview-browser-evidence
         run: node scripts/qa-protected-preview.mjs
@@ -302,7 +339,7 @@ jobs:
             echo "::error::Missing or invalid expected preview Worker version."
             exit 1
           fi
-          if ! version="$(curl --silent --show-error --fail --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"; then
+          if ! version="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"; then
             echo "::error::Could not resolve a single active preview Worker version at 100%."
             exit 1
           fi
@@ -324,5 +361,30 @@ jobs:
           fi
           echo "Browser QA succeeded." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Confirm the reviewed PR head remains current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.preview.outputs.pr_number }}
+          PR_SHA: ${{ needs.preview.outputs.pr_sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg sha "$PR_SHA" '.state=="open" and .base.ref=="main" and .head.sha==$sha' >/dev/null
+      - name: Record verified preview receipt (no credentials)
+        env:
+          PR_NUMBER: ${{ needs.preview.outputs.pr_number }}
+          PR_SHA: ${{ needs.preview.outputs.pr_sha }}
+          PR_TREE: ${{ needs.preview.outputs.tree }}
+          PREVIEW_VERSION: ${{ needs.preview.outputs.version }}
+          AUDIT_SCOPE: ${{ needs.preview.outputs.scope }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gth-open-preview-receipt"
+          jq -n --argjson pr "$PR_NUMBER" --arg head "$PR_SHA" --arg tree "$PR_TREE" --arg version "$PREVIEW_VERSION" --arg scope "$AUDIT_SCOPE" --arg run "$GITHUB_RUN_ID" --arg control "$GITHUB_SHA" '{pr:$pr,head:$head,tree:$tree,version:$version,scope:$scope,run:$run,control:$control}' > "$RUNNER_TEMP/gth-open-preview-receipt/receipt.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gth-open-pr-preview-receipt-${{ needs.preview.outputs.pr_sha }}
+          path: ${{ runner.temp }}/gth-open-preview-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish combined verification result
-        run: echo "Browser QA completed on the same active protected Worker version." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Browser QA completed on the same active protected Worker version. Owner review required before merge." >> "$GITHUB_STEP_SUMMARY"

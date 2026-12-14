@@ -1,7 +1,7 @@
 // Trusted staging operator only. Never run this with secrets in a pull_request job.
 import { parse } from "dotenv";
 import { spawnSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
+import { writeFileSync, mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./travel-db-deployment-env.mjs";
@@ -48,21 +48,70 @@ for (const name of Object.keys(base)) {
   if (allowed.has(name) || name.startsWith("NEXT_PUBLIC_")) delete base[name];
 }
 let dir;
+// BEGIN bounded read-only Cloudflare API retry
+async function readCloudflareJson(url, headers, label, {
+  fetcher = fetch, pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  report = message => console.error(message), timeout = () => AbortSignal.timeout(30000),
+} = {}) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    let response;
+    try {
+      response = await fetcher(url, {headers, redirect:"error", signal:timeout()});
+    } catch (error) {
+      const kind = error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network or redirect";
+      report(label + ": " + kind + " (attempt " + attempt + "/3)");
+      if (attempt === 3) throw Error(label + ": read failed after bounded retries");
+      await pause(1000 * attempt);
+      continue;
+    }
+    if (!response.ok) {
+      const status = response.status;
+      await response.body?.cancel().catch(()=>{});
+      report(label + ": HTTP " + status + " (attempt " + attempt + "/3)");
+      if (!(status === 408 || status === 429 || status >= 500 && status <= 599) || attempt === 3)
+        throw Error(label + ": HTTP " + status);
+      await pause(1000 * attempt);
+      continue;
+    }
+    try { return await response.json(); }
+    catch {
+      report(label + ": invalid JSON response (attempt " + attempt + "/3)");
+      if (attempt === 3) throw Error(label + ": invalid JSON response");
+      await pause(1000 * attempt);
+    }
+  }
+  throw Error(label + ": read failed");
+}
+// END bounded read-only Cloudflare API retry
 async function main() {
   const featuredPreview = !productionCandidate &&
     process.env.GITHUB_EVENT_NAME === "push" &&
     process.env.GITHUB_REF === "refs/heads/fix/destinations-featured-default-20261204" &&
     process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr299-preview.yml@refs/heads/fix/destinations-featured-default-20261204" &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+  let autoEvent = false;
+  if (process.env.GITHUB_EVENT_NAME === "workflow_run" &&
+      process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main") {
+    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).workflow_run;
+    const branch = process.env.GTH_AUTO_PREVIEW_BRANCH;
+    const head = process.env.GTH_AUTO_PREVIEW_HEAD;
+    autoEvent = Boolean(branch) && /^[a-f0-9]{40}$/.test(head || "") &&
+      event?.event === "pull_request" && event?.conclusion === "success" &&
+      event?.name === "GTH Production Check" &&
+      event?.head_repository?.full_name === process.env.GITHUB_REPOSITORY &&
+      event?.actor?.login === "p13780811-debug" &&
+      event?.head_branch === branch && event?.head_sha === head &&
+      spawnSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).stdout?.trim() === head;
+  }
   const reusablePreview = !productionCandidate && !process.env.GTH_CF_DEPLOY_TARGET &&
-    process.env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+    (process.env.GITHUB_EVENT_NAME === "workflow_dispatch" || autoEvent) &&
     process.env.GITHUB_REF === "refs/heads/main" &&
     [       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-protected-preview.yml@refs/heads/main",       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main",     ].includes(process.env.GITHUB_WORKFLOW_REF) &&
     process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
       (!featuredPreview && !reusablePreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
-      !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted staging invocation.");
+      !["push","workflow_dispatch","workflow_run"].includes(process.env.GITHUB_EVENT_NAME) || (process.env.GITHUB_EVENT_NAME === "workflow_run" && !autoEvent)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
   let values;
@@ -144,11 +193,9 @@ async function main() {
   values.GTH_INGESTION_ENABLED = "false";
   values.VERCEL_ENV=productionCandidate?"production":"preview"; // Existing SEO and budget code uses this environment label, not VERCEL=1.
   if (Object.keys(values).length > 64) stop("Worker free-tier environment limit exceeded.");
-  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + account + "/workers/scripts", {
-    headers: { Authorization: "Bearer " + token }, redirect: "error", signal: AbortSignal.timeout(30000)
-  });
-  if (!response.ok) stop("Cannot verify staging target (HTTP " + response.status + ").");
-  const data = await response.json();
+  const cfBase = "https://api.cloudflare.com/client/v4/accounts/" + account;
+  const cfHeaders = { Authorization: "Bearer " + token };
+  const data = await readCloudflareJson(cfBase + "/workers/scripts", cfHeaders, "Pre-deployment Worker inventory");
   if (!data.success || !Array.isArray(data.result)) stop("Invalid Cloudflare target inventory response.");
   const existingCandidate=productionCandidate?data.result.find(w=>w.id===target):undefined;
   // Explicitly authorized isolated-candidate redeploy only. Public Workers are never overwritten by this workflow.
@@ -156,11 +203,8 @@ async function main() {
   if(existingCandidate&&!existingCandidate.modified_on) stop("Cannot establish existing candidate revision.");
   if(!productionCandidate&&!data.result.some(w=>w.id===target)) stop("Expected existing protected preview Worker is missing.");
   const cfRead = async (path,complete=false) => {
-    const r = await fetch("https://api.cloudflare.com/client/v4/accounts/" + account + path, {
-      headers:{Authorization:"Bearer "+token}, redirect:"error", signal:AbortSignal.timeout(30000)
-    });
-    if(!r.ok) stop("Cannot verify preview protection: HTTP "+r.status);
-    const d=await r.json(); if(!d.success) stop("Preview protection inventory rejected.");
+    const d=await readCloudflareJson(cfBase + path, cfHeaders, "Preview protection inventory");
+    if(!d.success) stop("Preview protection inventory rejected.");
     if(complete&&d.result_info&&((d.result_info.total_pages??1)>1||
       (typeof d.result_info.total_count==="number"&&d.result_info.total_count!==d.result?.length))) stop("Incomplete preview policy inventory; no overwrite.");
     return d.result;
@@ -343,18 +387,15 @@ async function main() {
   if (!Number.isFinite(rawKiB) || !Number.isFinite(gzipKiB)) stop("Invalid Worker size measurement.");
   console.log("Worker size: " + rawKiB + " KiB uncompressed; " + gzipKiB + " KiB gzip.");
   if ((rawKiB + 0.005) * 1024 > 64 * 1024 * 1024) stop("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
-  console.log("Worker bundle passed current platform size limit.");
+  if (gzipKiB >= 5120) stop("Worker exceeds GTH internal compressed bundle limit.");
+  console.log("Worker bundle passed current platform and GTH internal size limits.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
   await verifyProtection();
   const deploy = spawnSync("./node_modules/.bin/wrangler", ["deploy","--secrets-file",file], {
     env:cloudEnv, encoding:"utf8", stdio:["ignore","pipe","pipe"], timeout:300000, maxBuffer:8*1024*1024
   });
   diagnostics(deploy, "Wrangler private deployment");
-  const verify = await fetch("https://api.cloudflare.com/client/v4/accounts/" + account + "/workers/scripts", {
-    headers: { Authorization: "Bearer " + token }, redirect:"error", signal:AbortSignal.timeout(30000)
-  });
-  if (!verify.ok) stop("Cannot verify post-deployment Worker inventory (HTTP " + verify.status + ").");
-  const inventory = await verify.json();
+  const inventory = await readCloudflareJson(cfBase + "/workers/scripts", cfHeaders, "Post-deployment Worker inventory");
   if (!inventory.success || !Array.isArray(inventory.result)) stop("Invalid post-deployment inventory.");
   const exists = inventory.result.some(w => w.id === target);
   console.log("Private staging Worker exists: " + (exists ? "yes" : "no"));

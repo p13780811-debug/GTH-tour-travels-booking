@@ -6,7 +6,7 @@ const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/rel
 export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"]);
 // Exact staging operator is release control, not an application runtime module.
 const stageControl="scripts/cloudflare-stage.mjs";
-const isControl=path=>control.test(path)||path===stageControl||operationOnlyPaths.includes(path);
+const isControl=path=>control.test(path)||path===stageControl||path==="scripts/cloudflare-release-pr273.mjs"||operationOnlyPaths.includes(path);
 const media=/^public\/(?:images|partners)\/[^/].*\.(?:webp|png|jpe?g|svg|avif)$/;
 const localStyle=/^src\/(?:app|components)\/.*\.module\.css$/;
 const destinationPage=/^src\/(?:app\/destinations\/(?:\[slug\]\/page\.tsx|FeaturedDestinations\.tsx|loading\.tsx)|components\/destination\/[^/]+\.tsx)$/;
