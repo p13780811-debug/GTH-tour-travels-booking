@@ -204,7 +204,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           </div>
           {mode==="train"&&(railResults||railFallback)&&<RailBookingOptions from={from} to={to} date={date} people={people} stations={stations}/>}
           {enableComparison&&compare&&!fromTerminal&&!toTerminal&&<TransportComparison mode={mode} from={from} to={to} date={date} people={people}/>}
-          {mode==="train"?<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Type a city, station name or code, then choose an exact station. The current station picker covers the Indian Railways directory. <a href="https://www.irctc.co.in/nget" target="_blank" rel="noopener noreferrer" className="underline">Search other Indian stations on IRCTC</a>. For other countries, see the <a href="#route-explorer" className="underline">international rail guides</a>.</p>:<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Powered by 12Go for supported Asian routes.</p>}
+          {mode==="train"?<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Type a city, station name or code, then choose an exact station. The current station picker covers the Indian Railways directory. <a href="https://www.irctc.co.in/nget" target="_blank" rel="noopener noreferrer" className="underline">Search other Indian stations on IRCTC</a>. For other countries, see the <a href="#route-explorer" className="underline">international rail guides</a>.</p>:<p className="mt-3 text-xs leading-5 text-[var(--text-soft)]">Confirm your journey details and final fare before payment. For cities with similar names, include the country code (e.g. London, GB). Search supported Asian routes.</p>}
         </form>}
     </section>
 
@@ -278,7 +278,7 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--text-soft)]">{answer}</p>
         </details>)}
       </div>
-      <p className="mt-5 text-xs leading-5 text-[var(--text-soft)]">Some links earn GTH PRO a referral commission. <Link href="/affiliate-disclosure" className="underline underline-offset-4">Affiliate disclosure</Link></p>
+      <p className="mt-5 text-xs leading-5 text-[var(--text-soft)]">Booking terms apply. <Link href="/affiliate-disclosure" className="underline underline-offset-4">Affiliate disclosure</Link></p>
     </section>
   </>;
 }

@@ -16,9 +16,9 @@ test("destination and partner carousel arrow buttons have accessible name and na
 test("airport widget has working affiliate alternatives when provider blocks embedding",()=>{
  const s=read("src/components/travel/TransferProviderWidgets.tsx");
  assert.match(s,/active === "airport"/);
- assert.match(s,/intui\.travel may block embedded booking/);
+ assert.match(s,/If the search does not appear, switch search options/);
  assert.match(s,/onClick=\{\(\) => select\("options"\)\}/);
- assert.match(s,/Try another search/);
+ assert.match(s,/Switch Search Option/);
  assert.match(s,/GTH Mobility · Private Transfer Options/);
  assert.match(s,/https:\/\/tpo\.lv\/GFuzmgYk/);
  assert.match(s,/rel="noopener noreferrer sponsored"/);

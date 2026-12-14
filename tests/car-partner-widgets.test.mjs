@@ -29,7 +29,7 @@ test("provider switch is scoped to car widget with safe third-party lifecycle", 
   assert.match(widget, /mount\.appendChild\(script\)/);
   assert.match(widget, /mount\.replaceChildren\(\)/);
   assert.match(widget, /script\.onerror/);
-  assert.match(widget, /specific country and city preset/);
+  assert.match(widget, /Explore regional rental options/);
   assert.doesNotMatch(widget, /dangerouslySetInnerHTML|eval\(|document\.write|Math\.random|localStorage/);
   assert.doesNotMatch(read("src/app/layout.tsx"), /tpwidg\.com/);
 });
@@ -54,7 +54,7 @@ test("car widget waits for supplier surface and offers connected retry before in
   assert.match(widget, /observer\.disconnect\(\)/);
   assert.match(widget, /key=\{active \+ ":" \+ attempt\}/);
   assert.match(widget, /onClick=\{retrySupplier\}/);
-  assert.match(widget, /Try another connected search/);
-  assert.ok(widget.indexOf('status === "failed" &&') < widget.indexOf('href={suppliers[active].website}'));
-  assert.match(widget, /Independent website \(untracked\)/);
+  assert.match(widget, /Switch Search Option/);
+  assert.ok(widget.indexOf('status === "failed" &&') < widget.indexOf("Retry booking search"));
+  assert.doesNotMatch(widget, /Independent website \(untracked\)/);
 });
