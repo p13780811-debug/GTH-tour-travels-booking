@@ -1,46 +1,58 @@
-import PhotoCredits, { type PhotoCredit } from "@/components/media/PhotoCredits";
+import PhotoCredits, {type PhotoCredit} from "@/components/media/PhotoCredits";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { createMediaResolverSession } from "@/lib/media/mediaFactory";
-import { resolveLocationPhoto } from "@/lib/media/locationMedia";
-import DiscoveryRail from "./DiscoveryRail";
+import {ArrowUpRight} from "lucide-react";
+import {createMediaResolverSession} from "@/lib/media/mediaFactory";
+import {resolveLocationPhoto} from "@/lib/media/locationMedia";
+import {licensedPhotoPool,type MediaCategory} from "@/lib/media/mediaRegistry";
+import {campaignActive,customerCampaigns,promotionDestination} from "@/lib/partners/spotlight";
+import sections from "./homepage-visual-library.json";
 
-const picks = [
-  { city: "Dubai", country: "AE", label: "Hotels", title: "Stay in Dubai", href: "/hotels?city=Dubai&country=AE" },
-  { city: "Mumbai", country: "IN", label: "Property records", title: "Mumbai City", href: "/real-estate/registry?district=Mumbai%20City" },
-  { city: "Mumbai", country: "IN", venue: "wankhede-stadium", label: "Match day", title: "Wankhede Stadium", href: "/stadiums/wankhede-stadium#match-day-plan" },
-  { city: "Kolkata", country: "IN", label: "Tenders", title: "Search Kolkata notices", href: "/tender?q=Kolkata" },
-  { city: "Bangkok", country: "TH", label: "Tours", title: "Explore Bangkok", href: "/tours?city=Bangkok" },
-  { city: "Tokyo", country: "JP", label: "Hotels", title: "Stay in Tokyo", href: "/hotels?city=Tokyo&country=JP" },
-  { city: "London", country: "GB", label: "City guide", title: "Discover London", href: "/destinations/london?country=United%20Kingdom" },
-  { city: "Singapore", country: "SG", label: "Airport guide", title: "Singapore Changi", href: "/travel/airports/sin" },
-];
+type Card = {title:string;detail:string;href:string;city?:string;country?:string;venue?:string;category?:string;file?:string;editorial?:string};
 
-export default function FlagshipDiscovery({ reserved }: { reserved: string[] }) {
-  const media = createMediaResolverSession(reserved);
-  const credits: PhotoCredit[] = [];
-  const cards = picks.flatMap(pick => {
-    const photo = resolveLocationPhoto(media, pick.href, pick);
-    if (!photo) return [];
-    const { credit } = photo;
-    if (credit) credits.push(credit);
-    return [
-      <li key={pick.href} className="w-[78%] shrink-0 snap-start sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(25%_-_0.75rem)]">
-        <Link prefetch={false} href={pick.href}
-          className="group relative isolate flex aspect-[3/2] items-end overflow-hidden rounded-2xl border border-[var(--flag-edge)] p-4 focus-visible:outline-offset-[-4px]!">
-          <Image src={photo.url} fill unoptimized alt="" loading="lazy"
-            title={credit && [credit.subject, credit.author, credit.license].join(" · ")}
-            className="-z-20 object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />
-          <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-[var(--flag-navy)] via-[var(--flag-navy)]/55 to-transparent" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-bold uppercase tracking-widest text-[var(--flag-gold)]">{pick.label}</span>
-            <strong className="mt-1 block text-lg leading-tight text-[var(--text)]">{pick.title}</strong>
-          </span>
-          <ArrowUpRight className="shrink-0 text-[var(--flag-gold)]" aria-hidden />
-        </Link>
-      </li>,
-    ];
-  });
-  return cards.length ? <DiscoveryRail credits={<PhotoCredits photos={credits} />}>{cards}</DiscoveryRail> : null;
+/** A single homepage-wide image session; the permanent catalog refers only to local reviewed assets. */
+export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
+  const media=createMediaResolverSession([...reserved,"/images/global-earth.jpg","/images/global-city.jpg","/brand/logo-motion.jpg"]);
+  const credits:PhotoCredit[]=[];
+  const now=new Date();
+  const active=new Set(customerCampaigns("home").filter(c=>campaignActive(c,now.valueOf())&&promotionDestination(c.id,"home",now)).map(c=>"/go/promotions/"+c.id+"?placement=home"));
+  return <div className="min-w-0 bg-[var(--bg)]">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-10 px-4 py-7 sm:px-6 sm:py-10">
+      {sections.map(section=>{
+        const cards=(section.cards as Card[]).flatMap(card=>{
+          if(section.id==="offers"&&!active.has(card.href))return [];
+          const slot=section.id+":"+card.title;
+          const category=(card.category??"travel") as MediaCategory;
+          const photo=card.city&&card.country
+            ?resolveLocationPhoto(media,slot,{city:card.city,country:card.country,venue:card.venue})
+            :media.resolveFor(slot,{slug:slot,category,scope:"app",preferredLicensed:card.file?licensedPhotoPool(category,"app").filter(p=>p.file===card.file):[],existingEditorial:card.editorial?[card.editorial]:[],alt:card.title+" category imagery"});
+          if(!photo)return [];
+          if(photo.credit)credits.push(photo.credit);
+          return [{...card,photo}];
+        });
+        if(!cards.length)return null;
+        const mosaic=section.layout==="mosaic",offers=section.layout==="offers";
+        return <section key={section.id} aria-labelledby={"home-section-"+section.id} className="min-w-0">
+          <header className="mb-4">
+            <h2 id={"home-section-"+section.id} className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{section.title}</h2>
+            <p className="mt-1 text-sm text-[var(--text-soft)]">{section.description}</p>
+          </header>
+          <ul className={mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
+            {cards.map((card,index)=><li key={card.href} className={mosaic?"w-[78%] shrink-0 snap-start md:w-auto "+(index<2?"md:col-span-3":"md:col-span-2"):offers?"min-w-0":"w-[68%] shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"}>
+              <Link href={card.href} prefetch={false} className={"group flex h-full min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
+                <div className={"relative isolate shrink-0 overflow-hidden "+(offers?"aspect-square w-[34%]":"aspect-[16/10] w-full")}>
+                  <Image src={card.photo.url} alt="" fill unoptimized loading="lazy" sizes={offers?"(max-width: 640px) 34vw, 180px":"(max-width: 767px) 78vw, 50vw"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"/>
+                </div>
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 p-3 sm:p-4">
+                  <div className="min-w-0"><h3 className="text-base font-semibold leading-snug text-[var(--text)]">{card.title}</h3><p className="mt-1 text-xs leading-relaxed text-[var(--text-soft)]">{card.detail}</p></div>
+                  <ArrowUpRight size={17} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/>
+                </div>
+              </Link>
+            </li>)}
+          </ul>
+        </section>;
+      })}
+      <PhotoCredits photos={credits}/>
+    </div>
+  </div>;
 }
