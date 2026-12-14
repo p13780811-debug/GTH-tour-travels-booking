@@ -39,13 +39,13 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
     if (photo.credit) credits.push(photo.credit);
     return [<li key={pick.href} className="w-[78%] shrink-0 snap-start sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(25%_-_0.75rem)]">
       <Link href={pick.href} prefetch={false} className="block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <div className="relative aspect-[3/2] overflow-hidden"><Image src={photo.url} fill unoptimized alt="" loading="lazy" className="object-cover"/></div>
+        <div className="relative aspect-[3/2] overflow-hidden"><Image src={photo.url} fill alt="" sizes="(max-width: 767px) 78vw, 25vw" loading="lazy" className="object-cover"/></div>
         <div className="p-3"><p className="text-xs text-[var(--text-soft)]">{pick.label}</p><strong className="text-[var(--text)]">{pick.title}</strong></div>
       </Link>
     </li>];
   });
   return <div className="min-w-0 bg-[var(--bg)]">
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-10 px-4 py-7 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-7 sm:px-6 sm:py-9">
       <DiscoveryRail credits={null}>{originalPicks}</DiscoveryRail>
       {sections.map(section=>{
         const cards=(section.cards as Card[]).flatMap(card=>{
@@ -70,18 +70,18 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
             <h2 id={"home-section-"+section.id} className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{section.title}</h2>
             <p className="mt-1 text-sm text-[var(--text-soft)]">{section.description}</p>
           </header>
-          <ul className={mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
+          <ul className={mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
             {cards.map((card,index)=><li key={card.href} className={mosaic?"w-[78%] shrink-0 snap-start md:w-auto "+(index<2?"md:col-span-3":"md:col-span-2"):offers?"min-w-0":"w-[68%] shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"}>
-              <Link href={card.href} prefetch={false} className={"group flex h-full min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
-                <div className={"relative isolate shrink-0 overflow-hidden "+(offers?"aspect-square w-[34%]":"aspect-[16/10] w-full")}>
-                  <Image src={card.photo.url} alt="" fill unoptimized loading="lazy" sizes={offers?"(max-width: 640px) 34vw, 180px":"(max-width: 767px) 78vw, 50vw"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"/>
+              <Link href={card.href} prefetch={false} className={"group flex min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
+                <div className={"relative isolate shrink-0 overflow-hidden "+(offers?"aspect-square w-[34%]":"aspect-[16/10] w-full md:aspect-[2/1]")}>
+                  <Image src={card.photo.url} alt="" fill loading="lazy" sizes={offers?"(max-width: 640px) 34vw, 180px":"(max-width: 767px) 78vw, 50vw"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"/>
                 </div>
-                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 p-3 sm:p-4">
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 p-3">
                   <div className="min-w-0"><h3 className="text-base font-semibold leading-snug text-[var(--text)]">{card.title}</h3><p className="mt-1 text-xs leading-relaxed text-[var(--text-soft)]">{card.detail}</p></div>
                   <ArrowUpRight size={17} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/>
                 </div>
               </Link>
-              {card.city&&card.country&&card.href.startsWith("/hotels?")&&<div className="mt-2 flex flex-wrap gap-3 text-xs underline">{[tripDestinationHotelHref(card.city.toLowerCase().replaceAll(" ","-"),card.country),trackedHotelCityHref(card.city,card.country)].filter((href):href is string=>Boolean(href)).map((href,i)=><a key={href} href={href} target="_blank" rel="noopener noreferrer sponsored">More stays {i+1}</a>)}</div>}
+              {card.city&&card.country&&card.href.startsWith("/hotels?")&&<div className="mt-2 flex flex-wrap gap-3 text-xs underline">{[tripDestinationHotelHref(card.city.toLowerCase().replaceAll(" ","-"),card.country),trackedHotelCityHref(card.city,card.country)].filter((href):href is string=>Boolean(href)).map((href,i)=><a key={href} href={href} target="_blank" rel="noopener noreferrer sponsored">{i===0?"Compare stays":"More accommodation options"}</a>)}</div>}
             </li>)}
           </ul>
         </section>{section.id==="world"&&<HomepageSupplierRails/>}</Fragment>;

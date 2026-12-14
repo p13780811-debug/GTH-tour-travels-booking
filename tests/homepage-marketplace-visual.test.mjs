@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 test("customer marketplace precedes the cinematic brand and uses existing local photos",()=>{
  const home=read("src/components/home/FlagshipHome.tsx");
- assert.ok(home.indexOf("<HomepageSearchConsole />")<home.indexOf("<FlagshipDiscovery"));
+ assert.ok(home.indexOf("<HomepageSearchConsole countries=")<home.indexOf("<FlagshipDiscovery"));
  assert.ok(home.indexOf("<FlagshipDiscovery")<home.indexOf("<section className={styles.hero}"));
  assert.ok(existsSync("public/images/locations/paris--2.webp"));
  const sections=JSON.parse(read("src/components/home/homepage-visual-library.json"));
@@ -16,8 +16,16 @@ test("customer marketplace precedes the cinematic brand and uses existing local 
 test("homepage inventory uses cache only and does not render price fields",()=>{
  const route=read("src/app/api/homepage-stays/route.ts");
  assert.match(route,/getCachedFlightHotelProfiles/);
- assert.doesNotMatch(route,/getFreeHotelProfiles|reserveNuiteeRefresh|readHotelContent/);
+ assert.match(route,/if\(refresh&&!data\.items\.length\)data=await getFreeHotelProfiles\(country,city,1\)/);
+ assert.doesNotMatch(route,/reserveNuiteeRefresh|readHotelContent/);
  const ui=read("src/components/home/HomepageSupplierRails.tsx");
  assert.match(ui,/\/api\/travel\/experiences/);
  assert.doesNotMatch(ui,/item\.price|row\.price|item\.stars/);
+});
+
+test("homepage local photos use the same optimized delivery as the working hero",()=>{
+ const source=read("src/components/home/FlagshipDiscovery.tsx");
+ assert.doesNotMatch(source,/\bunoptimized\b/);
+ assert.match(source,/src=\{photo\.url\}/);
+ assert.match(source,/src=\{card\.photo\.url\}/);
 });

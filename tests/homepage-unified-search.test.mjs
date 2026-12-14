@@ -29,6 +29,6 @@ test("mobile grid and desktop console remain homepage-only",()=>{
  assert.match(ui,/grid-cols-4/);assert.match(ui,/md:grid-cols-6/);assert.match(ui,/aria-expanded/);
  assert.match(ui,/action="\/home-search"/);
  assert.doesNotMatch(ui,/style=\{\{|text-white|bg-black|text-yellow-500/);
- assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageSearchConsole \/>/);
+ assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageSearchConsole countries=\{HOTEL_COUNTRIES\} \/>/);
  assert.match(read("src/components/home/DiscoveryRail.tsx"),/overflow-x-auto/);
 });

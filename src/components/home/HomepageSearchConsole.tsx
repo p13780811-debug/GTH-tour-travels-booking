@@ -25,11 +25,11 @@ const shortcuts = [
 const field = "mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-[var(--text)]";
 const textLabel = "block min-w-0 text-sm font-semibold text-[var(--text)]";
 
-export default function HomepageSearchConsole(){
+export default function HomepageSearchConsole({countries}:{countries:readonly {code:string;name:string}[]}){
   const [mode,setMode]=useState<Mode>("stays");
   const [expanded,setExpanded]=useState(false);
   const choose=(next:Mode)=>{setMode(next);setExpanded(true);};
-  return <section aria-label="Unified marketplace search" className="w-full min-w-0 max-w-6xl text-left">
+  return <section aria-label="Unified marketplace search" className="w-full min-w-0 max-w-none text-left">
     <button type="button" aria-expanded={expanded} aria-controls="home-unified-panel" onClick={()=>{setExpanded(v=>!v);}} className="gth-glass flex min-h-12 w-full items-center gap-3 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold text-[var(--text)] md:hidden">
       <Search size={19} aria-hidden="true"/><span className="flex-1">Where would you like to go?</span><ChevronDown size={18} aria-hidden="true"/>
     </button>
@@ -37,15 +37,15 @@ export default function HomepageSearchConsole(){
       {shortcuts.map(({label,href,Icon})=><Link key={label} href={href} prefetch={false} className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-1 py-2 text-center text-xs font-semibold text-[var(--text)]"><Icon size={23} className="text-[var(--gold)]" aria-hidden="true"/><span>{label}</span></Link>)}
       <div className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-1 py-2 text-center text-xs font-semibold text-[var(--text)]"><FileSearch size={23} className="text-[var(--gold)]" aria-hidden="true"/><span>Tenders & Tickets</span><div className="flex flex-wrap justify-center gap-x-2"><Link href="/tender" prefetch={false} className="underline">Tenders</Link><Link href="/tickets" prefetch={false} className="underline">Tickets</Link></div></div>
     </div>
-    <div id="home-unified-panel" className={(expanded?"block":"hidden")+" gth-glass mt-3 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 md:block md:p-5"}>
+    <div id="home-unified-panel" className={(expanded?"block":"hidden")+" mt-3 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 md:block md:p-5"}>
       <div role="group" aria-label="Search categories" className="grid grid-cols-3 gap-2 md:grid-cols-6">
-        {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>choose(id)} className={(mode===id?"gth-btn-gold":"gth-btn")+" flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-semibold md:text-sm"}><Icon size={17} className="shrink-0" aria-hidden="true"/>{label}</button>)}
+        {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>choose(id)} className={(mode===id?"border-[var(--gold)] text-[var(--gold)]":"border-[var(--border)] text-[var(--text)]")+" border bg-[var(--card)] flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-semibold md:text-sm"}><Icon size={17} className="shrink-0" aria-hidden="true"/>{label}</button>)}
       </div>
       <form key={mode} action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(110px,1fr))]">
         <input type="hidden" name="mode" value={mode}/>
         {mode==="stays"&&<>
-          <label className={textLabel}>Destination<input autoComplete="off" name="city" required maxLength={80} className={field}/></label>
-          <label className={textLabel}>Country code<input name="country" required maxLength={2} pattern="[A-Za-z]{2}" placeholder="IN" className={field}/></label>
+          <label className={textLabel}>Destination<input autoComplete="off" name="city" required maxLength={80} placeholder="Where are you going?" className={field}/></label>
+          <label className={textLabel}>Country<select name="country" defaultValue="IN" required className={field}>{countries.map(({code,name})=><option key={code} value={code}>{name}</option>)}</select></label>
           <label className={textLabel}>Check-in<input type="date" name="checkin" required className={field}/></label>
           <label className={textLabel}>Check-out<input type="date" name="checkout" required className={field}/></label>
           <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={2} required className={field}/></label>
@@ -68,6 +68,6 @@ export default function HomepageSearchConsole(){
         <button type="submit" className="gth-btn-gold flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold"><Search size={18} aria-hidden="true"/>Search</button>
       </form>
     </div>
-    <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-sm">{[{label:"Tours & activities",href:"/tours"},{label:"Holiday packages",href:"/travel/packages"},{label:"Cruises",href:"/cruises"},{label:"Travel offers",href:"/travel/deals"},{label:"Ferries",href:"/transport?mode=ferry"},{label:"Travel protection",href:"/insurance"}].map(item=><Link key={item.href} href={item.href} prefetch={false} className="gth-btn rounded-full px-3 py-2 text-xs font-semibold">{item.label}</Link>)}</div>
+    <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-sm">{[{label:"Tours & activities",href:"/tours"},{label:"Holiday packages",href:"/travel/packages"},{label:"Cruises",href:"/cruises"},{label:"Travel offers",href:"/travel/deals"},{label:"Ferries",href:"/transport?mode=ferry"},{label:"Travel protection",href:"/insurance"}].map(item=><Link key={item.href} href={item.href} prefetch={false} className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--text)]">{item.label}</Link>)}</div>
   </section>;
 }

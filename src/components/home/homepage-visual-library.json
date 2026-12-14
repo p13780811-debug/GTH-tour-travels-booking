@@ -142,13 +142,6 @@
         "country": "IN"
       },
       {
-        "title": "Bali",
-        "detail": "Indonesia",
-        "href": "/hotels?city=Bali&country=ID",
-        "city": "Bali",
-        "country": "ID"
-      },
-      {
         "title": "Maldives",
         "detail": "Indian Ocean",
         "href": "/hotels?city=Maldives&country=MV",
@@ -172,7 +165,7 @@
     "cards": [
       {
         "title": "Manali",
-        "detail": "Explore stays in India",
+        "detail": "Winter holidays in Himachal Pradesh",
         "href": "/hotels?city=Manali&country=IN",
         "editorial": "/images/cities/manali.jpg"
       },
@@ -199,6 +192,21 @@
         "detail": "Explore stays in India",
         "href": "/hotels?city=Gulmarg&country=IN",
         "editorial": "/images/cities/gulmarg.jpg"
+      }
+    ]
+  },
+  {
+    "id": "island",
+    "title": "Island adventures",
+    "description": "Discover volcanic landscapes and island experiences.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Bali",
+        "detail": "Volcanic landscapes in Indonesia",
+        "href": "/hotels?city=Bali&country=ID",
+        "city": "Bali",
+        "country": "ID"
       }
     ]
   },

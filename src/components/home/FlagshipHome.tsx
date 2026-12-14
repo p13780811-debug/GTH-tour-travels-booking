@@ -1,6 +1,7 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
 import {approvedLocationPhotos} from "@/lib/media/locationMedia";
 import HomepageSearchConsole from "./HomepageSearchConsole";
+import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
@@ -131,11 +132,11 @@ export default function FlagshipHome() {
           <div className="flex shrink-0 items-center gap-2"><Link href="/app" className="gth-btn px-3 py-2 text-xs font-semibold">App Home</Link></div>
         </div>
         <div className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
-          <div className="mb-3 hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] md:grid md:grid-cols-[1fr_1fr]">
-            <div className="flex flex-col justify-center p-6 lg:p-9"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">Your world, connected</p><h2 className="mt-2 text-3xl font-bold tracking-tight lg:text-4xl">Find your next great journey</h2><p className="mt-3 text-sm text-[var(--text-soft)]">Explore stays, flights, experiences and opportunities worldwide.</p></div>
-            <div className="relative min-h-44 overflow-hidden">{heroPhoto && <FlagshipImage src={heroPhoto.path} alt={heroPhoto.subject} priority className="object-cover" />}</div>
+          <div className="relative mb-3 hidden min-h-64 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] md:block lg:min-h-80">
+            <div className="relative z-10 m-5 max-w-lg rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 lg:m-8 lg:p-8"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">Your world, connected</p><h2 className="mt-2 text-3xl font-bold tracking-tight lg:text-4xl">Find your next great journey</h2><p className="mt-3 text-sm text-[var(--text-soft)]">Explore stays, flights, experiences and opportunities worldwide.</p></div>
+            <div className="absolute inset-0 overflow-hidden">{heroPhoto && <FlagshipImage src={heroPhoto.path} alt={heroPhoto.subject} priority className="object-cover" />}</div>
           </div>
-          <HomepageSearchConsole />
+          <HomepageSearchConsole countries={HOTEL_COUNTRIES} />
         </div>
       </section>
       <section aria-label="GTH PRO enterprise trust" className="bg-[var(--card)] border-b border-[var(--border)] px-4 py-4">
