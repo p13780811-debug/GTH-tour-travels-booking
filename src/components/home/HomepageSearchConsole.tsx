@@ -68,5 +68,6 @@ export default function HomepageSearchConsole(){
         <button type="submit" className="gth-btn-gold flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold"><Search size={18} aria-hidden="true"/>Search</button>
       </form>
     </div>
+    <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-sm">{[{label:"Tours & activities",href:"/tours"},{label:"Holiday packages",href:"/travel/packages"},{label:"Cruises",href:"/cruises"},{label:"Travel offers",href:"/travel/deals"},{label:"Ferries",href:"/transport?mode=ferry"},{label:"Travel protection",href:"/insurance"}].map(item=><Link key={item.href} href={item.href} prefetch={false} className="gth-btn rounded-full px-3 py-2 text-xs font-semibold">{item.label}</Link>)}</div>
   </section>;
 }

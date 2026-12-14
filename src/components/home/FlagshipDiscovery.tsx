@@ -3,18 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import {ArrowUpRight} from "lucide-react";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
-import {resolveLocationPhoto} from "@/lib/media/locationMedia";
+import {approvedLocationPhotos,resolveLocationPhoto} from "@/lib/media/locationMedia";
 import {licensedPhotoPool,type MediaCategory} from "@/lib/media/mediaRegistry";
 import {campaignActive,customerCampaigns,promotionDestination} from "@/lib/partners/spotlight";
 import sections from "./homepage-visual-library.json";
 import HomepageSupplierRails from "./HomepageSupplierRails";
+import {Fragment} from "react";
+import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
+import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
 
 type Card = {title:string;detail:string;href:string;city?:string;country?:string;venue?:string;category?:string;file?:string;editorial?:string};
 
 /** A single homepage-wide image session; the permanent catalog refers only to local reviewed assets. */
 export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
   const media=createMediaResolverSession([...reserved,"/images/global-earth.jpg","/images/global-city.jpg","/brand/logo-motion.jpg"]);
-  const credits:PhotoCredit[]=[];
+  const credits:PhotoCredit[]=approvedLocationPhotos.filter(photo=>reserved.includes(photo.path));
   const now=new Date();
   const active=new Set(customerCampaigns("home").filter(c=>campaignActive(c,now.valueOf())&&promotionDestination(c.id,"home",now)).map(c=>"/go/promotions/"+c.id+"?placement=home"));
   return <div className="min-w-0 bg-[var(--bg)]">
@@ -33,7 +36,7 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
         });
         if(!cards.length)return null;
         const mosaic=section.layout==="mosaic",offers=section.layout==="offers";
-        return <section key={section.id} aria-labelledby={"home-section-"+section.id} className="min-w-0">
+        return <Fragment key={section.id}><section aria-labelledby={"home-section-"+section.id} className="min-w-0">
           <header className="mb-4">
             <h2 id={"home-section-"+section.id} className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{section.title}</h2>
             <p className="mt-1 text-sm text-[var(--text-soft)]">{section.description}</p>
@@ -49,11 +52,11 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
                   <ArrowUpRight size={17} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/>
                 </div>
               </Link>
+              {card.city&&card.country&&card.href.startsWith("/hotels?")&&<div className="mt-2 flex flex-wrap gap-3 text-xs underline">{[tripDestinationHotelHref(card.city.toLowerCase().replaceAll(" ","-"),card.country),trackedHotelCityHref(card.city,card.country)].filter((href):href is string=>Boolean(href)).map((href,i)=><a key={href} href={href} target="_blank" rel="noopener noreferrer sponsored">More stays {i+1}</a>)}</div>}
             </li>)}
           </ul>
-        </section>;
+        </section>{section.id==="world"&&<HomepageSupplierRails/>}</Fragment>;
       })}
-      <HomepageSupplierRails/>
       <PhotoCredits photos={credits}/>
     </div>
   </div>;

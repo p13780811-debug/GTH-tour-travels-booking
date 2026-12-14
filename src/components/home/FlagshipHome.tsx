@@ -121,8 +121,43 @@ function BrandGlobe() {
 export default function FlagshipHome() {
   return (
     <main className={`${styles.site} gth-master-home`} id="main-content">
-      <ThemeToggle syncOnly />
+
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
+      <section aria-label="GTH PRO marketplace" className="min-w-0 bg-[var(--bg)] text-[var(--text)]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/" className="text-lg font-bold tracking-tight">GTH PRO <span className="text-[var(--gold)]">GLOBAL</span></Link>
+          <div className="flex shrink-0 items-center gap-2"><Link href="/app" className="gth-btn px-3 py-2 text-xs font-semibold">App Home</Link><ThemeToggle /></div>
+        </div>
+        <div className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+          <div className="mb-3 hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] md:grid md:grid-cols-[1fr_1fr]">
+            <div className="flex flex-col justify-center p-6 lg:p-9"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">Your world, connected</p><h2 className="mt-2 text-3xl font-bold tracking-tight lg:text-4xl">Find your next great journey</h2><p className="mt-3 text-sm text-[var(--text-soft)]">Explore stays, flights, experiences and opportunities worldwide.</p></div>
+            <div className="relative min-h-44 overflow-hidden"><FlagshipImage src="/images/locations/paris--2.webp" alt="Louvre, Paris" priority className="object-cover" /></div>
+          </div>
+          <HomepageSearchConsole />
+        </div>
+      </section>
+      <section aria-label="GTH PRO enterprise trust" className="bg-[var(--card)] border-b border-[var(--border)] px-4 py-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4">
+          {[{Icon:Globe2,title:"Global discovery",detail:"Explore destinations and opportunities"},{Icon:ShieldCheck,title:"Source-first research",detail:"Review information before deciding"},{Icon:Search,title:"Clear search",detail:"Find the service that fits your needs"},{Icon:Users,title:"Connected planning",detail:"Travel, property, tenders and events"}].map(({Icon,title,detail})=><div key={title} className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--border)] p-3"><Icon size={20} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/><div className="min-w-0"><h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2><p className="mt-1 text-xs text-[var(--text-soft)]">{detail}</p></div></div>)}
+        </div>
+      </section>
+
+      {/* Direct, static entry points remain reachable on mobile even when the
+          flagship route hides the global bottom bar. No data is fetched. */}
+      <section aria-label="GTH PRO app and Research Desk shortcuts"
+        className="relative z-10 border-y border-[var(--flag-edge)] bg-[var(--flag-navy)] px-3 py-3 sm:py-4">
+        <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
+          <Link href="/app" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
+            Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
+          </Link>
+          <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--flag-edge)] px-2 py-3 text-center text-xs font-bold text-[var(--flag-gold)] sm:text-sm">
+            My Research Desk <ArrowUpRight size={16} aria-hidden="true"/>
+          </Link>
+        </div>
+      </section>
+
+      <FlagshipDiscovery reserved={[...pillars.map(pillar => pillar.image), "/images/locations/paris--2.webp"]} />
+
       <section className={styles.hero} aria-labelledby="flagship-heading">
         <div className={styles.earth} aria-hidden="true" />
         <header className={styles.topbar}>
@@ -150,7 +185,6 @@ export default function FlagshipHome() {
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1>
           <p className={styles.ecosystemTitle}>Find the source. Know the next step.</p>
-          <HomepageSearchConsole />
           <details className="w-full max-w-3xl min-w-0">
             <summary className="cursor-pointer py-2 text-sm font-semibold">Search all GTH PRO services</summary>
           <form action="/search" method="get" role="search" aria-label="GTH PRO Master Search" className={styles.masterSearch}>
@@ -192,28 +226,6 @@ export default function FlagshipHome() {
         <a className={styles.scrollCue} href="#pillars" aria-label="Explore our four connected platforms">Explore four platforms <span aria-hidden="true">↓</span></a>
         <p className={styles.tagline}><span>Global Intelligence Ecosystem</span></p>
       </section>
-
-      <section aria-label="GTH PRO enterprise trust" className="bg-[var(--card)] border-b border-[var(--border)] px-4 py-4">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4">
-          {[{Icon:Globe2,title:"Global discovery",detail:"Explore destinations and opportunities"},{Icon:ShieldCheck,title:"Source-first research",detail:"Review information before deciding"},{Icon:Search,title:"Clear search",detail:"Find the service that fits your needs"},{Icon:Users,title:"Connected planning",detail:"Travel, property, tenders and events"}].map(({Icon,title,detail})=><div key={title} className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--border)] p-3"><Icon size={20} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/><div className="min-w-0"><h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2><p className="mt-1 text-xs text-[var(--text-soft)]">{detail}</p></div></div>)}
-        </div>
-      </section>
-
-      {/* Direct, static entry points remain reachable on mobile even when the
-          flagship route hides the global bottom bar. No data is fetched. */}
-      <section aria-label="GTH PRO app and Research Desk shortcuts"
-        className="relative z-10 border-y border-[var(--flag-edge)] bg-[var(--flag-navy)] px-3 py-3 sm:py-4">
-        <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
-          <Link href="/app" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
-            Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-          <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--flag-edge)] px-2 py-3 text-center text-xs font-bold text-[var(--flag-gold)] sm:text-sm">
-            My Research Desk <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-        </div>
-      </section>
-
-      <FlagshipDiscovery reserved={pillars.map(pillar => pillar.image)} />
 
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
