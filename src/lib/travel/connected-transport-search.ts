@@ -7,7 +7,7 @@ import {tripDirectHref} from "./trip-direct-affiliate";
 import {resolveHotelRoute} from "./hotel-routing";
 export type GroundMode="train"|"bus"|"ferry";
 export type GroundIntent={mode:GroundMode;from:string;to:string;date:string;people:string;fromTerminal?:string;toTerminal?:string;currency?:string;locale?:string};
-export type GroundPlan={from:string;to:string;city:string;country:string;date:string;people:string;target:string|null;provider:"12go"|"bookaway"|"official-ferry"|"trip"|"portal"|"irctc"|null;prefilled:boolean;official:boolean;shortNotice:boolean;note?:string};
+export type GroundPlan={from:string;to:string;city:string;country:string;date:string;people:string;target:string|null;provider:"12go"|"bookaway"|"official-ferry"|"trip"|"irctc"|null;prefilled:boolean;official:boolean;shortNotice:boolean;note?:string};
 const DAY=86400000;
 const key=(s:string)=>s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
 const countries:Readonly<Record<string,string>>={...transportCityCountries,dubrovnik:"HR",split:"HR",krabi:"TH",mazgaon:"IN",mazagon:"IN","bhaucha dhakka":"IN","bhaucha dhakka ferry wharf":"IN","ferry wharf":"IN","ferry wharf mazgaon":"IN",mandwa:"IN","mandwa jetty":"IN",alibaug:"IN",alibag:"IN"};
@@ -24,7 +24,7 @@ const alibaug=new Set(["alibaug","alibag"]);
 // Source: https://www.m2mferries.com/travel-guide. This is an independent
 // official operator, not a claim of affiliate tracking or date prefill.
 const IRCTC="https://www.irctc.co.in/nget/train-search";
-const PORTAL="https://transport.gthproglobal.com/";
+
 const M2M_BOOKING="https://www.m2mferries.com/";
 const makeTarget=(mode:GroundMode,from:string,to:string,date:string,people:string)=>"/go/transport/search?"+new URLSearchParams({mode,from,to,date,people});
 export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:readonly RailStation[]=railStationSeeds):GroundPlan|null{
@@ -54,14 +54,14 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
  if(mode==="ferry"&&a.country==="IN"&&b.country==="IN"&&((west.has(a.k)&&east.has(b.k))||(east.has(a.k)&&west.has(b.k)))){
   const forward=west.has(a.k);
   const expectedFrom=forward?"mumbai-ferry-wharf":"mandwa-jetty",expectedTo=forward?"mandwa-jetty":"mumbai-ferry-wharf";
-  if(i.fromTerminal&&i.fromTerminal!==expectedFrom||i.toTerminal&&i.toTerminal!==expectedTo)return {...base,target:PORTAL,provider:"portal",prefilled:false,note:"Selected boarding terminals do not match this crossing."};
+  if(i.fromTerminal&&i.fromTerminal!==expectedFrom||i.toTerminal&&i.toTerminal!==expectedTo)return {...base,target:null,provider:null,prefilled:false,note:"Selected boarding terminals do not match this crossing."};
   return {...base,city:forward?(alibaug.has(b.k)?"Alibaug":"Mandwa"):"Mumbai",from:forward?"Bhaucha Dhakka, Mumbai":"Mandwa Jetty",to:forward?"Mandwa Jetty":"Bhaucha Dhakka, Mumbai",target:M2M_BOOKING,provider:"official-ferry",prefilled:false,note:"M2M operates this ferry crossing. Select direction, date and passengers on its booking site."+((alibaug.has(a.k)||alibaug.has(b.k))?" Alibaug town requires a separate connection to or from Mandwa Jetty.":"")};
  }
  if(i.fromTerminal||i.toTerminal){
   if(mode==="train")return null;
   const exact=i.fromTerminal&&i.toTerminal?terminalSearchHref({mode,fromCity:from,toCity:to,fromTerminal:i.fromTerminal,toTerminal:i.toTerminal,date,people:Number(people)},now):null;
   const start=transportTerminals(mode,from).find(t=>t.id===i.fromTerminal),end=transportTerminals(mode,to).find(t=>t.id===i.toTerminal);
-  return {...base,from:start?.name??base.from,to:end?.name??base.to,target:exact||PORTAL,provider:exact?"12go":"portal",prefilled:!!exact,note:exact?undefined:"Select the exact terminals again in the booking search."};
+  if(i.fromTerminal&areturn {...base,from:start?.name??base.from,to:end?.name??base.to,target:exact,provider:exact?"12go":null,prefilled:!!exact,note:exact?undefined:"Select another boarding pair or search without specific terminals."};&i.fromTerminal!==expectedFrom||i.toTerminal&&i.toTerminal!==expectedTo)return {...base,target:null,provider:null,prefilled:false,note:"Selected boarding terminals do not match this crossing."};
  }
  const reviewed=Object.hasOwn(countries,a.k)&&Object.hasOwn(countries,b.k);
  const book=reviewed?findBookawayRoute(mode,a.name,b.name):undefined;
@@ -70,7 +70,7 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
  if(twelve&&!(india&&early)){target=makeTarget(mode,twelve.from,twelve.to,date,people);provider="12go";}
  else if(book){target="/go/transport/bookaway?"+new URLSearchParams({mode,from:book.from,to:book.to,date,people});provider="bookaway";}
  if(india&&early)return {...base,target:IRCTC,provider:"irctc",prefilled:false};
- if(!target){if(india){target=IRCTC;provider="irctc";}else if(mode==="train"){target=tripDirectHref("trains")||PORTAL;provider=target===PORTAL?"portal":"trip";}else{target=PORTAL;provider="portal";}}
+ if(!target){if(india){target=IRCTC;provider="irctc";}else if(mode==="train"){const tripTarget=tripDirectHref("trains");if(tripTarget){target=tripTarget;provider="trip";}}}
  return {...base,target,provider,prefilled:provider==="12go"};
 }
 export function groundHotelHref(city:string,country:string,date:string,people:string,currency?:string,now=new Date()):string|null{
