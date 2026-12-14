@@ -6,6 +6,8 @@ import {useHotelSearchParams,replaceHotelSearchCurrency} from "./useHotelSearchP
 import HotelCurrencySelector from "./HotelCurrencySelector";
 import WorldwideStayWidget from "./WorldwideStayWidget";
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
+import {HOTEL_DESTINATIONS} from "@/lib/travel/hotel-routing";
+const reviewedHotelPlaces=HOTEL_DESTINATIONS.map(([name,countryCode])=>({name,countryCode}));
 import {tripHotelComparisonHref} from "@/lib/travel/hotel-trip-comparison";
 import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 import {localMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
@@ -121,7 +123,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
   {worldwideMode&&<WorldwideStayWidget initialCurrency={hotelCurrency(defaultCurrency)} fallback={<button type="button" className="gth-btn min-h-11 px-4" onClick={()=>setWorldwideMode(false)}>Return to hotel marketplace search</button>}/>}
   <form ref={formRef} hidden={worldwideMode} onSubmit={compare} onChangeCapture={()=>{setProfileQuery("");active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
    <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-    <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} onPlaceChange={changePlace}/></div>
+    <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} extraPlaces={reviewedHotelPlaces} onPlaceChange={changePlace}/></div>
     <label className="min-w-0 text-sm">Country or region<input className={field} value={place?countryName+" ("+place.countryCode+")":""} placeholder="Selected automatically" readOnly aria-live="polite"/></label>
     <HotelCurrencySelector value={hotelCurrency(defaultCurrency)} onChange={replaceHotelSearchCurrency} fieldClass={field}/>
    </div>

@@ -5,6 +5,8 @@ import {Hotel, Plane, Route, Building2, FileSearch, Ticket, TrainFront, BusFront
 import Link from "next/link";
 import WorldwideStayWidget from "@/components/hotel/WorldwideStayWidget";
 import {HOTEL_DESTINATIONS} from "@/lib/travel/hotel-routing";
+import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
+const reviewedHotelPlaces=HOTEL_DESTINATIONS.map(([name,countryCode])=>({name,countryCode}));
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
 
 const tabs = [
@@ -31,7 +33,7 @@ const textLabel = "block min-w-0 text-sm font-semibold text-[var(--text)]";
 export default function HomepageSearchConsole({countries}:{countries:readonly {code:string;name:string}[]}){
   const [mode,setMode]=useState<Mode>("stays");
   const [expanded,setExpanded]=useState(false);
-  const [country,setCountry]=useState("IN");
+  const [country,setCountry]=useState("");
   const choose=(next:Mode)=>{setMode(next);setExpanded(true);};
   return <section aria-label="Unified marketplace search" className="w-full min-w-0 max-w-none text-left">
     <button type="button" aria-expanded={expanded} aria-controls="home-unified-panel" onClick={()=>{setExpanded(v=>!v);}} className="gth-glass flex min-h-12 w-full items-center gap-3 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold text-[var(--text)] md:hidden">
@@ -48,8 +50,8 @@ export default function HomepageSearchConsole({countries}:{countries:readonly {c
       {mode==="stays"?<WorldwideStayWidget fallback={<form action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input type="hidden" name="mode" value="stays"/>
 
-          <label className={textLabel}>Destination<input autoComplete="off" name="city" list="home-stay-destinations" required maxLength={80} placeholder="Where are you going?" className={field}/><datalist id="home-stay-destinations">{HOTEL_DESTINATIONS.filter(row=>row[1]===country).map(row=><option key={row[2]} value={row[0]}/>)}</datalist></label>
-          <label className={textLabel}>Country<select name="country" value={country} onChange={e=>setCountry(e.target.value)} required className={field}>{countries.map(({code,name})=><option key={code} value={code}>{name}</option>)}</select></label>
+          <MarketplacePlaceField name="city" label="Destination" field={field} placeholder="Where are you going?" extraPlaces={reviewedHotelPlaces} onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
+          <label className={textLabel}>Country<input value={countries.find(item=>item.code===country)?.name??country} readOnly placeholder="Selected automatically" className={field}/></label>
           <label className={textLabel}>Check-in<input type="date" name="checkin" required className={field}/></label>
           <label className={textLabel}>Check-out<input type="date" name="checkout" required className={field}/></label>
           <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={2} required className={field}/></label>

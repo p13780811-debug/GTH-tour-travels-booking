@@ -1,9 +1,12 @@
 "use client";
 import {useEffect,useId,useState} from "react";
 import {localMarketplacePlaces,mergeMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
-export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation,onPlaceChange,initialText}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null;onPlaceChange?:(place:MarketplacePlace|null)=>void;initialText?:string}){
+export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation,onPlaceChange,initialText,extraPlaces}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null;onPlaceChange?:(place:MarketplacePlace|null)=>void;initialText?:string;extraPlaces?:readonly MarketplacePlace[]}){
  const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":initialText??""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
- const items=mergeMarketplacePlaces(worldwideAirport?[]:localMarketplacePlaces(text,airport),remote);
+ const needle=text.normalize("NFKC").trim().toLocaleLowerCase("en");
+ const reviewed=needle.length>=2&&needle.length<=70&&!airport&&!worldwideAirport?(extraPlaces??[]).filter(place=>place.name.toLocaleLowerCase("en").startsWith(needle)).slice(0,8):[];
+ const local=worldwideAirport?[]:mergeMarketplacePlaces(reviewed,localMarketplacePlaces(text,airport));
+ const items=mergeMarketplacePlaces(local,remote);
  const suggested=suggestedLocation?localMarketplacePlaces(suggestedLocation.city,airport).filter(p=>p.countryCode===suggestedLocation.country&&p.name.toLowerCase()===suggestedLocation.city.toLowerCase()):[];
  useEffect(()=>{
   setRemote([]);if(picked||!open||text.trim().length<2)return;

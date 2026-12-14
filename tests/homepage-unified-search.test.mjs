@@ -39,3 +39,11 @@ test("mapped homepage stay opens exact hosted results with dates and currency",(
  const response=request({mode:"stays",city:"Kolkata",country:"IN",checkin:day(5),checkout:day(8),adults:"3",currency:"USD"});
  const url=new URL(response.headers.get("location"));assert.equal(response.status,303);assert.equal(url.origin,white.HOTEL_BOOKING_ORIGIN);assert.equal(url.searchParams.get("placeId"),"ChIJZ_YISduC-DkRvCxsj-Yw40M");assert.equal(url.searchParams.get("checkin"),day(5));assert.equal(url.searchParams.get("checkout"),day(8));assert.equal(url.searchParams.get("currency"),"USD");assert.equal(url.searchParams.get("adults"),"3");
 });
+
+test("saved hotel search reuses the native accessible city selector with automatic country selection",()=>{
+ const home=read("src/components/home/HomepageSearchConsole.tsx"),travel=read("src/app/travel/TravelStaySearch.tsx"),hotel=read("src/components/hotel/HotelOptionSelector.tsx"),field=read("src/components/mobile/MarketplacePlaceField.tsx");
+ for(const source of [home,travel,hotel]){assert.match(source,/HOTEL_DESTINATIONS\.map/);assert.match(source,/extraPlaces=\{reviewedHotelPlaces\}/);}
+ assert.match(home,/onPlaceChange=\{place=>setCountry/);assert.match(travel,/country:place\?\.countryCode/);
+ assert.match(field,/mergeMarketplacePlaces\(reviewed,localMarketplacePlaces/);
+ assert.doesNotMatch(home+travel,/ctx\.api\.places\.search|\/v3\.0\/data\/places/);
+});
