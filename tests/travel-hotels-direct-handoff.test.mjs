@@ -76,7 +76,8 @@ test("Missing dates allow genuine provider discovery; invalid, partial and stale
 test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales untouched",()=>{
  const src=read("src/components/travel/ConnectedTravelWorkspace.tsx");
  const sdk=read("src/components/hotel/HotelBookingExperience.tsx");
- assert.match(src,/<HotelBookingExperience currency=\{draft.currency\} directHandoff hostedSearchHref=\{directHotelHref\?\?undefined\} \/>/);
+ assert.match(src,/<TravelStaySearch trip=\{draft\} countries=\{countries\}/);
+ assert.doesNotMatch(src,/<HotelBookingExperience/);
  assert.match(src,/data-gth-travel-hotel-supplier="direct"/);
  assert.match(sdk,/<NativeHotelSearch/);
  assert.match(sdk,/<NativeHotelSearch/);
@@ -101,4 +102,14 @@ test("marketplace sends mapped destinations directly to supplier listings",()=>{
  const unknown=new URL(marketplace.marketplaceHotelHandoff("Unmapped City",base.start,base.end,"2"),"https://gthproglobal.com");
  assert.equal(unknown.pathname,"/app/hotels");assert.equal(unknown.searchParams.get("city"),"Unmapped City");assert.equal(unknown.searchParams.get("checkin"),base.start);
  assert.match(read("src/app/go/marketplace/route.ts"),/return redirect\(handoff\)/);
+});
+
+test("one Travel hotel search, compact shared currency and isolated supplier controls",()=>{
+ const travel=read("src/components/travel/ConnectedTravelWorkspace.tsx"),widget=read("src/components/hotel/WorldwideStayWidget.tsx"),css=read("src/components/travel/ConnectedTravelWorkspace.module.css");
+ assert.equal((travel.match(/<TravelStaySearch /g)||[]).length,1);
+ assert.doesNotMatch(travel,/<HotelBookingExperience/);
+ assert.match(widget,/initialMode="saved"/);
+ assert.match(widget,/w-auto! max-w-32/);
+ assert.match(css,/:not\(\[data-gth-worldwide-stay-search\] \*\)/);
+ assert.match(read("src/app/transport/page.tsx"),/travel\?["']\+hotelParams\.toString\(\)/);
 });

@@ -25,7 +25,7 @@ export default function HotelOptionSelector({currency,embedded=false,profileMode
 
 function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}:{currency?:string;current:URLSearchParams;embedded:boolean;profileMode:boolean;marketplaceMode:boolean}){
  const [profileQuery,setProfileQuery]=useState("");
- const [worldwideMode,setWorldwideMode]=useState(()=>{const city=current.get("city")||current.get("destination");return !profileMode&&(!city||!findHotelDestination(city,current.get("country")?.toUpperCase()||undefined));});
+ const [worldwideMode,setWorldwideMode]=useState(false);
  const formRef=useRef<HTMLFormElement>(null);
  const [selection,setSelection]=useState<{city:string;signature:string}|null>(null);
  const [error,setError]=useState("");
@@ -120,7 +120,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
   {!embedded&&<h2 id="compare-hotel-heading" className="text-xl font-semibold">Find your next stay</h2>}
   <p className="sr-only">These are booking links, not live prices or room availability.</p>
   <button type="button" aria-expanded={worldwideMode} className="mt-2 text-sm underline underline-offset-4" onClick={()=>setWorldwideMode(v=>!v)}>{worldwideMode?"Browse cached hotel profiles and compare stays":"Search any worldwide destination or airport"}</button>
-  {worldwideMode&&<WorldwideStayWidget initialCurrency={hotelCurrency(defaultCurrency)} fallback={<button type="button" className="gth-btn min-h-11 px-4" onClick={()=>setWorldwideMode(false)}>Return to hotel marketplace search</button>}/>}
+  {worldwideMode&&<WorldwideStayWidget initialMode="worldwide" initialCurrency={hotelCurrency(defaultCurrency)} onCurrencyChange={replaceHotelSearchCurrency} fallback={<button type="button" className="gth-btn min-h-11 px-4" onClick={()=>setWorldwideMode(false)}>Return to hotel marketplace search</button>}/>}
   <form ref={formRef} hidden={worldwideMode} onSubmit={compare} onChangeCapture={()=>{setProfileQuery("");active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
    <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
     <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} extraPlaces={reviewedHotelPlaces} onPlaceChange={changePlace}/></div>
