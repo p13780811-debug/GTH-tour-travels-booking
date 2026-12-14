@@ -13,7 +13,7 @@ const mega = read("src/app/mega-aggregator/page.tsx");
 test("homepage capability links do not inherit white backing from the global nav surface", () => {
   assert.match(globalCss, /nav\s*\{[\s\S]*?background: var\(--card\)/);
   assert.match(homeCss, /\.site \.proofLinks\s*\{[^}]*background: transparent;[^}]*box-shadow: none;[^}]*backdrop-filter: none;/);
-  assert.match(homeCss, /\.site \.proofLink\s*\{[^}]*background: var\(--flag-navy\)/);
+  assert.match(homeCss, /\.site \.proofLink\s*\{[^}]*background: var\(--bg\)/);
   assert.match(homeCss, /@media \(max-width: 680px\) \{[\s\S]*?\.proofGrid \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
 

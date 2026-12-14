@@ -4,7 +4,7 @@
   --flag-navy: #020e22;
   --flag-silver: #e4e6e4;
 }
-.hero, .pillars, .proofSection, .cityFooter, .capabilities {
+.hero, .pillars, .cityFooter {
   /* Global nav spans inherit --text; keep white labels on this dark flagship only. */
   --text: #f8f9fe;
 }
@@ -214,7 +214,7 @@
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:4px;
-  background:#010b1d;
+  background:var(--bg);
 }
 .pillar {
   position:relative;
@@ -320,10 +320,10 @@
 }
 
 .feature:hover { background:rgba(255,216,131,.14); color:#fff4cf; }
-.capabilities { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid #bc8e38; border-bottom:1px solid rgba(255,226,117,.3); background:linear-gradient(#040b17,#061123); }
+.capabilities { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--border); border-bottom:1px solid var(--border); background:var(--card); }
 .capability { position:relative; display:flex; min-width:0; align-items:center; justify-content:center; gap:clamp(7px,1.1vw,18px); padding:22px 10px; }
-.capability:not(:last-child)::after { content:""; position:absolute; top:23%; right:0; height:54%; width:1px; background:linear-gradient(#ffe9ad,#aa7227); }
-.capability svg { width:clamp(29px,3.2vw,46px); height:clamp(29px,3.2vw,46px); flex:none; color:var(--flag-gold); }
+.capability:not(:last-child)::after { content:""; position:absolute; top:23%; right:0; height:54%; width:1px; background:var(--border); }
+.capability svg { width:clamp(29px,3.2vw,46px); height:clamp(29px,3.2vw,46px); flex:none; color:var(--gold); }
 .capability p {margin:0; font-size:clamp(10px,1vw,15px); font-weight:700; line-height:1.2; text-transform:uppercase; letter-spacing:.02em;}
 .capability p span {display:block;}
 .cityFooter {
@@ -945,13 +945,13 @@
 
 
 /* Homepage-only public capability directory.
-   Extends existing flagship navy/gold tokens, never the site's central theme.
+   Uses the central Day/Night theme; photographic hero colours stay isolated.
    Server-rendered semantic links; no JS animation, data fetches, or new assets. */
 .proofSection {
-  background: var(--flag-navy);
+  background: var(--bg);
   color: var(--text);
-  border-top: 1px solid var(--flag-edge);
-  border-bottom: 1px solid var(--flag-edge);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: clamp(36px, 5.5vw, 76px) clamp(16px, 3vw, 44px);
 }
 .proofInner { max-width: 1260px; min-width: 0; margin: 0 auto; }
@@ -961,7 +961,7 @@
   align-items: center;
   gap: 9px;
   margin: 0 0 13px;
-  color: var(--flag-gold);
+  color: var(--gold);
   font-size: 12px;
   font-weight: 750;
   letter-spacing: .11em;
@@ -979,7 +979,7 @@
 }
 .proofIntro > p:last-child {
   margin: 16px 0 0;
-  color: var(--flag-silver);
+  color: var(--text-soft);
   font-size: clamp(14px, 1.1vw, 17px);
   line-height: 1.7;
 }
@@ -993,15 +993,15 @@
   flex-direction: column;
   min-width: 0;
   padding: clamp(17px, 2vw, 26px);
-  border: 1px solid var(--flag-edge);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--flag-navy) 91%, var(--flag-silver) 9%);
+  background: var(--card);
 }
 .proofCardHeading { display: flex; align-items: flex-start; gap: 13px; min-width: 0; }
-.proofCardHeading > svg { flex: none; color: var(--flag-gold); margin-top: 3px; }
+.proofCardHeading > svg { flex: none; color: var(--gold); margin-top: 3px; }
 .proofCardEyebrow {
   margin: 0 0 6px;
-  color: var(--flag-silver);
+  color: var(--text-soft);
   font-size: 11px;
   line-height: 1.4;
   font-weight: 650;
@@ -1021,7 +1021,7 @@
   margin: 16px 0 20px;
   font-size: 14px;
   line-height: 1.65;
-  color: var(--flag-silver);
+  color: var(--text-soft);
 }
 /* The central design system styles every <nav> as a surface.
    Reset that inherited nav background only inside these homepage action lists:
@@ -1045,19 +1045,19 @@
   gap: 10px;
   min-height: 46px;
   padding: 11px 13px;
-  border: 1px solid var(--flag-edge);
+  border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--text);
-  background: var(--flag-navy);
+  background: var(--bg);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
 }
 .proofLink > span { min-width: 0; }
-.proofLink > svg { flex: none; color: var(--flag-gold); }
+.proofLink > svg { flex: none; color: var(--gold); }
 .site .proofLink:is(:hover, :focus-visible) {
-  border-color: var(--flag-gold);
-  color: var(--flag-gold);
+  border-color: var(--gold);
+  color: var(--gold);
 }
 .proofFooter {
   display: flex;
@@ -1073,11 +1073,11 @@
   gap: 8px;
   max-width: 700px;
   margin: 0;
-  color: var(--flag-silver);
+  color: var(--text-soft);
   font-size: 12px;
   line-height: 1.6;
 }
-.proofFooter p svg { flex: none; margin-top: 1px; color: var(--flag-gold); }
+.proofFooter p svg { flex: none; margin-top: 1px; color: var(--gold); }
 .site .proofExplore {
   display: inline-flex;
   align-items: center;
@@ -1085,14 +1085,14 @@
   gap: 10px;
   min-height: 45px;
   padding: 11px 16px;
-  border: 1px solid var(--flag-gold);
+  border: 1px solid var(--gold);
   border-radius: 10px;
-  color: var(--flag-gold);
+  color: var(--gold);
   font-size: 13px;
   font-weight: 750;
 }
 .site .proofExplore:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--flag-navy) 80%, var(--flag-gold) 20%);
+  background: var(--card);
 }
 @media (max-width: 980px) {
   .proofGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

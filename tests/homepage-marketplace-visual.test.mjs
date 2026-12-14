@@ -2,10 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
-test("customer marketplace precedes the cinematic brand and uses existing local photos",()=>{
+test("one original cinematic hero precedes the integrated marketplace and uses existing local photos",()=>{
  const home=read("src/components/home/FlagshipHome.tsx");
  assert.ok(home.indexOf("<HomepageSearchConsole countries=")<home.indexOf("<FlagshipDiscovery"));
- assert.ok(home.indexOf("<FlagshipDiscovery")<home.indexOf("<section className={styles.hero}"));
+ assert.ok(home.indexOf("<section className={styles.hero}")<home.indexOf("<HomepageSearchConsole countries="));
+ assert.equal((home.match(/id="flagship-heading"/g)||[]).length,1);
+ assert.equal((home.match(/<HomepageSearchConsole /g)||[]).length,1);
+ assert.ok(home.indexOf("<section className={styles.pillars}")<home.indexOf("<FlagshipDiscovery"));
+ assert.match(home,/<main className=\{styles\.site\}/);
+ assert.match(home,/<div className="gth-master-home">\s*<section className=\{styles\.hero\}/);
+ assert.doesNotMatch(home,/<main[^>]*gth-master-home/);
  assert.ok(existsSync("public/images/locations/paris--2.webp"));
  const sections=JSON.parse(read("src/components/home/homepage-visual-library.json"));
  for(const id of ["offers","stays","world","india","beach","mountains","transport","events","business"])assert.ok(sections.some(s=>s.id===id));

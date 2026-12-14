@@ -112,7 +112,7 @@ test("feature label contrast defeats global navigation color, without changing s
 
 
 test("hero has one clear platform navigation and borderless tabs", () => {
-  const hero = flagship.slice(flagship.indexOf("<section className={styles.hero}"), flagship.indexOf("<section className={styles.pillars}"));
+  const hero = flagship.slice(flagship.indexOf("<section className={styles.hero}"), flagship.indexOf("</section>",flagship.indexOf("<section className={styles.hero}"))+10);
   assert.doesNotMatch(hero, /styles\.sectorNav/);
   assert.doesNotMatch(css, /\.sectorNav/);
   for (const href of ["/real-estate", "/travel", "/tender", "/tickets"]) {
