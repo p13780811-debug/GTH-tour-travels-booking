@@ -2,6 +2,7 @@ import "server-only";
 import {unstable_cache} from "next/cache";
 import {reserveNuiteeRefresh} from "./nuitee-read-budget";
 import {getSecondaryHotelSnapshot} from "./secondary-hotel-catalog";
+import {reviewedSecondaryHotelSnapshot} from "./hotel-preview-snapshot";
 import {hotelContentScope,parseNuiteeHotels,readHotelContent,type HotelContentPage} from "./nuitee-hotel-content-core";
 export {parseNuiteeHotels,HOTEL_PROFILE_PAGE_SIZE} from "./nuitee-hotel-content-core";
 export type {HotelProfile} from "./nuitee-hotel-content-core";
@@ -46,7 +47,7 @@ export async function getFreeHotelProfiles(country:string,city:string,page:numbe
 export async function getCachedFlightHotelProfiles(country:string,city:string):Promise<HotelContentPage>{
   const scope=hotelContentScope(country,city,1);
   const binding=cloudflareContext()?.env?.GTH_HOTEL_CONTENT;
-  let originalError:unknown;
+  let originalError:unknown,durablePage:HotelContentPage|undefined;
   if(binding)try{
     const endpoint=new URL("https://hotel-content.internal/profiles");
     endpoint.search=new URLSearchParams({country:scope.country,city:scope.city,page:"1",cacheOnly:"1"}).toString();
@@ -54,10 +55,19 @@ export async function getCachedFlightHotelProfiles(country:string,city:string):P
     if(!response.ok)throw Error("Hotel cache unavailable");
     const result=await response.json() as HotelContentPage;
     if(!result||!Array.isArray(result.items)||result.items.length>24||typeof result.hasMore!=="boolean")throw Error("Invalid hotel cache response");
-    if(result.items.length)return result;
+    // A photo-less durable page must not mask the reviewed secondary catalogue.
+    if(result.items.length)durablePage=result;
+    if(result.items.some(item=>/^lp[0-9a-f]{5,32}$/.test(item.id)&&item.country===scope.country&&typeof item.image==="string"&&item.image.startsWith("https://")))return result;
   }catch(error){originalError=error;}
-  const secondary=await getSecondaryHotelSnapshot(scope.country,scope.city,hotelContentScope,parseNuiteeHotels);
-  if(secondary)return secondary;
+  try{
+    const secondary=await getSecondaryHotelSnapshot(scope.country,scope.city,hotelContentScope,parseNuiteeHotels);
+    if(secondary?.items.length)return secondary;
+  }catch(error){originalError=error;}
+  // Existing public metadata only, scoped and hard-expiring at source checked_at + 7 days.
+  // This never calls a supplier or falls back to the primary database.
+  const lastKnown=reviewedSecondaryHotelSnapshot(scope);
+  if(lastKnown)return lastKnown;
+  if(durablePage)return durablePage;
   if(originalError)throw originalError;
   return {items:[],hasMore:false};
 }

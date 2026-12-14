@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
+import HotelPropertyImage from "@/components/hotel/HotelPropertyImage";
 import {ArrowUpRight} from "lucide-react";
 type Entry={id:string;name:string;city:string;image:string;href:string};
 const cities=["Mumbai","Kolkata","Dubai","Tokyo","London"];
@@ -42,16 +43,16 @@ function PhotoRail({kind}:{kind:"hotel"|"activity"}){
   }).catch(()=>{if(!controller.signal.aborted)setUnavailable(true);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return ()=>controller.abort();
  },[city,kind,requested,retry]);
- const visible=items.filter(i=>!failed.includes(i.id));
+ const visible=kind==="hotel"?items:items.filter(i=>!failed.includes(i.id));
  return <section ref={anchor} className="min-w-0" aria-label={kind==="hotel"?"Individual hotel discovery":"Tours and activities"}>
   <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">{kind==="hotel"?"Discover individual hotels":"Things to do on your next trip"}</h2>
   <p className="mt-1 text-sm text-[var(--text-soft)]">{kind==="hotel"?"Property photos and exact booking pages. Check dates and guests when booking.":"Explore real experience listings and choose your visit date."}</p>
   <div className="my-3 flex flex-wrap items-center gap-2">{choices.map(name=><button type="button" key={name} aria-pressed={city===name} onClick={()=>{setCity(name);setRequested(true);}} className={(city===name?"border-[var(--gold)] text-[var(--gold)]":"border-[var(--border)] text-[var(--text)]")+" border bg-[var(--card)] min-h-11 rounded-full px-3 text-sm"}>{name}</button>)}<button type="button" onClick={()=>{setRequested(true);setRetry(v=>v+1);}} className="gth-btn min-h-11 rounded-xl px-3 text-sm">Explore {city}</button></div>
   {loading&&<p role="status" className="text-sm text-[var(--text-soft)]">Checking catalogue…</p>}
   {!loading&&requested&&unavailable&&<p role="status" className="text-sm text-[var(--text-soft)]">The catalogue could not be loaded. Use Explore to retry or browse the destination.</p>}
-  {!loading&&requested&&!unavailable&&!visible.length&&<p className="text-sm text-[var(--text-soft)]">{kind==="hotel"?"No cached hotel photos are available for this city.":"No experience photos are available for this city."}</p>}
-  <ul className="flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2">{visible.map(item=><li key={item.id} className="w-[68%] shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"><a href={item.href} target="_blank" rel="noopener noreferrer sponsored" className="block h-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"><img src={item.image} alt={item.name} width={640} height={400} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(old=>[...old,item.id])} className="aspect-[16/10] w-full object-cover"/><div className="p-3"><h3 className="font-semibold text-[var(--text)]">{item.name}</h3><p className="text-sm text-[var(--text-soft)]">{item.city}</p><span className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)]">{kind==="hotel"?"Check rooms":"View experience"}<ArrowUpRight size={15}/></span></div></a></li>)}</ul>
-  <Link prefetch={false} href={(kind==="hotel"?"/hotels":"/tours")+"?"+new URLSearchParams({city})} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Browse all in {city}<ArrowUpRight size={15}/></Link>
+  {!loading&&requested&&!unavailable&&!visible.length&&<p className="text-sm text-[var(--text-soft)]">{kind==="hotel"?"No cached hotel profiles are available for this city.":"No experience photos are available for this city."}</p>}
+  <ul className="flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2">{visible.map(item=><li key={item.id} className="w-[68%] shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"><a href={item.href} target="_blank" rel="noopener noreferrer sponsored" className="block h-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">{kind==="hotel"?<HotelPropertyImage src={item.image} name={item.name} className="aspect-[16/10] w-full object-cover" placeholderClassName="aspect-[16/10] flex items-center justify-center"/>:<img src={item.image} alt={item.name} width={640} height={400} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(old=>[...old,item.id])} className="aspect-[16/10] w-full object-cover"/>}<div className="p-3"><h3 className="font-semibold text-[var(--text)]">{item.name}</h3><p className="text-sm text-[var(--text-soft)]">{item.city}</p><span className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)]">{kind==="hotel"?"Check rooms":"View experience"}<ArrowUpRight size={15}/></span></div></a></li>)}</ul>
+  <Link prefetch={false} href={(kind==="hotel"?"/hotels":"/tours")+"?"+new URLSearchParams({city,...(kind==="hotel"?{country:({Mumbai:"IN",Kolkata:"IN",Dubai:"AE",Tokyo:"JP",London:"GB"} as Record<string,string>)[city],view:"booking"}:{})})} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Browse all in {city}<ArrowUpRight size={15}/></Link>
  </section>;
 }
 export default function HomepageSupplierRails(){return <div className="space-y-10"><PhotoRail kind="hotel"/><PhotoRail kind="activity"/></div>;}
