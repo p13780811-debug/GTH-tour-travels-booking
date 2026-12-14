@@ -1,4 +1,5 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
+import {approvedLocationPhotos} from "@/lib/media/locationMedia";
 import HomepageSearchConsole from "./HomepageSearchConsole";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -119,19 +120,20 @@ function BrandGlobe() {
 }
 
 export default function FlagshipHome() {
+  const heroPhoto = approvedLocationPhotos.find(photo => photo.entity.city === "Paris" && photo.entity.country === "FR" && photo.subject === "Louvre, Paris");
   return (
     <main className={`${styles.site} gth-master-home`} id="main-content">
-
+      <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
       <section aria-label="GTH PRO marketplace" className="min-w-0 bg-[var(--bg)] text-[var(--text)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="text-lg font-bold tracking-tight">GTH PRO <span className="text-[var(--gold)]">GLOBAL</span></Link>
-          <div className="flex shrink-0 items-center gap-2"><Link href="/app" className="gth-btn px-3 py-2 text-xs font-semibold">App Home</Link><ThemeToggle /></div>
+          <div className="flex shrink-0 items-center gap-2"><Link href="/app" className="gth-btn px-3 py-2 text-xs font-semibold">App Home</Link></div>
         </div>
         <div className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
           <div className="mb-3 hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] md:grid md:grid-cols-[1fr_1fr]">
             <div className="flex flex-col justify-center p-6 lg:p-9"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">Your world, connected</p><h2 className="mt-2 text-3xl font-bold tracking-tight lg:text-4xl">Find your next great journey</h2><p className="mt-3 text-sm text-[var(--text-soft)]">Explore stays, flights, experiences and opportunities worldwide.</p></div>
-            <div className="relative min-h-44 overflow-hidden"><FlagshipImage src="/images/locations/paris--2.webp" alt="Louvre, Paris" priority className="object-cover" /></div>
+            <div className="relative min-h-44 overflow-hidden">{heroPhoto && <FlagshipImage src={heroPhoto.path} alt={heroPhoto.subject} priority className="object-cover" />}</div>
           </div>
           <HomepageSearchConsole />
         </div>
@@ -156,7 +158,7 @@ export default function FlagshipHome() {
         </div>
       </section>
 
-      <FlagshipDiscovery reserved={[...pillars.map(pillar => pillar.image), "/images/locations/paris--2.webp"]} />
+      <FlagshipDiscovery reserved={[...pillars.map(pillar => pillar.image), ...(heroPhoto ? [heroPhoto.path] : [])]} />
 
       <section className={styles.hero} aria-labelledby="flagship-heading">
         <div className={styles.earth} aria-hidden="true" />

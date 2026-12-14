@@ -3,7 +3,12 @@
   --flag-edge: rgba(238, 195, 98, .56);
   --flag-navy: #020e22;
   --flag-silver: #e4e6e4;
+}
+.hero, .pillars, .proofSection, .cityFooter, .capabilities {
   /* Global nav spans inherit --text; keep white labels on this dark flagship only. */
+  --text: #f8f9fe;
+}
+.site {
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -13,9 +18,6 @@
   color: var(--text);
   font-family: var(--font-geist-sans, "Arial", sans-serif);
   -webkit-font-smoothing: antialiased;
-}
-.hero, .pillars, .proofSection, .cityFooter, .capabilities {
-  --text: #f8f9fe;
 }
 .site a { text-decoration: none; }
 .site a:focus-visible { outline: 2px solid #fff3b2; outline-offset: 4px; }
@@ -1109,4 +1111,3 @@
 
 /* Four approved desktop pillars; preserve the original phone/tablet swipe UX. */
 @media (min-width:981px) and (max-width:1199px) { .proofGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-

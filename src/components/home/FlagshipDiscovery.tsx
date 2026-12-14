@@ -9,27 +9,56 @@ import {campaignActive,customerCampaigns,promotionDestination} from "@/lib/partn
 import sections from "./homepage-visual-library.json";
 import HomepageSupplierRails from "./HomepageSupplierRails";
 import {Fragment} from "react";
+import DiscoveryRail from "./DiscoveryRail";
+import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
 
 type Card = {title:string;detail:string;href:string;city?:string;country?:string;venue?:string;category?:string;file?:string;editorial?:string};
 
+const picks = [
+  { city: "Dubai", country: "AE", label: "Hotels", title: "Stay in Dubai", href: "/hotels?city=Dubai&country=AE" },
+  { city: "Mumbai", country: "IN", label: "Property records", title: "Mumbai City", href: "/real-estate/registry?district=Mumbai%20City" },
+  { city: "Mumbai", country: "IN", venue: "wankhede-stadium", label: "Match day", title: "Wankhede Stadium", href: "/stadiums/wankhede-stadium#match-day-plan" },
+  { city: "Kolkata", country: "IN", label: "Tenders", title: "Search Kolkata notices", href: "/tender?q=Kolkata" },
+  { city: "Bangkok", country: "TH", label: "Tours", title: "Explore Bangkok", href: "/tours?city=Bangkok" },
+  { city: "Tokyo", country: "JP", label: "Hotels", title: "Stay in Tokyo", href: "/hotels?city=Tokyo&country=JP" },
+  { city: "London", country: "GB", label: "City guide", title: "Discover London", href: "/destinations/london?country=United%20Kingdom" },
+  { city: "Singapore", country: "SG", label: "Airport guide", title: "Singapore Changi", href: "/travel/airports/sin" },
+];
+
 /** A single homepage-wide image session; the permanent catalog refers only to local reviewed assets. */
 export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
-  const media=createMediaResolverSession([...reserved,"/images/global-earth.jpg","/images/global-city.jpg","/brand/logo-motion.jpg"]);
+  const media=withDestinationPhotoOriginals(createMediaResolverSession(reserved));
   const credits:PhotoCredit[]=approvedLocationPhotos.filter(photo=>reserved.includes(photo.path));
   const now=new Date();
   const active=new Set(customerCampaigns("home").filter(c=>campaignActive(c,now.valueOf())&&promotionDestination(c.id,"home",now)).map(c=>"/go/promotions/"+c.id+"?placement=home"));
+  const originalPicks = picks.flatMap(pick => {
+    const photo = resolveLocationPhoto(media, "featured:"+pick.href, pick);
+    if (!photo) return [];
+    if (photo.credit) credits.push(photo.credit);
+    return [<li key={pick.href} className="w-[78%] shrink-0 snap-start sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(25%_-_0.75rem)]">
+      <Link href={pick.href} prefetch={false} className="block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+        <div className="relative aspect-[3/2] overflow-hidden"><Image src={photo.url} fill unoptimized alt="" loading="lazy" className="object-cover"/></div>
+        <div className="p-3"><p className="text-xs text-[var(--text-soft)]">{pick.label}</p><strong className="text-[var(--text)]">{pick.title}</strong></div>
+      </Link>
+    </li>];
+  });
   return <div className="min-w-0 bg-[var(--bg)]">
     <div className="mx-auto w-full min-w-0 max-w-7xl space-y-10 px-4 py-7 sm:px-6 sm:py-10">
+      <DiscoveryRail credits={null}>{originalPicks}</DiscoveryRail>
       {sections.map(section=>{
         const cards=(section.cards as Card[]).flatMap(card=>{
           if(section.id==="offers"&&!active.has(card.href))return [];
           const slot=section.id+":"+card.title;
           const category=(card.category??"travel") as MediaCategory;
-          const photo=card.city&&card.country
+          let photo=card.city&&card.country
             ?resolveLocationPhoto(media,slot,{city:card.city,country:card.country,venue:card.venue})
             :media.resolveFor(slot,{slug:slot,category,scope:"app",preferredLicensed:card.file?licensedPhotoPool(category,"app").filter(p=>p.file===card.file):[],existingEditorial:card.editorial?[card.editorial]:[],alt:card.title+" category imagery"});
+          if(!photo&&card.city&&card.country&&!card.venue){
+            const alternate=claimDestinationPhoto(media,slot+":alternate",{city:card.city,countryCode:card.country});
+            if(alternate)photo={url:destinationPhotoPath(alternate),identity:alternate.sha256,kind:"licensed-editorial",alt:alternate.subject,credit:{...alternate,category:"destination"}};
+          }
           if(!photo)return [];
           if(photo.credit)credits.push(photo.credit);
           return [{...card,photo}];

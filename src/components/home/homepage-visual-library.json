@@ -56,18 +56,18 @@
     "layout": "mosaic",
     "cards": [
       {
-        "title": "Bangkok",
-        "detail": "Thailand",
-        "href": "/tours?city=Bangkok",
-        "city": "Bangkok",
-        "country": "TH"
+        "title": "New York",
+        "detail": "United States",
+        "href": "/hotels?city=New%20York&country=US",
+        "city": "New York",
+        "country": "US"
       },
       {
-        "title": "Tokyo",
-        "detail": "Japan",
-        "href": "/hotels?city=Tokyo&country=JP",
-        "city": "Tokyo",
-        "country": "JP"
+        "title": "Melbourne",
+        "detail": "Australia",
+        "href": "/hotels?city=Melbourne&country=AU",
+        "city": "Melbourne",
+        "country": "AU"
       },
       {
         "title": "London",
@@ -77,18 +77,18 @@
         "country": "GB"
       },
       {
-        "title": "Singapore",
-        "detail": "Airport and city discovery",
-        "href": "/travel/airports/sin",
-        "city": "Singapore",
-        "country": "SG"
+        "title": "Paris",
+        "detail": "France",
+        "href": "/hotels?city=Paris&country=FR",
+        "city": "Paris",
+        "country": "FR"
       },
       {
-        "title": "New York",
-        "detail": "United States",
-        "href": "/hotels?city=New%20York&country=US",
-        "city": "New York",
-        "country": "US"
+        "title": "Accra",
+        "detail": "Ghana",
+        "href": "/hotels?city=Accra&country=GH",
+        "city": "Accra",
+        "country": "GH"
       }
     ]
   },
