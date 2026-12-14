@@ -50,21 +50,21 @@ test("Reviewed city hotel handoffs target supplier HOTEL category with existing 
 test("Worldwide routing preserves exact booking kind, never invents a Klook hotel result",()=>{
  const known=["Goa","Dubai","Singapore"];
  for(const city of known){
-   const url=hotels.destinationHotelHref(city);
+   const url=hotels.trackedHotelCityHref(city);
    assert.ok(url);
    const affiliateUrl=new URL(url);
    assertOrigin(affiliateUrl,"tp.media");
    assert.match(new URL(affiliateUrl.searchParams.get("u")).pathname,/\/3-hotel\/$/);
  }
  // Reviewed supplier Place IDs are the only direct Nuitee city results.
- for(const city of ["Mumbai","London","Tokyo"]){
+ for(const city of ["Mumbai","London","Tokyo","Goa","Dubai","Singapore","Kolkata","Paris","Abu Dhabi","Sydney"]){
    const target=hotels.destinationHotelHref(city);
    assert.ok(target);
    assertOrigin(target,"hotel.gthproglobal.com");
    assert.equal(new URL(target).pathname,"/hotels");
  }
  // No fake Klook category, supplier placeId or hotel match for unverified cities.
- for(const city of ["Kolkata","Paris","Abu Dhabi","Sydney"]){
+ for(const city of ["Accra","Manali","Udaipur"]){
    assert.equal(hotels.trackedHotelCityHref(city),null);
    const href=hotels.destinationHotelHref(city);
    assert.match(href,/^\/hotels\?view=booking&city=/);
@@ -99,4 +99,16 @@ test("Local hotel discovery offers verified Kolkata category without changing pr
  assert.equal(hotels.localHotelAlternativeHref("javascript:alert(1)","IN"),null);
  assert.equal(hotels.localHotelAlternativeHref("Goa","IN"),hotels.trackedHotelCityHref("Goa","IN"));
  assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/localHotelAlternativeHref\(data.scope.city,data.scope.country\)/);
+});
+
+test("all 36 reviewed destinations preserve exact scoped identifiers and guest preferences",()=>{
+ assert.equal(routing.HOTEL_DESTINATIONS.length,36);
+ const now=new Date("2027-01-01T12:00:00Z");
+ for(const [city,country,id] of routing.HOTEL_DESTINATIONS){
+  const result=routing.resolveHotelRoute({destination:city,countryCode:country,checkIn:"2027-02-01",checkOut:"2027-02-05",occupancies:[{adults:2,children:[5]},{adults:1,children:[]}],currency:"GBP"},now);
+  assert.equal(result.status,"ready",city);const u=new URL(result.url);assert.equal(u.pathname,"/hotels");assert.equal(u.searchParams.get("placeId"),id);assert.equal(u.searchParams.get("name"),city);assert.equal(u.searchParams.get("currency"),"GBP");assert.equal(u.searchParams.get("checkin"),"2027-02-01");assert.equal(u.searchParams.get("checkout"),"2027-02-05");assert.deepEqual(JSON.parse(atob(u.searchParams.get("occupancies"))),[{adults:2,children:[5]},{adults:1,children:[]}]);
+  assert.equal(routing.resolveHotelRoute({destination:city,countryCode:"ZZ"},now).status,"unmapped");
+ }
+ assert.equal(routing.resolveHotelRoute({destination:"Rotherham",countryCode:"NL"},now).status,"unmapped");
+ assert.equal(routing.resolveHotelRoute({destination:"Rotterdam",countryCode:"NL",placeId:"ChIJJ0AV2EEKeUgRAdZzBt6rT10"},now).status,"invalid");
 });

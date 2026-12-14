@@ -7,7 +7,9 @@ const flight=loadTenderTs("src/lib/flights/partner-comparison.ts");
 const cleanLinkPlace=value=>typeof value==="string"&&/^[\p{L}\p{N} .,'’-]{2,100}$/u.test(value)?value.trim():null;
 const linkDate=value=>{const n=Date.parse(value+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:NaN;};
 const transport=loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{"../router/deepLinkFactory":{cleanLinkPlace,linkDate,cleanLinkCurrency:()=>null,cleanLinkLocale:()=>null}});
-const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]}});
+const white=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob});
+const routing=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":white},{btoa,atob});
+const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]},"@/lib/travel/hotel-routing":routing});
 const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const request=params=>GET(new Request("https://example.test/home-search?"+new URLSearchParams(params)));
 test("homepage sends validated searches to fixed existing routes",()=>{
@@ -31,4 +33,9 @@ test("mobile grid and desktop console remain homepage-only",()=>{
  assert.doesNotMatch(ui,/style=\{\{|text-white|bg-black|text-yellow-500/);
  assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageSearchConsole countries=\{HOTEL_COUNTRIES\} \/>/);
  assert.match(read("src/components/home/DiscoveryRail.tsx"),/overflow-x-auto/);
+});
+
+test("mapped homepage stay opens exact hosted results with dates and currency",()=>{
+ const response=request({mode:"stays",city:"Kolkata",country:"IN",checkin:day(5),checkout:day(8),adults:"3",currency:"USD"});
+ const url=new URL(response.headers.get("location"));assert.equal(response.status,303);assert.equal(url.origin,white.HOTEL_BOOKING_ORIGIN);assert.equal(url.searchParams.get("placeId"),"ChIJZ_YISduC-DkRvCxsj-Yw40M");assert.equal(url.searchParams.get("checkin"),day(5));assert.equal(url.searchParams.get("checkout"),day(8));assert.equal(url.searchParams.get("currency"),"USD");assert.equal(url.searchParams.get("adults"),"3");
 });

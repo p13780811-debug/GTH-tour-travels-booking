@@ -11,17 +11,55 @@ import {
  * from a verified supplier record, never an OSM/database listing ID.
  * The White Label documents placeId (not arbitrary city text) for city results.
  */
-const VERIFIED_CITY_IDS: Readonly<Record<string, string>> = {
-  "mumbai": "ChIJwe1EZjDG5zsRaYxkjY_tpF0",
-  "london": "ChIJdd4hrwug2EcRmSrV3Vo6llI",
-  // Google officially publishes this Tokyo Place ID in its Place Photos example.
-  // https://developers.google.com/maps/documentation/javascript/place-photos
-  // Nuitee White Label accepts Google Place IDs; live results still need provider confirmation.
-  "tokyo": "ChIJ51cu8IcbXWARiRtXIothAS4",
-  // Published Google Directions locality response; supplier inventory is not guaranteed.
-  // https://github.com/cran/googleway/blob/master/vignettes/melbourne_to_sydney.json
-  "melbourne": "ChIJ90260rVG1moRkM2MIXVWBAQ",
-};
+/** Public destination identifiers. First four preserve the existing reviewed baseline.
+ * Remaining records transcribed from owner-provided hosted booking results on 2026-12-14.
+ * No rates, dates, credentials or room availability are stored here. Area IDs such
+ * as Goa, Bali and Maldives are not interchangeable with their constituent cities.
+ */
+export const HOTEL_DESTINATIONS = [
+  ["Mumbai","IN","ChIJwe1EZjDG5zsRaYxkjY_tpF0"],
+  ["London","GB","ChIJdd4hrwug2EcRmSrV3Vo6llI"],
+  ["Tokyo","JP","ChIJ51cu8IcbXWARiRtXIothAS4"],
+  ["Melbourne","AU","ChIJ90260rVG1moRkM2MIXVWBAQ"],
+  ["Kolkata","IN","ChIJZ_YISduC-DkRvCxsj-Yw40M"],
+  ["Delhi","IN","ChIJLbZ-NFv9DDkRQJY4FbcFcgM"],
+  ["Goa","IN","ChIJQbc2YxC6vzsRkkDzYv-H-Oo"],
+  ["Dubai","AE","ChIJRcbZaklDXz4RYlEphFBu5r0"],
+  ["Singapore","SG","ChIJdZOLiiMR2jERxPWrUs9peIg"],
+  ["Bangkok","TH","ChIJ82ENKDJgHTERIEjiXbIAAQE"],
+  ["Rotherham","GB","ChIJJ0AV2EEKeUgRAdZzBt6rT10"],
+  ["Paris","FR","ChIJD7fiBh9u5kcRYJSMaMOCCwQ"],
+  ["Amsterdam","NL","ChIJVXealLU_xkcRja_At0z9AGY"],
+  ["New York","US","ChIJOwg_06VPwokRYv534QaPC8g"],
+  ["Istanbul","TR","ChIJawhoAASnyhQR0LABvJj-zOE"],
+  ["Hong Kong","HK","ChIJD5gyo-3iAzQRfMnq27qzivA"],
+  ["Doha","QA","ChIJf-jc_zTFRT4RsdTPeJ8x2UQ"],
+  ["Sydney","AU","ChIJP3Sa8ziYEmsRUKgyFmh9AQM"],
+  ["Kuala Lumpur","MY","ChIJ0-cIvSo2zDERmWzYQPUfLiM"],
+  ["Rotterdam","NL","ChIJfcRUX2C3xUcRhUtelay7KVI"],
+  ["Bengaluru","IN","ChIJbU60yXAWrjsR4E9-UejD3_g"],
+  ["Pune","IN","ChIJARFGZy6_wjsRQ-Oenb9DjYI"],
+  ["Chennai","IN","ChIJYTN9T-plUjoRM9RjaAunYW4"],
+  ["Hyderabad","IN","ChIJx9Lr6tqZyzsRwvu6koO3k64"],
+  ["Ahmedabad","IN","ChIJSdRbuoqEXjkRFmVPYRHdzk8"],
+  ["Jaipur","IN","ChIJgeJXTN9KbDkRCS7yDDrG4Qw"],
+  ["Digha","IN","ChIJTahUxEbNHDoRWRygemi5ZtE"],
+  ["Kochi","IN","ChIJv8a-SlENCDsRkkGEpcqC1Qs"],
+  ["Phuket","TH","ChIJT1JixOIxUDARIbo9BoWayuk"],
+  ["Bali","ID","ChIJoQ8Q6NNB0S0RkOYkS7EPkSQ"],
+  ["Maldives","MV","ChIJvXv7qr-ZtSQRiWKVgeEJRUE"],
+  ["Abu Dhabi","AE","ChIJufI-cg9EXj4RCBGXQZMuzMc"],
+  ["Rome","IT","ChIJu46S-ZZhLxMROG5lkwZ3D7k"],
+  ["Barcelona","ES","ChIJ5TCOcRaYpBIRCmZHTz37sEQ"],
+  ["Auckland","NZ","ChIJ--acWvtHDW0RF5miQ2HvAAU"],
+  ["Cape Town","ZA","ChIJ1-4miA9QzB0Rh6ooKPzhf2g"],
+] as const;
+const aliases:Readonly<Record<string,string>>={bangalore:"bengaluru",bombay:"mumbai",calcutta:"kolkata",cochin:"kochi"};
+function destinationKey(value:string){const key=value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();return Object.hasOwn(aliases,key)?aliases[key]:key;}
+export function findHotelDestination(city?:string,country?:string,placeId?:string){
+ return HOTEL_DESTINATIONS.find(([name,code,id])=>(city===undefined||name.toLowerCase()===destinationKey(city))&&(country===undefined||country===code)&&(placeId===undefined||placeId===id));
+}
+
 /** Known travel destinations awaiting exact Place ID verification.
  * Unknown locations also work via provider search; none of these entries
  * claim a verified ID or guaranteed available inventory.
@@ -130,13 +168,8 @@ export function resolveHotelRoute(intent: HotelRouteIntent, now = new Date()): H
   if (intent.placeId !== undefined && !safeId(intent.placeId, 255)) return {status:"invalid",kind};
   // Only supplier-reviewed city IDs are accepted for GTH-created deep links.
   // Unknown arbitrary IDs must use the supplier picker rather than guessed inventory.
-  const cityKey = destination?.toLocaleLowerCase("en");
-  const expectedCountry = cityKey === "mumbai" ? "IN" : cityKey === "london" ? "GB" : cityKey === "tokyo" ? "JP" : cityKey === "melbourne" ? "AU" : undefined;
-  const scopedCityId = cityKey && (intent.countryCode === undefined || intent.countryCode === expectedCountry)
-    ? VERIFIED_CITY_IDS[cityKey] ?? null : null;
-  const placeId = intent.placeId !== undefined
-    ? Object.values(VERIFIED_CITY_IDS).includes(intent.placeId) ? intent.placeId : null
-    : scopedCityId;
+  const matched = destination || intent.placeId ? findHotelDestination(destination ?? undefined,intent.countryCode,intent.placeId) : undefined;
+  const placeId = matched?.[2] ?? null;
   if (intent.placeId !== undefined && !placeId) return {status:"invalid",kind};
   if (kind === "city" && !placeId && !destination) return {status: "invalid", kind};
   const dates = resolveHotelDates(intent.checkIn, intent.checkOut, now);
@@ -172,6 +205,7 @@ export function resolveHotelRoute(intent: HotelRouteIntent, now = new Date()): H
     checkin: dates.checkin, checkout: dates.checkout, occupancies, currency,
   };
   const url = new URL(hotelWhiteLabelUrl(search));
+  if(kind==="city"&&matched)url.searchParams.set("name",matched[0]);
   // The documented source of truth for guests is encoded occupancies.
   // These plain fields are appended for compatibility with White Label search controls.
   url.searchParams.set("adults", String(occupancies.reduce((sum, room) => sum + room.adults, 0)));

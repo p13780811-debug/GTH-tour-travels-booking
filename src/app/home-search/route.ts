@@ -1,10 +1,11 @@
 import {cleanLinkPlace,linkDate} from "@/lib/router/deepLinkFactory";
 import {readFlightComparison} from "@/lib/flights/partner-comparison";
 import {readTransportMarketplace} from "@/lib/travel/transport-marketplace-context";
+import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
 import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 
 const allowed = {
-  stays:["city","country","checkin","checkout","adults"],
+  stays:["city","country","checkin","checkout","adults","currency"],
   flights:["origin","destination","departDate","returnDate","people"],
   transport:["service","from","to","date","people"],
   estate:["q"], tenders:["q"], tickets:["q"],
@@ -23,7 +24,12 @@ export function GET(request:Request){
     const city=cleanLinkPlace(get("city"),80),country=get("country").toUpperCase(),checkin=get("checkin"),checkout=get("checkout"),adults=get("adults");
     const a=linkDate(checkin),b=linkDate(checkout),today=linkDate(new Date().toISOString().slice(0,10));
     if(!city||!HOTEL_COUNTRIES.some(c=>c.code===country)||!Number.isFinite(a)||!Number.isFinite(b)||a<today||a>today+364*86400000||b<=a||b-a>90*86400000||!/^(?:[1-9]|1[0-9]|20)$/.test(adults))return invalid();
-    return redirectTo("/hotels",{view:"booking",city,country,checkin,checkout,adults},"#hotel-booking-experience");
+    const currency=get("currency")||"INR";
+    if(!["INR","USD","EUR","GBP","AED","SGD","AUD","CAD","JPY"].includes(currency))return invalid();
+    const stay=resolveHotelRoute({destination:city,countryCode:country,checkIn:checkin,checkOut:checkout,adults,currency});
+    if(stay.status==="invalid")return invalid();
+    if(stay.status==="ready")return new Response(null,{status:303,headers:{Location:stay.url,"Cache-Control":"no-store"}});
+    return redirectTo("/hotels",{view:"booking",city,country,checkin,checkout,adults,currency},"#hotel-booking-experience");
   }
   if(mode==="flights"){
     const query={origin:get("origin").toUpperCase(),destination:get("destination").toUpperCase(),departDate:get("departDate"),returnDate:get("returnDate"),people:get("people")};
