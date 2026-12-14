@@ -115,3 +115,13 @@ test("one Travel hotel search, compact shared currency and isolated supplier con
  assert.match(css,/:not\(\[data-gth-worldwide-stay-search\] \*\)/);
  assert.match(read("src/app/transport/page.tsx"),/travel\?["']\+hotelParams\.toString\(\)/);
 });
+
+test("official SearchBar mount has responsive sizing without intercepting supplier navigation",()=>{
+ const widget=read("src/components/hotel/WorldwideStayWidget.tsx"),css=read("src/components/hotel/NuiteeHotelsListWidget.module.css"),travel=read("src/components/travel/ConnectedTravelWorkspace.module.css");
+ assert.match(widget,/styles\.searchMount/);
+ assert.match(css,/\.searchMount\s*\{[^}]*width:\s*100%[^}]*overflow:\s*visible/);
+ assert.match(css,/@media \(max-width: 767px\)/);
+ assert.match(css,/\.searchMount > :where\(div, form, iframe\)[^{]*\{[^}]*max-width:\s*100%/);
+ assert.match(travel,/\.plan\[data-gth-travel-hotel-supplier="direct"\][^{]*\{[^}]*padding-inline:8px/);
+ assert.doesNotMatch(widget,/onSearchClick\s*:/);
+});

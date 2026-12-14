@@ -35,9 +35,9 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
   if(visible)visible.observe(node);else start();
   return ()=>{live=false;visible?.disconnect();window.clearTimeout(timer);observe.disconnect();node.replaceChildren();};
  },[id,currency,onFailure]);
- return <div className="min-w-0">
+ return <div className="relative w-full min-w-0 max-w-full overflow-visible">
   {!ready&&<p role="status" className="text-sm text-[var(--text-soft)]">Loading worldwide hotel search…</p>}
-  <div ref={root} id={id} data-gth-worldwide-stay-search="true" className={"min-h-16 min-w-0 w-full "+styles.supplier}/>
+  <div ref={root} id={id} data-gth-worldwide-stay-search="true" className={"min-h-16 min-w-0 w-full max-w-full "+styles.supplier+" "+styles.searchMount}/>
  </div>;
 }
 export default function WorldwideStayWidget({fallback,initialCurrency="INR",initialMode="worldwide",onCurrencyChange}:{fallback:ReactNode;initialCurrency?:string;initialMode?:"saved"|"worldwide";onCurrencyChange?:(value:string)=>void}){
@@ -46,7 +46,7 @@ export default function WorldwideStayWidget({fallback,initialCurrency="INR",init
  const [mode,setMode]=useState<"worldwide"|"saved">(initialMode);
  const [failed,setFailed]=useState(false);
  const handleFailure=useCallback(()=>{setFailed(true);setMode("saved");},[]);
- return <div className="mt-4 min-w-0 space-y-3">
+ return <div className="relative mt-4 w-full min-w-0 max-w-full space-y-3 overflow-visible">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
    {mode==="saved"&&<button type="button" className="gth-btn min-h-11 px-3 text-xs" onClick={()=>{setFailed(false);setMode("worldwide");}}>Retry worldwide search</button>}
    {mode==="worldwide"&&<label className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[var(--text)]">Currency<select aria-label="Hotel display currency" value={currency} onChange={e=>{const value=hotelCurrency(e.target.value);setLocalCurrency(value);onCurrencyChange?.(value);}} className="gth-input min-h-11 w-auto! max-w-32 shrink-0 px-3">{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>}
