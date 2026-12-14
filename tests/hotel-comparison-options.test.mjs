@@ -140,3 +140,24 @@ test("reviewed Dubai city prediction extends the existing static primary handoff
  const source=read("src/lib/travel/hotel-comparison.ts");
  assert.doesNotMatch(source,/\bfetch\s*\(|NUITEE_PRODUCTION_API_KEY|supabase|sdk\.umd\.js/i);
 });
+
+test("explicit marketplace catalogue routes all 36 reviewed destinations directly, without changing legacy links",()=>{
+ const party=[{adults:2,children:[6]},{adults:1,children:[]}];
+ for(const [city,country,placeId] of router.HOTEL_DESTINATIONS){
+  const result=search({city,country,catalogue:"1",checkin:"2026-12-17",checkout:"2026-12-18",currency:"INR",occupancies:btoa(JSON.stringify(party))});
+  assert.ok(result,city);
+  assert.equal(result[0].capability,"city-search",city);
+  const target=new URL(result[0].href);
+  assert.equal(target.origin,whiteLabel.HOTEL_BOOKING_ORIGIN);assert.equal(target.pathname,"/hotels");
+  assert.equal(target.searchParams.get("placeId"),placeId);assert.equal(target.searchParams.get("name"),city);
+  assert.equal(target.searchParams.get("checkin"),"2026-12-17");assert.equal(target.searchParams.get("checkout"),"2026-12-18");assert.equal(target.searchParams.get("currency"),"INR");
+  assert.deepEqual(JSON.parse(atob(target.searchParams.get("occupancies"))),party);
+ }
+ for(const [city,country] of [["Goa","GB"],["Lyon","FR"],["Dubai International Airport","AE"]]){
+  const result=search({city,country,catalogue:"1"});
+  assert.equal(result[0].capability,"destination-picker");assert.equal(new URL(result[0].href).searchParams.has("placeId"),false);
+ }
+ assert.equal(search({city:"Goa",country:"IN",catalogue:"false"}),null);
+ const form=read("src/components/hotel/HotelOptionSelector.tsx");
+ assert.equal((form.match(/params\.set\("catalogue","1"\)/g)||[]).length,2);
+});
