@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import MatchDayPlanner from "@/components/travel/MatchDayPlanner";
 import {venueVisual} from "@/lib/destinations/visual-media";
 import {MarketplaceHero} from "@/components/mobile/LuxuryMarketplace";
@@ -67,6 +68,7 @@ export default async function StadiumPage({ params }: Props) {
     }],
   };
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
     <MarketplaceHero title="Match-day discovery" subtitle="Venue information and ticket booking options" image={venueVisual(venue.slug)}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeStructuredData(schema) }}/>
     <TravelSectionNav/>
@@ -137,9 +139,9 @@ export default async function StadiumPage({ params }: Props) {
           {partnerSearch.getyourguide&&<ExternalLink href={partnerSearch.getyourguide} sponsored>{partnerSearch.getyourguideLabel||"View reviewed venue experience"}</ExternalLink>}
         </div>
       </section> : <section aria-labelledby="stadium-no-verified-tour" className="gth-glass mt-6 rounded-2xl border border-[var(--border)] p-6">
-        <h2 id="stadium-no-verified-tour" className="text-xl font-bold">No confirmed stadium tour listing</h2>
+        <h2 id="stadium-no-verified-tour" className="text-xl font-bold">No verified partner stadium tour listed</h2>
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">
-          We have no confirmed tour listing for {venue.name}. General searches can match unrelated
+          We have no confirmed tour listing for {venue.name}. Generic supplier searches can match unrelated
           places with similar names, so we do not present those as {venue.name} tours. Check the official calendar and
           venue notices above for confirmed events, access rules or tour announcements.
         </p>

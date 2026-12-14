@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import { cache } from "react";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type { Metadata } from "next";
@@ -116,6 +117,7 @@ export default async function TourDetailPage({ params, searchParams }: Props) {
   const symbolMap: Record<string, string> = { INR: "₹", USD: "$", EUR: "€" };
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
       <JsonLd data={breadcrumbData} />
       {isPublicLaunch()&&isIndexableTour(tour)&&<JsonLd data={tourDiscoverySchema(tour,siteUrl(`/tours/${encodeURIComponent(slug)}`))}/>}
       <section data-travel-hero="true" className="relative isolate overflow-hidden">

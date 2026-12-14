@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import MediaCredits from "@/components/media/MediaCredits";
 import {TRAVEL_EDITORIAL} from "@/lib/media/mediaRegistry";
 import {FLIGHT_DESTINATIONS,EXPERIENCE_COLLECTIONS} from "@/lib/travel/travel-editorial";
@@ -51,6 +52,7 @@ export default function TravelHomePage() {
  const categories:Record<string,MediaCategory>={"/travel/packages":"travel","/cruises":"cruises","/flights":"flights","/hotels":"hotel","/tours":"tour","/destinations":"destination","/transfers":"transfers","/cars":"cars","/insurance":"insurance"};
  const cards=services.map(service=>({...service,photo:media.resolve({slug:service.href,category:categories[service.href]??"travel",existingEditorial:[service.img],alt:service.name})}));
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
     <section aria-label="Travel inspiration" className="mx-auto min-w-0 max-w-7xl px-3 pt-3 md:hidden"><div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)]"><div className="p-5"><p className="text-xs font-semibold uppercase tracking-widest text-[var(--gold)]">GTH PRO Travel</p><h2 className="mt-2 text-3xl font-bold leading-tight">Your next journey, beautifully connected.</h2><p className="mt-2 text-sm text-[var(--text-soft)]">Flights, stays, tours and unforgettable destinations.</p><nav aria-label="Travel quick links" className="mt-3 flex flex-wrap gap-2">{[["Hotels","/hotels"],["Flights","/flights"],["Tours","/tours"],["Packages","/travel/packages"]].map(([label,href])=><Link key={href} href={href} prefetch={false} className="gth-btn inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold">{label}</Link>)}</nav></div><div className="relative aspect-[16/8]"><Image src={MODULE_HEROES.travel.image} alt="Tropical island travel inspiration" fill priority sizes="100vw" className="object-cover"/></div><p className="px-5 py-2 text-xs text-[var(--text-soft)]">Travel inspiration</p></div></section>
     <div className="hidden md:block"><section className={styles.hero} data-travel-hero="true">
       <div className={styles.copy}>

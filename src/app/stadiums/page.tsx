@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {venueVisual} from "@/lib/destinations/visual-media";
 import {LUXURY_VISUALS} from "@/lib/destinations/visual-media";
@@ -36,6 +37,7 @@ export default function StadiumsPage() {
     sport:event.sport,venueSlug:venue.slug,officialUrl:event.url,
   }))).sort((a,b)=>a.starts.localeCompare(b.starts));
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
     <ModuleHomeHero module="Sports & events" title="Global stays & match hospitality" subtitle="Discover venues, match passes and the journey around the event." image={LUXURY_VISUALS.tickets} links={[["Find stays","/hotels"],["Match tickets","/tickets/sports"],["Flights","/flights"],["Packages","/travel/packages"]]}><TicketSearchPanel/></ModuleHomeHero>
     <FlagshipHubRail mediaUrls={hubMedia}/>
     <TravelSectionNav/>

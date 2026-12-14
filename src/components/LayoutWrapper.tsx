@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import MobileNav from "./MobileNav";
-import GlobalCategoryNavigation from "./GlobalCategoryNavigation";
 import ChatBot from "./ChatBot";
 import EcosystemFooter from "./sections/EcosystemFooter";
 
@@ -33,7 +32,6 @@ export default function LayoutWrapper({
         <>
             {/* ✅ CONTENT */}
             <div className={`min-h-screen ${isRealEstate || isFlagship || isAppHome ? 'pb-0' : 'pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0'}`}>
-                {!isRealEstate && !isFlagship && !isAppHome && <GlobalCategoryNavigation />}
                 {children}
             </div>
 

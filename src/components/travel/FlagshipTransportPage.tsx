@@ -33,15 +33,13 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">GTH PRO Transport</p>
           <h1 className={heading.className+" max-w-2xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-6xl"}>{title}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">{railOnly?"Find train routes and check official railway or verified partner options.":mode==="bus"?"Choose your departure city, arrival city, dates and boarding stops. Continue to your booking provider.":"Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner."}</p>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--text-soft)] sm:text-base">{railOnly?"Search worldwide rail routes and live ticket availability.":mode==="bus"?"Choose your departure city, arrival city, dates and boarding stops. Continue to your booking provider.":"Find trains, buses, ferries and transfers in one place. Check live availability and book with the selected partner."}</p>
         </div>
         {photo&&<figure className="relative hidden aspect-[16/9] max-h-56 overflow-hidden rounded-2xl border border-[var(--border)] lg:block">
           {/* The local WebP is already optimized and keeps the hero free of inline styles. */}
           <img src={photo.url} alt={photo.alt} fetchPriority="high" className="size-full object-cover object-center"/>
-          <figcaption className="absolute bottom-0 left-0 rounded-tr bg-[var(--card)] px-2 py-1 text-xs text-[var(--text)]">Representative transport photograph</figcaption>
         </figure>}
       </header>
-      <MediaCredits selections={[photo]}/>
       {(mode==="train"||mode==="bus"||mode==="ferry")?<ConnectedGroundWorkspace mode={mode}/>:<FlagshipTransportConsole initialMode={mode} headingClass={heading.className} enableComparison={enableComparison} railOnly={railOnly}/>}
       {!railOnly&&(mode === "train" || mode === "bus") && <PartnerSpotlight placement={mode} mediaSession={mediaSession}/>}
       {(mode==="train"||mode==="bus")&&<details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
@@ -49,6 +47,7 @@ export default function FlagshipTransportPage({mode,title=titles[mode],enableCom
         <div className="mt-5"><TransportRouteDiscovery mode={mode}/></div>
         {mode==="train"&&<p className="text-sm text-[var(--text-soft)]">For official railway PNR services and train-running enquiries, use the railway authority.</p>}
       </details>}
+      <MediaCredits selections={[photo]}/>
     </div>
   </main>;
 }

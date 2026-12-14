@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import PhotoCredits from "@/components/media/PhotoCredits";
@@ -226,6 +227,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
 
   return (
     <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]" data-gth-public-destination-ready={isPublicLaunch()&&destination.seoApproved?"1":undefined}>
+  <GlobalCategoryNavigation/>
       <JsonLd data={breadcrumbData}/>
       <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
 

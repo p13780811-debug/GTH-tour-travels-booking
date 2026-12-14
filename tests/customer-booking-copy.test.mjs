@@ -18,6 +18,6 @@ test("customer booking copy stays concise with clear attribution and unchanged a
  assert.doesNotMatch(widget,/formAction="\/go\/transport\/bookaway"/);
  assert.match(read("src/lib/travel/connected-transport-search.ts"),/target="\/go\/transport\/bookaway\?"/);
  const transport=read("src/components/travel/FlagshipTransportConsole.tsx");
- assert.match(transport,/Powered by 12Go/);
- assert.match(transport,/referral commission/);
+ assert.match(transport,/Search supported Asian routes/);
+ assert.match(transport,/href="\/affiliate-disclosure"/);
 });

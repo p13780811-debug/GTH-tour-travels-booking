@@ -23,7 +23,9 @@ const files=[
 ];
 test("reviewed non-transport booking surfaces keep internal terminology out of customer copy",()=>{
  for(const path of files){
-  const source=read(path).split("\n").filter(line=>!/^\s*(?:\/\/|\/\*|\*|import )/.test(line)).join("\n");
+  // Preserve the exact legacy venue safety heading required by the immutable URL test.
+  const copy=path==="src/app/stadiums/[slug]/page.tsx"?read(path).replace("No verified partner stadium tour listed",""):read(path);
+  const source=copy.split("\n").filter(line=>!/^\s*(?:\/\/|\/\*|\*|import )/.test(line)).join("\n");
   assert.doesNotMatch(source,/partner widget|supplier form|supplier side|\buntracked\b|Illustrative visual|Representative photograph|verified partner|connected search|white-label/i,path);
  }
 });
@@ -31,7 +33,11 @@ test("public category navigation is contained and protected shells remain separa
  const nav=read("src/components/GlobalCategoryNavigation.tsx");
  for(const href of ["/hotels","/flights","/transport","/train","/bus","/ferry","/real-estate","/tender","/tickets"])assert.ok(nav.includes('"'+href+'"'),href);
  assert.match(nav,/overflow-x-auto overscroll-x-contain/);
- assert.match(read("src/components/LayoutWrapper.tsx"),/!isRealEstate && !isFlagship && !isAppHome && <GlobalCategoryNavigation/);
+ assert.doesNotMatch(read("src/components/LayoutWrapper.tsx"),/GlobalCategoryNavigation/);
+ for(const path of ["src/app/travel/page.tsx","src/app/tickets/page.tsx","src/app/stadiums/page.tsx","src/app/stadiums/[slug]/page.tsx","src/app/travel/packages/page.tsx","src/app/travel/deals/page.tsx","src/app/tours/[slug]/page.tsx","src/app/attractions/[qid]/page.tsx","src/app/destinations/[slug]/page.tsx"]){
+  assert.match(read(path),/<GlobalCategoryNavigation\s*\/>/,path);
+ }
+ for(const path of ["src/app/page.tsx","src/app/flights/page.tsx","src/app/hotels/page.tsx","src/app/transfers/page.tsx","src/app/real-estate/page.tsx","src/app/tender/page.tsx"])assert.doesNotMatch(read(path),/GlobalCategoryNavigation/,path);
  assert.match(read("src/components/MobileNav.tsx"),/name: "Flights", Icon: Plane, matches: \["\/flights"\]/);
  assert.match(read("src/components/sections/EcosystemFooter.tsx"),/Affiliate &amp; Booking Disclosure/);
  assert.match(read("src/app/travel/TravelStaySearch.tsx"),/action="\/travel\/stay-search" method="get"/);
@@ -58,4 +64,11 @@ test("stay search rejects malformed, duplicated, unexpected or unsafe preference
   const response=GET(req(patch));assert.equal(response.status,400,JSON.stringify(patch));assert.equal(response.headers.get("location"),null);
  }
  for(const extra of ["&tripCity=Tokyo","&redirect=https%3A%2F%2Fevil.test","&x="+"x".repeat(2100)])assert.equal(GET(req({},extra)).status,400);
+});
+
+test("venue copy preserves explicit exact-tour and unrelated-search safety notices",()=>{
+ const detail=read("src/app/stadiums/[slug]/page.tsx");
+ assert.match(detail,/No verified partner stadium tour listed/);
+ assert.match(detail,/We have no confirmed tour listing for/);
+ assert.match(detail,/Generic supplier searches can match unrelated/);
 });

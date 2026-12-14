@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import EventShockwave from "@/components/intelligence/EventShockwave";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import type {Metadata} from "next";
@@ -51,6 +52,7 @@ export default async function AttractionDetail({params}:Props){
  itemListElement:[{"@type":"ListItem",position:1,name:"Tours & Activities",item:siteUrl("/tours")},
  {"@type":"ListItem",position:2,name:item.name,item:siteUrl("/attractions/"+qid)}]};
  return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
  {index&&<JsonLd data={breadcrumb}/>}
  <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 md:py-14">
 <header data-travel-hero="true">

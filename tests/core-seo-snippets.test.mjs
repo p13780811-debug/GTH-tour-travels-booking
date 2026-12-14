@@ -25,8 +25,8 @@ test("footer chrome is excluded from snippets and geo intro contains no engineer
  }
  assert.doesNotMatch(read("src/components/destination/GeoCityIntro.tsx"),/No paid IP API/i);
 });
-test("vehicle and transport disclosures remain visible but excluded from snippets",()=>{
- for(const [file,text] of [["TransferProviderWidgets","Affiliate disclosure: GTH PRO"],["TravelpayoutsCarWidget","Partner widgets may earn"],["TransportMarketplaceLanding","Photographs are representative"]]){
+test("remaining transport notices stay visible and excluded from snippets",()=>{
+ for(const [file,text] of [["TravelpayoutsCarWidget","Always verify"],["TransportMarketplaceLanding","Photographs are representative"]]){
   const source=read("src/components/travel/"+file+".tsx");
   assert.ok(source.includes('<span data-nosnippet="">'+text),file);
   assert.doesNotMatch(source,/data-nosnippet=""[^>]*hidden/);

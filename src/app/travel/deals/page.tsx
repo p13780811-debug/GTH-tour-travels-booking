@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import type {Metadata} from "next";
 import TravelSectionNav from "@/components/travel/TravelSectionNav";
 import MarketplaceDeals from "@/components/mobile/MarketplaceDeals";
@@ -9,5 +10,6 @@ export const metadata:Metadata={
  alternates:{canonical:"/travel/deals"}
 };
 export default function TravelDealsPage(){
- return <main><TravelSectionNav/><div id="partner-offers"><MarketplaceDeals wall/></div><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
+ return <main>
+  <GlobalCategoryNavigation/><TravelSectionNav/><div id="partner-offers"><MarketplaceDeals wall/></div><DealsDiscovery promos={activeApprovedKlookPromos()}/></main>;
 }

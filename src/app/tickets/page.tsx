@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import {FlagshipHubRail} from "@/components/mobile/LuxuryMarketplace";
 import TicketsHero from "./TicketsHero";
 import type {Metadata} from "next";
@@ -18,6 +19,7 @@ export const metadata:Metadata={
 // The directory is static; only the local browser search depends on the URL.
 export default function TicketsPage(){
  return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
     <TicketsHero/>
     <FlagshipHubRail/>
   <TravelSectionNav/>

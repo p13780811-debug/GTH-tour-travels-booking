@@ -61,8 +61,8 @@ test("Eden Gardens Kolkata and all unreviewed stadiums never redirect to unrelat
  assert.ok(discovery.matchReviewedStadiums("Kolkata").some(v=>v.slug==="eden-gardens"));
  assert.ok(!discovery.matchReviewedStadiums("Eden Gardens stadium tour").some(v=>v.city==="Eden"));
  assert.equal(venues.findStadium("eden-gardens").tickets.url,"https://www.cricketassociationofbengal.com/notice.php");
- assert.match(detail,/We have no confirmed tour listing for/);
- assert.match(detail,/General searches can match unrelated/);
+ assert.match(detail,/No verified partner stadium tour listed/);
+ assert.match(detail,/Generic supplier searches can match unrelated/);
  assert.match(ui,/No exact reviewed partner stadium product/);
  assert.match(ui,/\/stadiums\/eden-gardens/);
 });
