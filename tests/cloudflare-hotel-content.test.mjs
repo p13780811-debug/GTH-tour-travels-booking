@@ -88,3 +88,9 @@ test("flight-only cache reads never refill or reserve on cold, stale, expired or
  now+=2*86400000;const stale=await a.object.fetch(flightReq());assert.equal((await stale.json()).items.length,1);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
  now+=7*86400000;const expired=await a.object.fetch(flightReq());assert.equal((await expired.json()).items.length,0);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
 });
+
+test("content parser preserves supplier property classification without guessing missing types",()=>{
+ const core=load("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds});
+ const result=core.parseNuiteeHotels({data:[{...profile("Kolkata","IN","lp12345"),hotelTypeId:206},{...profile("Kolkata","IN","lp12346"),hotelTypeId:"204"},profile("Kolkata","IN","lp12347")]},"IN","Kolkata");
+ assert.equal(result.items[0].hotelTypeId,206);assert.equal(result.items[1].hotelTypeId,undefined);assert.equal(result.items[2].hotelTypeId,undefined);
+});
