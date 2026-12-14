@@ -29,7 +29,7 @@ export function GET(request:Request){
     const stay=resolveHotelRoute({useOwnerCatalogue:true,destination:city,countryCode:country,checkIn:checkin,checkOut:checkout,adults,currency});
     if(stay.status==="invalid")return invalid();
     if(stay.status==="ready")return new Response(null,{status:303,headers:{Location:stay.url,"Cache-Control":"no-store"}});
-    return redirectTo("/hotels",{view:"booking",city,country,checkin,checkout,adults,currency},"#hotel-booking-experience");
+    return invalid(); // Saved fallback never sends an unmapped city through another search.
   }
   if(mode==="flights"){
     const query={origin:get("origin").toUpperCase(),destination:get("destination").toUpperCase(),departDate:get("departDate"),returnDate:get("returnDate"),people:get("people")};

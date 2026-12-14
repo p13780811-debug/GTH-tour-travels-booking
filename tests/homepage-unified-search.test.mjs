@@ -47,3 +47,14 @@ test("saved hotel search reuses the native accessible city selector with automat
  assert.match(field,/mergeMarketplacePlaces\(reviewed,localMarketplacePlaces/);
  assert.doesNotMatch(home+travel,/ctx\.api\.places\.search|\/v3\.0\/data\/places/);
 });
+
+test("worldwide booking keeps the official SDK direct navigation and the saved form is limited to reviewed IDs",()=>{
+ const widget=read("src/components/hotel/WorldwideStayWidget.tsx"),home=read("src/components/home/HomepageSearchConsole.tsx"),field=read("src/components/mobile/MarketplacePlaceField.tsx"),hotel=read("src/components/hotel/HotelOptionSelector.tsx");
+ assert.match(widget,/sdk\.SearchBar\.create\(\{selector:/);
+ assert.doesNotMatch(widget,/onSearchClick\s*:|window\.location\.assign\(|\/api\/hotels\/booking/);
+ assert.match(home,/extraPlaces=\{reviewedHotelPlaces\} reviewedOnly/);
+ assert.match(field,/if\(reviewedOnly\|\|picked/);
+ assert.doesNotMatch(hotel,/if\(confirmedFallback\)|press Find rooms again/);
+ const response=request({mode:"stays",city:"Varanasi",country:"IN",checkin:day(5),checkout:day(8),adults:"2",currency:"INR"});
+ assert.equal(response.status,400);
+});

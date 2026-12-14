@@ -50,7 +50,7 @@ export default function HomepageSearchConsole({countries}:{countries:readonly {c
       {mode==="stays"?<WorldwideStayWidget fallback={<form action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input type="hidden" name="mode" value="stays"/>
 
-          <MarketplacePlaceField name="city" label="Destination" field={field} placeholder="Where are you going?" extraPlaces={reviewedHotelPlaces} onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
+          <MarketplacePlaceField name="city" label="Destination" field={field} placeholder="Choose a saved destination" extraPlaces={reviewedHotelPlaces} reviewedOnly onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
           <label className={textLabel}>Country<input value={countries.find(item=>item.code===country)?.name??country} readOnly placeholder="Selected automatically" className={field}/></label>
           <label className={textLabel}>Check-in<input type="date" name="checkin" required className={field}/></label>
           <label className={textLabel}>Check-out<input type="date" name="checkout" required className={field}/></label>
