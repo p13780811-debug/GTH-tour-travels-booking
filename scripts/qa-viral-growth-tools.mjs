@@ -56,7 +56,7 @@ try{
  await page.getByRole("heading",{name:"Plan a trip with friends"}).waitFor({timeout:20000});
  // A Next.js dev SSR form can paint before event handlers hydrate.
  await page.waitForLoadState("networkidle",{timeout:30000}).catch(()=>{});
- await page.getByLabel("Destination city").fill("Kolkata");
+ await page.locator('[aria-label="Group trip invitation"]').getByLabel("Destination city",{exact:true}).fill("Kolkata");
  await page.evaluate(()=>{window.__shared="";window.open=(url)=>{window.__shared=String(url);return null;};});
  const send=page.getByRole("button",{name:"Share Match / Trip Plan with Friends"});
  let share="";

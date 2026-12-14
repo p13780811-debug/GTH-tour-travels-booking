@@ -1,5 +1,6 @@
 import MediaCredits from "@/components/media/MediaCredits";
 import {TRAVEL_EDITORIAL} from "@/lib/media/mediaRegistry";
+import {FLIGHT_DESTINATIONS,EXPERIENCE_COLLECTIONS} from "@/lib/travel/travel-editorial";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import type {MediaCategory} from "@/lib/media/mediaRegistry";
 import {MODULE_HEROES,isIllustrativeVisual} from "@/lib/destinations/visual-media";
@@ -46,7 +47,7 @@ const additional = [
 ] as const;
 
 export default function TravelHomePage() {
- const media=createMediaResolverSession([MODULE_HEROES.travel.image,TRAVEL_EDITORIAL.paris,TRAVEL_EDITORIAL.flights]);
+ const media=createMediaResolverSession([MODULE_HEROES.travel.image,TRAVEL_EDITORIAL.paris,TRAVEL_EDITORIAL.flights,...FLIGHT_DESTINATIONS.map(item=>item.image),...EXPERIENCE_COLLECTIONS.map(item=>item.image)]);
  const categories:Record<string,MediaCategory>={"/travel/packages":"travel","/cruises":"cruises","/flights":"flights","/hotels":"hotel","/tours":"tour","/destinations":"destination","/transfers":"transfers","/cars":"cars","/insurance":"insurance"};
  const cards=services.map(service=>({...service,photo:media.resolve({slug:service.href,category:categories[service.href]??"travel",existingEditorial:[service.img],alt:service.name})}));
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -79,7 +80,7 @@ export default function TravelHomePage() {
           <div className="relative aspect-[16/10] overflow-hidden">
             {photo?<Image src={photo.url} alt={isIllustrativeVisual(photo.url)?"":photo.alt} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105"/>:<div className="absolute inset-0 flex items-center justify-center text-[var(--text-soft)]"><Icon size={28} aria-hidden="true"/></div>}
             {photo&&isIllustrativeVisual(photo.url)&&<span className="absolute top-2 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Travel inspiration</span>}
-            
+
             <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--text)]"><Icon size={15}/> {label}</span>
           </div>
           <div className="p-5 md:p-6"><h3 className="flex items-center justify-between gap-2 text-xl font-bold">{name}<ArrowUpRight size={20}/></h3><p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">{detail}</p><span className="gold-text mt-5 inline-flex items-center gap-2 text-sm font-semibold">Open {name} <ArrowRight size={16}/></span></div>
