@@ -149,7 +149,7 @@ export default function FlagshipHome() {
       <section aria-label="GTH PRO app and Research Desk shortcuts"
         className="relative z-10 border-y border-[var(--flag-edge)] bg-[var(--flag-navy)] px-3 py-3 sm:py-4">
         <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
-          <Link href="/app" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
+          <Link href="/app" className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
             Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
           </Link>
           <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--flag-edge)] px-2 py-3 text-center text-xs font-bold text-[var(--flag-gold)] sm:text-sm">
