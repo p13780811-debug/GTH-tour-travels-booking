@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {ArrowUpRight,Compass,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
+import {ArrowUpRight,MapPin,Plane,ShieldCheck,Luggage,Wifi} from "lucide-react";
 import {resolveWorldwideAirport,nearbyWorldwideAirports} from "@/lib/flights/worldwide-airports.server";
 import {airportByCode} from "@/lib/travel/nuiteeAirportDirectory";
 import {buildPartnerSearch,partnerSearchHref} from "@/lib/travel/partner-search";
@@ -27,7 +27,7 @@ export function flightArrivalActivitiesHref(airport:Awaited<ReturnType<typeof re
  if(target&&new URL(target).pathname.endsWith("/1-things-to-do/"))return reviewed;
  return buildPartnerSearch({kind:"activities",destination:city+" "+country,category:"tours and activities"});
 }
-export default async function FlightArrivalMarketplace({context,surface,children,banners}:{banners?:Record<"transfers"|"cars"|"train",React.ReactNode>;children?:React.ReactNode;context:FlightComparison|null;surface:ComparisonSurface}){
+export default async function FlightArrivalMarketplace({context,surface,children,banners}:{banners?:Partial<Record<"transfers"|"cars"|"train"|"tours",React.ReactNode>>;children?:React.ReactNode;context:FlightComparison|null;surface:ComparisonSurface}){
  const validOrigin=context&&await resolveWorldwideAirport(context.origin).catch(()=>null);
  const airport=validOrigin?await resolveWorldwideAirport(context?.destination).catch(()=>null):null;
  const other=airport?await nearbyWorldwideAirports(airport.code).catch(()=>[]):[];
@@ -61,7 +61,7 @@ export default async function FlightArrivalMarketplace({context,surface,children
     <a href={cars} target="_blank" rel="noopener noreferrer sponsored" className={external}>Find cars at {airport.code}<ArrowUpRight size={15} aria-hidden="true"/></a>
    </article>}
    {tours&&<article className={tile}>
-    <Compass size={48} className="my-6 text-[var(--gold)]" aria-hidden="true"/>
+    {banners?.tours}
     <h3 className="font-bold">Explore {airport.city||airport.name}</h3>
     <p className={benefit}>Discover local highlights and guided walks.</p>
     <a href={tours} target="_blank" rel="noopener noreferrer sponsored" className={external}>Tours &amp; activities<ArrowUpRight size={15} aria-hidden="true"/></a>
