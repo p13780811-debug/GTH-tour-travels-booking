@@ -21,7 +21,8 @@ test("main Travel links target the hub while Real Estate keeps its own page", ()
  assert.match(navbar,/name: "Travel",\s*href: "\/travel"/);
  assert.match(navbar,/name: "Real Estate",\s*href: "\/real-estate"/);
  assert.match(mobile,/href: "\/flights"/);
-  assert.match(mobile,/matches: \["\/flights", "\/travel"\]/);
+ assert.match(mobile,/name: "Flights", Icon: Plane, matches: \["\/flights"\]/);
+ assert.doesNotMatch(mobile,/name: "Flights"[^\n]*matches: \[[^\]]*"\/travel"/);
  assert.match(mobile,/href: "\/tender"/);
  assert.match(read("src/app/mega-aggregator/EcosystemHub.tsx"),/href: "\/travel"/);
 });

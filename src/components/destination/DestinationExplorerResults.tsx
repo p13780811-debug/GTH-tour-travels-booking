@@ -103,7 +103,7 @@ export default function DestinationExplorerResults({items,initialView,page}:Prop
         className={"relative block shrink-0 overflow-hidden bg-[var(--bg-soft)] "+(view==="list"?"aspect-[16/9] w-full sm:w-[220px] sm:self-start":"aspect-[16/9] w-full")}>
        <DestinationDirectoryVisual visual={visual} identity={item.slug+"|"+(item.countryCode||item.country||"")} title={item.title} alt={item.resolvedPhoto?.subject} sizes={view==="list"?"(max-width: 640px) 100vw, 220px":"(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"} className="object-cover transition-transform duration-300 group-hover:scale-[1.035]"/>
        <span className="absolute bottom-2 left-2 rounded-lg bg-black/75 px-2 py-1 text-[10px] font-semibold text-white">{isGuide?"Editorial guide":"Destination directory"}</span>
-       {visual&&isIllustrativeVisual(visual)&&<span className="absolute top-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+       {visual&&isIllustrativeVisual(visual)&&<span className="absolute top-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Destination illustration</span>}
       </Link>}
       <div className="flex min-w-0 flex-1 flex-col p-4">
        <div className="flex items-start justify-between gap-2">
@@ -170,7 +170,7 @@ export default function DestinationExplorerResults({items,initialView,page}:Prop
      <Link href={destinationDetailHref(item)} className="mt-4 inline-flex min-h-10 items-center gap-1 text-xs font-semibold underline"><BookOpen size={14}/> Open guide</Link>
     </div>)}
    </div>
-   <p className="px-4 pb-5 text-xs leading-5 text-[var(--text-soft)] sm:px-6">Private notes stay on this device. Editorial geography and images do not prove accommodation availability, ticket inventory, provider partnership or AI verification.</p>
+   <p className="px-4 pb-5 text-xs leading-5 text-[var(--text-soft)] sm:px-6">Private notes stay on this device. Destination images are for inspiration. Confirm accommodation and ticket availability before booking.</p>
   </dialog>
  </>;
 }

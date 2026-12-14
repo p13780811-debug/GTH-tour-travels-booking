@@ -84,7 +84,7 @@ export default function EcosystemHeroCarousel({embedded=false,gateway=false}:{em
           </div>
         ))}
         <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2"><Link data-hero-module-link="true" href={items[active].href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)]">Open {items[active].name} hub <span aria-hidden="true">↗</span></Link><button type="button" aria-label={manualPause?"Resume automatic hero":"Pause automatic hero"} aria-pressed={manualPause} disabled={gateway&&!hydrated} onClick={()=>setManualPause(v=>!v)} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)]">{manualPause?"Play":"Pause"}</button></div>
-        {(gateway||isIllustrativeVisual(items[active].image))&&<span className="absolute top-14 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+        {(gateway||isIllustrativeVisual(items[active].image))&&<span className="absolute top-14 right-2 z-10 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Travel illustration</span>}
         <div role="group" aria-label="Select ecosystem hero image"
           className={"absolute left-1/2 z-10 flex max-w-full -translate-x-1/2 items-center gap-0 "+(embedded?"bottom-10":"bottom-14")}>
           {items.map((slide,index)=>(

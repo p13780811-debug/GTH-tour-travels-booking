@@ -1,3 +1,4 @@
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {venueVisual} from "@/lib/destinations/visual-media";
 import {LUXURY_VISUALS} from "@/lib/destinations/visual-media";
@@ -36,6 +37,7 @@ export default function StadiumsPage() {
     sport:event.sport,venueSlug:venue.slug,officialUrl:event.url,
   }))).sort((a,b)=>a.starts.localeCompare(b.starts));
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
+  <GlobalCategoryNavigation/>
     <ModuleHomeHero module="Sports & events" title="Global stays & match hospitality" subtitle="Discover venues, match passes and the journey around the event." image={LUXURY_VISUALS.tickets} links={[["Find stays","/hotels"],["Match tickets","/tickets/sports"],["Flights","/flights"],["Packages","/travel/packages"]]}><TicketSearchPanel/></ModuleHomeHero>
     <FlagshipHubRail mediaUrls={hubMedia}/>
     <TravelSectionNav/>
@@ -44,7 +46,7 @@ export default function StadiumsPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">GTH PRO · Sports & live events</p>
         <h1 className="mt-4 text-3xl font-bold sm:text-5xl">Your next stadium trip starts here.</h1>
         <p className="mt-4 max-w-3xl leading-7 text-[var(--text-soft)]">Find a venue, explore its official calendar and seating information, then plan your journey. Selected venues also have partner links for game tickets or guided experiences.</p>
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-[var(--text-soft)]">Event organizers and suppliers confirm dates, available seats, final prices and ticket terms. Check whether your selected product includes event admission.</p>
+        <p className="mt-4 max-w-3xl text-sm leading-6 text-[var(--text-soft)]">Event organizers and ticket sellers confirm dates, available seats, final prices and ticket terms. Check whether your selected product includes event admission.</p>
       </header>
       <nav aria-label="Explore stadium tickets" className="mt-5 flex flex-wrap gap-3">
         <Link href="/tickets" className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold">Worldwide ticket finder</Link>
@@ -59,7 +61,7 @@ export default function StadiumsPage() {
         <header>
           <h2 id="stadium-exact-offers-heading" className="text-2xl font-bold sm:text-3xl">Reviewed event & club experiences</h2>
           <p className="mt-2 max-w-4xl text-sm leading-6 text-[var(--text-soft)]">
-            These are specific, source-reviewed listings with their existing GTH PRO affiliate tracking.
+            Explore specific venue experiences and event listings.
             A stadium tour is not a match ticket. Select the correct experience and verify all dates,
             seats, prices and included admission with the provider before paying.
           </p>
@@ -90,8 +92,8 @@ export default function StadiumsPage() {
       <StadiumDirectory venues={stadiums} mediaUrls={venueMedia}/>
       <StadiumTicketDestinations/>
       <footer className="mt-8 text-sm leading-6 text-[var(--text-soft)]">
-        <p>Some experience links are affiliate links. GTH PRO may earn a commission when a qualifying booking is completed.</p>
-        <Link href="/affiliate-disclosure" className="mt-2 inline-flex min-h-11 items-center underline">Read affiliate disclosure</Link>
+        <p>Check the event, included admission and booking conditions before payment.</p>
+        <Link href="/affiliate-disclosure" className="mt-2 inline-flex min-h-11 items-center underline">Booking information</Link>
       </footer>
     </div>
   </main>;

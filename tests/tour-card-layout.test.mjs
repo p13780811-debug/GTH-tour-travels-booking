@@ -35,7 +35,7 @@ test("all illustrative card images are existing high-byte-size local source file
 test("partner strip precedes category strip and Tiqets, followed by real listings", () => {
   const source = read("src/components/tours/TourAffiliateMarketplace.tsx");
   const page = read("src/components/tours/ToursExplorer.tsx");
-  const first = source.indexOf('<TourCarousel label="Tour booking partners">');
+  const first = source.indexOf('<TourCarousel label="Tour booking options">');
   const second = source.indexOf('<TourCarousel label="Tour experience categories">');
   const third = source.indexOf("<TiqetsPartnerWidgets city={search.city} currency={search.currency} />");
   assert.ok(first >= 0 && first < second && second < third);

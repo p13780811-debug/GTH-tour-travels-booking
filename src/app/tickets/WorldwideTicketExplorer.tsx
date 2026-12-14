@@ -89,7 +89,7 @@ export default function WorldwideTicketExplorer({initialCategory="",initialQuery
      <h2 id="worldwide-ticket-search-title" className={compact?"mt-2 text-base! font-semibold!":"mt-3 text-2xl font-bold sm:text-3xl"}>{compact?"Discover event sources":"Find where to look for your next ticket"}</h2>
      <p className="mt-3 max-w-4xl text-sm leading-6 text-[var(--text-soft)]">
        Search our curated official ticket offices, event platforms, organizer calendars and venue guides.
-       We keep useful non-affiliate links too. This is a source directory, not a live inventory of every event, seat or price.
+       Explore event and venue options. Current seats and prices are confirmed with the seller.
      </p>
      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
        <label className="text-sm font-semibold">Event, artist, team, city or venue
@@ -132,7 +132,7 @@ export default function WorldwideTicketExplorer({initialCategory="",initialQuery
    {mode!=="matching"&&query&&<p className="mt-4 text-sm leading-6 text-[var(--text-soft)]">If you searched for a specific artist or match, open a suitable source and search that event there. We cannot verify that a particular event is on sale without a licensed listing feed.</p>}
    <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">
      Organizer and seller sites control tickets, delivery, refunds, dates and fees. A schedule or tour is not a match ticket.
-     Always check the exact event and seller before payment. No new API, database request, or automatic supplier redirect is used.
+     Always check the exact event, date and seller before payment.
    </p>
  </section>;
 }

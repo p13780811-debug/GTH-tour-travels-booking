@@ -37,7 +37,8 @@ test("tour partner marketplace includes actual publisher-provided affiliate hand
   }
   assert.match(content,/item=\{imageCard\(partnerCard\(item\),"partner"\)\}/);
   assert.match(content, /rel="noopener noreferrer sponsored"/);
-  assert.match(content, /GTH PRO does not issue tickets/);
+  assert.match(content, /href="\/affiliate-disclosure"[^>]*>Booking information<\/Link>/);
+  assert.match(source("src/app/affiliate-disclosure/page.tsx"), /process payments, issue bookings and handle changes, cancellations and refunds under its own terms/);
   assert.doesNotMatch(content, /Math\.random|guaranteed price|instant booking/i);
 });
 

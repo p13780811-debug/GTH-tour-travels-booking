@@ -20,7 +20,7 @@ export default function DestinationCard({destination}: {destination:DestinationC
    <Link href={destinationDetailHref(destination)} className="flex flex-1 flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]">
    {visual&&<div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[var(--bg-soft)]">
     <DestinationDirectoryVisual visual={visual} identity={destination.slug+"|"+(destination.countryCode||destination.country||"")} title={destination.title} alt={destination.resolvedPhoto?.subject} sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
-    {visual&&isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span>}
+    {visual&&isIllustrativeVisual(visual)&&<span className="absolute bottom-2 left-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Destination illustration</span>}
    </div>}
    <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
     <h3 className="line-clamp-1 text-base font-semibold">{destination.title}</h3>

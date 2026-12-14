@@ -44,9 +44,9 @@ export default function EcosystemGuideResources({slug}:{slug:string}){
  return <section className="mt-10 space-y-5" aria-label={guide.pillar+" guide resources"}>
   <div className="gth-glass rounded-2xl border border-[var(--border)] p-5 sm:p-7">
    <p className="text-xs font-bold uppercase tracking-widest text-[var(--gold)]">Research and next steps</p>
-   <h2 className="mt-2 text-xl font-bold">Useful official, GTH PRO and supplier paths</h2>
+   <h2 className="mt-2 text-xl font-bold">Useful official and GTH PRO resources</h2>
    <p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">
-    These are contextual research and booking starting points. Government sources, platform guidance and supplier bookings are separate.
+    These are contextual research and booking starting points. Government information, editorial guidance and booking services are separate.
     Final prices, tickets, hotel rooms, bids and property status are never guaranteed by an article.
    </p>
    <nav aria-label="Guide related resources" className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -67,36 +67,34 @@ export default function EcosystemGuideResources({slug}:{slug:string}){
   </div>
   {guide.pillar==="Travel"&&
    <div className="gth-glass rounded-2xl border border-[var(--border)] p-5 sm:p-7">
-    <h2 className="text-xl font-bold">Existing travel partners and booking options</h2>
+    <h2 className="text-xl font-bold">Travel planning and booking options</h2>
     <p className="mt-2 text-sm leading-7 text-[var(--text-soft)]">
-      Affiliate referrals, supplier search pages and embedded GTH widgets are different. Only previously configured public
-      referral destinations are listed; the provider controls actual booking, terms and availability.
+      Explore travel options and confirm actual booking terms and availability before payment.
     </p>
     <nav aria-label="Approved source paths for travel referrals" className="mt-4 grid gap-3 sm:grid-cols-2">
      {partners.map(p=>{
-       const body=<><span><strong className="text-sm">{p.name}</strong>
-       <span className="mt-1 block text-xs text-[var(--text-soft)]">{p.detail} · {p.external?"Affiliate referral":"Existing GTH supplier widget"}</span></span>
+       const body=<><span><strong className="text-sm">{p.slug==="aviasales"?"Compare flights":p.slug==="klook"?"Tours & activities":p.slug==="wegotrip"?"Audio & city walks":p.slug==="welcome"?"Airport pickups":p.slug==="yesim"?"Travel connectivity":"Explore travel options"}</strong>
+       <span className="mt-1 block text-xs text-[var(--text-soft)]">{p.external?"Continue to booking website":"Explore travel search"}</span></span>
        <ArrowUpRight size={16} className="shrink-0" aria-hidden="true"/></>;
        const css="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 hover:underline";
        return p.external?<a key={p.slug} href={p.destination} target="_blank" rel="sponsored noopener noreferrer" className={css}>{body}</a>:
         <Link key={p.slug} href={p.destination} className={css}>{body}</Link>;
      })}
      {whiteLabel&&<a href={whiteLabel} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 text-sm font-semibold hover:underline">
-      <span>GTH Worldwide Stays <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Generic hotel booking search; dates and room quotes only on supplier</span></span>
+      <span>GTH Worldwide Stays <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Choose your destination, dates and room options</span></span>
       <ArrowUpRight size={16} aria-hidden="true" className="shrink-0"/>
      </a>}
      {getYourGuide&&<a href={getYourGuide} target="_blank" rel="sponsored noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 text-sm font-semibold hover:underline">
-      <span>GTH Cruises · Explore sailings <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Referral search · not a particular cruise or guaranteed booking</span></span>
+      <span>GTH Cruises · Explore sailings <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Explore sailings and check availability</span></span>
       <ArrowUpRight size={16} aria-hidden="true" className="shrink-0"/>
      </a>}
      {klook&&<a href={klook} target="_blank" rel="sponsored noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 text-sm font-semibold hover:underline">
-      <span>GTH Experiences · Destination activities <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Tracked provider-operated handoff; supplier-controlled results</span></span>
+      <span>GTH Experiences · Destination activities <span className="mt-1 block text-xs font-normal text-[var(--text-soft)]">Explore activities and confirm dates and prices</span></span>
       <ArrowUpRight size={16} aria-hidden="true" className="shrink-0"/>
      </a>}
     </nav>
     <p className="mt-4 text-xs leading-6 text-[var(--text-soft)]">
-     Eligible referral purchases may generate commission. Not every connected provider has an individually verified deep link on GTH PRO.
-     Read the <Link href="/affiliate-disclosure" className="underline">affiliate disclosure</Link>.
+     Some destinations require selection on the booking site. <Link href="/affiliate-disclosure" className="underline">Booking information</Link>.
     </p>
    </div>}
   <div className="gth-glass rounded-2xl border border-[var(--border)] p-5 sm:p-7">
@@ -116,7 +114,7 @@ export default function EcosystemGuideResources({slug}:{slug:string}){
    </nav>}
    <p className="mt-5 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
     <ShieldCheck size={16} className="mt-1 shrink-0" aria-hidden="true"/>
-    Check current details with the relevant official authority or supplier. Editorial content is not a reservation, official procurement notice or property title opinion.
+    Check current details with the relevant official authority or booking provider. Editorial content is not a reservation, official procurement notice or property title opinion.
    </p>
   </div>
  </section>;

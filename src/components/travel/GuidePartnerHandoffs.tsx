@@ -37,29 +37,27 @@ export default function GuidePartnerHandoffs({city}:{city:string|null}){
   <p className="text-xs font-semibold uppercase tracking-widest text-[var(--text-soft)]">Final step · Independent booking providers</p>
   <h2 id="guide-booking-handoff" className="mt-2 text-2xl font-bold">Ready to book? Choose a trusted booking path</h2>
   <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">
-   Finish your research here, then compare real options with independent partners.
-   Partner links open general supplier searches; choose your actual destination, dates,
-   travellers and product with the supplier. No availability or price is guaranteed by GTH PRO.
+   Finish your research here, then compare booking options. Choose your destination, dates,
+   travellers and experience before confirming prices and availability.
   </p>
   <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
    <Link href={hotelHref} className="flex min-h-[154px] flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 hover:border-[var(--gold)]">
     <span className="flex items-center gap-2 text-base font-bold"><Hotel size={19} aria-hidden="true"/> Search hotels</span>
-    <span className="mt-2 flex-1 text-xs leading-6 text-[var(--text-soft)]">Open the GTH Worldwide Stays booking search. Select a real supplier destination, stay dates and guests to view live hotel options.</span>
+    <span className="mt-2 flex-1 text-xs leading-6 text-[var(--text-soft)]">Open the GTH Worldwide Stays booking search. Select your destination, stay dates and guests to view live hotel options.</span>
     <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold">Find a stay <ArrowUpRight size={16} aria-hidden="true"/></span>
    </Link>
    {offers.map(({slug,title,description,Icon,href})=>
     <a key={slug} href={href} target="_blank" rel="noopener noreferrer sponsored"
       className="flex min-h-[154px] flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 hover:border-[var(--gold)]"
-      aria-label={title+" — open partner website in a new tab"}>
+      aria-label={title+" — open booking website in a new tab"}>
      <span className="flex items-center gap-2 text-base font-bold"><Icon size={19} aria-hidden="true"/>{title}</span>
      <span className="mt-2 flex-1 text-xs leading-6 text-[var(--text-soft)]">{description}. Final inventory, prices and checkout are the provider's responsibility.</span>
-     <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold">Continue to partner <ArrowUpRight size={16} aria-hidden="true"/></span>
+     <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold">Continue to booking <ArrowUpRight size={16} aria-hidden="true"/></span>
     </a>)}
   </div>
   <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">
-   <span data-nosnippet="">Affiliate disclosure: GTH PRO may earn a commission for eligible partner bookings.
-   We do not issue tickets, hotel vouchers, transfer confirmations or insurance policies.{" "}
-   <Link href="/affiliate-disclosure" className="underline">Read the full disclosure</Link>.</span>
+   <span data-nosnippet="">Tickets, hotel vouchers, transfer confirmations and insurance policies are issued by the booking provider.{" "}
+   <Link href="/affiliate-disclosure" className="underline">Booking information</Link>.</span>
   </p>
  </section>;
 }

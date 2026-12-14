@@ -1,5 +1,6 @@
-import {LUXURY_VISUALS} from "@/lib/destinations/visual-media";
-import {ModuleHomeHero,TicketSearchPanel,FlagshipHubRail} from "@/components/mobile/LuxuryMarketplace";
+import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
+import {FlagshipHubRail} from "@/components/mobile/LuxuryMarketplace";
+import TicketsHero from "./TicketsHero";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {ArrowUpRight} from "lucide-react";
@@ -18,7 +19,8 @@ export const metadata:Metadata={
 // The directory is static; only the local browser search depends on the URL.
 export default function TicketsPage(){
  return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]">
-    <ModuleHomeHero module="Tickets & events" title="Make every moment an event." subtitle="Sports, concerts, theatre and experiences, worldwide." image={LUXURY_VISUALS.tickets} links={[["Sports","/tickets/sports"],["Concerts","/tickets/concerts"],["Stadiums","/stadiums"]]}><TicketSearchPanel/></ModuleHomeHero>
+  <GlobalCategoryNavigation/>
+    <TicketsHero/>
     <FlagshipHubRail/>
   <TravelSectionNav/>
   <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
@@ -27,7 +29,7 @@ export default function TicketsPage(){
     <h1 className="mt-3 text-3xl font-bold sm:text-5xl">Worldwide Ticket Finder</h1>
     <p className="mt-4 max-w-4xl text-sm leading-7 text-[var(--text-soft)]">
      Find the right place to research tickets for sports, concerts, theatre, comedy, festivals, attractions, museums, theme parks and films.
-     Affiliate commission is not a condition for being listed. Browse our local guides first, then continue to the relevant organizer or ticket source.
+     Browse our local guides first, then continue to the relevant organizer or ticket seller.
     </p>
    </header>
    <nav aria-label="Ticket categories" className="mt-5 flex flex-wrap gap-2">
@@ -57,7 +59,7 @@ export default function TicketsPage(){
      )}
     </div>
    </section>
-   <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">This is an editorial ticket-source directory, not a licensed worldwide ticket inventory or on-site checkout. Some other GTH PRO pages contain affiliate offers; independent links here do not imply provider approval. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link></p>
+   <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">Explore event and venue guides. Current seat availability, prices and admission terms must be confirmed with the seller. <Link href="/affiliate-disclosure" className="underline">Booking information</Link></p>
   </div>
  </main>;
 }

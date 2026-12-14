@@ -253,7 +253,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       </p>
       <h1 className="mt-4 max-w-2xl text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold leading-[1.12] tracking-tight">Find your next destination. Know where to start.</h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-soft)]">Browse worldwide destinations with clear country and region context. Save your research, compare options and open the right travel services without going back.</p>
-      <div className="relative mt-4 aspect-[16/9] min-h-[160px] max-h-64 w-full overflow-hidden rounded-2xl lg:hidden"><Image src={MODULE_HEROES.destinations.image} alt="" width={3200} height={800} priority unoptimized sizes="100vw" className="h-full w-full object-cover"/><span className="absolute right-2 top-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Illustrative visual</span></div>
+      <div className="relative mt-4 aspect-[16/9] min-h-[160px] max-h-64 w-full overflow-hidden rounded-2xl lg:hidden"><Image src={MODULE_HEROES.destinations.image} alt="" width={3200} height={800} priority unoptimized sizes="100vw" className="h-full w-full object-cover"/><span className="absolute right-2 top-2 rounded bg-[var(--bg)] px-2 py-1 text-[10px] text-[var(--text)]">Destination illustration</span></div>
       <form role="search" action="/destinations/search" method="get" className="relative z-10 mx-2 -mt-6 flex max-w-xl flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2 shadow-[var(--shadow)] sm:flex-row lg:mx-0 lg:mt-5">
        {country&&<input type="hidden" name="country" value={country}/>}
        {region&&<input type="hidden" name="region" value={region}/>}
@@ -304,7 +304,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
         <div className="mt-5"><DestinationFilterForm search={search} country={countryParam} region={regionParam} sort={sort} view={view} regions={regions} countries={countries}/></div>
         <div className="mt-6 border-t border-[var(--border)] pt-4 text-xs leading-5 text-[var(--text-soft)]">
          <p className="inline-flex items-center gap-2 font-semibold text-[var(--text)]"><BadgeCheck size={15}/> Data standards</p>
-         <p className="mt-2">Country and region labels are editorial geography. Booking availability, supplier prices and AI verification are not asserted here.</p>
+         <p className="mt-2">Explore countries and regions. Confirm current availability and final prices before booking.</p>
         </div>
        </div>
       </aside>

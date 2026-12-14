@@ -48,8 +48,8 @@ export default function TiqetsPartnerWidgets({city="",currency=""}:{city?:string
         </div>
       </div>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">
-        Choose a supplier to check actual locations, dates, ticket availability, prices and cancellation conditions.
-        These links are not an on-site booking engine.
+        Explore locations, dates, ticket availability, prices and cancellation conditions.
+        Complete your reservation on the booking site.
       </p>
       <div role="group" aria-label="Ticket provider categories" className="mt-5 flex flex-wrap gap-2">
         {(["cards", "product"] as const).map(tab => (
@@ -84,8 +84,7 @@ export default function TiqetsPartnerWidgets({city="",currency=""}:{city?:string
       </div>
       <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={16} className="mt-1 shrink-0" aria-hidden="true"/>
-        Affiliate-tracked links are marked as sponsored. Some direct provider links are not affiliate-tracked.
-        GTH PRO does not confirm or issue tickets, and displayed providers are not confirmed inventory.
+        Check availability and admission terms before payment. Tickets are confirmed and issued by the seller.
       </p>
     </section>
   );

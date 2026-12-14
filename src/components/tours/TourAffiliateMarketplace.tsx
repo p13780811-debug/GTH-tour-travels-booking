@@ -106,7 +106,7 @@ function TourImageCard({ item }: { item: CardItem }) {
           {item.category || item.description}
         </span>
         <span className="mt-auto pt-2 text-[10px] font-medium text-[var(--text-soft)]">
-          {item.action || (item.category ? item.description : "Explore partner options")}
+          {item.action || (item.category ? item.description : "Explore experiences")}
         </span>
       </span>
     </>
@@ -143,13 +143,13 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
             GTH Experiences · Global {mode.label.toLowerCase()} discovery
           </h2>
           <p className="mt-2 max-w-3xl text-xs leading-5 text-[var(--text-soft)]">
-            Browse established travel partners. Supplier bookings and availability are managed outside GTH PRO.
+            Discover experiences and check current availability before booking.
           </p>
         </div>
-        <Link href="/affiliate-disclosure" className="text-xs text-[var(--text-soft)] underline">Affiliate disclosure</Link>
+        <Link href="/affiliate-disclosure" className="text-xs text-[var(--text-soft)] underline">Booking information</Link>
       </div>
 
-      <TourCarousel label="Tour booking partners">
+      <TourCarousel label="Tour booking options">
         {partners.filter(item=>basePath==="/activities"||item.name!=="Tiqets"&&item.name!=="Go City").map((item) => <TourImageCard key={item.name} item={imageCard(partnerCard(item),"partner")} />)}
       </TourCarousel>
 
@@ -170,8 +170,7 @@ export default function TourAffiliateMarketplace({search=EMPTY_TOUR_SEARCH,baseP
       <p className="mt-5 flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
         <ShieldCheck size={17} className="mt-1 shrink-0" aria-hidden="true" />
         Destination imagery is illustrative, not a listing or confirmed tour offer.
-        All program links and embedded widgets lead to independent suppliers. GTH PRO does not issue tickets,
-        reserve provider inventory or guarantee tour availability, pricing, language support or cancellations.
+        Confirm tour availability, pricing, language support and cancellation terms with the booking provider.
       </p>
     </section>
   );

@@ -9,9 +9,9 @@ import { BriefcaseBusiness, Building2, Home, Hotel, Plane, Ticket, TrainFront } 
 /** Specialist navigation and the five-action mobile app home dock. */
 const items = [
   { href: "/app", appHref: "/app", name: "Home", Icon: Home, matches: ["/app"] },
-  { href: "/flights", appHref: "/app/flights", name: "Flights", Icon: Plane, matches: ["/flights", "/travel"] },
+  { href: "/flights", appHref: "/app/flights", name: "Flights", Icon: Plane, matches: ["/flights"] },
   { href: "/hotels", appHref: "/app/hotels", name: "Hotels", Icon: Hotel, matches: ["/hotels"] },
-  { href: "/transport", appHref: "/transport", name: "Transport", Icon: TrainFront, matches: ["/transport", "/train", "/bus", "/ferry"] },
+  { href: "/transport", appHref: "/transport", name: "Transport", Icon: TrainFront, matches: ["/transport", "/train", "/bus", "/ferry", "/cars", "/transfers"] },
   { href: "/real-estate", appHref: "/app/property", name: "Property", Icon: Building2, matches: ["/real-estate"] },
   { href: "/tender", appHref: "/app/tenders", name: "Tenders", Icon: BriefcaseBusiness, matches: ["/tender"] },
   { href: "/tickets", appHref: "/app/services/tickets", name: "Tickets", Icon: Ticket, matches: ["/tickets", "/stadiums"] },
