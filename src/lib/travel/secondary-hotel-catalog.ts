@@ -38,8 +38,15 @@ export async function getSecondaryHotelSnapshot(country:string,city:string,scope
  const s=scope(country,city,1);if(!s.city)return null;
  const now=Date.now();
  if(now>=renewAt&&now>=retryAt){
-  if(!pending){pending=unstable_cache(()=>readFresh(scope,parse),["gth-secondary-hotel-catalog-v1"],{revalidate:604800})().then(batch=>{memory=batch;renewAt=Date.now()+WEEK;return batch;}).catch(error=>{retryAt=Date.now()+DAY;throw error;}).finally(()=>{pending=undefined;});}
-  try{await pending;}catch{/* Keep the last successfully read static catalog. */}
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+   // Worker cache APIs may be unavailable on Access-protected preview. Keep
+   // only fulfilled public data across requests, never a request-owned promise.
+   try{const batch=await readFresh(scope,parse);memory=batch;renewAt=Date.now()+WEEK;retryAt=0;}
+   catch{retryAt=Date.now()+DAY;if(!memory)throw Error("Secondary hotel catalogue unavailable");}
+  }else{
+   if(!pending){pending=unstable_cache(()=>readFresh(scope,parse),["gth-secondary-hotel-catalog-v1"],{revalidate:604800})().then(batch=>{memory=batch;renewAt=Date.now()+WEEK;return batch;}).catch(error=>{retryAt=Date.now()+DAY;throw error;}).finally(()=>{pending=undefined;});}
+   try{await pending;}catch{/* Keep the last successfully read static catalog. */}
+  }
  }
  const entry=memory?.[s.key];return entry?{...entry.page,stale:Date.now()-entry.checkedAt>=DAY}:null;
 }

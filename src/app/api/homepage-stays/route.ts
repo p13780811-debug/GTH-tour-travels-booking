@@ -8,8 +8,8 @@ export async function GET(request:Request){
  const country=markets[city as keyof typeof markets];
  const now=new Date(),dates=cardStay(now);
  try{
-  const data=await getCachedFlightHotelProfiles(country,city).catch(()=>({items:[],hasMore:false}));
+  const data=await getCachedFlightHotelProfiles(country,city);
   const items=buildHotelProfileCards(data.items,city,country,{checkin:dates.checkin,checkout:dates.checkout,occupancies:[{adults:2,children:[]}],currency:"INR"},now).filter(p=>p.image).slice(0,8).map(({id,name,city,image,href})=>({id,name,city,image,href}));
   return Response.json({items},{headers:{"Cache-Control":items.length?"public, max-age=300, s-maxage=3600":"no-store","X-Content-Type-Options":"nosniff"}});
- }catch{return Response.json({items:[]},{headers:{"Cache-Control":"no-store"}});}
+ }catch{return Response.json({items:[],unavailable:true},{status:503,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}
 }

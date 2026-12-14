@@ -30,3 +30,10 @@ test("homepage local photos use the same optimized delivery as the working hero"
  assert.match(source,/src=\{photo\.url\}/);
  assert.match(source,/src=\{card\.photo\.url\}/);
 });
+
+test("both supplier rails load when visible, distinguish errors, and offer an explicit retry",()=>{
+ const ui=read("src/components/home/HomepageSupplierRails.tsx");
+ assert.match(ui,/new IntersectionObserver/);assert.doesNotMatch(ui,/if\(kind!=="hotel"\|\|!anchor\.current/);
+ assert.match(ui,/setUnavailable\(true\)/);assert.match(ui,/setRetry\(v=>v\+1\)/);
+ const route=read("src/app/api/homepage-stays/route.ts");assert.match(route,/unavailable:true/);assert.match(route,/status:503/);
+});
