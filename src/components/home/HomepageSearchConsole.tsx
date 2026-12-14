@@ -3,6 +3,7 @@
 import {useState} from "react";
 import {Hotel, Plane, Route, Building2, FileSearch, Ticket, TrainFront, BusFront, CarFront, MapPin, Search, ChevronDown} from "lucide-react";
 import Link from "next/link";
+import WorldwideStayWidget from "@/components/hotel/WorldwideStayWidget";
 import {HOTEL_DESTINATIONS} from "@/lib/travel/hotel-routing";
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
 
@@ -44,16 +45,19 @@ export default function HomepageSearchConsole({countries}:{countries:readonly {c
       <div role="group" aria-label="Search categories" className="grid grid-cols-3 gap-2 md:grid-cols-6">
         {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>choose(id)} className={(mode===id?"border-[var(--gold)] text-[var(--gold)]":"border-[var(--border)] text-[var(--text)]")+" border bg-[var(--card)] flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-semibold md:text-sm"}><Icon size={17} className="shrink-0" aria-hidden="true"/>{label}</button>)}
       </div>
-      <form key={mode} action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(110px,1fr))]">
-        <input type="hidden" name="mode" value={mode}/>
-        {mode==="stays"&&<>
+      {mode==="stays"?<WorldwideStayWidget fallback={<form action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <input type="hidden" name="mode" value="stays"/>
+
           <label className={textLabel}>Destination<input autoComplete="off" name="city" list="home-stay-destinations" required maxLength={80} placeholder="Where are you going?" className={field}/><datalist id="home-stay-destinations">{HOTEL_DESTINATIONS.filter(row=>row[1]===country).map(row=><option key={row[2]} value={row[0]}/>)}</datalist></label>
           <label className={textLabel}>Country<select name="country" value={country} onChange={e=>setCountry(e.target.value)} required className={field}>{countries.map(({code,name})=><option key={code} value={code}>{name}</option>)}</select></label>
           <label className={textLabel}>Check-in<input type="date" name="checkin" required className={field}/></label>
           <label className={textLabel}>Check-out<input type="date" name="checkout" required className={field}/></label>
           <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={2} required className={field}/></label>
           <label className={textLabel}>Currency<select name="currency" defaultValue="INR" className={field}>{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>
-        </>}
+
+        <button type="submit" className="gth-btn-gold min-h-12 rounded-xl px-4 font-semibold">Find rooms</button>
+      </form>}/>:<form key={mode} action="/home-search" method="get" className="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(110px,1fr))]">
+        <input type="hidden" name="mode" value={mode}/>
         {mode==="flights"&&<>
           <label className={textLabel}>From (airport code)<input name="origin" required maxLength={3} pattern="[A-Za-z]{3}" placeholder="BOM" className={field}/></label>
           <label className={textLabel}>To (airport code)<input name="destination" required maxLength={3} pattern="[A-Za-z]{3}" placeholder="DXB" className={field}/></label>
@@ -70,7 +74,7 @@ export default function HomepageSearchConsole({countries}:{countries:readonly {c
         </>}
         {(mode==="estate"||mode==="tenders"||mode==="tickets")&&<label className={textLabel}>{mode==="estate"?"City or property":mode==="tenders"?"Tender keyword or location":"Event, team, city or venue"}<input name="q" required maxLength={100} type="search" className={field}/></label>}
         <button type="submit" className="gth-btn-gold flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold"><Search size={18} aria-hidden="true"/>Search</button>
-      </form>
+      </form>}
     </div>
     <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-sm">{[{label:"Tours & activities",href:"/tours"},{label:"Holiday packages",href:"/travel/packages"},{label:"Cruises",href:"/cruises"},{label:"Travel offers",href:"/travel/deals"},{label:"Ferries",href:"/transport?mode=ferry"},{label:"Travel protection",href:"/insurance"}].map(item=><Link key={item.href} href={item.href} prefetch={false} className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--text)]">{item.label}</Link>)}</div>
   </section>;

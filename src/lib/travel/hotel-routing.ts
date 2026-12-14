@@ -120,6 +120,8 @@ export type HotelRouteIntent = {
   destination?: string;
   placeId?: string;
   countryCode?: string;
+  /** Explicit stay searches may use the owner-captured catalogue; preserve legacy card/partner contracts. */
+  useOwnerCatalogue?: boolean;
   checkIn?: string;
   checkOut?: string;
   adults?: number | string;
@@ -169,7 +171,7 @@ export function resolveHotelRoute(intent: HotelRouteIntent, now = new Date()): H
   // Only supplier-reviewed city IDs are accepted for GTH-created deep links.
   // Unknown arbitrary IDs must use the supplier picker rather than guessed inventory.
   const matched = destination || intent.placeId ? findHotelDestination(destination ?? undefined,intent.countryCode,intent.placeId) : undefined;
-  const placeId = matched?.[2] ?? null;
+  const placeId = matched && (intent.useOwnerCatalogue || HOTEL_DESTINATIONS.slice(0,4).some(row=>row[2]===matched[2])) ? matched[2] : null;
   if (intent.placeId !== undefined && !placeId) return {status:"invalid",kind};
   if (kind === "city" && !placeId && !destination) return {status: "invalid", kind};
   const dates = resolveHotelDates(intent.checkIn, intent.checkOut, now);
@@ -205,7 +207,7 @@ export function resolveHotelRoute(intent: HotelRouteIntent, now = new Date()): H
     checkin: dates.checkin, checkout: dates.checkout, occupancies, currency,
   };
   const url = new URL(hotelWhiteLabelUrl(search));
-  if(kind==="city"&&matched)url.searchParams.set("name",matched[0]);
+  if(kind==="city"&&matched&&intent.useOwnerCatalogue)url.searchParams.set("name",matched[0]);
   // The documented source of truth for guests is encoded occupancies.
   // These plain fields are appended for compatibility with White Label search controls.
   url.searchParams.set("adults", String(occupancies.reduce((sum, room) => sum + room.adults, 0)));

@@ -19,7 +19,7 @@ test("homepage sends validated searches to fixed existing routes",()=>{
   ["transport",{service:"train",from:"Mumbai",to:"Pune",date:day(5),people:"2"},"/transport"],
   ["estate",{q:"Mumbai"},"/real-estate"],["tenders",{q:"Kolkata"},"/tender"],["tickets",{q:"Wankhede"},"/tickets"]
  ]){
-  const response=request({mode,...params});assert.equal(response.status,303);assert.equal(new URL(response.headers.get("location"),"https://example.test").pathname,path);assert.equal(response.headers.get("cache-control"),"no-store");
+  const response=request({mode,...params});assert.equal(response.status,303);const target=new URL(response.headers.get("location"),"https://example.test");assert.equal(target.pathname,path);assert.equal(target.origin,mode==="stays"?white.HOTEL_BOOKING_ORIGIN:"https://example.test");assert.equal(response.headers.get("cache-control"),"no-store");
  }
 });
 test("homepage rejects unsafe or invalid requests",()=>{

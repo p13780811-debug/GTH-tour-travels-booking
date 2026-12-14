@@ -17,7 +17,7 @@ export function GET(request:Request){
  if(!trip.country||!trip.city||!trip.start||!trip.end)return invalid();
  const occupancies=normalizeHotelOccupancies([{adults:trip.adults,rooms:trip.rooms,children:trip.children}]);
  if(!occupancies)return invalid();
- const result=resolveHotelRoute({destination:trip.city,countryCode:trip.country,checkIn:trip.start,checkOut:trip.end,occupancies,currency:trip.currency});
+ const result=resolveHotelRoute({useOwnerCatalogue:true,destination:trip.city,countryCode:trip.country,checkIn:trip.start,checkOut:trip.end,occupancies,currency:trip.currency});
  if(result.status==="invalid"||result.datesDefaulted)return invalid();
  const target=new URL(result.url);
  if(target.origin!==HOTEL_BOOKING_ORIGIN||target.username||target.password||target.hash||!["/","/hotels"].includes(target.pathname))return invalid();
