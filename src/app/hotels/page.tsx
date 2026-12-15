@@ -29,7 +29,8 @@ import HotelDiscoveryShowcase from "@/components/hotel/HotelDiscoveryShowcase";
 import HotelsDiscoveryPlacement from "@/components/hotel/HotelsDiscoveryPlacement";
 import {hotelCurrency} from "@/lib/travel/hotel-currency";
 import {hotelSearchParams,validatedHotelStay} from "@/lib/travel/hotel-search-params";
-import {trackedHotelCityHref} from "@/lib/travel/klook-hotel-search";
+import {findHotelDestination,resolveReviewedHotelRoute} from "@/lib/travel/hotel-reviewed-destinations";
+import {cleanHotelDestination,hotelWhiteLabelSearchUrl} from "@/lib/travel/hotel-routing";
 import styles from "./HotelsLanding.module.css";
 
 import {
@@ -124,6 +125,8 @@ function HotelsContent() {
     const initialCity = params.get("city")?.trim() || (initialDestination ? initialDestination.replaceAll("-", " ") : "");
     const countryInput=params.getAll("country").length===1?(params.get("country")||"").toUpperCase():"";
     const initialCountry=/^[A-Z]{2}$/.test(countryInput)?countryInput:"";
+    const discoveryCity=cleanHotelDestination(initialCity)||"";
+    const discoveryCountry=initialCountry||findHotelDestination(discoveryCity)?.[1]||"";
     const initialStay=validatedHotelStay(params.get("checkin")??undefined,params.get("checkout")??undefined,params.get("adults")??undefined);
     const initialCheckin=initialStay?.checkin??"", initialCheckout=initialStay?.checkout??"";
     const initialAdults=/^(?:[1-9]|1[0-9]|20)$/.test(params.get("adults")||"")?Number(params.get("adults")):2;
@@ -331,13 +334,14 @@ function HotelsContent() {
             setDateError("Choose 1–20 adult guests.");
             return;
         }
-        const checkedProvider=!stay?trackedHotelCityHref(city,selectedCountry||undefined):null;
-        if(checkedProvider){window.location.assign(checkedProvider);return;}
-        const next=new URLSearchParams({view:"booking",city,currency,...(selectedCountry?{country:selectedCountry}:{})});
-        if(stay){next.set("checkin",stay.checkin);next.set("checkout",stay.checkout);}
-        next.set("adults",String(guests));
-        router.push(workspacePath+"?"+next.toString()+"#hotel-booking-experience");
+        const target=resolveReviewedHotelRoute({destination:city,countryCode:selectedCountry||undefined,currency,adults:guests,checkIn:stay?.checkin,checkOut:stay?.checkout});
+        if(target.status==="ready"){window.location.assign(target.url);return;}
+        setDateError(target.status==="invalid"?"Check your destination and stay details.":"This directory city has no reviewed booking ID. Use the official worldwide booking search to choose the exact destination.");
     };
+
+    const directoryBooking=resolveReviewedHotelRoute({destination:requestedCity,countryCode:requestedCountry||undefined,currency,adults:guests,checkIn:validDates?.checkin,checkOut:validDates?.checkout});
+    const exactDirectoryBooking=directoryBooking.status==="ready";
+    const directoryBookingHref=exactDirectoryBooking?directoryBooking.url:directoryBooking.status==="unmapped"?directoryBooking.url:hotelWhiteLabelSearchUrl(currency);
 
     const exploreIndia = (city = "") => {
         setSearch(city);
@@ -361,7 +365,7 @@ function HotelsContent() {
     ] as const;
 
     return (
-        <div className={`${styles.page} min-h-screen bg-[var(--bg)] text-[var(--text)] overflow-x-hidden`}>
+        <div className={`${styles.page} min-h-screen bg-[var(--bg)] text-[var(--text)] min-w-0`}>
             {/* ========================================================================= */}
             {/* HERO */}
             {/* ========================================================================= */}
@@ -456,6 +460,7 @@ function HotelsContent() {
                             </div>
                         </div>
                         {dateError&&<p role="alert" className="mt-3 text-sm text-[var(--text)]">{dateError}</p>}
+                        <a className="gth-btn mt-3 inline-flex min-h-11 items-center px-4 text-sm" href={hotelWhiteLabelSearchUrl(currency)}>Open worldwide booking search</a>
                         <p className="mt-2 text-xs text-[var(--text-soft)]">Booking search opens a provider-operated hotel page; confirm dates, guests and final prices there. OSM map records are separate research, not room availability.</p>
                     </div>}
                 </div>
@@ -464,7 +469,7 @@ function HotelsContent() {
 <section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&<HotelsDiscoveryPlacement currency={currency} showOffers={false} showNearby={!initialCity} />}
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&(!initialCity||discoveryCity&&discoveryCountry ? <HotelsDiscoveryPlacement currency={currency} showOffers={false} initialArea={discoveryCity?{city:discoveryCity,country:discoveryCountry}:undefined} /> : <p role="status" className="mx-auto max-w-7xl px-4 py-5 text-sm text-[var(--text-soft)]">Choose a country for exact cached hotel profiles, or use worldwide booking search above.</p>)}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>
@@ -666,7 +671,7 @@ function HotelsContent() {
                                     Independent stay discovery
                                 </h4>
 
-                                <div className="mt-4 flex items-center gap-2 text-emerald-400">
+                                <div className="mt-4 flex items-center gap-2 text-[var(--gold)]">
                                     <TrendingUp size={16} />
                                     <span className="text-sm">
                                         Source-backed hotel profiles, not invented room inventory
@@ -750,13 +755,13 @@ function HotelsContent() {
                               className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold">
                               Retry hotel search
                             </button>
-                            <Link className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm sm:ml-3" href={(!validDates&&trackedHotelCityHref(requestedCity,requestedCountry||undefined))||(workspacePath+"?"+new URLSearchParams({view:"booking",city:requestedCity,...(requestedCountry?{country:requestedCountry}:{}),...Object.fromEntries(stayParams)}).toString())}>Find bookable hotels instead</Link>
+                            <Link className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm sm:ml-3" href={directoryBookingHref}>{exactDirectoryBooking?"Find bookable hotels instead":"Open worldwide booking search"}</Link>
                           </div>}
                         {!loading && !error && hotels.length === 0 && (
                             <div role="status" className="gth-glass rounded-2xl p-6">
                               <p>No matching OSM directory records for this filter. Bookable hotels may still be available.</p>
-                              <Link href={(!validDates&&trackedHotelCityHref(requestedCity,requestedCountry||undefined))||(workspacePath+"?"+new URLSearchParams({view:"booking",city:requestedCity,...(requestedCountry?{country:requestedCountry}:{}),...Object.fromEntries(stayParams)}).toString())}
-                                className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm">Find bookable stays in {requestedCity||"your destination"}</Link>
+                              <Link href={directoryBookingHref}
+                                className="gth-btn-gold mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm">{exactDirectoryBooking?"Find bookable stays in "+requestedCity:"Open worldwide booking search"}</Link>
                             </div>
                         )}
                         <div className="space-y-4" aria-label="Hotel listing results">

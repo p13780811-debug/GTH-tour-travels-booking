@@ -11,7 +11,7 @@ import {localHotelAlternativeHref} from "@/lib/travel/klook-hotel-search";
 import {completeNearbyHotelCheck,countryFallbackAllowed,sameTravelCity,type NearbyHotelMetroStatus} from "@/lib/mobile/nearby-travel-area";
 import type {HotelProfile} from "@/lib/travel/nuitee-free-hotels";
 type Discovery={scope:{country:string;city:string;page:number};countries:{code:string;name:string}[];nearby:HotelProfile[];items:HotelProfile[];hasMore:boolean;available:boolean;partial?:boolean;stale?:boolean};
-export default function NearbyHotelDiscovery({currency,onCountry,initialArea,stayQuery,showAreaForm=true,cityOnly=false,nearbyCity}:{currency:string;onCountry:(country:string)=>void;initialArea?:{country:string;city:string};stayQuery?:string;showAreaForm?:boolean;cityOnly?:boolean;nearbyCity?:string}){
+export default function NearbyHotelDiscovery({currency,onCountry,initialArea,stayQuery,showAreaForm=true,cityOnly=false,nearbyCity,cacheOnly=false}:{currency:string;onCountry:(country:string)=>void;initialArea?:{country:string;city:string};stayQuery?:string;showAreaForm?:boolean;cityOnly?:boolean;nearbyCity?:string;cacheOnly?:boolean}){
   const params=useSearchParams(),[query,setQuery]=useState(initialArea?.country?new URLSearchParams({country:initialArea.country,...(initialArea.city?{city:initialArea.city}:{})}).toString():""),[retry,setRetry]=useState(0),[country,setCountry]=useState(initialArea?.country||""),[city,setCity]=useState(initialArea?.city||"");
   const [data,setData]=useState<Discovery|null>(null),[loading,setLoading]=useState(true),[moreLoading,setMoreLoading]=useState(false),[error,setError]=useState("");
   const [secondary,setSecondary]=useState<HotelProfile[]>([]);
@@ -20,7 +20,8 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
   const active=useRef("");active.current=currentKey;
   useEffect(()=>{
     const controller=new AbortController();setLoading(true);setError("");setData(null);setSecondary([]);setMetroStatus("not-needed");setMoreLoading(false);setShown(8);
-    void fetch("/api/hotels/discovery"+(query?"?"+query:""),{signal:controller.signal}).then(async response=>{
+    const requestedParams=new URLSearchParams(query);if(cacheOnly)requestedParams.set("cached","1");
+    void fetch("/api/hotels/discovery"+(requestedParams.size?"?"+requestedParams:""),{signal:controller.signal}).then(async response=>{
       const value=await response.json();if(!value?.scope||!Array.isArray(value.countries)||!Array.isArray(value.items)||!Array.isArray(value.nearby))throw Error();
       if(controller.signal.aborted)return;
       const requested=new URLSearchParams(query);
@@ -43,7 +44,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
       }
     }).catch(()=>{if(!controller.signal.aborted)setError("Local hotel previews could not be checked. Try another area, retry, or use the worldwide booking search above.");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  },[query,retry,onCountry,cityOnly,nearbyCity,initialArea?.city,initialArea?.country]);
+  },[query,retry,onCountry,cityOnly,nearbyCity,initialArea?.city,initialArea?.country,cacheOnly]);
   async function more(){
     if(!data||moreLoading)return;
     if(data.items.length>shown){setShown(n=>n+8);return;}
@@ -76,7 +77,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
   const scoped=cityOnly&&Boolean(data?.scope.city);
   const exactHotels=scoped&&data?data.nearby.filter(item=>item.country===data.scope.country&&sameTravelCity(item.city,data.scope.city)):data?.nearby??[];
   const checksComplete=completeNearbyHotelCheck({loading,error:Boolean(error),metro:metroStatus},data);
-  const showCountryFallback=scoped&&countryFallbackAllowed({checked:checksComplete,local:exactHotels.length,metro:secondary.length});
+  const showCountryFallback=!cacheOnly&&scoped&&countryFallbackAllowed({checked:checksComplete,local:exactHotels.length,metro:secondary.length});
   const wideHotels=!scoped||showCountryFallback?(data?.items??[]).filter(item=>!data?.scope.country||item.country===data.scope.country):[];
   const handoff=nearbyCity&&initialArea?.country&&data?.scope.country===initialArea.country&&sameTravelCity(data.scope.city,initialArea.city)?(()=>{
     const fields=new URLSearchParams(stayQuery??params.toString());
@@ -100,7 +101,7 @@ export default function NearbyHotelDiscovery({currency,onCountry,initialArea,sta
     </div>
   </article>)}</div>;
   return <section className="mx-auto max-w-7xl px-4 py-8 text-[var(--text)] sm:px-6" aria-labelledby="hotel-local-title">
-    <header><p className="text-xs font-semibold uppercase tracking-[.15em] text-[var(--text-soft)]">Closer to you</p><h2 id="hotel-local-title" className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{data?.scope.city?"Start with stays in "+data.scope.city:name?"Discover stays in "+name:"Find your next stay, closer to home."}</h2><p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">Explore your area first, then your country and the rest of the world. You can always choose a different location.</p></header>
+    <header><p className="text-xs font-semibold uppercase tracking-[.15em] text-[var(--text-soft)]">Closer to you</p><h2 id="hotel-local-title" className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{data?.scope.city?"Start with stays in "+data.scope.city:name?"Discover stays in "+name:"Find your next stay, closer to home."}</h2><p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">{cacheOnly?"Cached property profiles for this exact destination. Check current availability on the booking site.":"Explore your area first, then your country and the rest of the world. You can always choose a different location."}</p></header>
     {showAreaForm&&<form className="my-5 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={event=>{event.preventDefault();if(city.trim()&&!country){setError("Choose a country before searching a city.");return;}setQuery(country?new URLSearchParams({country,...(city.trim()?{city:city.trim()}:{})}).toString():"");setRetry(n=>n+1);}}>
       <label className="min-w-0 flex-1 text-xs font-semibold">Country<select aria-label="Hotel discovery country" value={country} onChange={event=>setCountry(event.target.value)} className="mt-2 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-3 text-sm text-[var(--text)]"><option value="">Use my area automatically</option>{data?.countries.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
       <label className="min-w-0 flex-1 text-xs font-semibold">City (optional)<input aria-label="Hotel discovery city" value={city} maxLength={80} onChange={event=>setCity(event.target.value)} className="mt-2 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-3 text-sm text-[var(--text)]" placeholder="Choose a city"/></label>

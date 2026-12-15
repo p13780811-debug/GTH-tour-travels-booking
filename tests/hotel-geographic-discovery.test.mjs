@@ -64,3 +64,15 @@ test("inferred responses are private; explicit-country responses ignore viewer g
  const selected=await GET(request("?country=GB",ip));assert.match(selected.headers.get("cache-control"),/public/);assert.equal((await selected.json()).items[0].country,"GB");
  const partial=await GET(request("?country=IN&city=Mumbai",ip));assert.match(partial.headers.get("cache-control"),/private, no-store/);assert.equal((await partial.json()).partial,true);
 });
+
+test("selected city discovery reads only cached profiles, never refreshes suppliers or substitutes other cities",async()=>{
+ let reads=0;
+ const GET=loadTenderTs("src/app/api/hotels/discovery/route.ts",{
+  "next/server":{NextResponse:{json:(value,init)=>Response.json(value,init)}},
+  "@/lib/travel/hotel-audience":geography,
+  "@/lib/travel/nuitee-free-hotels":{getFreeHotelProfiles:async()=>{throw Error("Unexpected supplier refresh");},getCachedFlightHotelProfiles:async(country,city)=>{reads++;assert.equal(country,"ZA");assert.equal(city,"Cape Town");return {items:[{id:"lp12345",country:"ZA",city:"Cape Town"},{id:"lp54321",country:"AE",city:"Dubai"},{id:"lp98765",country:"ZA",city:"Johannesburg"}],hasMore:false,stale:true};}},
+ }).GET;
+ const result=await GET(request("?cached=1&country=ZA&city=Cape%20Town",ip));assert.equal(result.status,200);const data=await result.json();assert.equal(data.scope.country,"ZA");assert.equal(data.scope.city,"Cape Town");assert.deepEqual(data.nearby.map(x=>x.id),["lp12345"]);assert.equal(data.items.length,0);assert.equal(data.hasMore,false);assert.equal(reads,1);
+ for(const query of ["?cached=1&city=Cape%20Town","?cached=1&country=ZA","?cached=1&cached=1&country=ZA&city=Cape%20Town","?cached=1&country=ZA&city=Cape%20Town&page=2"])assert.equal((await GET(request(query,ip))).status,400);
+ assert.equal(reads,1);
+});
