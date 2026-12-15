@@ -32,12 +32,12 @@ export default function HomepageHero({header,brand,countries}:{header:ReactNode;
   const current=heroSlides.find(item=>item[0]===slide)??heroSlides[0];
   const select=useCallback((next:HomepageMode)=>{setPaused(true);setMode(next);setSlide(next);},[]);
   const selectSlide=(next:HomepageMode)=>{setPaused(true);setSlide(next);};
-  return <>
-    <div className="gth-master-home">
+  return <div className={"gth-master-home "+styles.heroStage}>
+    {/* One continuous photo layer behind both the hero and search dock. */}
+    <div className={styles.marketHeroPhotos} aria-hidden="true">
+      {heroSlides.map(([id,,,,image])=><div key={id} className={styles.marketHeroPhoto} data-active={slide===id}><Image src={image} alt="" fill priority={id==="stays"} sizes="100vw" className={styles.marketHeroImage}/></div>)}
+    </div>
     <section className={styles.marketHero} aria-labelledby="flagship-heading" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setPaused(true)}>
-      <div className={styles.marketHeroPhotos} aria-hidden="true">
-        {heroSlides.map(([id,,,,image])=><div key={id} className={styles.marketHeroPhoto} data-active={slide===id}><Image src={image} alt="" fill priority={id==="stays"} sizes="100vw" className={styles.marketHeroImage}/></div>)}
-      </div>
       {header}
       <div className={styles.marketHeroContent}>
         <div className={styles.marketHeroCopy}>
@@ -52,9 +52,8 @@ export default function HomepageHero({header,brand,countries}:{header:ReactNode;
         </div>
       </div>
     </section>
-    </div>
     <div className={styles.searchDock} onPointerDown={()=>setPaused(true)} onFocusCapture={()=>setPaused(true)}>
       <HomepageSearchConsole countries={countries} mode={mode} onModeChange={select}/>
     </div>
-  </>;
+  </div>;
 }

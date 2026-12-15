@@ -40,12 +40,12 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
   },[mode]);
   const dates=resolveHotelDates(undefined,undefined);
   return <section aria-label="Unified marketplace search" className={"gth-glass-strong "+styles.dockSurface}>
-    <button type="button" aria-controls="home-stays-panel" onClick={openStay} className="gth-glass mb-2 flex min-h-12 w-full items-center gap-3 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-left text-base font-semibold text-[var(--text)] md:hidden">
+    <button type="button" aria-controls="home-stays-panel" onClick={openStay} className={styles.dockTrigger+" gth-glass mb-2 flex min-h-12 w-full items-center gap-3 rounded-full border px-4 text-left text-base font-semibold md:hidden"}>
       <Search size={19} aria-hidden="true"/><span>Where would you like to go?</span>
     </button>
     <div id="home-unified-panel" className="min-w-0">
       <div role="group" aria-label="Search categories" className={styles.dockTabs}>
-        {tabs.map(({id,label,Icon})=><button key={id} type="button" className={mode===id?"gth-master-home":undefined} aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+        {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
       </div>
       <div id="home-stays-panel" ref={stayPanel} tabIndex={-1} hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
         <input type="hidden" name="mode" value="stays"/>
