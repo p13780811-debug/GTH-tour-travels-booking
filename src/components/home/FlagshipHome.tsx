@@ -16,8 +16,6 @@ import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
 
-const matchDayPlanPath = "/stadiums/wankhede-stadium#match-day-plan";
-
 const pillars = [
   {
     id: "estate",
@@ -197,16 +195,6 @@ export default function FlagshipHome() {
             </button>
           </form>
           </details>
-          <nav aria-label="Find a verified next step" className="relative z-[5] mt-1 flex max-w-full flex-wrap justify-center gap-2">
-            <Link href="/intelligence" prefetch={false} aria-label="Ask GTH AI in the source-backed Decision Desk"
-              className="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:px-4 sm:text-sm">
-              <Sparkles size={15} aria-hidden="true" /> Ask GTH AI
-            </Link>
-            <Link href={matchDayPlanPath} prefetch={false} aria-label="Plan Wankhede match day"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--flag-edge)] bg-[var(--flag-navy)] px-2.5 py-2 text-xs font-bold text-[var(--flag-gold)] sm:px-4 sm:text-sm">
-              <Ticket size={15} aria-hidden="true" /> Plan match day
-            </Link>
-          </nav>
         </div>
       <HomepageRailArrows railId="pillars" label="platforms"/>
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">

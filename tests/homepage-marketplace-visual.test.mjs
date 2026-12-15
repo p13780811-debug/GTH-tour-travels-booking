@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {load} from "./helpers/load-local-media.mjs";
 const read=p=>readFileSync(p,"utf8");
 test("one cinematic hero precedes the integrated marketplace and uses distinct existing local photos",()=>{
  const home=read("src/components/home/FlagshipHome.tsx");
@@ -57,4 +59,60 @@ test("both supplier rails load when visible, distinguish errors, and offer an ex
  assert.match(ui,/new IntersectionObserver/);assert.doesNotMatch(ui,/if\(kind!=="hotel"\|\|!anchor\.current/);
  assert.match(ui,/setUnavailable\(true\)/);assert.match(ui,/setRetry\(v=>v\+1\)/);
  const route=read("src/app/api/homepage-stays/route.ts");assert.match(route,/unavailable:true/);assert.match(route,/status:503/);
+});
+
+test("exact scenic Manali and coastal Bali selections share the homepage-wide identity ledger",()=>{
+ const home=read("src/components/home/FlagshipHome.tsx");
+ const {homepageVisualAssets}=load("src/components/home/homepageVisuals.ts");
+ const {createMediaResolverSession}=load("src/lib/media/mediaFactory.ts");
+ const {withDestinationPhotoOriginals}=load("src/lib/media/destinationPhotoPool.ts");
+ const {resolveLocationPhoto}=load("src/lib/media/locationMedia.ts");
+ const {resolveHomepageDiscoveryPhoto}=load("src/components/home/homepageDiscoveryMedia.ts");
+ const pillarPaths=[...home.matchAll(/image:\s*"(\/[^"]+\.(?:webp|jpg|svg))"/g)].map(m=>m[1]);
+ const initial=[...homepageVisualAssets,...pillarPaths];
+ const media=withDestinationPhotoOriginals(createMediaResolverSession(initial));
+ const picks=[
+  {city:"Dubai",country:"AE",href:"/hotels?city=Dubai&country=AE"},
+  {city:"Mumbai",country:"IN",href:"/real-estate/registry?district=Mumbai%20City"},
+  {city:"Mumbai",country:"IN",venue:"wankhede-stadium",href:"/stadiums/wankhede-stadium#match-day-plan"},
+  {city:"Kolkata",country:"IN",href:"/tender?q=Kolkata"},
+  {city:"Bangkok",country:"TH",href:"/tours?city=Bangkok"},
+  {city:"Tokyo",country:"JP",href:"/hotels?city=Tokyo&country=JP"},
+  {city:"London",country:"GB",href:"/destinations/london?country=United%20Kingdom"},
+  {city:"Singapore",country:"SG",href:"/travel/airports/sin"},
+ ];
+ const selected=[...initial];
+ for(const pick of picks){const photo=resolveLocationPhoto(media,"featured:"+pick.href,pick);assert.ok(photo,pick.city);selected.push(photo.url);}
+ const expected={Manali:"/manali.jpg",Bali:"/images/hotels/bali-2.jpg"};
+ const sections=JSON.parse(read("src/components/home/homepage-visual-library.json"));
+ for(const section of sections.filter(s=>s.id!=="offers"&&s.id!=="world")){
+  for(const card of section.cards){
+   const photo=resolveHomepageDiscoveryPhoto(media,section.id+":"+card.title,card);
+   if(Object.hasOwn(expected,card.title))assert.equal(photo?.url,expected[card.title]);
+   if(photo)selected.push(photo.url);
+  }
+ }
+ const blobs=new Set();
+ for(const path of selected){
+  const bytes=readFileSync("public"+path);
+  const hash=createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
+  assert.ok(!blobs.has(hash),"Duplicate Git blob selected: "+path);
+  blobs.add(hash);
+ }
+ assert.equal(blobs.size,selected.length);
+});
+test("photo docks remain local, bottom aligned and palette-safe; spotlight controls do not cover the CTA",()=>{
+ const ui=read("src/components/home/HomepageVisualZones.tsx");
+ const css=read("src/components/home/FlagshipHome.module.css");
+ const home=read("src/components/home/FlagshipHome.tsx");
+ const proof=read("src/components/home/HomeCapabilityProof.tsx");
+ assert.doesNotMatch(ui,/gth-glass-strong/);
+ assert.equal((ui.match(/styles\.photoDock\+"/g)||[]).length,3);
+ assert.match(css,/\.site \.marketSection \.photoDock \{[^}]*inset:auto 8px 8px;[^}]*var\(--gth-navy-deep\)/);
+ assert.match(css,/\.site \.marketSection \.spotlightControls \{[^}]*top:8px; right:8px/);
+ assert.match(css,/\.site \.destinationLabel \{[^}]*linear-gradient[^}]*var\(--gth-silver\)/);
+ assert.doesNotMatch(home,/Ask GTH AI|Plan match day|Find a verified next step/);
+ assert.match(proof,/<details className=\{styles\.proofDirectory\}>/);
+ assert.doesNotMatch(proof,/className=\{styles\.proofGrid\}|className=\{styles\.proofCard\}/);
+ assert.match(css,/flex-flow: row nowrap/);
 });
