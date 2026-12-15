@@ -74,7 +74,12 @@ export function filterIndianWaters(destination:string,type:string):IndianWaterOp
   return (!type||option.type===type)&&terms.every(term=>haystack.includes(term));
  });
 }
-function commonsPhotoUrl(file:string):string{return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+"?width=800";}
+function commonsPhotoUrl(file:string):string{
+ // Keep the original, attributed Mandovi photograph. The resized Special:FilePath
+ // request failed in all four Media Sentinel viewport/theme scenarios.
+ if(file===photos.goa.file)return "https://upload.wikimedia.org/wikipedia/commons/7/77/Touristboat_on_mandovi.JPG";
+ return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+"?width=800";
+}
 function commonsSourceUrl(file:string):string{return "https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file).replace(/%20/g,"_");}
 export default function IndianWaters({options=indianWaterOptions,mediaSession=createMediaResolverSession()}:{options?:readonly IndianWaterOption[];mediaSession?:MediaResolverSession}){
  if(options.length===0)return null;

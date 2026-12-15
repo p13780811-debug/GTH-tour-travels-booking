@@ -56,6 +56,23 @@ const route=async r=>{
  if(url.hostname==="api.liteapi.travel"){forbidden.push(url.href);}
  return r.abort();
 };
+// The supplier SearchBar is deliberately lazy: waiting for a fallback button
+// below the fold cannot trigger its IntersectionObserver. Bring its mount into
+// view as a traveller would, then require the actual SDK-failure fallback.
+async function waitForHotelFallback(page){
+ const surface=page.locator('[data-gth-travel-hotel-supplier="direct"]');
+ await surface.waitFor({state:"visible"});
+ await surface.locator('[data-gth-worldwide-stay-search="true"], [data-gth-travel-stay-search="true"]').first().waitFor({state:"attached"});
+ await surface.evaluate(el=>{
+  const target=el.querySelector('[data-gth-worldwide-stay-search="true"]')||el;
+  target.scrollIntoView({block:"center",behavior:"instant"});
+ });
+ const fallback=surface.locator('[data-gth-travel-stay-search="true"]');
+ await fallback.getByRole("button",{name:"Find rooms",exact:true}).waitFor({state:"visible"});
+ await surface.getByText("Worldwide search did not load.",{exact:false}).waitFor({state:"visible"});
+ assert.equal(await fallback.count(),1,"one saved-destination fallback after the SDK load failure");
+ return fallback;
+}
 try{
  assert.ok(JSON.parse(readFileSync(".next/prerender-manifest.json","utf8")).routes["/travel"],"Travel must be statically prerendered for CDN serving");
  for(const width of [320,390,768,1440])for(const theme of ["day","night"]){
@@ -66,8 +83,7 @@ try{
   const discoveryBefore=hotelDiscovery,rscBefore=travelRsc;
   assert.equal(await page.locator("#travel-search [role=tab]").count(),3);
   assert.equal(await page.locator("#travel-search [role=tab]").evaluateAll(tabs=>tabs.every(tab=>document.getElementById(tab.getAttribute('aria-controls')))),true,"all tabs control an existing panel");
-  const hotelFallback=page.locator('[data-gth-travel-stay-search="true"]');
-  await hotelFallback.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+  const hotelFallback=await waitForHotelFallback(page);
   assert.equal(await hotelFallback.count(),1,"one saved-destination form after deliberately blocked SDK");
   assert.equal(await hotelFallback.getAttribute("action"),"/travel/stay-search");
   assert.equal(await hotelFallback.locator('[name="tripCurrency"]').inputValue(),"USD");
@@ -118,14 +134,12 @@ try{
  staleTrip.set("tripStart", staleCheckIn);
  staleTrip.set("tripEnd", staleCheckOut);
  await page.goto(origin + "/travel?" + staleTrip, {waitUntil:"networkidle"});
- const staleForm=page.locator('[data-gth-travel-stay-search="true"]');
- await staleForm.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ const staleForm=await waitForHotelFallback(page);
  assert.equal(await staleForm.locator('[name="tripCurrency"]').inputValue(),"USD");
  const recoveredStart=await staleForm.locator('[name="tripStart"]').inputValue(),recoveredEnd=await staleForm.locator('[name="tripEnd"]').inputValue();
  assert.ok(recoveredStart>staleCheckIn&&recoveredEnd>recoveredStart,"expired dates are not silently sent to supplier");
  await page.goto(origin+"/travel?"+trip,{waitUntil:"networkidle"});
- const directForm=page.locator('[data-gth-travel-stay-search="true"]');
- await directForm.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ const directForm=await waitForHotelFallback(page);
  assert.equal(await page.getByRole("button",{name:"Find stays",exact:true}).count(),0,"old duplicate hotel form is not rendered");
  await directForm.getByRole("button",{name:"Find rooms",exact:true}).click();
  await page.waitForURL(url=>url.hostname==="hotel.gthproglobal.com"&&url.pathname==="/hotels");
@@ -141,8 +155,7 @@ try{
  wide.on("pageerror",error=>errors.push(error.message));
  await wide.context().route("**/*",route);
  await wide.goto(origin+"/travel?"+trip,{waitUntil:"networkidle"});
- const wideSupplier=wide.locator('[data-gth-travel-stay-search="true"]');
- await wideSupplier.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ const wideSupplier=await waitForHotelFallback(wide);
  await wideSupplier.getByRole("button",{name:"Find rooms",exact:true}).click();
  await wide.waitForURL(url=>url.hostname==="hotel.gthproglobal.com"&&url.pathname==="/hotels");
  const desktopHotel=new URL(wide.url());
@@ -159,7 +172,7 @@ try{
  await page.getByRole("tab",{name:"Flights",exact:true}).click();await page.getByRole("tab",{name:"Experiences",exact:true}).click();assert.match(await page.getByRole("link",{name:"All experiences",exact:true}).getAttribute("href"),/city=London/);
  await page.locator('input[name="tripVisitDate"]').fill(visitDate);await page.getByRole("button",{name:"Find experiences"}).click();await page.waitForURL(url=>url.searchParams.get("tripVisitDate")===visitDate);
  await page.goto(origin+"/travel?tripCity=Dubai",{waitUntil:"networkidle"});
- await page.locator('[data-gth-travel-stay-search="true"]').getByRole("button",{name:"Find rooms",exact:true}).waitFor();
+ await waitForHotelFallback(page);
  await page.goto(origin+"/flights",{waitUntil:"networkidle"});await page.getByText("Existing Aviasales fixture",{exact:true}).waitFor();assert.equal(await page.locator("#tpwl-search").count(),1);assert.equal(await page.locator("#flight-comparison form").count(),0);
  const flightNav=page.getByRole("navigation",{name:"Flight search and fare comparison",exact:true});
  await flightNav.getByRole("link",{name:"Compare Fares",exact:true}).click();await page.locator("#flight-comparison form").waitFor();assert.equal(await page.locator("#tpwl-search").count(),0);
