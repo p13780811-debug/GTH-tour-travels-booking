@@ -4,6 +4,7 @@ import {preferredCurrencyForCountry} from "../router/edgeGeoAutoDetect";
 import {validCountry} from "../tender/localization";
 import {HOTEL_CURRENCY_OPTIONS} from "./hotel-currency";
 import {cleanHotelDestination,resolveHotelRoute} from "./hotel-routing";
+import {resolveReviewedHotelRoute} from "./hotel-reviewed-destinations";
 import {normalizeHotelOccupancies,type HotelOccupancy} from "./hotel-whitelabel";
 import {localHotelAlternativeHref} from "./klook-hotel-search";
 
@@ -43,7 +44,8 @@ export function hotelComparisonOptions(query:URLSearchParams,now=new Date()):Hot
   try{occupancies=normalizeHotelOccupancies(JSON.parse(atob(encoded)))??undefined;}catch{return null;}
   if(!occupancies)return null;
  }
- const primary=resolveHotelRoute({destination:city,countryCode:country,currency,useOwnerCatalogue:query.get("catalogue")==="1",
+ const resolve=query.get("catalogue")==="1"?resolveReviewedHotelRoute:resolveHotelRoute;
+ const primary=resolve({destination:city,countryCode:country,currency,
   checkIn:query.get("checkin")??undefined,checkOut:query.get("checkout")??undefined,
   adults:query.get("adults")??undefined,rooms:query.get("rooms")??undefined,occupancies},now);
  if(primary.status==="invalid"||!isSafeProviderOutboundUrl("nuitee",primary.url))return null;

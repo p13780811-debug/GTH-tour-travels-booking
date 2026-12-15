@@ -1,7 +1,7 @@
 import {parseConnectedTrip} from "@/lib/travel/connected-trip";
 import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 import {normalizeHotelOccupancies,HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
-import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
+import {resolveReviewedHotelRoute} from "@/lib/travel/hotel-reviewed-destinations";
 export const dynamic="force-dynamic";
 const fields=new Set(["tripCountry","tripCity","tripStart","tripEnd","tripAdults","tripRooms","tripChildren","tripCurrency"]);
 const invalid=()=>new Response("Please check your destination, dates and guest details, then return to the travel search.",{status:400,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
@@ -17,9 +17,9 @@ export function GET(request:Request){
  if(!trip.country||!trip.city||!trip.start||!trip.end)return invalid();
  const occupancies=normalizeHotelOccupancies([{adults:trip.adults,rooms:trip.rooms,children:trip.children}]);
  if(!occupancies)return invalid();
- const result=resolveHotelRoute({useOwnerCatalogue:true,destination:trip.city,countryCode:trip.country,checkIn:trip.start,checkOut:trip.end,occupancies,currency:trip.currency});
- if(result.status==="invalid"||result.datesDefaulted)return invalid();
+ const result=resolveReviewedHotelRoute({destination:trip.city,countryCode:trip.country,checkIn:trip.start,checkOut:trip.end,occupancies,currency:trip.currency});
+ if(result.status!=="ready"||result.datesDefaulted)return invalid();
  const target=new URL(result.url);
- if(target.origin!==HOTEL_BOOKING_ORIGIN||target.username||target.password||target.hash||!["/","/hotels"].includes(target.pathname))return invalid();
+ if(target.origin!==HOTEL_BOOKING_ORIGIN||target.username||target.password||target.hash||target.pathname!=="/hotels")return invalid();
  return new Response(null,{status:303,headers:{Location:target.href,"Cache-Control":"no-store"}});
 }

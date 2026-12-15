@@ -1,6 +1,7 @@
 "use client";
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
-import {HOTEL_DESTINATIONS,findHotelDestination,resolveHotelDates} from "@/lib/travel/hotel-routing";
+import {HOTEL_DESTINATIONS,findHotelDestination} from "@/lib/travel/hotel-reviewed-destinations";
+import {resolveHotelDates} from "@/lib/travel/hotel-routing";
 import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 const reviewedHotelPlaces=HOTEL_DESTINATIONS.map(([name,countryCode])=>({name,countryCode}));
 import WorldwideStayWidget from "@/components/hotel/WorldwideStayWidget";

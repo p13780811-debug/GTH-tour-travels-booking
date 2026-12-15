@@ -26,6 +26,7 @@ function assertOrigin(url,host){
 const affiliate=load("src/lib/travel/partner-search.ts");
 const hotelWhiteLabel=load("src/lib/travel/hotel-whitelabel.ts");
 const routing=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":hotelWhiteLabel});
+const reviewed=load("src/lib/travel/hotel-reviewed-destinations.ts",{"./hotel-routing":routing});
 const hotels=load("src/lib/travel/klook-hotel-search.ts",{"./partner-search":affiliate,"./hotel-routing":routing});
 
 test("Reviewed city hotel handoffs target supplier HOTEL category with existing campaign",()=>{
@@ -102,13 +103,13 @@ test("Local hotel discovery offers verified Kolkata category without changing pr
 });
 
 test("all 36 reviewed destinations preserve exact scoped identifiers and guest preferences",()=>{
- assert.equal(routing.HOTEL_DESTINATIONS.length,36);
+ assert.equal(reviewed.HOTEL_DESTINATIONS.length,36);
  const now=new Date("2027-01-01T12:00:00Z");
- for(const [city,country,id] of routing.HOTEL_DESTINATIONS){
-  const result=routing.resolveHotelRoute({useOwnerCatalogue:true,destination:city,countryCode:country,checkIn:"2027-02-01",checkOut:"2027-02-05",occupancies:[{adults:2,children:[5]},{adults:1,children:[]}],currency:"GBP"},now);
+ for(const [city,country,id] of reviewed.HOTEL_DESTINATIONS){
+  const result=reviewed.resolveReviewedHotelRoute({destination:city,countryCode:country,checkIn:"2027-02-01",checkOut:"2027-02-05",occupancies:[{adults:2,children:[5]},{adults:1,children:[]}],currency:"GBP"},now);
   assert.equal(result.status,"ready",city);const u=new URL(result.url);assert.equal(u.pathname,"/hotels");assert.equal(u.searchParams.get("placeId"),id);assert.equal(u.searchParams.get("name"),city);assert.equal(u.searchParams.get("currency"),"GBP");assert.equal(u.searchParams.get("checkin"),"2027-02-01");assert.equal(u.searchParams.get("checkout"),"2027-02-05");assert.deepEqual(JSON.parse(atob(u.searchParams.get("occupancies"))),[{adults:2,children:[5]},{adults:1,children:[]}]);
-  assert.equal(routing.resolveHotelRoute({useOwnerCatalogue:true,destination:city,countryCode:"ZZ"},now).status,"unmapped");
+  assert.equal(reviewed.resolveReviewedHotelRoute({destination:city,countryCode:"ZZ"},now).status,"unmapped");
  }
- assert.equal(routing.resolveHotelRoute({useOwnerCatalogue:true,destination:"Rotherham",countryCode:"NL"},now).status,"unmapped");
- assert.equal(routing.resolveHotelRoute({useOwnerCatalogue:true,destination:"Rotterdam",countryCode:"NL",placeId:"ChIJJ0AV2EEKeUgRAdZzBt6rT10"},now).status,"invalid");
+ assert.equal(reviewed.resolveReviewedHotelRoute({destination:"Rotherham",countryCode:"NL"},now).status,"unmapped");
+ assert.equal(reviewed.resolveReviewedHotelRoute({destination:"Rotterdam",countryCode:"NL",placeId:"ChIJJ0AV2EEKeUgRAdZzBt6rT10"},now).status,"invalid");
 });

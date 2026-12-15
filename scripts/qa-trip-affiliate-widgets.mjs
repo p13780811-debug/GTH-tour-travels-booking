@@ -83,8 +83,10 @@ try{
    const id="lp12345";
    return route.fulfill({json:{city:"Tokyo",country:"JP",items:[{id,name:"Tokyo QA fixture hotel",city:"Tokyo",address:"Fixture address",image:null,stars:4,href:origin+"/hotels/"+id+"?"+params}],stale:false,exactCity:true,primaryHref:origin+"/hotels?"+params}});
   });
+  await page.route("https://components.liteapi.travel/v1.0/sdk.umd.js",route=>route.abort());
   await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
   const hotelForm=page.locator('[data-gth-hotel-search-form="true"]');
+  await hotelForm.getByText(/Worldwide search could not load/).waitFor({state:"visible"});
   await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector('[data-gth-hotel-search-form="true"] input[name="city"]')?.value==="Tokyo"&&document.querySelector('[data-gth-hotel-search-form="true"] input[name="country"]')?.value==="JP");
   assert.equal(new URL(page.url()).pathname,"/app/hotels");

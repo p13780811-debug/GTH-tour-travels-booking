@@ -1,7 +1,7 @@
 import {cleanLinkPlace,linkDate} from "@/lib/router/deepLinkFactory";
 import {readFlightComparison} from "@/lib/flights/partner-comparison";
 import {readTransportMarketplace} from "@/lib/travel/transport-marketplace-context";
-import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
+import {resolveReviewedHotelRoute} from "@/lib/travel/hotel-reviewed-destinations";
 import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 
 const allowed = {
@@ -26,7 +26,7 @@ export function GET(request:Request){
     if(!city||!HOTEL_COUNTRIES.some(c=>c.code===country)||!Number.isFinite(a)||!Number.isFinite(b)||a<today||a>today+364*86400000||b<=a||b-a>90*86400000||!/^(?:[1-9]|1[0-9]|20)$/.test(adults))return invalid();
     const currency=get("currency")||"INR";
     if(!["INR","USD","EUR","GBP","AED","SGD","AUD","CAD","JPY"].includes(currency))return invalid();
-    const stay=resolveHotelRoute({useOwnerCatalogue:true,destination:city,countryCode:country,checkIn:checkin,checkOut:checkout,adults,currency});
+    const stay=resolveReviewedHotelRoute({destination:city,countryCode:country,checkIn:checkin,checkOut:checkout,adults,currency});
     if(stay.status==="invalid")return invalid();
     if(stay.status==="ready")return new Response(null,{status:303,headers:{Location:stay.url,"Cache-Control":"no-store"}});
     return invalid(); // Saved fallback never sends an unmapped city through another search.

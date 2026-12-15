@@ -9,7 +9,8 @@ const linkDate=value=>{const n=Date.parse(value+"T00:00:00Z");return Number.isFi
 const transport=loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{"../router/deepLinkFactory":{cleanLinkPlace,linkDate,cleanLinkCurrency:()=>null,cleanLinkLocale:()=>null}});
 const white=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob});
 const routing=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":white},{btoa,atob});
-const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]},"@/lib/travel/hotel-routing":routing});
+const reviewed=loadTenderTs("src/lib/travel/hotel-reviewed-destinations.ts",{"./hotel-routing":routing},{btoa,atob});
+const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]},"@/lib/travel/hotel-reviewed-destinations":reviewed});
 const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const request=params=>GET(new Request("https://example.test/home-search?"+new URLSearchParams(params)));
 test("homepage sends validated searches to fixed existing routes",()=>{

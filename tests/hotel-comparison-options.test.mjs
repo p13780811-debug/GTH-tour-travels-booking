@@ -18,6 +18,7 @@ function load(path,requires={}){
 }
 const whiteLabel=load("src/lib/travel/hotel-whitelabel.ts");
 const router=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":whiteLabel});
+const reviewed=load("src/lib/travel/hotel-reviewed-destinations.ts",{"./hotel-routing":router});
 const providers=load("src/lib/router/providerRegistry.ts",{"server-only":{},"../travel/hotel-whitelabel":whiteLabel});
 const partner=load("src/lib/travel/partner-search.ts");
 const klook=load("src/lib/travel/klook-hotel-search.ts",{"./partner-search":partner,"./hotel-routing":router});
@@ -26,7 +27,7 @@ const countries=load("src/lib/tender/localization.ts",{"server-only":{},"next/he
 const options=load("src/lib/travel/hotel-comparison.ts",{
  "server-only":{},"../router/providerRegistry":providers,"../router/edgeGeoAutoDetect":preferences,
  "../tender/localization":countries,"./hotel-currency":load("src/lib/travel/hotel-currency.ts"),
- "./hotel-routing":router,"./hotel-whitelabel":whiteLabel,"./klook-hotel-search":klook
+ "./hotel-routing":router,"./hotel-reviewed-destinations":reviewed,"./hotel-whitelabel":whiteLabel,"./klook-hotel-search":klook
 });
 const api=load("src/app/api/hotels/options/route.ts",{"@/lib/travel/hotel-comparison":options});
 const now=new Date("2026-12-04T12:00:00Z");
@@ -143,7 +144,7 @@ test("reviewed Dubai city prediction extends the existing static primary handoff
 
 test("explicit marketplace catalogue routes all 36 reviewed destinations directly, without changing legacy links",()=>{
  const party=[{adults:2,children:[6]},{adults:1,children:[]}];
- for(const [city,country,placeId] of router.HOTEL_DESTINATIONS){
+ for(const [city,country,placeId] of reviewed.HOTEL_DESTINATIONS){
   const result=search({city,country,catalogue:"1",checkin:"2026-12-17",checkout:"2026-12-18",currency:"INR",occupancies:btoa(JSON.stringify(party))});
   assert.ok(result,city);
   assert.equal(result[0].capability,"city-search",city);

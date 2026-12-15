@@ -15,20 +15,22 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
  const [ready,setReady]=useState(false);
  useEffect(()=>{
   const node=root.current;if(!node)return;
-  let live=true,started=false,timer=0;
-  const fail=()=>{if(live)onFailure();};
-  const observe=new MutationObserver(()=>{if(live&&node.querySelector("input,button")){setReady(true);window.clearTimeout(timer);}});
+  let live=true,started=false,failed=false,timer=0;
+  const fail=()=>{if(live&&!failed){failed=true;window.clearTimeout(timer);onFailure();}};
+  const hasControls=()=>Boolean(node.querySelector("input:not([type=hidden])")&&node.querySelector("button"));
+  const markReady=()=>{if(live&&!failed&&hasControls()){setReady(true);window.clearTimeout(timer);}};
+  const observe=new MutationObserver(markReady);
   observe.observe(node,{childList:true,subtree:true});
   const start=()=>{
    if(started||!live)return;started=true;
+   timer=window.setTimeout(fail,25000);
    void loadNuiteeSdk("SearchBar").then(async sdk=>{
-    if(!live)return;
+    if(!live||failed)return;
     initializeNuiteeSdk(sdk);
     const color=getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
     await sdk.SearchBar.create({selector:"#"+id,deepLinkParams:new URLSearchParams({language:"en",currency}).toString(),labelsOverride:{searchAction:"Search",placePlaceholderText:"City, airport or hotel destination"},...(/^#[0-9a-f]{6}$/i.test(color)?{primaryColor:color}:{})});
-    if(!live)return;
-    if(node.querySelector("input,button"))setReady(true);
-    else timer=window.setTimeout(fail,12000);
+    if(!live||failed)return;
+    markReady();
    }).catch(fail);
   };
   const visible=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){visible?.disconnect();start();}});
@@ -40,12 +42,12 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
   <div ref={root} id={id} data-gth-worldwide-stay-search="true" className={"min-h-16 min-w-0 w-full max-w-full "+styles.supplier+" "+styles.searchMount}/>
  </div>;
 }
-export default function WorldwideStayWidget({fallback,initialCurrency="INR",initialMode="worldwide",onCurrencyChange}:{fallback:ReactNode;initialCurrency?:string;initialMode?:"saved"|"worldwide";onCurrencyChange?:(value:string)=>void}){
+export default function WorldwideStayWidget({fallback,initialCurrency="INR",initialMode="worldwide",onCurrencyChange,onUnavailable}:{fallback:ReactNode;initialCurrency?:string;initialMode?:"saved"|"worldwide";onCurrencyChange?:(value:string)=>void;onUnavailable?:()=>void}){
  const [localCurrency,setLocalCurrency]=useState(hotelCurrency(initialCurrency));
  const currency=hotelCurrency(onCurrencyChange?initialCurrency:localCurrency);
  const [mode,setMode]=useState<"worldwide"|"saved">(initialMode);
  const [failed,setFailed]=useState(false);
- const handleFailure=useCallback(()=>{setFailed(true);setMode("saved");},[]);
+ const handleFailure=useCallback(()=>{setFailed(true);setMode("saved");onUnavailable?.();},[onUnavailable]);
  return <div className="relative mt-4 w-full min-w-0 max-w-full space-y-3 overflow-visible">
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
    {mode==="saved"&&<button type="button" className="gth-btn min-h-11 px-3 text-xs" onClick={()=>{setFailed(false);setMode("worldwide");}}>Retry worldwide search</button>}
