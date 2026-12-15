@@ -22,6 +22,15 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
    const removedFixture=new URL("/hotels",HOTEL_BOOKING_ORIGIN);
    removedFixture.search=new URLSearchParams({language:"en",currency:"INR"}).toString();
    assert.equal(hash(JSON.stringify([...urls,removedFixture.href])),hashes[file].urls,file+" only approved generic URL removed");
+  }else if(file==="src/components/travel/IndianWaters.tsx"){
+   // Media Sentinel verified the original Mandovi photograph after the
+   // resized Commons redirect failed. Permit exactly this image literal;
+   // all eighteen historical URLs, including credits and affiliate tracking,
+   // still have to match the unchanged original fingerprint and order.
+   const mandoviPhoto="https://upload.wikimedia.org/wikipedia/commons/7/77/Touristboat_on_mandovi.JPG";
+   assert.equal(urls.filter(url=>url===mandoviPhoto).length,1,file+" exact reviewed photograph");
+   assert.match(updated,/if\(file===photos\.goa\.file\)return "https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/7\/77\/Touristboat_on_mandovi\.JPG";/);
+   assert.equal(hash(JSON.stringify(urls.filter(url=>url!==mandoviPhoto))),hashes[file].urls,file+" preserves all original booking and attribution URLs");
   }else if(file==="src/app/mega-aggregator/page.tsx"){
    // Owner explicitly retired one inactive insurance affiliate. The four
    // remaining original URLs must retain their exact order and bytes.
