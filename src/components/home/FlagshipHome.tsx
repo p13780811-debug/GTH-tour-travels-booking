@@ -1,5 +1,8 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
-import HomepageSearchConsole from "./HomepageSearchConsole";
+import HomepageHero from "./HomepageHero";
+import {CampaignRail,SpotlightBanner,TrendingBento,SplitPromos} from "./HomepageVisualZones";
+import {homepageVisualAssets} from "./homepageVisuals";
+import {HomepagePhotoRail} from "./HomepageSupplierRails";
 import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -124,9 +127,7 @@ export default function FlagshipHome() {
     <main className={styles.site} id="main-content">
       <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
-      <div className="gth-master-home">
-      <section className={styles.hero} aria-labelledby="flagship-heading">
-        <div className={styles.earth} aria-hidden="true" />
+      <HomepageHero countries={HOTEL_COUNTRIES} header={(
         <header className={styles.topbar}>
           <Link href="/" aria-label="GTH PRO homepage" className={styles.headerBrand}>
             <span className={styles.headerVideo}>
@@ -146,12 +147,28 @@ export default function FlagshipHome() {
             <Link href="/tickets">Tickets</Link>
           </nav>
         </header>
-        <div className={styles.heroCenter}>
+      )} brand={(
           <h1 className={styles.brand} id="flagship-heading" aria-label="GTH PRO">
             <span className={styles.brandSilver}>GTH</span>
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1>
-          <p className={styles.ecosystemTitle}>Find the source. Know the next step.</p>
+      )}/>
+      <CampaignRail />
+      <div className={styles.marketSection}><HomepagePhotoRail kind="hotel"/></div>
+      <SpotlightBanner />
+      <div className={styles.marketSection}><HomepagePhotoRail kind="activity"/></div>
+      <TrendingBento />
+      <SplitPromos />
+      <FlagshipDiscovery reserved={[...homepageVisualAssets,...pillars.map(pillar=>pillar.image)]} />
+      <section className={styles.intelligenceSection} aria-labelledby="home-intelligence">
+        <div className={styles.intelligenceIntro}>
+          <p className={styles.campaignBrand}>GTH PRO GLOBAL</p>
+          <h2 id="home-intelligence">Global Intelligence Ecosystem</h2>
+          <p>One place to explore travel, property, public procurement and worldwide events.</p>
+          <div className={styles.intelligenceActions}>
+            <Link href="/app" prefetch={false} className={styles.marketGold}>Open GTH PRO App Home <ArrowUpRight size={17} aria-hidden="true"/></Link>
+            <Link href="/app/board" prefetch={false} className={styles.intelligenceSecondary}>My Research Desk <ArrowUpRight size={17} aria-hidden="true"/></Link>
+          </div>
           <details className="w-full max-w-3xl min-w-0">
             <summary className="cursor-pointer py-2 text-sm font-semibold">Search all GTH PRO services</summary>
           <form action="/search" method="get" role="search" aria-label="GTH PRO Master Search" className={styles.masterSearch}>
@@ -189,40 +206,6 @@ export default function FlagshipHome() {
             </Link>
           </nav>
         </div>
-        <div className={styles.motto} aria-hidden="true"><span>IDEAS TO IMPACT</span><small>POWERED BY TECHNOLOGY</small></div>
-        <a className={styles.scrollCue} href="#pillars" aria-label="Explore our four connected platforms">Explore four platforms <span aria-hidden="true">↓</span></a>
-        <p className={styles.tagline}><span>Global Intelligence Ecosystem</span></p>
-      </section>
-
-      </div>
-      <section aria-label="GTH PRO marketplace" className="min-w-0 bg-[var(--bg)] text-[var(--text)]">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-          <h2 className="mb-2 text-2xl font-semibold tracking-tight">Find your next great journey</h2>
-          <p className="mb-4 text-sm text-[var(--text-soft)]">Explore stays, flights, experiences and opportunities worldwide.</p>
-          <HomepageSearchConsole countries={HOTEL_COUNTRIES} />
-        </div>
-      </section>
-      {/* Direct, static entry points remain reachable on mobile even when the
-          flagship route hides the global bottom bar. No data is fetched. */}
-      <section aria-label="GTH PRO app and Research Desk shortcuts"
-        className="relative z-10 border-y border-[var(--border)] bg-[var(--card)] px-3 py-3 sm:py-4">
-        <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
-          <Link href="/app" className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
-            Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-          <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-2 py-3 text-center text-xs font-bold text-[var(--gold)] sm:text-sm">
-            My Research Desk <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-        </div>
-      </section>
-
-      <section aria-label="GTH PRO enterprise trust" className="bg-[var(--card)] border-b border-[var(--border)] px-4 py-4">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4">
-          {[{Icon:Globe2,title:"Global discovery",detail:"Explore destinations and opportunities"},{Icon:ShieldCheck,title:"Source-first research",detail:"Review information before deciding"},{Icon:Search,title:"Clear search",detail:"Find the service that fits your needs"},{Icon:Users,title:"Connected planning",detail:"Travel, property, tenders and events"}].map(({Icon,title,detail})=><div key={title} className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--border)] p-3"><Icon size={20} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/><div className="min-w-0"><h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2><p className="mt-1 text-xs text-[var(--text-soft)]">{detail}</p></div></div>)}
-        </div>
-      </section>
-
-
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
           <article key={id} className={styles.pillar}>
@@ -243,17 +226,14 @@ export default function FlagshipHome() {
           </article>
         ))}
       </section>
-
-      <FlagshipDiscovery reserved={pillars.map(pillar => pillar.image)} />
-
-      <HomeCapabilityProof />
-
+        <HomeCapabilityProof />
       <section className={styles.capabilities} aria-label="GTH PRO technology values">
         {capabilities.map(({title,detail,Icon})=>(
           <div className={styles.capability} key={title}>
             <Icon aria-hidden="true" strokeWidth={1.5}/><p>{title}<span>{detail}</span></p>
           </div>
         ))}
+      </section>
       </section>
       <PartnerSpotlight placement="home" />
       <footer className={styles.cityFooter}>

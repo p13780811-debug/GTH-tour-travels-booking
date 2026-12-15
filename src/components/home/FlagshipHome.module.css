@@ -1,8 +1,8 @@
 .site {
-  --flag-gold: #ffe07a;
-  --flag-edge: rgba(238, 195, 98, .56);
-  --flag-navy: #020e22;
-  --flag-silver: #e4e6e4;
+  --flag-gold: var(--gold);
+  --flag-edge: var(--border);
+  --flag-navy: var(--gth-navy-deep);
+  --flag-silver: var(--gth-silver);
 }
 .hero, .pillars, .cityFooter {
   /* Global nav spans inherit --text; keep white labels on this dark flagship only. */
@@ -16,7 +16,7 @@
   overflow: clip;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-geist-sans, "Arial", sans-serif);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 .site a { text-decoration: none; }
@@ -1111,3 +1111,117 @@
 
 /* Four approved desktop pillars; preserve the original phone/tablet swipe UX. */
 @media (min-width:981px) and (max-width:1199px) { .proofGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* Flagship 2026 marketplace: scoped to the homepage, using central tokens. */
+.marketHero {
+  position: relative;
+  isolation: isolate;
+  min-height: 350px;
+  height: clamp(350px,30vw,440px);
+  background: var(--gth-navy-deep);
+  color: var(--gth-silver);
+  overflow: hidden;
+}
+.marketHeroPhotos,.marketHeroPhoto { position:absolute; inset:0; pointer-events:none; }
+.marketHeroPhotos { z-index:-1; }
+.marketHeroPhoto { opacity:0; transition:opacity .65s ease; }
+.marketHeroPhoto[data-active="true"] { opacity:1; }
+.marketHeroImage,.marketCover { object-fit:cover; }
+.marketHero::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(to top,color-mix(in srgb,var(--gth-navy-deep) 48%,transparent),transparent 30%);
+}
+.marketHeroContent { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:12px; max-width:1280px; margin:0 auto; padding:12px 24px 78px; }
+.marketHeroCopy { max-width:min(670px,100%); padding:16px 24px; border-radius:var(--radius-xl); background:color-mix(in srgb,var(--gth-navy-deep) 92%,transparent); color:var(--gth-silver); }
+.marketHeroCopy .brand { justify-content:flex-start; font-family:var(--font-heading); font-size:clamp(44px,6vw,88px); margin:0 0 10px; }
+.marketHeroTitle { margin:0; font-family:var(--font-heading); font-size:clamp(22px,3vw,42px); line-height:1.1; font-weight:800; }
+.marketHeroDetail { margin:6px 0 0; font-size:clamp(13px,1.15vw,16px); color:var(--gth-silver); }
+.heroProgress { display:flex; align-items:center; gap:4px; padding:0 8px; background:color-mix(in srgb,var(--gth-navy-deep) 92%,transparent); border-radius:var(--radius-xl); }
+.heroProgress button { min-height:44px; min-width:26px; border:0; background:transparent; color:var(--gth-silver); padding:4px; cursor:pointer; }
+.heroProgressTrack { display:block; position:relative; width:clamp(14px,2.5vw,38px); height:3px; background:var(--gth-silver); border-radius:999px; overflow:hidden; }
+.heroProgressFill { display:block; height:100%; background:var(--gold); transform-origin:left; animation:marketProgress 4.5s linear both; }
+.heroProgressFill[data-paused="true"] { animation:none; transform:scaleX(1); }
+@keyframes marketProgress { from {transform:scaleX(0)} to {transform:scaleX(1)} }
+.heroProgress .heroPause { min-width:56px; font-size:12px; }
+.searchDock { position:relative; z-index:10; width:min(1232px,calc(100% - 32px)); margin:-64px auto 0; }
+.dockSurface { width:100%; min-width:0; overflow:visible; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius-xl); color:var(--text); text-align:left; }
+.dockTabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+.dockTabs button,.campaignFilters button { min-height:48px; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--text); padding:6px; font:600 13px var(--font-sans); cursor:pointer; }
+.dockTabs button[aria-pressed="true"],.campaignFilters button[aria-pressed="true"] { border-color:var(--gold); background:var(--gold); color:var(--gth-navy-deep); }
+.dockTabs svg { flex:none; }
+.marketGold { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 16px; border:1px solid var(--gold); border-radius:12px; background:var(--gold); color:var(--gth-navy-deep); font-weight:750; cursor:pointer; text-align:center; }
+.marketGold:hover { filter:brightness(1.06); }
+.marketSection { width:min(1232px,calc(100% - 32px)); min-width:0; margin:24px auto; }
+.marketSectionHeading { margin-bottom:12px; }
+.marketSectionHeading h2,.intelligenceIntro h2 { margin:0; font-family:var(--font-heading); font-size:clamp(22px,2.4vw,32px); font-weight:800; line-height:1.15; }
+.marketSectionHeading p { margin:6px 0 0; font-size:14px; color:var(--text-soft); }
+.campaignFilters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+.campaignFilters button { padding:6px 16px; }
+.campaignRail { list-style:none; padding:0 0 6px; margin:0; display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; }
+.campaignRail li { flex:0 0 calc((100% - 24px)/3); min-width:0; scroll-snap-align:start; }
+.campaignCard { position:relative; display:flex; height:100%; min-height:156px; overflow:hidden; border:1px solid var(--border); border-radius:var(--radius-xl); color:var(--text); }
+.campaignCard::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--gth-silver) 24%,transparent) 49%,transparent 63%); transform:translateX(-110%); transition:transform .65s ease; }
+.campaignCard:hover::after { transform:translateX(110%); }
+.campaignPhoto { position:relative; flex:0 0 38%; min-width:0; }
+.campaignCopy { min-width:0; padding:14px; flex:1; }
+.campaignBrand { display:block; color:var(--text); font-size:11px; letter-spacing:.09em; font-weight:800; text-transform:uppercase; }
+.campaignCopy h3,.splitCopy h2 { margin:5px 0; font-family:var(--font-heading); font-weight:750; line-height:1.25; font-size:18px; }
+.campaignCopy p,.splitCopy p { margin:5px 0; font-size:13px; color:var(--text-soft); }
+.marketLink { display:inline-flex; gap:6px; align-items:center; min-height:40px; font-size:13px; font-weight:750; color:var(--text); }
+.spotlight { position:relative; isolation:isolate; min-height:280px; height:clamp(280px,26vw,370px); border-radius:var(--radius-xl); overflow:hidden; background:var(--gth-navy-deep); }
+.spotlightSlide { position:absolute; inset:0; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .6s ease,visibility .6s; display:flex; align-items:center; padding:24px; }
+.spotlightSlide[data-active="true"] { opacity:1; visibility:visible; pointer-events:auto; }
+.spotlightCopy { position:relative; width:min(440px,100%); padding:20px; border:1px solid var(--border); border-radius:var(--radius-xl); color:var(--text); }
+.spotlightCopy h2 { margin:7px 0; font-family:var(--font-heading); font-size:clamp(22px,2.5vw,34px); font-weight:800; line-height:1.1; }
+.spotlightCopy p { font-size:14px; margin:6px 0 13px; color:var(--text-soft); }
+.spotlightControls { position:absolute; right:12px; bottom:8px; display:flex; gap:4px; align-items:center; padding:2px 6px; border-radius:var(--radius-xl); background:color-mix(in srgb,var(--gth-navy-deep) 92%,transparent); }
+.spotlightControls button { min-width:44px; min-height:44px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--gth-silver); cursor:pointer; }
+.spotlightControls button[aria-pressed="true"] { background:var(--gold); color:var(--gth-navy-deep); }
+.destinationBento { display:grid; grid-template-columns:2fr 1fr 1fr; grid-template-rows:repeat(2,minmax(140px,1fr)); gap:12px; list-style:none; padding:0; margin:0; }
+.destinationBento li:first-child { grid-row:span 2; }
+.destinationTile { position:relative; isolation:isolate; display:block; height:100%; min-height:160px; border-radius:var(--radius-xl); overflow:hidden; }
+.destinationLabel { position:absolute; inset:auto 0 0; display:flex; flex-direction:column; padding:14px; background:color-mix(in srgb,var(--gth-navy-deep) 88%,transparent); color:var(--gth-silver); }
+.destinationLabel strong { font-family:var(--font-heading); font-size:clamp(18px,2vw,26px); }
+.destinationLabel small { font-size:12px; }
+.splitPromos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.splitPromo { position:relative; min-height:210px; isolation:isolate; overflow:hidden; border-radius:var(--radius-xl); display:flex; align-items:flex-end; padding:14px; }
+.splitCopy { position:relative; width:min(360px,100%); border:1px solid var(--border); border-radius:var(--radius-xl); padding:14px; color:var(--text); }
+.intelligenceSection { background:var(--gth-navy-deep); color:var(--gth-silver); padding-top:28px; }
+.intelligenceIntro { max-width:1232px; margin:0 auto; padding:12px 16px 24px; }
+.intelligenceIntro > p,.intelligenceIntro .campaignBrand { color:var(--gth-silver); margin:8px 0; }
+.intelligenceIntro h2 { color:var(--gth-silver); }
+.intelligenceActions { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.intelligenceSecondary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 16px; border:1px solid var(--gold); border-radius:12px; color:var(--gth-silver); font-weight:700; }
+.intelligenceIntro :is(input,select) { color:var(--text); }
+.intelligenceIntro .masterSearch { margin:8px 0; max-width:100%; }
+.intelligenceIntro > nav { background:transparent; border:0; box-shadow:none; justify-content:flex-start; }
+.marketHero :is(a,button):focus-visible,.marketSection :is(a,button):focus-visible,.dockSurface :is(a,button,input,select):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+@media(max-width:680px) {
+  .marketHero { height:270px; min-height:270px; }
+  .marketHeroContent { padding:4px 12px 52px; gap:4px; }
+  .marketHeroCopy { padding:9px 13px; border-radius:16px; }
+  .marketHeroCopy .brand { font-size:43px; margin:0 0 5px; }
+  .marketHeroTitle { font-size:20px; }
+  .marketHeroDetail { font-size:12px; }
+  .heroProgress button { min-height:36px; }
+  .searchDock { width:calc(100% - 20px); margin-top:-48px; }
+  .dockSurface { padding:10px; }
+  .dockTabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .dockTabs button { font-size:12px; }
+  .dockSurface input,.dockSurface select { font-size:16px; }
+  .marketSection { width:calc(100% - 24px); margin:18px auto; }
+  .campaignRail li { flex-basis:82%; }
+  .campaignCard { min-height:140px; }
+  .spotlightSlide { align-items:flex-start; padding:12px; }
+  .spotlightCopy { padding:14px; max-width:280px; }
+  .destinationBento { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; gap:8px; }
+  .destinationBento li:first-child { grid-row:auto; }
+  .destinationTile { min-height:140px; }
+  .destinationLabel { padding:9px; }
+  .splitPromos { grid-template-columns:minmax(0,1fr); }
+  .intelligenceIntro .masterSearch { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .marketHeroPhoto,.spotlightSlide,.campaignCard::after { transition:none; }
+  .heroProgressFill { animation:none; }
+}

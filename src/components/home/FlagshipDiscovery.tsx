@@ -5,9 +5,7 @@ import {ArrowUpRight} from "lucide-react";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {approvedLocationPhotos,resolveLocationPhoto} from "@/lib/media/locationMedia";
 import {licensedPhotoPool,type MediaCategory} from "@/lib/media/mediaRegistry";
-import {campaignActive,customerCampaigns,promotionDestination} from "@/lib/partners/spotlight";
 import sections from "./homepage-visual-library.json";
-import HomepageSupplierRails from "./HomepageSupplierRails";
 import {Fragment} from "react";
 import DiscoveryRail from "./DiscoveryRail";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
@@ -31,8 +29,6 @@ const picks = [
 export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
   const media=withDestinationPhotoOriginals(createMediaResolverSession(reserved));
   const credits:PhotoCredit[]=approvedLocationPhotos.filter(photo=>reserved.includes(photo.path));
-  const now=new Date();
-  const active=new Set(customerCampaigns("home").filter(c=>campaignActive(c,now.valueOf())&&promotionDestination(c.id,"home",now)).map(c=>"/go/promotions/"+c.id+"?placement=home"));
   const originalPicks = picks.flatMap(pick => {
     const photo = resolveLocationPhoto(media, "featured:"+pick.href, pick);
     if (!photo) return [];
@@ -47,9 +43,8 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
   return <div className="min-w-0 bg-[var(--bg)]">
     <div className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-7 sm:px-6 sm:py-9">
       <DiscoveryRail credits={null}>{originalPicks}</DiscoveryRail>
-      {sections.map(section=>{
+      {sections.filter(section=>section.id!=="offers"&&section.id!=="world").map(section=>{
         const cards=(section.cards as Card[]).flatMap(card=>{
-          if(section.id==="offers"&&!active.has(card.href))return [];
           const slot=section.id+":"+card.title;
           const category=(card.category??"travel") as MediaCategory;
           let photo=card.city&&card.country
@@ -84,7 +79,7 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
               {card.city&&card.country&&card.href.startsWith("/hotels?")&&<div className="mt-2 flex flex-wrap gap-3 text-xs underline">{[tripDestinationHotelHref(card.city.toLowerCase().replaceAll(" ","-"),card.country),trackedHotelCityHref(card.city,card.country)].filter((href):href is string=>Boolean(href)).map((href,i)=><a key={href} href={href} target="_blank" rel="noopener noreferrer sponsored">{i===0?"Compare stays":"More accommodation options"}</a>)}</div>}
             </li>)}
           </ul>
-        </section>{section.id==="world"&&<HomepageSupplierRails/>}</Fragment>;
+        </section></Fragment>;
       })}
       <PhotoCredits photos={credits}/>
     </div>

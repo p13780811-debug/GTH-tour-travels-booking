@@ -5,7 +5,7 @@ import HotelPropertyImage from "@/components/hotel/HotelPropertyImage";
 import {ArrowUpRight} from "lucide-react";
 type Entry={id:string;name:string;city:string;image:string;href:string};
 const cities=["Mumbai","Kolkata","Dubai","Tokyo","London"];
-const activityCities=["Paris","London","Tokyo","Dubai"];
+const activityCities=["Paris","London","Tokyo","Dubai","Mumbai","Kolkata"];
 function safeImage(value:unknown):value is string{
  if(typeof value!=="string"||value.length>2048)return false;
  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")&&!/(placeholder|no[-_]?image|default[-_]?hotel)/i.test(value);}catch{return false;}
@@ -14,7 +14,7 @@ function safeHref(value:unknown,kind:"hotel"|"activity"):value is string{
  if(typeof value!=="string")return false;
  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(kind==="hotel"?u.hostname==="hotel.gthproglobal.com"&&/^\/hotels\/lp[0-9a-f]{5,32}$/.test(u.pathname):u.hostname==="wegotrip.com"&&/^\/[a-z0-9-]+-d[1-9][0-9]*\/[a-z0-9-]+-p[1-9][0-9]*\/$/.test(u.pathname));}catch{return false;}
 }
-function PhotoRail({kind}:{kind:"hotel"|"activity"}){
+export function HomepagePhotoRail({kind}:{kind:"hotel"|"activity"}){
  const choices=kind==="hotel"?cities:activityCities;
  const anchor=useRef<HTMLElement>(null);
  const [city,setCity]=useState(choices[0]),[requested,setRequested]=useState(false),[items,setItems]=useState<Entry[]>([]),[loading,setLoading]=useState(false),[failed,setFailed]=useState<string[]>([]),[unavailable,setUnavailable]=useState(false),[retry,setRetry]=useState(0);
@@ -45,7 +45,7 @@ function PhotoRail({kind}:{kind:"hotel"|"activity"}){
  },[city,kind,requested,retry]);
  const visible=kind==="hotel"?items:items.filter(i=>!failed.includes(i.id));
  return <section ref={anchor} className="min-w-0" aria-label={kind==="hotel"?"Individual hotel discovery":"Tours and activities"}>
-  <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">{kind==="hotel"?"Discover individual hotels":"Things to do on your next trip"}</h2>
+  <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">{kind==="hotel"?"Featured stays":"Curated experiences · Things to do"}</h2>
   <p className="mt-1 text-sm text-[var(--text-soft)]">{kind==="hotel"?"Property photos and exact booking pages. Check dates and guests when booking.":"Explore real experience listings and choose your visit date."}</p>
   <div className="my-3 flex flex-wrap items-center gap-2">{choices.map(name=><button type="button" key={name} aria-pressed={city===name} onClick={()=>{setCity(name);setRequested(true);}} className={(city===name?"border-[var(--gold)] text-[var(--gold)]":"border-[var(--border)] text-[var(--text)]")+" border bg-[var(--card)] min-h-11 rounded-full px-3 text-sm"}>{name}</button>)}<button type="button" onClick={()=>{setRequested(true);setRetry(v=>v+1);}} className="gth-btn min-h-11 rounded-xl px-3 text-sm">Explore {city}</button></div>
   {loading&&<p role="status" className="text-sm text-[var(--text-soft)]">Checking catalogue…</p>}
@@ -55,4 +55,4 @@ function PhotoRail({kind}:{kind:"hotel"|"activity"}){
   <Link prefetch={false} href={(kind==="hotel"?"/hotels":"/tours")+"?"+new URLSearchParams({city,...(kind==="hotel"?{country:({Mumbai:"IN",Kolkata:"IN",Dubai:"AE",Tokyo:"JP",London:"GB"} as Record<string,string>)[city],view:"booking"}:{})})} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Browse all in {city}<ArrowUpRight size={15}/></Link>
  </section>;
 }
-export default function HomepageSupplierRails(){return <div className="space-y-10"><PhotoRail kind="hotel"/><PhotoRail kind="activity"/></div>;}
+export default function HomepageSupplierRails(){return <div className="space-y-10"><HomepagePhotoRail kind="hotel"/><HomepagePhotoRail kind="activity"/></div>;}
