@@ -39,7 +39,7 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
     if(mode==="stays"&&focusStay.current){focusStay.current=false;stayPanel.current?.focus();}
   },[mode]);
   const dates=resolveHotelDates(undefined,undefined);
-  return <section aria-label="Unified marketplace search" className={"gth-glass-strong "+styles.dockSurface}>
+  return <section aria-label="Unified marketplace search" className={styles.dockSurface}>
     <button type="button" aria-controls="home-stays-panel" onClick={openStay} className={styles.dockTrigger+" gth-glass mb-2 flex min-h-12 w-full items-center gap-3 rounded-full border px-4 text-left text-base font-semibold md:hidden"}>
       <Search size={19} aria-hidden="true"/><span>Where would you like to go?</span>
     </button>
