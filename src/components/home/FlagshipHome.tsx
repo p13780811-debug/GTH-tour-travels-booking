@@ -165,10 +165,10 @@ export default function FlagshipHome() {
           <p className={styles.campaignBrand}>GTH PRO GLOBAL</p>
           <h2 id="home-intelligence">Global Intelligence Ecosystem</h2>
           <p>One place to explore travel, property, public procurement and worldwide events.</p>
-          <div className={styles.intelligenceActions}>
-            <Link href="/app" prefetch={false} className={styles.marketGold}>Open GTH PRO App Home <ArrowUpRight size={17} aria-hidden="true"/></Link>
+          <section aria-label="GTH PRO app and Research Desk shortcuts" className={styles.intelligenceActions}>
+            <Link href="/app" prefetch={false} className={`gth-btn-gold ${styles.marketGold}`}>Open GTH PRO App Home <ArrowUpRight size={17} aria-hidden="true"/></Link>
             <Link href="/app/board" prefetch={false} className={styles.intelligenceSecondary}>My Research Desk <ArrowUpRight size={17} aria-hidden="true"/></Link>
-          </div>
+          </section>
           <details className="w-full max-w-3xl min-w-0">
             <summary className="cursor-pointer py-2 text-sm font-semibold">Search all GTH PRO services</summary>
           <form action="/search" method="get" role="search" aria-label="GTH PRO Master Search" className={styles.masterSearch}>

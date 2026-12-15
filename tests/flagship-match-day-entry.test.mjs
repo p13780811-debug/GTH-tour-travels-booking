@@ -6,7 +6,8 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 
 test("flagship exposes Decision Desk and Wankhede planner without replacing basic search or pillars", () => {
   const home = read("src/components/home/FlagshipHome.tsx");
-  const hero = home.slice(home.indexOf('aria-labelledby="flagship-heading"'), home.indexOf('id="pillars"'));
+  const hero = home.slice(home.indexOf('<HomepageHero '), home.indexOf('id="pillars"'));
+  assert.match(read("src/components/home/HomepageHero.tsx"), /aria-labelledby="flagship-heading"/);
   assert.match(hero, /action="\/search" method="get" role="search"/);
   assert.match(hero, /href="\/intelligence"[\s\S]*?Ask GTH AI/);
   assert.match(hero, /href=\{matchDayPlanPath\}[\s\S]*?aria-label="Plan Wankhede match day"[\s\S]*?Plan match day/);

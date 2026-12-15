@@ -36,6 +36,7 @@ export default function HomepageHero({header,brand,countries}:{header:ReactNode;
       <div className={styles.marketHeroContent}>
         <div className={styles.marketHeroCopy}>
           {brand}
+          <p className={styles.marketHeroMotto}>IDEAS TO IMPACT · POWERED BY TECHNOLOGY</p>
           <p className={styles.marketHeroTitle}>{current[2]}</p>
           <p className={styles.marketHeroDetail}>{current[3]}</p>
         </div>

@@ -94,42 +94,42 @@ export const spotlights = [
 ] as const;
 export const destinations = [
   [
-    "Mumbai",
+    "New York",
+    "United States",
+    "/images/locations/new-york--1.webp",
+    "/hotels?city=New%20York&country=US"
+  ],
+  [
+    "Melbourne",
+    "Australia",
+    "/images/locations/melbourne--1.webp",
+    "/hotels?city=Melbourne&country=AU"
+  ],
+  [
+    "Paris",
+    "France",
+    "/images/locations/paris--1.webp",
+    "/hotels?city=Paris&country=FR"
+  ],
+  [
+    "Accra",
+    "Ghana",
+    "/images/locations/accra--1.webp",
+    "/hotels?city=Accra&country=GH"
+  ],
+  [
+    "Goa",
     "India",
-    "/images/locations/mumbai--1.webp",
-    "/hotels?city=Mumbai&country=IN"
-  ],
-  [
-    "Dubai",
-    "United Arab Emirates",
-    "/images/locations/dubai--1.webp",
-    "/hotels?city=Dubai&country=AE"
-  ],
-  [
-    "Tokyo",
-    "Japan",
-    "/images/locations/tokyo--1.webp",
-    "/hotels?city=Tokyo&country=JP"
-  ],
-  [
-    "London",
-    "United Kingdom",
-    "/images/locations/london--1.webp",
-    "/hotels?city=London&country=GB"
-  ],
-  [
-    "Kolkata",
-    "India",
-    "/images/locations/kolkata--1.webp",
-    "/hotels?city=Kolkata&country=IN"
+    "/images/locations/goa--1.webp",
+    "/hotels?city=Goa&country=IN"
   ]
 ] as const;
 export const promos = [
   [
     "Make it a match day",
     "Explore stadium guides and plan your visit.",
-    "/images/locations/wankhede-stadium--1.webp",
-    "/stadiums/wankhede-stadium#match-day-plan"
+    "/images/locations/eden-gardens--1.webp",
+    "/stadiums/eden-gardens"
   ],
   [
     "Property decisions, made clearer",

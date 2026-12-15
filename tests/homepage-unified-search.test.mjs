@@ -27,15 +27,25 @@ test("homepage rejects unsafe or invalid requests",()=>{
  for(const params of [{mode:"bad"},{mode:"estate",q:"<script>"},{mode:"tickets",q:"Mumbai",redirect:"evil"},{mode:"flights",origin:"BOM",destination:"BOM",departDate:day(4),people:"2"},{mode:"stays",city:"Mumbai",country:"IN",checkin:day(6),checkout:day(4),adults:"2"},{mode:"transport",service:"train",from:"Mumbai",to:"Mumbai",date:day(5),people:"2"}])assert.equal(request(params).status,400);
  assert.equal(GET(new Request("https://example.test/home-search?mode=tickets&q=Mumbai&q=Delhi")).status,400);
 });
-test("mobile grid and desktop console remain homepage-only",()=>{
+test("six-category mobile and desktop console remains homepage-only and uses the same validated search route",()=>{
  const ui=read("src/components/home/HomepageSearchConsole.tsx");
- assert.match(ui,/grid-cols-4/);assert.match(ui,/md:grid-cols-6/);assert.match(ui,/aria-expanded/);
+ const hero=read("src/components/home/HomepageHero.tsx");
+ const css=read("src/components/home/FlagshipHome.module.css");
+ const tabs=ui.split("const tabs = [")[1].split("] as const")[0];
+ assert.deepEqual([...tabs.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["stays","flights","transport","estate","tenders","tickets"]);
+ assert.match(ui,/aria-pressed=\{mode===id\}/);
+ assert.match(ui,/onModeChange\(id\)/);
  assert.match(ui,/action="\/home-search"/);
+ assert.match(ui,/min-h-12/);
+ assert.match(ui,/gth-glass-strong/);
  assert.doesNotMatch(ui,/style=\{\{|text-white|bg-black|text-yellow-500/);
- assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageSearchConsole countries=\{HOTEL_COUNTRIES\} \/>/);
+ assert.match(hero,/<HomepageSearchConsole countries=\{countries\} mode=\{mode\} onModeChange=\{select\}/);
+ assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageHero countries=\{HOTEL_COUNTRIES\}/);
+ assert.match(css,/\.dockTabs \{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.dockTabs \{ grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.marketGold \{[^}]*background:var\(--gold\); color:var\(--gth-navy-deep\)/);
  assert.match(read("src/components/home/DiscoveryRail.tsx"),/overflow-x-auto/);
 });
-
 test("mapped homepage stay opens exact hosted results with dates and currency",()=>{
  const response=request({mode:"stays",city:"Kolkata",country:"IN",checkin:day(5),checkout:day(8),adults:"3",currency:"USD"});
  const url=new URL(response.headers.get("location"));assert.equal(response.status,303);assert.equal(url.origin,white.HOTEL_BOOKING_ORIGIN);assert.equal(url.searchParams.get("placeId"),"ChIJZ_YISduC-DkRvCxsj-Yw40M");assert.equal(url.searchParams.get("checkin"),day(5));assert.equal(url.searchParams.get("checkout"),day(8));assert.equal(url.searchParams.get("currency"),"USD");assert.equal(url.searchParams.get("adults"),"3");

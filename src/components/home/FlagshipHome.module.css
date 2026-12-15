@@ -1225,3 +1225,7 @@
   .marketHeroPhoto,.spotlightSlide,.campaignCard::after { transition:none; }
   .heroProgressFill { animation:none; }
 }
+
+.marketHeroMotto { margin:0 0 5px; font-size:10px; letter-spacing:.09em; font-weight:700; color:var(--gth-silver); }
+.site .intelligenceActions .marketGold { background:var(--gold); color:var(--gth-navy-deep); border-color:var(--gold); }
+.site .intelligenceActions .marketGold::before { display:none; }

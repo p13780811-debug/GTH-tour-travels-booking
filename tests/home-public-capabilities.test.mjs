@@ -10,7 +10,8 @@ const css=read("src/components/home/FlagshipHome.module.css");
 
 test("flagship remains the approved cinematic home and brand has full crawler-readable text",()=>{
  assert.match(home,/return <FlagshipHome \/>/);
- assert.match(flagship,/className=\{styles\.earth\}/);
+ assert.match(flagship,/<HomepageHero countries=\{HOTEL_COUNTRIES\}/);
+ assert.match(read("src/components/home/HomepageHero.tsx"),/className=\{styles\.marketHero\}/);
  assert.match(flagship,/BrandVideo name="logo-motion"/);
  assert.match(flagship,/className=\{styles\.pillars\}/);
  assert.match(flagship,/className=\{styles\.cityFooter\}/);
