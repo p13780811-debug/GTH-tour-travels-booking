@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Hotel, Plane, Route, Building2, FileSearch, Ticket, Search} from "lucide-react";
 import Link from "next/link";
 import styles from "./FlagshipHome.module.css";
@@ -26,13 +26,27 @@ const textLabel = "block min-w-0 text-sm font-semibold text-[var(--text)]";
 export default function HomepageSearchConsole({countries,mode,onModeChange}:{countries:readonly {code:string;name:string}[];mode:HomepageMode;onModeChange:(mode:HomepageMode)=>void}){
   const [country,setCountry]=useState("");
   const [currency,setCurrency]=useState("INR");
+  const stayPanel=useRef<HTMLDivElement>(null);
+  const focusStay=useRef(false);
+  // Reopen the existing booking panel; do not remount the hosted widget or reset its inputs.
+  const openStay=()=>{
+    focusStay.current=mode!=="stays";
+    onModeChange("stays");
+    if(mode==="stays")stayPanel.current?.focus();
+  };
+  useEffect(()=>{
+    if(mode==="stays"&&focusStay.current){focusStay.current=false;stayPanel.current?.focus();}
+  },[mode]);
   const dates=resolveHotelDates(undefined,undefined);
   return <section aria-label="Unified marketplace search" className={"gth-glass-strong "+styles.dockSurface}>
+    <button type="button" aria-controls="home-stays-panel" onClick={openStay} className="gth-glass mb-2 flex min-h-12 w-full items-center gap-3 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-left text-base font-semibold text-[var(--text)] md:hidden">
+      <Search size={19} aria-hidden="true"/><span>Where would you like to go?</span>
+    </button>
     <div id="home-unified-panel" className="min-w-0">
       <div role="group" aria-label="Search categories" className={styles.dockTabs}>
         {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
       </div>
-      <div hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
+      <div id="home-stays-panel" ref={stayPanel} tabIndex={-1} hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
         <input type="hidden" name="mode" value="stays"/>
 
           <MarketplacePlaceField name="city" label="Destination" field={field} placeholder="Choose a saved destination" extraPlaces={reviewedHotelPlaces} reviewedOnly onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
