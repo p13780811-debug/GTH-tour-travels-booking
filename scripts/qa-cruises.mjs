@@ -43,9 +43,7 @@ try{
   assert.equal(await page.locator('[data-india-cruise]').count(),6);
   for(const img of await page.locator('[data-india-cruise] img').all()){
    const src=await img.getAttribute('src');
-   const slug=await img.evaluate(el=>el.closest('[data-india-cruise]')?.getAttribute('data-india-cruise'));
-   if(slug==='goa-mandovi-dinner')assert.equal(src,'https://upload.wikimedia.org/wikipedia/commons/7/77/Touristboat_on_mandovi.JPG');
-   else assert.ok(src?.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/'),src);
+   assert.ok(src?.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/'),src);
    assert.ok(await img.getAttribute('alt'));
   }
   const goaHref=await page.locator('[data-india-cruise="goa-mandovi-dinner"] a').first().getAttribute('href');
