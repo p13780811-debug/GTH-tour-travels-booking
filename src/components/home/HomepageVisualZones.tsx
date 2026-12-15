@@ -6,6 +6,7 @@ import Link from "next/link";
 import {ArrowUpRight} from "lucide-react";
 import {campaigns,spotlights,destinations,promos} from "./homepageVisuals";
 import styles from "./FlagshipHome.module.css";
+import HomepageRailArrows from "./HomepageRailArrows";
 
 function Title({id,children,detail}:{id:string;children:ReactNode;detail?:string}){
   return <header className={styles.marketSectionHeading}><h2 id={id}>{children}</h2>{detail&&<p>{detail}</p>}</header>;
@@ -18,7 +19,8 @@ export function CampaignRail(){
     <div className={styles.campaignFilters} role="group" aria-label="Filter campaigns">
       {(["all","travel","business"] as const).map(value=><button type="button" key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==="all"?"All":value==="travel"?"Travel":"Business"}</button>)}
     </div>
-    <ul className={styles.campaignRail}>
+    <HomepageRailArrows railId="home-campaign-rail" label="campaigns"/>
+    <ul id="home-campaign-rail" className={styles.campaignRail}>
       {campaigns.filter(item=>filter==="all"||item[0]===filter).map(([,title,detail,image,href])=><li key={title}><Link href={href} prefetch={false} className={"gth-glass-strong "+styles.campaignCard}><div className={styles.campaignPhoto}><Image src={image} alt="" fill sizes="(max-width: 680px) 76vw, 33vw" className={styles.marketCover}/></div><div className={styles.campaignCopy}><span className={styles.campaignBrand}>GTH PRO</span><h3>{title}</h3><p>{detail}</p><span className={styles.marketLink}>Explore <ArrowUpRight size={16} aria-hidden="true"/></span></div></Link></li>)}
     </ul>
   </section>;
@@ -38,7 +40,7 @@ export function SpotlightBanner(){
     <div className={styles.spotlight}>
       {spotlights.map(([title,detail,image,href],i)=><div key={title} className={styles.spotlightSlide} data-active={index===i} aria-hidden={index!==i}>
         <Image src={image} alt="" fill sizes="(max-width: 680px) 100vw, 1200px" className={styles.marketCover}/>
-        <div className={"gth-glass-strong "+styles.spotlightCopy}><span className={styles.campaignBrand}>GTH PRO Spotlight</span><h2>{title}</h2><p>{detail}</p><Link href={href} prefetch={false} tabIndex={index===i?0:-1} className={styles.marketGold}>Explore now <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
+        <div className={"gth-glass-strong "+styles.spotlightCopy}><span className={styles.campaignBrand}>GTH PRO Spotlight</span><h2>{title}</h2><p>{detail}</p><Link href={href} prefetch={false} tabIndex={index===i?0:-1} className={styles.marketGold+" gth-master-home"}>Explore now <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
       </div>)}
       <div className={styles.spotlightControls}>
         {spotlights.map(([title],i)=><button type="button" key={title} aria-label={"Show spotlight "+(i+1)} aria-pressed={index===i} onClick={()=>{setIndex(i);setPaused(true);}}>{i+1}</button>)}

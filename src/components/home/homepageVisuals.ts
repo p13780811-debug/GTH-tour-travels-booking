@@ -5,7 +5,7 @@ export const heroSlides = [
     "Stays",
     "Make every stay memorable",
     "Find your next place to stay.",
-    "/images/luxury/hotels.webp",
+    "/images/cities/hotel.jpg",
     "/hotels"
   ],
   [
@@ -13,7 +13,7 @@ export const heroSlides = [
     "Flights",
     "The world is within reach",
     "Find the flight for your next journey.",
-    "/images/luxury/flights.webp",
+    "/images/global-earth.jpg",
     "/flights"
   ],
   [
@@ -21,7 +21,7 @@ export const heroSlides = [
     "Transport",
     "Every journey, connected",
     "Explore ground and water connections.",
-    "/images/luxury/transport.webp",
+    "/images/dighabus.jpg",
     "/transport"
   ],
   [
@@ -29,7 +29,7 @@ export const heroSlides = [
     "Real Estate",
     "Discover your next investment",
     "Explore property markets and research tools.",
-    "/images/luxury/property.webp",
+    "/images/cities/dubai.jpg",
     "/real-estate"
   ],
   [
@@ -37,7 +37,7 @@ export const heroSlides = [
     "Tenders",
     "Turn opportunities into action",
     "Discover public procurement and prepare your next bid.",
-    "/images/luxury/tenders.webp",
+    "/images/cities/singapore.jpg",
     "/tender"
   ],
   [
@@ -45,7 +45,7 @@ export const heroSlides = [
     "Tickets",
     "Be there for the moments that matter",
     "Explore events and venue guides.",
-    "/images/luxury/tickets.webp",
+    "/images/cities/london.jpg",
     "/tickets"
   ]
 ] as const;

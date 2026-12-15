@@ -5,6 +5,7 @@ import {Hotel, Plane, Route, Building2, FileSearch, Ticket, Search} from "lucide
 import Link from "next/link";
 import styles from "./FlagshipHome.module.css";
 import type {HomepageMode} from "./homepageVisuals";
+import HomepageKeywordField from "./HomepageKeywordField";
 import WorldwideStayWidget from "@/components/hotel/WorldwideStayWidget";
 import {HOTEL_DESTINATIONS} from "@/lib/travel/hotel-reviewed-destinations";
 import {resolveHotelDates} from "@/lib/travel/hotel-routing";
@@ -44,7 +45,7 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
     </button>
     <div id="home-unified-panel" className="min-w-0">
       <div role="group" aria-label="Search categories" className={styles.dockTabs}>
-        {tabs.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+        {tabs.map(({id,label,Icon})=><button key={id} type="button" className={mode===id?"gth-master-home":undefined} aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
       </div>
       <div id="home-stays-panel" ref={stayPanel} tabIndex={-1} hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
         <input type="hidden" name="mode" value="stays"/>
@@ -56,25 +57,25 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
           <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={2} required className={field}/></label>
           <label className={textLabel}>Currency<select name="currency" value={currency} onChange={e=>setCurrency(e.target.value)} className="gth-input min-h-12 w-auto! max-w-40">{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>
 
-        <button type="submit" className={styles.marketGold+" col-span-2 lg:col-span-6"}>Find rooms</button>
+        <button type="submit" className={styles.marketGold+" gth-master-home col-span-2 lg:col-span-6"}>Find rooms</button>
       </form>}/></div>{mode!=="stays"&&<form key={mode} action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-[repeat(auto-fit,minmax(110px,1fr))]">
         <input type="hidden" name="mode" value={mode}/>
         {mode==="flights"&&<>
-          <label className={textLabel}>From (airport code)<input name="origin" required maxLength={3} pattern="[A-Za-z]{3}" placeholder="BOM" className={field}/></label>
-          <label className={textLabel}>To (airport code)<input name="destination" required maxLength={3} pattern="[A-Za-z]{3}" placeholder="DXB" className={field}/></label>
+          <div className="col-span-2 min-w-0 lg:col-span-1"><MarketplacePlaceField name="origin" label="From" airport worldwideAirport placeholder="City or airport (BOM)" field={field}/></div>
+          <div className="col-span-2 min-w-0 lg:col-span-1"><MarketplacePlaceField name="destination" label="To" airport worldwideAirport placeholder="City or airport (DXB)" field={field}/></div>
           <label className={textLabel}>Departure<input type="date" name="departDate" required className={field}/></label>
           <label className={textLabel}>Return (optional)<input type="date" name="returnDate" className={field}/></label>
           <label className={textLabel}>Travellers<input type="number" name="people" min={1} max={8} defaultValue={1} required className={field}/></label>
         </>}
         {mode==="transport"&&<>
           <label className={textLabel}>Service<select name="service" className={field}><option value="train">Train</option><option value="bus">Bus</option><option value="ferry">Ferry</option></select></label>
-          <label className={textLabel}>From<input name="from" required maxLength={80} className={field}/></label>
-          <label className={textLabel}>To<input name="to" required maxLength={80} className={field}/></label>
+          <div className="col-span-2 min-w-0 lg:col-span-1"><MarketplacePlaceField name="from" label="From" ground placeholder="Departure city" field={field}/></div>
+          <div className="col-span-2 min-w-0 lg:col-span-1"><MarketplacePlaceField name="to" label="To" ground placeholder="Destination city" field={field}/></div>
           <label className={textLabel}>Date<input type="date" name="date" required className={field}/></label>
           <label className={textLabel}>Travellers<input name="people" type="number" min={1} max={8} defaultValue={1} required className={field}/></label>
         </>}
-        {(mode==="estate"||mode==="tenders"||mode==="tickets")&&<label className={textLabel+" col-span-2 lg:col-span-1"}>{mode==="estate"?"City or property":mode==="tenders"?"Tender keyword or location":"Event, team, city or venue"}<input name="q" required maxLength={100} type="search" className={field}/></label>}
-        <button type="submit" className={styles.marketGold+" col-span-2 lg:col-span-1"}><Search size={18} aria-hidden="true"/>Search</button>
+        {(mode==="estate"||mode==="tenders"||mode==="tickets")&&<div className="col-span-2 min-w-0 lg:col-span-1"><HomepageKeywordField key={mode} label={mode==="estate"?"City or property":mode==="tenders"?"Tender keyword or location":"Event, team, city or venue"} field={field}/></div>}
+        <button type="submit" className={styles.marketGold+" gth-master-home col-span-2 lg:col-span-1"}><Search size={18} aria-hidden="true"/>Search</button>
       </form>}
     </div>
     <div className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm">{[{label:"Tours & activities",href:"/tours"},{label:"Holiday packages",href:"/travel/packages"},{label:"Cruises",href:"/cruises"},{label:"Travel offers",href:"/travel/deals"},{label:"Ferries",href:"/transport?mode=ferry"},{label:"Travel protection",href:"/insurance"}].map(item=><Link key={item.href} href={item.href} prefetch={false} className="inline-flex min-h-12 items-center text-xs font-semibold text-[var(--text)] underline">{item.label}</Link>)}</div>

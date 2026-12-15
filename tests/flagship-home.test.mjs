@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import {createHash} from "node:crypto";
+import sharp from "sharp";
 
 const source = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const home = source("src/app/page.tsx");
@@ -33,7 +35,7 @@ test("root is the cinematic flagship, not the previous demo or mega aggregator",
   assert.match(carousel, /heroSlides\.map/);
   assert.match(carousel, /4500/);
   assert.match(carousel, /prefers-reduced-motion: reduce/);
-  assert.equal((visuals.split("export const campaigns")[0].match(/\/images\/luxury\//g)||[]).length,6);
+  assert.equal([...visuals.split("export const campaigns")[0].matchAll(/"(\/images\/[^"]+\.jpg)"/g)].length,6);
   for (const name of ["Real Estate", "Travel", "Tender", "Worldwide Tickets"]) assert.ok(flagship.includes(name));
   assert.match(css, /\.pillars[\s\S]*grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /@media \(max-width: 680px\)/);
@@ -223,4 +225,18 @@ test("entity master search returns real hotel name matches and verified-source t
   assert.match(hotelPage, /hotelParamsFor\(nextPage\)/);
   assert.match(search, /No matching published record found/);
   assert.doesNotMatch(search, /invented listings|mock results|fake hotel inventory/);
+});
+
+test("all six homepage hero images are distinct high-resolution landscape originals",async()=>{
+  const images=[...visuals.split("export const campaigns")[0].matchAll(/"(\/images\/[^"]+\.jpg)"/g)].map(match=>match[1]);
+  assert.equal(images.length,6);
+  const hashes=new Set();
+  for(const path of images){
+    const buffer=readFileSync(new URL("../public"+path,import.meta.url));
+    const metadata=await sharp(buffer).metadata();
+    assert.ok(metadata.width>=1200&&metadata.height>0&&metadata.width/metadata.height>=1.45,path+" must be a wide high-resolution source");
+    const hash=createHash("sha256").update(buffer).digest("hex");
+    assert.ok(!hashes.has(hash),"Duplicate hero image: "+path);
+    hashes.add(hash);
+  }
 });

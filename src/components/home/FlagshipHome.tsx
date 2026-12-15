@@ -1,4 +1,5 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
+import HomepageRailArrows from "./HomepageRailArrows";
 import HomepageHero from "./HomepageHero";
 import {CampaignRail,SpotlightBanner,TrendingBento,SplitPromos} from "./HomepageVisualZones";
 import {homepageVisualAssets} from "./homepageVisuals";
@@ -160,6 +161,7 @@ export default function FlagshipHome() {
       <TrendingBento />
       <SplitPromos />
       <FlagshipDiscovery reserved={[...homepageVisualAssets,...pillars.map(pillar=>pillar.image)]} />
+      <div className="gth-master-home">
       <section className={styles.intelligenceSection} aria-labelledby="home-intelligence">
         <div className={styles.intelligenceIntro}>
           <p className={styles.campaignBrand}>GTH PRO GLOBAL</p>
@@ -206,6 +208,7 @@ export default function FlagshipHome() {
             </Link>
           </nav>
         </div>
+      <HomepageRailArrows railId="pillars" label="platforms"/>
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
           <article key={id} className={styles.pillar}>
@@ -235,6 +238,7 @@ export default function FlagshipHome() {
         ))}
       </section>
       </section>
+      </div>
       <PartnerSpotlight placement="home" />
       <footer className={styles.cityFooter}>
         <div className={styles.cityOverlay}/>
