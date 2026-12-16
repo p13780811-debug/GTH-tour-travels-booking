@@ -6,6 +6,10 @@ on:
       - 'scripts/reuse-main-ci.mjs'
       - 'scripts/release-infra-snapshot.py'
       - 'tests/release-policy.test.mjs'
+      - 'tests/release-open-preview.test.mjs'
+      - 'scripts/cloudflare-stage.mjs'
+      - 'scripts/cloudflare-release-pr273.mjs'
+      - '.github/workflows/cloudflare-open-pr-preview.yml'
       - '.github/workflows/gth-reusable-cloudflare-release.yml'
       - '.github/workflows/gth-reusable-release-qa.yml'
 permissions:
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '24'
-      - run: node --test tests/release-policy.test.mjs
+      - run: node --test tests/release-policy.test.mjs tests/release-open-preview.test.mjs
       - run: node --check scripts/release-evidence.mjs && node --check scripts/reuse-main-ci.mjs && python3 -m py_compile scripts/release-infra-snapshot.py
       - name: Guard exact operational script isolation from Worker runtime
         run: |

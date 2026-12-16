@@ -6,7 +6,7 @@ const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/rel
 export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"]);
 // Exact staging operator is release control, not an application runtime module.
 const stageControl="scripts/cloudflare-stage.mjs";
-const isControl=path=>control.test(path)||path===stageControl||operationOnlyPaths.includes(path);
+const isControl=path=>control.test(path)||path===stageControl||path==="scripts/cloudflare-release-pr273.mjs"||operationOnlyPaths.includes(path);
 const media=/^public\/(?:images|partners)\/[^/].*\.(?:webp|png|jpe?g|svg|avif)$/;
 const localStyle=/^src\/(?:app|components)\/.*\.module\.css$/;
 const destinationPage=/^src\/(?:app\/destinations\/(?:\[slug\]\/page\.tsx|FeaturedDestinations\.tsx|loading\.tsx)|components\/destination\/[^/]+\.tsx)$/;
@@ -30,7 +30,7 @@ export function impactPlan(paths){
    if(path.startsWith("src/lib/destinations/")||path.includes("destination-catalog.ts")){domains.add("mobile");shared=true;}
    else if(!found.length&&!media.test(path)&&!localStyle.test(path))shared=true;
  }
- const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||p===stageControl||operationOnlyPaths.includes(p));
+ const controlChanged=paths.some(p=>p.startsWith(".github/workflows/")||p.startsWith("scripts/release-")||p==="scripts/reuse-main-ci.mjs"||p===stageControl||p==="scripts/cloudflare-release-pr273.mjs"||operationOnlyPaths.includes(p));
  const risk=!runtime.length?"none":controlChanged||shared?"protected":runtime.every(p=>media.test(p)||localStyle.test(p))?"routine":"protected";
  // Executable page fixes get an explicit affected domain, not permission to skip security or deploy blindly.
  const targetedDestination=runtime.length>0&&runtime.every(p=>destinationPage.test(p)||media.test(p)||localStyle.test(p))&&domains.has("destinations");

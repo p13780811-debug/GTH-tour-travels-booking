@@ -11,8 +11,28 @@ concurrency:
   group: gth-cloudflare-public-release
   cancel-in-progress: false
 jobs:
-  deploy:
+  release-authorization:
     if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      authorized: ${{ steps.approve.outputs.authorized }}
+      preview_version: ${{ steps.approve.outputs.preview_version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Require exact owner-approved merge and verified pre-merge preview
+        id: approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-open-preview-evidence.mjs
+  deploy:
+    needs: release-authorization
+    if: needs.release-authorization.outputs.authorized == 'true' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -87,6 +107,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+      - name: Confirm owner-reviewed preview version is still active
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_VERSION: ${{ needs.release-authorization.outputs.preview_version }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_VERSION" =~ ^[a-f0-9-]{36}$ ]]
+          version="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          [ "$version" = "$EXPECTED_VERSION" ] || { echo "Owner-reviewed preview replaced; production untouched."; exit 1; }
       - name: Snapshot existing DNS and bindings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

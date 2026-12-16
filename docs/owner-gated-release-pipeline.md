@@ -1,0 +1,7 @@
+# Owner-gated release pipeline
+
+Enable automatic preview for exactly one trusted same-repository owner PR at a time by setting repository Actions variable `GTH_AUTO_PREVIEW_BRANCH` to its exact branch. The existing shared Access-protected Worker cannot host two independent reviews simultaneously. Clear the variable to disable automatic previews. Manual dispatch remains supported. No new secrets or suppliers are required.
+
+The trusted main workflow observes successful GTH Production Check completion; waits, without rerunning, for exact-head PR workflows; deploys protected preview; runs existing trusted Browser QA; verifies the active Worker version and current PR head; and writes a credential-free, exact tree/version receipt. Owner reviews the preview and merges using GitHub's merge-commit method, not squash or rebase. Existing GTH_AUTO_RELEASE_ENABLED remains a separate opt-in. Automatic production release refuses unapproved/direct pushes, wrong trees, failed CI, missing or stale preview receipts and replaced preview versions. Control-only merges do not deploy. Existing deployment and rollback safeguards remain.
+
+Build-artifact boundary: the existing compatibility build uses fixture public variables. Preview and production build with different SEO/environment values. This change does not promote a fixture or preview binary to production. Compatible build-artifact reuse requires a separately verified environment-neutral build design. The existing internal 5120 KiB limit is enforced for preview and release.

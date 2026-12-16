@@ -1,7 +1,7 @@
 // Trusted staging operator only. Never run this with secrets in a pull_request job.
 import { parse } from "dotenv";
 import { spawnSync } from "node:child_process";
-import { writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
+import { writeFileSync, mkdtempSync, rmSync, existsSync, readFileSync as readEventFile } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./travel-db-deployment-env.mjs";
@@ -49,6 +49,7 @@ for (const name of Object.keys(base)) {
 }
 let dir;
 let verificationPhase = "staging setup";
+// BEGIN bounded read-only Cloudflare API retry
 // Fixed diagnostics only: never print response bodies, URLs, raw exceptions or credentials.
 function safeFailureKind(error) {
   const name = error?.name;
@@ -95,6 +96,7 @@ async function readInventoryJson(url, headers, label, {
   }
   throw Error("Inventory verification failed.");
 }
+// END bounded read-only Cloudflare API retry
 
 async function main() {
   const featuredPreview = !productionCandidate &&
@@ -102,15 +104,29 @@ async function main() {
     process.env.GITHUB_REF === "refs/heads/fix/destinations-featured-default-20261204" &&
     process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-pr299-preview.yml@refs/heads/fix/destinations-featured-default-20261204" &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
+  let autoEvent = false;
+  if (process.env.GITHUB_EVENT_NAME === "workflow_run" &&
+      process.env.GITHUB_WORKFLOW_REF === "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main") {
+    const event = JSON.parse(readEventFile(process.env.GITHUB_EVENT_PATH, "utf8")).workflow_run;
+    const branch = process.env.GTH_AUTO_PREVIEW_BRANCH;
+    const head = process.env.GTH_AUTO_PREVIEW_HEAD;
+    autoEvent = Boolean(branch) && /^[a-f0-9]{40}$/.test(head || "") &&
+      event?.event === "pull_request" && event?.conclusion === "success" &&
+      event?.name === "GTH Production Check" &&
+      event?.head_repository?.full_name === process.env.GITHUB_REPOSITORY &&
+      event?.actor?.login === "p13780811-debug" &&
+      event?.head_branch === branch && event?.head_sha === head &&
+      spawnSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).stdout?.trim() === head;
+  }
   const reusablePreview = !productionCandidate && !process.env.GTH_CF_DEPLOY_TARGET &&
-    process.env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+    (process.env.GITHUB_EVENT_NAME === "workflow_dispatch" || autoEvent) &&
     process.env.GITHUB_REF === "refs/heads/main" &&
     [       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-protected-preview.yml@refs/heads/main",       "p13780811-debug/GTH-tour-travels-booking/.github/workflows/cloudflare-open-pr-preview.yml@refs/heads/main",     ].includes(process.env.GITHUB_WORKFLOW_REF) &&
     process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
       (!featuredPreview && !reusablePreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
-      !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted staging invocation.");
+      !["push","workflow_dispatch","workflow_run"].includes(process.env.GITHUB_EVENT_NAME) || (process.env.GITHUB_EVENT_NAME === "workflow_run" && !autoEvent)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
   let values;
@@ -381,7 +397,7 @@ async function main() {
     console.log(JSON.stringify({file:name.replaceAll(process.cwd()+"/",""), bytesInOutput:bytes}));
   }
   // Cloudflare removed the gzip platform limit on 2026-09-04. The current platform
-  // cap is 64 MiB uncompressed for both staging and production. Gzip is diagnostic only.
+  // cap is 64 MiB uncompressed for both staging and production. GTH additionally enforces its internal 5 MiB gzip budget.
   // https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/
   const sizeMatch = (String(dryRun.stdout || "") + "\n" + String(dryRun.stderr || "")).match(/Total Upload:\s*([\d.]+)\s*KiB\s*\/\s*gzip:\s*([\d.]+)\s*KiB/i);
   if (!sizeMatch) stop("Cannot confirm compressed and uncompressed bundle sizes. No upload attempted.");
@@ -389,7 +405,9 @@ async function main() {
   if (!Number.isFinite(rawKiB) || !Number.isFinite(gzipKiB)) stop("Invalid Worker size measurement.");
   console.log("Worker size: " + rawKiB + " KiB uncompressed; " + gzipKiB + " KiB gzip.");
   if ((rawKiB + 0.005) * 1024 > 64 * 1024 * 1024) stop("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
+  if (gzipKiB >= 5120) stop("Worker exceeds GTH internal compressed bundle limit.");
   console.log("Worker bundle passed current platform size limit.");
+  console.log("Worker bundle passed GTH internal compressed size limit.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
   verificationPhase = "pre-upload protection verification";
   await verifyProtection();
