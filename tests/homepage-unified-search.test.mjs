@@ -37,7 +37,11 @@ test("six-category mobile and desktop console remains homepage-only and uses the
  assert.match(ui,/onModeChange\(id\)/);
  assert.match(ui,/action="\/home-search"/);
  assert.match(ui,/min-h-12/);
- assert.match(ui,/gth-glass-strong/);
+ assert.match(ui,/className=\{styles\.dockSurface\}/);
+ assert.doesNotMatch(ui,/gth-glass-strong/);
+ assert.match(css,/\.site \.dockSurface \{[^}]*background:linear-gradient[^}]*backdrop-filter:blur\(calc\(var\(--blur-lg\) - 2px\)\) saturate\(185%\)/);
+ assert.match(ui,/Where would you like to go\?/);
+ assert.match(css,/\[data-gth-worldwide-stay-search\] \{[^}]*color-scheme:light !important;[^}]*--text:var\(--gth-navy-deep\)/);
  assert.doesNotMatch(ui,/style=\{\{|text-white|bg-black|text-yellow-500/);
  assert.match(hero,/<HomepageSearchConsole countries=\{countries\} mode=\{mode\} onModeChange=\{select\}/);
  assert.match(read("src/components/home/FlagshipHome.tsx"),/<HomepageHero countries=\{HOTEL_COUNTRIES\}/);

@@ -167,7 +167,7 @@
         "title": "Manali",
         "detail": "Winter holidays in Himachal Pradesh",
         "href": "/hotels?city=Manali&country=IN",
-        "editorial": "/images/cities/manali.jpg"
+        "exactEditorial": "/manali.jpg"
       },
       {
         "title": "Shimla",
@@ -198,15 +198,16 @@
   {
     "id": "island",
     "title": "Island adventures",
-    "description": "Discover volcanic landscapes and island experiences.",
+    "description": "Discover tropical coastlines and island experiences.",
     "layout": "rail",
     "cards": [
       {
         "title": "Bali",
-        "detail": "Volcanic landscapes in Indonesia",
+        "detail": "Tropical coast and resort stays in Indonesia",
         "href": "/hotels?city=Bali&country=ID",
         "city": "Bali",
-        "country": "ID"
+        "country": "ID",
+        "exactEditorial": "/images/hotels/bali-2.jpg"
       }
     ]
   },

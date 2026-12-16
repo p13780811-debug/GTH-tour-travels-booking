@@ -9,9 +9,11 @@ test("flagship exposes Decision Desk and Wankhede planner without replacing basi
   const hero = home.slice(home.indexOf('<HomepageHero '), home.indexOf('id="pillars"'));
   assert.match(read("src/components/home/HomepageHero.tsx"), /aria-labelledby="flagship-heading"/);
   assert.match(hero, /action="\/search" method="get" role="search"/);
-  assert.match(hero, /href="\/intelligence"[\s\S]*?Ask GTH AI/);
-  assert.match(hero, /href=\{matchDayPlanPath\}[\s\S]*?aria-label="Plan Wankhede match day"[\s\S]*?Plan match day/);
-  assert.match(home, /const matchDayPlanPath = "\/stadiums\/wankhede-stadium#match-day-plan";/);
+  assert.match(hero, /href="\/intelligence">Decision Desk<\/Link>/);
+  const discovery = read("src/components/home/FlagshipDiscovery.tsx");
+  assert.match(discovery, /venue: "wankhede-stadium"[^\n]*href: "\/stadiums\/wankhede-stadium#match-day-plan"/);
+  assert.match(home, /<FlagshipDiscovery\b/);
+  assert.doesNotMatch(home, /Ask GTH AI|Plan match day/);
   for (const name of ["Real Estate", "Travel", "Tender", "Worldwide Tickets"]) {
     assert.match(home, new RegExp('title:\\s*' + JSON.stringify(name)));
   }

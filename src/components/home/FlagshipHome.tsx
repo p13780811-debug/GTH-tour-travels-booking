@@ -1,4 +1,5 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
+import HomepageRailArrows from "./HomepageRailArrows";
 import HomepageHero from "./HomepageHero";
 import {CampaignRail,SpotlightBanner,TrendingBento,SplitPromos} from "./HomepageVisualZones";
 import {homepageVisualAssets} from "./homepageVisuals";
@@ -14,8 +15,6 @@ import OfficialSocialLinks from "@/components/sections/OfficialSocialLinks";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
-
-const matchDayPlanPath = "/stadiums/wankhede-stadium#match-day-plan";
 
 const pillars = [
   {
@@ -160,6 +159,7 @@ export default function FlagshipHome() {
       <TrendingBento />
       <SplitPromos />
       <FlagshipDiscovery reserved={[...homepageVisualAssets,...pillars.map(pillar=>pillar.image)]} />
+      <div className="gth-master-home">
       <section className={styles.intelligenceSection} aria-labelledby="home-intelligence">
         <div className={styles.intelligenceIntro}>
           <p className={styles.campaignBrand}>GTH PRO GLOBAL</p>
@@ -195,17 +195,8 @@ export default function FlagshipHome() {
             </button>
           </form>
           </details>
-          <nav aria-label="Find a verified next step" className="relative z-[5] mt-1 flex max-w-full flex-wrap justify-center gap-2">
-            <Link href="/intelligence" prefetch={false} aria-label="Ask GTH AI in the source-backed Decision Desk"
-              className="gth-btn-gold inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:px-4 sm:text-sm">
-              <Sparkles size={15} aria-hidden="true" /> Ask GTH AI
-            </Link>
-            <Link href={matchDayPlanPath} prefetch={false} aria-label="Plan Wankhede match day"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--flag-edge)] bg-[var(--flag-navy)] px-2.5 py-2 text-xs font-bold text-[var(--flag-gold)] sm:px-4 sm:text-sm">
-              <Ticket size={15} aria-hidden="true" /> Plan match day
-            </Link>
-          </nav>
         </div>
+      <HomepageRailArrows railId="pillars" label="platforms"/>
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
           <article key={id} className={styles.pillar}>
@@ -235,6 +226,7 @@ export default function FlagshipHome() {
         ))}
       </section>
       </section>
+      </div>
       <PartnerSpotlight placement="home" />
       <footer className={styles.cityFooter}>
         <div className={styles.cityOverlay}/>
