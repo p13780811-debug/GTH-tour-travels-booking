@@ -71,6 +71,11 @@ async function waitForHotelFallback(page){
  await fallback.getByRole("button",{name:"Find rooms",exact:true}).waitFor({state:"visible"});
  await surface.getByText("Worldwide search did not load.",{exact:false}).waitFor({state:"visible"});
  assert.equal(await fallback.count(),1,"one saved-destination fallback after the SDK load failure");
+ const worldwide=surface.locator('[data-gth-worldwide-booking-link="true"]');
+ await worldwide.waitFor({state:"visible"});
+ const destination=new URL(await worldwide.getAttribute("href"));
+ assert.equal(destination.hostname,"hotel.gthproglobal.com");assert.equal(destination.pathname,"/");assert.equal(destination.searchParams.has("placeId"),false);
+ assert.ok(await worldwide.evaluate(link=>Boolean(link.compareDocumentPosition(link.closest('[data-gth-travel-hotel-supplier]').querySelector('[data-gth-travel-stay-search]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
  return fallback;
 }
 try{

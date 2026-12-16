@@ -42,7 +42,12 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
   <div ref={root} id={id} data-gth-worldwide-stay-search="true" className={"min-h-16 min-w-0 w-full max-w-full "+styles.supplier+" "+styles.searchMount}/>
  </div>;
 }
-export default function WorldwideStayWidget({fallback,initialCurrency="INR",initialMode="worldwide",onCurrencyChange,onUnavailable}:{fallback:ReactNode;initialCurrency?:string;initialMode?:"saved"|"worldwide";onCurrencyChange?:(value:string)=>void;onUnavailable?:()=>void}){
+/** Native White Label navigation remains available even if its cross-origin
+ * autocomplete is blocked. Do not guess a Place ID or proxy a paid endpoint. */
+export function WorldwideBookingLink({currency,primary=false}:{currency:string;primary?:boolean}){
+ return <a href={hotelWhiteLabelSearchUrl(currency)} data-gth-worldwide-booking-link="true" rel="noopener noreferrer sponsored" className={(primary?"gth-btn-gold":"gth-btn")+" inline-flex min-h-11 w-full items-center justify-center px-4 text-sm font-semibold sm:w-auto"}>Open worldwide booking site</a>;
+}
+export default function WorldwideStayWidget({fallback,fallbackKind="saved",initialCurrency="INR",initialMode="worldwide",onCurrencyChange,onUnavailable}:{fallback:ReactNode;fallbackKind?:"saved"|"hosted";initialCurrency?:string;initialMode?:"saved"|"worldwide";onCurrencyChange?:(value:string)=>void;onUnavailable?:()=>void}){
  const [localCurrency,setLocalCurrency]=useState(hotelCurrency(initialCurrency));
  const currency=hotelCurrency(onCurrencyChange?initialCurrency:localCurrency);
  const [mode,setMode]=useState<"worldwide"|"saved">(initialMode);
@@ -53,10 +58,11 @@ export default function WorldwideStayWidget({fallback,initialCurrency="INR",init
    {mode==="saved"&&<button type="button" className="gth-btn min-h-11 px-3 text-xs" onClick={()=>{setFailed(false);setMode("worldwide");}}>Retry worldwide search</button>}
    {mode==="worldwide"&&<label className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[var(--text)]">Currency<select aria-label="Hotel display currency" value={currency} onChange={e=>{const value=hotelCurrency(e.target.value);setLocalCurrency(value);onCurrencyChange?.(value);}} className="gth-input min-h-11 w-auto! max-w-32 shrink-0 px-3">{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>}
   </div>
-  {mode==="worldwide"?<SearchBar key={currency} currency={currency} onFailure={handleFailure}/>:fallback}
-  {failed&&mode==="saved"&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search did not load. Retry or open the secure booking site; the fallback is not a worldwide autocomplete.</p>}
-  <div className="flex flex-wrap items-center gap-3 text-xs">
-   <a href={hotelWhiteLabelSearchUrl(currency)} rel="noopener noreferrer sponsored" className="underline text-[var(--text)]">Open secure booking site</a>
-  </div>
+  {mode==="worldwide"&&<SearchBar key={currency} currency={currency} onFailure={handleFailure}/>}
+  {failed&&mode==="saved"&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search did not load. Open the booking site to search any supported destination.</p>}
+  {/* Place the genuine worldwide search ahead of the limited offline form.
+      Keep it available when the widget renders but suggestions cannot load. */}
+  {(mode==="worldwide"||fallbackKind==="saved")&&<div className="flex min-w-0 flex-wrap items-center gap-3"><WorldwideBookingLink currency={currency} primary={mode==="saved"}/></div>}
+  {mode==="saved"&&<>{fallbackKind==="saved"&&fallback&&<p className="text-sm text-[var(--text-soft)]">Or search saved destinations below.</p>}{fallback}</>}
  </div>;
 }

@@ -102,6 +102,11 @@ try{
   await assertTwoActions(page);
   assert.ok(sdkRequests>0,"official SearchBar attempted before local fallback");
   await frame.getByText(/Worldwide search could not load/).waitFor();
+  const worldwideLink=frame.locator('[data-gth-worldwide-booking-link="true"]');
+  await worldwideLink.waitFor({state:"visible"});
+  const hosted=new URL(await worldwideLink.getAttribute("href"));
+  assert.equal(hosted.origin,HOTEL_BOOKING_ORIGIN);assert.equal(hosted.pathname,"/");assert.equal(hosted.searchParams.has("placeId"),false);
+  assert.ok(await worldwideLink.evaluate(link=>Boolean(link.compareDocumentPosition(link.closest('[data-gth-hotel-search-form]').querySelector('form'))&Node.DOCUMENT_POSITION_FOLLOWING)),"native worldwide link precedes the limited saved form");
   assert.equal(await frame.locator('input[name="city"]').inputValue(),"");
   await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
   assert.equal(new URL(page.url()).pathname,"/hotels","empty search must not navigate to supplier");
@@ -295,6 +300,9 @@ try{
   const currency=page.getByRole("combobox",{name:"Hotel display currency",exact:true});
   await currency.selectOption("GBP");
   await page.locator('[data-gth-worldwide-stay-search="true"][data-fixture-currency="GBP"]').waitFor();
+  const hostedLink=page.locator('[data-gth-worldwide-booking-link="true"]');
+  await hostedLink.waitFor({state:"visible"});
+  const hostedUrl=new URL(await hostedLink.getAttribute("href"));assert.equal(hostedUrl.origin,HOTEL_BOOKING_ORIGIN);assert.equal(hostedUrl.searchParams.get("currency"),"GBP");
   await form.getByRole("searchbox",{name:"Destination"}).fill("Var");
   await form.getByRole("button",{name:"Varanasi QA suggestion"}).click();
   await form.getByLabel("Check-in",{exact:true}).fill(start);await form.getByLabel("Check-out",{exact:true}).fill(end);
