@@ -51,14 +51,20 @@ for (const name of Object.keys(base)) {
   if (allowed.has(name) || name.startsWith("NEXT_PUBLIC_")) delete base[name];
 }
 let dir;
+// BEGIN release bundle guard
+function assertReleaseBundleSize(rawKiB,gzipKiB) {
+  if (!Number.isFinite(rawKiB)||!Number.isFinite(gzipKiB)||rawKiB<=0||gzipKiB<=0) throw Error("Invalid Worker size measurement.");
+  if ((rawKiB+0.005)*1024>64*1024*1024) throw Error("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
+  if (gzipKiB>=5120) throw Error("Worker exceeds GTH internal compressed bundle limit.");
+}
+// END release bundle guard
 async function main() {
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
       process.env.GITHUB_REF !== "refs/heads/main" || !publicRelease ||
       !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted PR273 release invocation.");
-  const manualRelease=process.env.GITHUB_EVENT_NAME==="workflow_dispatch"&&process.env.GITHUB_WORKFLOW_REF==="p13780811-debug/GTH-tour-travels-booking/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main";
+  const manualRelease=process.env.GITHUB_EVENT_NAME==="workflow_dispatch";
   const releaseControl=process.env.GTH_RELEASE_CONTROL_SHA;
   const releaseSource=process.env.GTH_RELEASE_SOURCE_SHA;
-  const expectedPreview=process.env.GTH_EXPECTED_PREVIEW_VERSION;
   const releaseUuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   if(manualRelease&&(
     process.env.GITHUB_EVENT_NAME!=="workflow_dispatch"||
@@ -69,7 +75,7 @@ async function main() {
     !releaseUuid.test(process.env.GTH_EXPECTED_PRODUCTION_VERSION||"")||
     !/^[a-f0-9]{40}$/.test(process.env.GTH_RELEASE_TARGET_TREE||"")||
     spawnSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8",env:base}).stdout?.trim()!==process.env.GTH_RELEASE_TARGET_TREE||
-    !releaseUuid.test(expectedPreview||"")||!valid(process.env.GH_TOKEN)||
+    !valid(process.env.GH_TOKEN)||
     spawnSync("git",["rev-parse","HEAD"],{encoding:"utf8",env:base}).stdout?.trim()!==releaseSource
   ))stop("Untrusted exact-SHA manual release invocation.");
   if(manualRelease)base.GITHUB_SHA=releaseSource;
@@ -353,23 +359,17 @@ async function main() {
   const sizeMatch = (String(dryRun.stdout || "") + "\n" + String(dryRun.stderr || "")).match(/Total Upload:\s*([\d.]+)\s*KiB\s*\/\s*gzip:\s*([\d.]+)\s*KiB/i);
   if (!sizeMatch) stop("Cannot confirm compressed and uncompressed bundle sizes. No upload attempted.");
   const rawKiB = Number(sizeMatch[1]), gzipKiB = Number(sizeMatch[2]);
-  if (!Number.isFinite(rawKiB) || !Number.isFinite(gzipKiB)) stop("Invalid Worker size measurement.");
+  try { assertReleaseBundleSize(rawKiB,gzipKiB); } catch(error) { stop(error.message); }
   console.log("Worker size: " + rawKiB + " KiB uncompressed; " + gzipKiB + " KiB gzip.");
-  if ((rawKiB + 0.005) * 1024 > 64 * 1024 * 1024) stop("Worker exceeds Cloudflare platform limit of 64 MiB uncompressed.");
-  if (gzipKiB >= 5120) stop("Worker exceeds GTH internal compressed bundle limit.");
   console.log("Worker bundle passed current platform size limit.");
   console.log("Worker bundle passed GTH internal compressed size limit.");
-  // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
+  // Recheck production routes and active baseline immediately before public upload.
   await verifyProtection();
   if(manualRelease){
     const current=spawnSync("gh",["api","repos/p13780811-debug/GTH-tour-travels-booking/git/ref/heads/main","--jq",".object.sha"],{
       encoding:"utf8",timeout:35000,env:{PATH:process.env.PATH,HOME:process.env.HOME,GH_TOKEN:process.env.GH_TOKEN,GH_HOST:"github.com"}
     });
     if(current.status!==0||current.stdout?.trim()!==releaseControl)stop("Trusted main advanced during build; no upload.");
-    const preview=await cfRead("/workers/scripts/gth-pro-preview-20261126/deployments");
-    const versions=preview?.deployments?.[0]?.versions;
-    if(!Array.isArray(versions)||versions.length!==1||versions[0].percentage!==100||versions[0].version_id!==expectedPreview)
-      stop("Owner-reviewed preview replaced during build; no upload.");
   }
   if(publicRelease)writeFileSync(join(process.env.RUNNER_TEMP,"gth-release-upload-attempted"),"1",{mode:0o600,flag:"wx"});
   const deploy = spawnSync("./node_modules/.bin/wrangler", ["deploy","--secrets-file",file], {

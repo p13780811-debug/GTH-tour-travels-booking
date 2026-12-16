@@ -118,22 +118,6 @@ async function main() {
       event?.head_branch === branch && event?.head_sha === head &&
       spawnSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).stdout?.trim() === head;
   }
-  let manualPreview=false;
-  const previewTarget=process.env.GTH_MANUAL_PREVIEW_TARGET;
-  const previewTree=process.env.GTH_MANUAL_PREVIEW_TREE;
-  if(process.env.GITHUB_WORKFLOW_REF==="p13780811-debug/GTH-tour-travels-booking/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main"){
-    const event=JSON.parse(readEventFile(process.env.GITHUB_EVENT_PATH,"utf8"));
-    manualPreview=!productionCandidate&&!process.env.GTH_CF_DEPLOY_TARGET&&
-      process.env.GITHUB_EVENT_NAME==="workflow_dispatch"&&process.env.GITHUB_REF==="refs/heads/main"&&
-      process.env.GITHUB_ACTOR==="p13780811-debug"&&process.env.GITHUB_TRIGGERING_ACTOR==="p13780811-debug"&&
-      process.env.GITHUB_SHA===process.env.GITHUB_WORKFLOW_SHA&&/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||"")&&
-      event.inputs?.operation==="preview"&&previewTarget===(event.inputs?.target_sha||process.env.GITHUB_SHA)&&
-      /^[a-f0-9]{40}$/.test(previewTarget||"")&&/^[a-f0-9]{40}$/.test(previewTree||"")&&
-      spawnSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).stdout?.trim()===previewTarget&&
-      spawnSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8"}).stdout?.trim()===previewTree;
-    if(!manualPreview)stop("Untrusted exact-target manual preview invocation.");
-    base.GITHUB_SHA=previewTarget;
-  }
   const reusablePreview = !productionCandidate && !process.env.GTH_CF_DEPLOY_TARGET &&
     (process.env.GITHUB_EVENT_NAME === "workflow_dispatch" || autoEvent) &&
     process.env.GITHUB_REF === "refs/heads/main" &&
@@ -141,7 +125,7 @@ async function main() {
     process.env.GITHUB_WORKFLOW_SHA === process.env.GITHUB_SHA &&
     /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA || "");
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
-      (!featuredPreview && !reusablePreview && !manualPreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
+      (!featuredPreview && !reusablePreview && process.env.GITHUB_REF !== "refs/heads/infra/cloudflare-preflight-20261125" && !(process.env.GITHUB_REF === "refs/heads/staging/travelpayouts-deals-20261129" && !productionCandidate && process.env.GITHUB_EVENT_NAME === "push")) ||
       !["push","workflow_dispatch","workflow_run"].includes(process.env.GITHUB_EVENT_NAME) || (process.env.GITHUB_EVENT_NAME === "workflow_run" && !autoEvent)) stop("Untrusted staging invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
@@ -440,7 +424,7 @@ async function main() {
   if (deploy.status !== 0 || !exists) stop("Private deployment not verified; do not overwrite any existing resource.");
   verificationPhase = "post-deployment protection verification";
   await verifyProtection(true);
-  console.log((productionCandidate?"Isolated production candidate deployed; no public URL.":"Protected preview redeployed; Access challenge retained.")+" Source commit: "+(manualPreview?previewTarget:process.env.GITHUB_SHA));
+  console.log((productionCandidate?"Isolated production candidate deployed; no public URL.":"Protected preview redeployed; Access challenge retained.")+" Source commit: "+process.env.GITHUB_SHA);
   console.log("DNS unchanged. Production rollout requires smoke tests and explicit release.");
 }
 try { await main(); }

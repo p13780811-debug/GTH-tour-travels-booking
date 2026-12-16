@@ -33,16 +33,16 @@ test("authorization errors are not retried and exhausted transient reads fail cl
  }
 });
 
-import {assertInvocation,assertPostMergeChecks,assertManualReceipt,evaluate} from "../scripts/release-open-preview-evidence.mjs";
+import {assertInvocation,assertPostMergeChecks,evaluate} from "../scripts/release-open-preview-evidence.mjs";
 import {assertOwnerMergedTree} from "../scripts/release-policy.mjs";
 {
 const repo="p13780811-debug/GTH-tour-travels-booking",owner=repo.split("/")[0],a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),t="d".repeat(40),version="12345678-1234-1234-1234-123456789abc";
-const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_PREVIEW_RUN:"456",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789"});
-test("manual dispatch requires owner, exact SHA, trusted workflow and disabled automatic release",()=>{
+const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789"});
+test("owner manual dispatch accepts blank target and baseline with auto-release off, no preview required",()=>{
  assert.doesNotThrow(()=>assertInvocation(env(),"release"));
- assert.doesNotThrow(()=>assertInvocation({...env(),GTH_MANUAL_TARGET:""},"release"));
+ assert.doesNotThrow(()=>assertInvocation({...env(),GTH_MANUAL_TARGET:"",GTH_MANUAL_BASELINE_RUN:""},"release"));
  assert.throws(()=>assertInvocation({...env(),GITHUB_ACTOR:"other",GTH_MANUAL_AUTO_RELEASE:"true"},"release"));
- for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GTH_MANUAL_PREVIEW_RUN",""]]){
+ for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GITHUB_REF","refs/heads/other"]]){
   assert.throws(()=>assertInvocation({...env(),[k]:v},"release"));
  }
 });
@@ -62,16 +62,9 @@ test("only exact approved Supabase history drift without migration changes may b
   const copy=JSON.parse(JSON.stringify(f));mutate(copy);assert.throws(()=>assertPostMergeChecks(copy));
  }
 });
-test("manual receipt must match exact target, baseline, control, core QA and run",()=>{
- const expected={mode:"manual",target:a,tree:t,control:c,baselineSource:b,baselineVersion:version,baselineRun:"123",exception:"3",pr:42,run:"456",scope:"core"};
- assert.equal(assertManualReceipt({...expected,version},expected),version);
- for(const k of Object.keys(expected))assert.throws(()=>assertManualReceipt({...expected,version,[k]:"wrong"},expected));
- assert.throws(()=>assertManualReceipt({...expected,version:"bad"},expected));
-});
-
-test("cumulative proof checks all merges, exact control ancestry and successful preview receipt",()=>{
+test("owner single-click release verifies cumulative app changes and baseline without any preview evidence",()=>{
  const base="e".repeat(40),app="f".repeat(40),control="1".repeat(40),appHead="2".repeat(40),controlHead="3".repeat(40),appTree="4".repeat(40),controlTree="5".repeat(40);
- const releasePath=".github/workflows/gth-reusable-cloudflare-release.yml",previewPath=releasePath;
+ const releasePath=".github/workflows/gth-reusable-cloudflare-release.yml";
  const e={...env(),GITHUB_SHA:control,GITHUB_WORKFLOW_SHA:control,GTH_MANUAL_TARGET:app};
  const full=(key,list)=>({[key]:list,total_count:list.length});
  const run=(id,path,head_sha,event="workflow_dispatch",name="evidence")=>({id,path,head_sha,head_branch:"main",head_repository:{full_name:repo},event,name,status:"completed",conclusion:"success",actor:{login:owner},triggering_actor:{login:owner}});
@@ -80,9 +73,8 @@ test("cumulative proof checks all merges, exact control ancestry and successful 
  const pr=(number,sha,parent,head)=>({number,merged:true,merged_at:"2026-12-16",merge_commit_sha:sha,base:{ref:"main",sha:parent},head:{sha:head,repo:{full_name:repo}},merged_by:{login:owner}});
  const appPr=pr(10,app,base,appHead),controlPr=pr(11,control,app,controlHead);
  const commits=new Map([[app,commit(app,appTree,base)],[control,commit(control,controlTree,app,controlHead)],[appHead,{tree:{sha:appTree}}],[controlHead,{tree:{sha:controlTree}}]]);
- const receipt={mode:"manual",target:app,tree:appTree,control,baselineSource:base,baselineVersion:version,baselineRun:"123",exception:"",pr:10,run:"456",scope:"core",version};
  const changes=new Map([[base+app,["src/app/page.tsx"]],[app+control,["scripts/release-policy.mjs"]]]);
- const map=new Map([["git/ref/heads/main",{object:{sha:control}}],["actions/runs/123",run(123,releasePath,base)],["actions/runs/456",run(456,previewPath,control)],["actions/runs/123/jobs?per_page=100",jobs("123",["deploy"])],["actions/runs/456/jobs?per_page=100",jobs("456",["release-authorization","manual-preview"])],["commits/"+app+"/pulls?per_page=100",[appPr]],["commits/"+control+"/pulls?per_page=100",[controlPr]],["pulls/10",appPr],["pulls/11",controlPr]]);
+ const map=new Map([["git/ref/heads/main",{object:{sha:control}}],["actions/runs/123",run(123,releasePath,base)],["actions/runs/123/jobs?per_page=100",jobs("123",["deploy"])],["commits/"+app+"/pulls?per_page=100",[appPr]],["commits/"+control+"/pulls?per_page=100",[controlPr]],["pulls/10",appPr],["pulls/11",controlPr]]);
  for(const [key,c] of commits)map.set("git/commits/"+key,c);
  for(const head of [appHead,controlHead]){
   const rs=["GTH Production Check","Deep-link sentinel","Cloudflare OpenNext compatibility build"].map((name,i)=>({...run(i+10,"ci",head,"pull_request",name),workflow_id:i+1}));
@@ -93,7 +85,6 @@ test("cumulative proof checks all merges, exact control ancestry and successful 
   map.set("actions/runs?head_sha="+head+"&per_page=100",full("workflow_runs",[run(20,"ci",head,"push","GTH Production Check")]));
   map.set("commits/"+head+"/check-runs?per_page=100&filter=latest",full("check_runs",[{name:"build",head_sha:head,status:"completed",conclusion:"success"}]));
  }
- map.get("actions/runs/456/jobs?per_page=100").jobs[1].steps=["Verify pinned preview source and load trusted staging script","Deploy exact source to protected preview Worker","Audit exact protected preview in trusted browser","Confirm preview version and record exact receipt"].map(name=>({name,status:"completed",conclusion:"success"}));
  const get=key=>{if(!map.has(key))throw Error("Missing fixture: "+key);return map.get(key)};
  const git=args=>{
   if(args[0]==="rev-parse")return control+"\n";
@@ -101,24 +92,49 @@ test("cumulative proof checks all merges, exact control ancestry and successful 
   if(args[0]==="diff")return (changes.get(args.at(-2)+args.at(-1))||[]).join("\0");
   throw Error("Unknown git command");
  };
- const readReceipt=(id,name)=>id==="123"?{source:base,version}:receipt;
+ const readReceipt=(id,name)=>{assert.equal(id,"123");assert.equal(name,"gth-production-release-receipt");return {source:base,version};};
  const args={env:e,mode:"release",get,git,readReceipt};
  const result=evaluate(args);assert.equal(result.authorized,"true");assert.equal(result.target_sha,app);assert.equal(result.target_pr,10);
  const checks=map.get("commits/"+appHead+"/check-runs?per_page=100&filter=latest").check_runs;
  checks[0].conclusion="failure";assert.throws(()=>evaluate(args));checks[0].conclusion="success";
  changes.set(app+control,["src/app/page.tsx"]);assert.throws(()=>evaluate(args));changes.set(app+control,["scripts/release-policy.mjs"]);
- receipt.target=control;assert.throws(()=>evaluate(args));receipt.target=app;
  appPr.merged_by.login="other";assert.throws(()=>evaluate(args));appPr.merged_by.login=owner;
  // HEAD itself is control-only but cumulative delta still contains app changes.
  changes.set(base+control,["src/app/page.tsx","scripts/release-policy.mjs"]);
- e.GTH_MANUAL_TARGET=control;receipt.target=control;receipt.tree=controlTree;
+ e.GTH_MANUAL_TARGET="";
  assert.equal(evaluate(args).target_sha,control);
  assert.equal(evaluate(args).target_pr,10);
- receipt.tree=appTree;assert.throws(()=>evaluate(args));receipt.tree=controlTree;
- assert.throws(()=>evaluate({...args,readReceipt:(id,name)=>id==="123"?{source:base,version}:null}));
- const steps=map.get("actions/runs/456/jobs?per_page=100").jobs[1].steps;
- steps[2].conclusion="failure";assert.throws(()=>evaluate(args));steps[2].conclusion="success";
+ assert.equal(evaluate(args).target_tree,controlTree);
+ assert.throws(()=>evaluate({...args,readReceipt:()=>null}));
+ const historyKey="actions/workflows/gth-reusable-cloudflare-release.yml/runs?branch=main&status=success&per_page=100";
+ map.set(historyKey,full("workflow_runs",[run(456,releasePath,control),run(123,releasePath,base)]));
+ map.set("actions/runs/456/jobs?per_page=100",full("jobs",[{name:"deploy",run_id:456,status:"completed",conclusion:"skipped"}]));
+ e.GTH_MANUAL_BASELINE_RUN="";
+ assert.equal(evaluate(args).baseline_run,"123");
+ assert.equal(evaluate(args).authorized,"true");
+ assert.throws(()=>evaluate({...args,env:{...e,GITHUB_ACTOR:"other"}}));
+ assert.throws(()=>evaluate({...args,env:{...e,GTH_MANUAL_TARGET:b}}));
 
 });
 
 }
+
+// Test the actual production operator guard without invoking Cloudflare.
+test("manual and automatic production uploads reject oversized or invalid bundles",()=>{
+ const operator=readFileSync(new URL("../scripts/cloudflare-release-pr273.mjs",import.meta.url),"utf8");
+ const guard=operator.split("// BEGIN release bundle guard\n")[1].split("// END release bundle guard")[0];
+ const verify=runInNewContext(guard+"\nassertReleaseBundleSize");
+ assert.doesNotThrow(()=>verify(23646.62,4550.65));
+ assert.doesNotThrow(()=>verify(23646.62,5119.99));
+ for(const size of [5120,5120.01,9000,NaN,Infinity,0,-1])assert.throws(()=>verify(23646.62,size));
+ assert.throws(()=>verify(65536,1000));
+ const check=operator.indexOf("try { assertReleaseBundleSize(rawKiB,gzipKiB); }");
+ assert.ok(check>=0&&check<operator.indexOf('const deploy = spawnSync("./node_modules/.bin/wrangler"'));
+});
+test("single dispatch workflow keeps push disabled unless explicitly enabled and retains automatic preview",()=>{
+ const workflow=readFileSync(new URL("../.github/workflows/gth-reusable-cloudflare-release.yml",import.meta.url),"utf8");
+ assert.ok(!workflow.includes("preview_run_id:")&&!workflow.includes("manual-preview:")&&!workflow.includes("inputs.operation"));
+ assert.ok(workflow.includes("github.event_name == 'push' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'"));
+ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner"));
+ assert.match(workflow,/Confirm owner-reviewed preview version is still active \(automatic release only\)\n        if: github.event_name == 'push'/);
+});

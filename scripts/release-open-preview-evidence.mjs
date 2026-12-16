@@ -27,7 +27,7 @@ export function main(env=process.env){
   const target=env.GITHUB_SHA;
   if(env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=="refs/heads/main"||
      env.GITHUB_WORKFLOW_REF!==repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main"||
-     !["push","workflow_dispatch"].includes(env.GITHUB_EVENT_NAME)||!sha.test(target||""))
+     env.GITHUB_EVENT_NAME!=="push"||!sha.test(target||""))
     throw Error("Untrusted production authorization");
   const get=p=>JSON.parse(execFileSync("gh",["api","repos/"+repo+"/"+p],{encoding:"utf8",timeout:35000,maxBuffer:8*1024*1024}));
   if(get("git/ref/heads/main").object.sha!==target)throw Error("Main advanced");
@@ -86,22 +86,21 @@ const skipped=new Set(["repair","maharera-authorized-daily-ingestion","Supabase 
 function complete(data,key){if(!Array.isArray(data?.[key])||data.total_count!==data[key].length)throw Error("Incomplete "+key+" inventory");return data[key]}
 function latest(runs){const m=new Map();for(const r of runs){if(!m.has(r.workflow_id)||m.get(r.workflow_id).id<r.id)m.set(r.workflow_id,r)}return [...m.values()]}
 export function assertInvocation(env,mode){
- if(!["preview","release"].includes(mode)||env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=="refs/heads/main"||
+ if(mode!=="release"||env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=="refs/heads/main"||
     env.GITHUB_EVENT_NAME!=="workflow_dispatch"||env.GITHUB_ACTOR!==owner||env.GITHUB_TRIGGERING_ACTOR!==owner||
     env.GITHUB_WORKFLOW_REF!==repo+"/"+releasePath+"@refs/heads/main"||
     !sha.test(env.GITHUB_SHA||"")||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||
-    !sha.test(env.GTH_MANUAL_TARGET||env.GITHUB_SHA||"")||!id.test(env.GTH_MANUAL_BASELINE_RUN||"")||
+    !sha.test(env.GTH_MANUAL_TARGET||env.GITHUB_SHA||"")||(env.GTH_MANUAL_BASELINE_RUN&&!id.test(env.GTH_MANUAL_BASELINE_RUN))||
     !id.test(env.GITHUB_RUN_ID||"")||
-    (env.GTH_MANUAL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_SUPABASE_EXCEPTION))||
-    (mode==="release"&&!id.test(env.GTH_MANUAL_PREVIEW_RUN||"")))throw Error("Untrusted or incomplete owner manual release invocation");
+    (env.GTH_MANUAL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_SUPABASE_EXCEPTION)))throw Error("Untrusted or incomplete owner manual release invocation");
 }
 export function assertPostMergeChecks({target,checks,runs,exception="",paths,currentRun=""}){
  if(!runs.some(r=>r.name==="GTH Production Check"&&r.head_sha===target&&r.event==="push"&&r.status==="completed"&&r.conclusion==="success"))throw Error("Missing successful post-merge Production Check");
  const operations=new Set();
  for(const r of runs){
    if(r.head_sha!==target)throw Error("Post-merge workflow wrong SHA: "+r.name);
-   // Deployment attempts are not application CI. Selected receipt and baseline
-   // are independently verified with successful jobs and exact source.
+   // Deployment attempts are not application CI. The production baseline
+   // is independently verified with successful deploy job and exact source.
    if([releasePath,legacyPreviewPath].includes(r.path)&&(String(r.id)===currentRun||r.event==="workflow_dispatch"||r.event==="workflow_run"||r.conclusion==="skipped")){
      operations.add(String(r.id));continue;
    }
@@ -120,21 +119,16 @@ export function assertPostMergeChecks({target,checks,runs,exception="",paths,cur
  }
  if(exception&&!checks.some(c=>String(c.id)===exception&&c.conclusion==="failure"&&c.name==="Supabase Preview"))throw Error("Specified migration-history exception not found on target");
 }
-function verifyRun(run,path,runId,actorRequired=false){
+function verifyRun(run,path,runId){
  if(String(run?.id)!==runId||run.path!==path||run.head_branch!=="main"||run.head_repository?.full_name!==repo||
-    run.status!=="completed"||run.conclusion!=="success"||(actorRequired&&(run.event!=="workflow_dispatch"||run.actor?.login!==owner||run.triggering_actor?.login!==owner)))throw Error("Untrusted or unsuccessful evidence run: "+runId);
+    run.status!=="completed"||run.conclusion!=="success"||!["workflow_dispatch","push"].includes(run.event))throw Error("Untrusted or unsuccessful evidence run: "+runId);
 }
 function verifyJobs(jobs,names,runId){
  for(const name of names)if(jobs.filter(j=>j.name===name&&String(j.run_id)===runId&&j.status==="completed"&&j.conclusion==="success").length!==1)throw Error("Missing successful evidence job: "+name);
 }
-export function assertManualReceipt(receipt,expected){
- for(const [key,value] of Object.entries(expected))if(receipt?.[key]!==value)throw Error("Manual preview receipt mismatch: "+key);
- if(!uuid.test(receipt.version||""))throw Error("Invalid protected preview Worker version");
- return receipt.version;
-}
 export function evaluate({env,mode,get,git,readReceipt}){
  assertInvocation(env,mode);
- const control=env.GITHUB_SHA,target=env.GTH_MANUAL_TARGET||control,baselineRun=env.GTH_MANUAL_BASELINE_RUN,exception=env.GTH_MANUAL_SUPABASE_EXCEPTION||"";
+ const control=env.GITHUB_SHA,target=env.GTH_MANUAL_TARGET||control,exception=env.GTH_MANUAL_SUPABASE_EXCEPTION||"";
  if(get("git/ref/heads/main").object.sha!==control||git(["rev-parse","HEAD"]).trim()!==control)throw Error("Trusted main advanced or checkout mismatch");
  const changes=(from,to)=>git(["diff","--name-only","--no-renames","-z",from,to]).split("\0").filter(Boolean);
  function chain(from,to){
@@ -143,6 +137,22 @@ export function evaluate({env,mode,get,git,readReceipt}){
    return list.slice(0,i).reverse();
  }
  function jobList(runId){return complete(get("actions/runs/"+runId+"/jobs?per_page=100"),"jobs")}
+ // The newest successful public deployment supplies the baseline by default.
+ // Fail closed if its receipt is missing rather than falling back to stale proof.
+ let baselineRun=env.GTH_MANUAL_BASELINE_RUN||"";
+ if(!baselineRun){
+   const history=get("actions/workflows/gth-reusable-cloudflare-release.yml/runs?branch=main&status=success&per_page=100");
+   const candidates=complete(history,"workflow_runs").filter(r=>r.path===releasePath&&r.head_branch==="main"&&r.status==="completed"&&r.conclusion==="success").sort((a,b)=>b.id-a.id);
+   for(const run of candidates){
+     const runId=String(run.id);
+     if(!id.test(runId))throw Error("Invalid release history run ID");
+     verifyRun(run,releasePath,runId);
+     const deploy=jobList(runId).filter(j=>j.name==="deploy"&&String(j.run_id)===runId&&j.status==="completed"&&j.conclusion==="success");
+     if(deploy.length>1)throw Error("Ambiguous successful deployment");
+     if(deploy.length===1){baselineRun=runId;break;}
+   }
+   if(!baselineRun)throw Error("No verified successful production deployment in release history");
+ }
  const baseRun=get("actions/runs/"+baselineRun);verifyRun(baseRun,releasePath,baselineRun);
  verifyJobs(jobList(baselineRun),["deploy"],baselineRun);
  const base=readReceipt(baselineRun,"gth-production-release-receipt");
@@ -182,21 +192,7 @@ export function evaluate({env,mode,get,git,readReceipt}){
  if(control!==target)post(control,"");
  const tree=get("git/commits/"+target).tree.sha;
  if(!sha.test(tree||""))throw Error("Invalid pinned source tree");
- const result={target_sha:target,target_pr:targetPr,target_tree:tree,baseline_source:base.source,baseline_version:base.version,baseline_run:baselineRun,exception,control_sha:control};
- if(mode==="release"){
-   const previewRun=env.GTH_MANUAL_PREVIEW_RUN,run=get("actions/runs/"+previewRun);
-   verifyRun(run,releasePath,previewRun,true);
-   if(run.head_sha!==control)throw Error("Preview was not run by current trusted main");
-   const jobs=jobList(previewRun);
-   verifyJobs(jobs,["release-authorization","manual-preview"],previewRun);
-   const preview=jobs.find(j=>j.name==="manual-preview");
-   for(const name of ["Verify pinned preview source and load trusted staging script","Deploy exact source to protected preview Worker","Audit exact protected preview in trusted browser","Confirm preview version and record exact receipt"]){
-     if(preview.steps?.filter(s=>s.name===name&&s.status==="completed"&&s.conclusion==="success").length!==1)throw Error("Missing successful exact preview step: "+name);
-   }
-   const receipt=readReceipt(previewRun,"gth-manual-preview-receipt-"+target);
-   result.preview_version=assertManualReceipt(receipt,{mode:"manual",target,tree,control,baselineSource:base.source,baselineVersion:base.version,baselineRun,exception,pr:targetPr,run:previewRun,scope:"core"});
-   result.authorized="true";
- }
+ const result={authorized:"true",target_sha:target,target_pr:targetPr,target_tree:tree,baseline_source:base.source,baseline_version:base.version,baseline_run:baselineRun,exception,control_sha:control};
  return result;
 }
 export function manualMain(env=process.env,mode=process.argv[2]){
