@@ -112,12 +112,14 @@ export function assertPr309Recovery({current,candidate,paths}){
  !Array.isArray(paths)||paths.length!==allowed.length||[...paths].sort().some((p,i)=>p!==allowed[i])||classifyRelease(paths)!=="none")throw Error("Unapproved PR309 recovery delta");
 }
 
-// Exact owner-merged tree proof for cumulative single-dispatch manual releases.
+// Exact owner-merged provenance for cumulative single-dispatch manual releases.
 // This proves merge/squash provenance; it never substitutes for required CI.
-export function assertOwnerMergedTree({commit,pr,headTree}){
+export function assertOwnerMergedTree({commit,pr,headTree,mainAncestors}){
+ const parents=commit?.parents;
  if(!sha.test(commit?.sha||"")||!sha.test(commit?.tree?.sha||"")||!pr?.merged||pr.merge_commit_sha!==commit.sha||
     pr.base?.ref!=="main"||pr.head?.repo?.full_name!==repo||!sha.test(pr.head?.sha||"")||
-    pr.merged_by?.login!==repo.split("/")[0]||!Array.isArray(commit.parents)||![1,2].includes(commit.parents.length)||
-    pr.base.sha!==commit.parents[0].sha||(commit.parents.length===2&&commit.parents[1].sha!==pr.head.sha)||
-    headTree!==commit.tree.sha)throw Error("Unreviewed merge or exact tree mismatch");
+    pr.merged_by?.login!==repo.split("/")[0]||!Array.isArray(parents)||![1,2].includes(parents.length)||
+    parents.some(parent=>!sha.test(parent?.sha||""))||!(mainAncestors instanceof Set)||!mainAncestors.has(parents[0].sha)||
+    !sha.test(headTree||"")||(parents.length===2?parents[1].sha!==pr.head.sha:headTree!==commit.tree.sha))
+   throw Error("Unreviewed merge or exact tree mismatch");
 }

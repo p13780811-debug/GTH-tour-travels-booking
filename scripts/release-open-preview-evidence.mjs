@@ -162,6 +162,7 @@ export function evaluate({env,mode,get,git,readReceipt}){
    chain(base.source,base.control);
  }
  const runtimeChain=chain(base.source,target),controlChain=chain(target,control),delta=changes(base.source,target);
+ const mainAncestors=new Set([base.source,...runtimeChain,...controlChain]);
  if(!runtimeChain.length||classifyRelease(delta)==="none")throw Error("No unreleased application changes");
  if(classifyRelease(changes(target,control))!=="none")throw Error("Application changes after pinned target");
  if(delta.some(schemaPath))throw Error("Manual release does not authorize schema or migration changes");
@@ -173,7 +174,7 @@ export function evaluate({env,mode,get,git,readReceipt}){
    const matches=associated.filter(p=>p.merged_at&&p.merge_commit_sha===commitSha);
    if(matches.length!==1)throw Error("Expected one owner-merged PR: "+commitSha);
    const pr=get("pulls/"+matches[0].number);
-   assertOwnerMergedTree({commit,pr,headTree:get("git/commits/"+pr.head.sha).tree.sha});
+   assertOwnerMergedTree({commit,pr,headTree:get("git/commits/"+pr.head.sha).tree.sha,mainAncestors});
    const changed=changes(commit.parents[0].sha,commitSha);
    if(changed.some(schemaPath))throw Error("Migration changes in release history");
    if(controlChain.includes(commitSha)&&classifyRelease(changed)!=="none")throw Error("Runtime change in control history");

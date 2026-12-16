@@ -46,12 +46,22 @@ test("owner manual dispatch accepts blank target and baseline with auto-release 
   assert.throws(()=>assertInvocation({...env(),[k]:v},"release"));
  }
 });
-const merge=()=>({commit:{sha:a,tree:{sha:t},parents:[{sha:c}]},pr:{merged:true,merge_commit_sha:a,base:{ref:"main",sha:c},head:{sha:b,repo:{full_name:repo}},merged_by:{login:owner}},headTree:t});
-test("owner squash and merge commits require exact reviewed tree and parent",()=>{
+const merge=()=>({commit:{sha:a,tree:{sha:t},parents:[{sha:c}]},pr:{merged:true,merge_commit_sha:a,base:{ref:"main",sha:c},head:{sha:b,repo:{full_name:repo}},merged_by:{login:owner}},headTree:t,mainAncestors:new Set([c])});
+test("owner squash commits require exact reviewed tree and first-parent ancestry",()=>{
  assert.doesNotThrow(()=>assertOwnerMergedTree(merge()));
- const m=merge();m.commit.parents.push({sha:b});assert.doesNotThrow(()=>assertOwnerMergedTree(m));
- for(const mutate of [x=>x.headTree=b,x=>x.pr.base.sha=b,x=>x.pr.merged_by.login="other",x=>x.pr.merged=false,x=>x.pr.head.repo.full_name="other/repo",x=>x.commit.parents.push({sha:c})]){
+ for(const mutate of [x=>x.headTree=b,x=>x.mainAncestors.delete(c),x=>x.pr.merged_by.login="other",x=>x.pr.merged=false,x=>x.pr.head.repo.full_name="other/repo",x=>x.pr.merge_commit_sha=b,x=>x.commit.parents[0].sha=b]){
   const f=merge();mutate(f);assert.throws(()=>assertOwnerMergedTree(f));
+ }
+});
+test("owner two-parent merge accepts base advancement while preserving reviewed parent provenance",()=>{
+ const f=merge();
+ f.commit.parents.push({sha:b});
+ f.commit.tree.sha="e".repeat(40);
+ f.pr.base.sha="f".repeat(40);
+ assert.doesNotThrow(()=>assertOwnerMergedTree(f));
+ for(const mutate of [x=>x.commit.parents[1].sha=c,x=>x.mainAncestors.delete(c),x=>x.pr.merged_by.login="other",x=>x.pr.merged=false,x=>x.pr.merge_commit_sha=b]){
+  const invalid=JSON.parse(JSON.stringify(f));invalid.mainAncestors=new Set([c]);mutate(invalid);
+  assert.throws(()=>assertOwnerMergedTree(invalid));
  }
 });
 const post=()=>({target:a,checks:[{name:"static",id:1,head_sha:a,status:"completed",conclusion:"success"}],runs:[{id:2,name:"GTH Production Check",head_sha:a,event:"push",status:"completed",conclusion:"success"}],paths:["src/app/page.tsx"]});
@@ -95,6 +105,9 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  const readReceipt=(id,name)=>{assert.equal(id,"123");assert.equal(name,"gth-production-release-receipt");return {source:base,version};};
  const args={env:e,mode:"release",get,git,readReceipt};
  const result=evaluate(args);assert.equal(result.authorized,"true");assert.equal(result.target_sha,app);assert.equal(result.target_pr,10);
+ map.set("commits/"+app+"/pulls?per_page=100",[]);
+ assert.throws(()=>evaluate(args));
+ map.set("commits/"+app+"/pulls?per_page=100",[appPr]);
  const checks=map.get("commits/"+appHead+"/check-runs?per_page=100&filter=latest").check_runs;
  checks[0].conclusion="failure";assert.throws(()=>evaluate(args));checks[0].conclusion="success";
  changes.set(app+control,["src/app/page.tsx"]);assert.throws(()=>evaluate(args));changes.set(app+control,["scripts/release-policy.mjs"]);
