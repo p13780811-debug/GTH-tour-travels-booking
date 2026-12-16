@@ -4,8 +4,13 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      operation:
+        description: 'Owner action: protected preview or production release'
+        type: choice
+        options: [release, preview]
+        default: release
       target_sha:
-        description: 'Exact full source SHA for owner manual release; blank retains existing policy'
+        description: 'Exact full source SHA; blank uses trusted main HEAD'
         type: string
         default: ''
       baseline_run_id:
@@ -13,7 +18,7 @@ on:
         type: string
         default: ''
       preview_run_id:
-        description: 'Successful exact-target manual preview Run ID'
+        description: 'Successful exact-target preview Run ID from this workflow (release only)'
         type: string
         default: ''
       supabase_exception_check_id:
@@ -29,7 +34,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release-authorization:
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((inputs.target_sha == '' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && inputs.target_sha != '' && vars.GTH_AUTO_RELEASE_ENABLED == 'false'))
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -38,6 +43,10 @@ jobs:
       target_sha: ${{ steps.approve.outputs.target_sha || github.sha }}
       target_tree: ${{ steps.approve.outputs.target_tree }}
       baseline_version: ${{ steps.approve.outputs.baseline_version }}
+      baseline_source: ${{ steps.approve.outputs.baseline_source }}
+      baseline_run: ${{ steps.approve.outputs.baseline_run }}
+      exception: ${{ steps.approve.outputs.exception }}
+      target_pr: ${{ steps.approve.outputs.target_pr }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -54,17 +63,205 @@ jobs:
           GTH_MANUAL_BASELINE_RUN: ${{ inputs.baseline_run_id }}
           GTH_MANUAL_PREVIEW_RUN: ${{ inputs.preview_run_id }}
           GTH_MANUAL_SUPABASE_EXCEPTION: ${{ inputs.supabase_exception_check_id }}
-          GTH_MANUAL_AUTO_RELEASE: ${{ vars.GTH_AUTO_RELEASE_ENABLED }}
+          GTH_MANUAL_OPERATION: ${{ inputs.operation }}
         run: |
           set -euo pipefail
-          if [ -n "$GTH_MANUAL_TARGET" ]; then
-            node scripts/release-manual-evidence.mjs release
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            node scripts/release-open-preview-evidence.mjs "$GTH_MANUAL_OPERATION"
           else
             node scripts/release-open-preview-evidence.mjs
           fi
+  # Existing protected Worker, exact-target staging and trusted browser QA; no public upload.
+  manual-preview:
+    needs: release-authorization
+    if: needs.release-authorization.result == 'success' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && inputs.operation == 'preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: preview-qa
+    concurrency:
+      group: gth-cloudflare-protected-preview-operations
+      cancel-in-progress: false
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ needs.release-authorization.outputs.target_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24"
+
+      - name: Install locked app dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install pinned adapter outside locked app dependency tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/gth-cloudflare-tools"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund --save-exact @opennextjs/cloudflare@1.20.17 wrangler@4.168.0
+          mkdir -p node_modules/@opennextjs
+          test ! -e node_modules/@opennextjs/cloudflare
+          test ! -e node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/@opennextjs/cloudflare" node_modules/@opennextjs/cloudflare
+          ln -s "$TOOL_DIR/node_modules/wrangler" node_modules/wrangler
+          ln -s "$TOOL_DIR/node_modules/.bin/opennextjs-cloudflare" node_modules/.bin/opennextjs-cloudflare
+          ln -s "$TOOL_DIR/node_modules/.bin/wrangler" node_modules/.bin/wrangler
+          echo "$TOOL_DIR/node_modules/.bin" >> "$GITHUB_PATH"
+          git diff --exit-code -- package.json package-lock.json
+
+      - name: Generate isolated preview Worker configuration (never production)
+        run: |
+          test ! -e wrangler.jsonc && test ! -e wrangler.toml && test ! -e wrangler.json
+          cat > wrangler.jsonc <<'EOF'
+          {
+            "name": "gth-pro-preview-20261126",
+            "main": "scripts/cloudflare-worker.mjs",
+            "minify": true,
+            "workers_dev": true,
+            "preview_urls": false,
+            "routes": [],
+            "compatibility_date": "2026-11-18",
+            "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+            "assets": {"directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/app/hotels", "/app/hotels/directory"]},
+            "services": [{"binding": "WORKER_SELF_REFERENCE", "service": "gth-pro-preview-20261126"}],
+            "durable_objects": {"bindings":[{"name":"GTH_HOTEL_CONTENT","class_name":"HotelContentCache"}]},
+            "migrations": [{"tag":"hotel-content-v1","new_sqlite_classes":["HotelContentCache"]}]
+          }
+          EOF
+          test ! -e open-next.config.ts
+          printf '%s\n' 'import { defineCloudflareConfig } from "@opennextjs/cloudflare";' 'export default defineCloudflareConfig();' > open-next.config.ts
+      - name: Verify pinned preview source and load trusted staging script
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+          TARGET_TREE: ${{ needs.release-authorization.outputs.target_tree }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
+          gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/scripts/cloudflare-stage.mjs?ref=$GITHUB_SHA" > scripts/cloudflare-stage.mjs
+      - name: Deploy exact source to protected preview Worker
+        env:
+          GTH_MANUAL_PREVIEW_TARGET: ${{ needs.release-authorization.outputs.target_sha }}
+          GTH_MANUAL_PREVIEW_TREE: ${{ needs.release-authorization.outputs.target_tree }}
+          GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
+          NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED: 'true'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          NUITEE_PRODUCTION_API_KEY: ${{ secrets.NUITEE_PRODUCTION_API_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { spawnSync } from "node:child_process";
+
+          let envBundle = process.env.GTH_CLOUDFLARE_RUNTIME_ENV || "";
+          if (fs.existsSync("./scripts/travel-db-deployment-env.mjs") && process.env.NEXT_PUBLIC_TRAVEL_SUPABASE_URL && process.env.NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY) {
+            const { parse } = await import("dotenv");
+            const { TRAVEL_DB_ENV_NAMES, validateTravelDeployment } = await import("./scripts/travel-db-deployment-env.mjs");
+            const existing = parse(envBundle);
+            const extra = Object.fromEntries(TRAVEL_DB_ENV_NAMES.map((name) => [name, process.env[name]]));
+            for (const [name, value] of Object.entries(extra)) {
+              if (typeof value !== "string" || !/^[A-Za-z0-9_.:/-]+$/.test(value)) throw Error("Invalid isolated Travel environment");
+              if (Object.hasOwn(existing, name) && existing[name] !== value) throw Error("Conflicting isolated Travel configuration");
+            }
+            await validateTravelDeployment({ ...existing, ...extra });
+            const appended = Object.entries(extra)
+              .filter(([name]) => !Object.hasOwn(existing, name))
+              .map(([name, value]) => `${name}=${value}`)
+              .join("\n");
+            if (appended) envBundle = `${envBundle}\n${appended}\n`;
+          }
+
+          const result = spawnSync(process.execPath, ["scripts/cloudflare-stage.mjs"], {
+            env: { ...process.env, GTH_CLOUDFLARE_RUNTIME_ENV: envBundle },
+            stdio: "inherit",
+          });
+          process.exitCode = result.status ?? 1;
+          JS
+
+      - name: Record active protected Worker version
+        id: version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          version="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          [[ "$version" =~ ^[a-f0-9-]{36}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check out trusted main browser QA (never target QA code)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-protected-browser-qa
+      - name: Audit exact protected preview in trusted browser
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GTH_QA_PR: ${{ needs.release-authorization.outputs.target_pr }}
+          GTH_QA_PR_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+          GTH_QA_WORKER_VERSION: ${{ steps.version.outputs.version }}
+          GTH_QA_SCOPE: core
+          GTH_QA_TOOL_DIR: ${{ runner.temp }}/gth-browser-qa
+          GTH_QA_EVIDENCE_DIR: ${{ runner.temp }}/gth-preview-browser-evidence
+        run: node scripts/qa-protected-preview.mjs
+      - name: Publish screenshots and redacted evidence (no trace, cookies or HAR)
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gth-preview-browser-evidence
+          path: ${{ runner.temp }}/gth-preview-browser-evidence
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Confirm preview version and record exact receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET: ${{ needs.release-authorization.outputs.target_sha }}
+          TREE: ${{ needs.release-authorization.outputs.target_tree }}
+          BASE_SOURCE: ${{ needs.release-authorization.outputs.baseline_source }}
+          BASE_VERSION: ${{ needs.release-authorization.outputs.baseline_version }}
+          BASE_RUN: ${{ needs.release-authorization.outputs.baseline_run }}
+          EXCEPTION: ${{ needs.release-authorization.outputs.exception }}
+          PR_NUMBER: ${{ needs.release-authorization.outputs.target_pr }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/commits/$TARGET --jq '.tree.sha')" = "$TREE"
+          version="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/gth-pro-preview-20261126/deployments" | jq -er '.result.deployments[0].versions | select(length == 1 and .[0].percentage == 100) | .[0].version_id')"
+          test "$version" = "$VERSION"
+          mkdir -p "$RUNNER_TEMP/gth-manual-preview-receipt"
+          jq -n --arg target "$TARGET" --arg tree "$TREE" --arg control "$GITHUB_SHA" --arg baselineSource "$BASE_SOURCE" --arg baselineVersion "$BASE_VERSION" --arg baselineRun "$BASE_RUN" --arg exception "$EXCEPTION" --argjson pr "$PR_NUMBER" --arg run "$GITHUB_RUN_ID" --arg version "$VERSION" '{mode:"manual",target:$target,tree:$tree,control:$control,baselineSource:$baselineSource,baselineVersion:$baselineVersion,baselineRun:$baselineRun,exception:$exception,pr:$pr,run:$run,version:$version,scope:"core"}' > "$RUNNER_TEMP/gth-manual-preview-receipt/receipt.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gth-manual-preview-receipt-${{ needs.release-authorization.outputs.target_sha }}
+          path: ${{ runner.temp }}/gth-manual-preview-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
   deploy:
     needs: release-authorization
-    if: needs.release-authorization.outputs.authorized == 'true' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((inputs.target_sha == '' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && inputs.target_sha != '' && vars.GTH_AUTO_RELEASE_ENABLED == 'false'))
+    if: needs.release-authorization.outputs.authorized == 'true' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || ((github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && inputs.operation == 'release'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -172,6 +369,7 @@ jobs:
           GTH_EXPECTED_PREVIEW_VERSION: ${{ needs.release-authorization.outputs.preview_version }}
           GH_TOKEN: ${{ github.token }}
           GTH_RELEASE_SOURCE_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+          GTH_RELEASE_TARGET_TREE: ${{ needs.release-authorization.outputs.target_tree }}
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
@@ -199,7 +397,7 @@ jobs:
             if(Object.hasOwn(existing,name)&&existing[name]!==value)throw Error("Conflicting isolated Travel configuration");
           }
           const appended=Object.entries(extra).filter(([name])=>!Object.hasOwn(existing,name)).map(([name,value])=>name+"="+value).join("\n");
-          const result=spawnSync(process.execPath,["scripts/cloudflare-release-pr273.mjs"],{env:{...process.env,GITHUB_SHA:process.env.GTH_RELEASE_SOURCE_SHA,GTH_CLOUDFLARE_RUNTIME_ENV:bundle+"\n"+appended+"\n"},stdio:"inherit"});
+          const result=spawnSync(process.execPath,["scripts/cloudflare-release-pr273.mjs"],{env:{...process.env,GTH_CLOUDFLARE_RUNTIME_ENV:bundle+"\n"+appended+"\n"},stdio:"inherit"});
           process.exitCode=result.status??1;
           JS
       - name: Verify protected infrastructure unchanged

@@ -111,3 +111,12 @@ export function assertPr309Recovery({current,candidate,paths}){
  if(!sha.test(current?.sha||"")||candidate?.sha!==expected||current.parents?.length!==1||current.parents[0].sha!==expected||
  !Array.isArray(paths)||paths.length!==allowed.length||[...paths].sort().some((p,i)=>p!==allowed[i])||classifyRelease(paths)!=="none")throw Error("Unapproved PR309 recovery delta");
 }
+
+// Exact owner-merged tree proof for cumulative manual releases.
+export function assertOwnerMergedTree({commit,pr,headTree}){
+ if(!sha.test(commit?.sha||"")||!sha.test(commit?.tree?.sha||"")||!pr?.merged||pr.merge_commit_sha!==commit.sha||
+    pr.base?.ref!=="main"||pr.head?.repo?.full_name!==repo||!sha.test(pr.head?.sha||"")||
+    pr.merged_by?.login!==repo.split("/")[0]||!Array.isArray(commit.parents)||![1,2].includes(commit.parents.length)||
+    pr.base.sha!==commit.parents[0].sha||(commit.parents.length===2&&commit.parents[1].sha!==pr.head.sha)||
+    headTree!==commit.tree.sha)throw Error("Unreviewed merge or exact tree mismatch");
+}
