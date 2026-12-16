@@ -3,6 +3,19 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target_sha:
+        description: 'Exact full source SHA; blank uses trusted main HEAD'
+        type: string
+        default: ''
+      baseline_run_id:
+        description: 'Optional verified production baseline Run ID; blank selects latest successful deployment'
+        type: string
+        default: ''
+      supabase_exception_check_id:
+        description: 'Optional exact authorized Supabase migration-history drift check ID'
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -12,27 +25,44 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release-authorization:
-    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
+    if: github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner))
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       authorized: ${{ steps.approve.outputs.authorized }}
       preview_version: ${{ steps.approve.outputs.preview_version }}
+      target_sha: ${{ steps.approve.outputs.target_sha || github.sha }}
+      target_tree: ${{ steps.approve.outputs.target_tree }}
+      baseline_version: ${{ steps.approve.outputs.baseline_version }}
+      baseline_source: ${{ steps.approve.outputs.baseline_source }}
+      baseline_run: ${{ steps.approve.outputs.baseline_run }}
+      exception: ${{ steps.approve.outputs.exception }}
+      target_pr: ${{ steps.approve.outputs.target_pr }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '24'
-      - name: Require exact owner-approved merge and verified pre-merge preview
+      - name: Verify owner release authorization, exact source and CI
         id: approve
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/release-open-preview-evidence.mjs
+          GTH_MANUAL_TARGET: ${{ inputs.target_sha }}
+          GTH_MANUAL_BASELINE_RUN: ${{ inputs.baseline_run_id }}
+          GTH_MANUAL_SUPABASE_EXCEPTION: ${{ inputs.supabase_exception_check_id }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            node scripts/release-open-preview-evidence.mjs release
+          else
+            node scripts/release-open-preview-evidence.mjs
+          fi
   deploy:
     needs: release-authorization
-    if: needs.release-authorization.outputs.authorized == 'true' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && vars.GTH_AUTO_RELEASE_ENABLED == 'true'
+    if: needs.release-authorization.outputs.authorized == 'true' && github.repository == 'p13780811-debug/GTH-tour-travels-booking' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.GTH_AUTO_RELEASE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -43,6 +73,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          ref: ${{ needs.release-authorization.outputs.target_sha }}
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '24'
@@ -106,8 +137,18 @@ jobs:
       - name: Confirm main has not advanced
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
-      - name: Confirm owner-reviewed preview version is still active
+          TARGET_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+          TARGET_TREE: ${{ needs.release-authorization.outputs.target_tree }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          if [ -n "$TARGET_TREE" ]; then
+            test "$(git rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
+            gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/scripts/cloudflare-release-pr273.mjs?ref=$GITHUB_SHA" > scripts/cloudflare-release-pr273.mjs
+          fi
+      - name: Confirm owner-reviewed preview version is still active (automatic release only)
+        if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -125,6 +166,11 @@ jobs:
       - name: Deploy merged application to existing public Worker
         env:
           GTH_CF_DEPLOY_TARGET: production-release
+          GTH_EXPECTED_PRODUCTION_VERSION: ${{ needs.release-authorization.outputs.baseline_version }}
+          GTH_RELEASE_CONTROL_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GTH_RELEASE_SOURCE_SHA: ${{ needs.release-authorization.outputs.target_sha }}
+          GTH_RELEASE_TARGET_TREE: ${{ needs.release-authorization.outputs.target_tree }}
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
@@ -160,18 +206,26 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/release-infra-snapshot.py after
-      - name: Minimal first-party availability check (no supplier or catalogue calls)
+      - name: First-party live smoke checks (no supplier search calls)
         run: |
           python3 - <<'PY'
-          import urllib.request
+          import urllib.request, urllib.error
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs): return None
           opener=urllib.request.build_opener(NoRedirect)
-          request=urllib.request.Request("https://www.gthproglobal.com/robots.txt",headers={"User-Agent":"GTH-Release-Audit/1.0"})
-          with opener.open(request,timeout=15) as response:
-              assert response.status==200
-              body=response.read(65537)
-              assert len(body)<=65536 and b"User-agent:" in body
+          for path in ("/robots.txt","/","/travel","/hotels","/flights","/transport","/tours","/real-estate","/tender","/tickets"):
+              url="https://www.gthproglobal.com"+path
+              request=urllib.request.Request(url,headers={"User-Agent":"GTH-Release-Audit/1.0","Cache-Control":"no-cache"})
+              try:
+                  with opener.open(request,timeout=30) as response:
+                      print("LIVE_HTTP",response.status,url,flush=True)
+                      assert response.status==200
+                      body=response.read(65537)
+                      if path=="/robots.txt": assert len(body)<=65536 and b"User-agent:" in body
+                      else: assert "text/html" in response.headers.get("Content-Type","").lower()
+              except urllib.error.HTTPError as e:
+                  print("LIVE_HTTP",e.code,url,flush=True)
+                  raise RuntimeError("Production smoke check failed") from None
           PY
       - name: Confirm exact deployed version
         env:
@@ -190,6 +244,8 @@ jobs:
           print("Exact production version confirmed")
           PY
       - name: Record non-secret verified production checkpoint
+        env:
+          GTH_RELEASE_SOURCE_SHA: ${{ needs.release-authorization.outputs.target_sha }}
         run: |
           python3 - <<'PY'
           import json,os,pathlib
@@ -197,7 +253,8 @@ jobs:
           version=(root/"gth-release-new-version").read_text()
           path=root/"gth-production-receipt"
           path.mkdir()
-          (path/"receipt.json").write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"version":version}))
+          (path/"receipt.json").write_text(json.dumps({"source":os.environ["GTH_RELEASE_SOURCE_SHA"],"control":os.environ["GITHUB_SHA"],"run":os.environ["GITHUB_RUN_ID"],"version":version}))
+          print("PRODUCTION_SOURCE_SHA",os.environ["GTH_RELEASE_SOURCE_SHA"],"VERSION",version)
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
