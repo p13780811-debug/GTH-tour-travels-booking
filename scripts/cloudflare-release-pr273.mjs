@@ -45,6 +45,8 @@ delete base.CLOUDFLARE_API_TOKEN;
 delete base.CLOUDFLARE_ACCOUNT_ID;
 delete base.GTH_CLOUDFLARE_RUNTIME_ENV;
 delete base.VERCEL_TOKEN;
+delete base.GH_TOKEN;
+delete base.GITHUB_TOKEN;
 for (const name of Object.keys(base)) {
   if (allowed.has(name) || name.startsWith("NEXT_PUBLIC_")) delete base[name];
 }
@@ -53,6 +55,20 @@ async function main() {
   if (process.env.GITHUB_REPOSITORY !== "p13780811-debug/GTH-tour-travels-booking" ||
       process.env.GITHUB_REF !== "refs/heads/main" || !publicRelease ||
       !["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)) stop("Untrusted PR273 release invocation.");
+  const manualRelease=Boolean(process.env.GTH_EXPECTED_PRODUCTION_VERSION);
+  const releaseControl=process.env.GTH_RELEASE_CONTROL_SHA;
+  const releaseSource=process.env.GTH_RELEASE_SOURCE_SHA;
+  const expectedPreview=process.env.GTH_EXPECTED_PREVIEW_VERSION;
+  const releaseUuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  if(manualRelease&&(
+    process.env.GITHUB_EVENT_NAME!=="workflow_dispatch"||
+    process.env.GITHUB_ACTOR!=="p13780811-debug"||process.env.GITHUB_TRIGGERING_ACTOR!=="p13780811-debug"||
+    process.env.GITHUB_WORKFLOW_REF!=="p13780811-debug/GTH-tour-travels-booking/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main"||
+    !/^[a-f0-9]{40}$/.test(releaseControl||"")||process.env.GITHUB_WORKFLOW_SHA!==releaseControl||
+    !/^[a-f0-9]{40}$/.test(releaseSource||"")||process.env.GITHUB_SHA!==releaseSource||
+    !releaseUuid.test(expectedPreview||"")||!valid(process.env.GH_TOKEN)||
+    spawnSync("git",["rev-parse","HEAD"],{encoding:"utf8",env:base}).stdout?.trim()!==releaseSource
+  ))stop("Untrusted exact-SHA manual release invocation.");
   if (!valid(bundle)) stop("GTH_CLOUDFLARE_RUNTIME_ENV is not configured. No upload attempted.");
   if (!valid(token) || !/^[a-f0-9]{32}$/i.test(account || "")) stop("Cloudflare connection settings missing.");
   let values;
@@ -201,6 +217,8 @@ async function main() {
       if(publicRelease){
         const version=await activeVersion();
         if(!previousVersion){
+          const expected=process.env.GTH_EXPECTED_PRODUCTION_VERSION;
+          if(expected&&(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(expected)||expected!==version))stop("Active production version differs from verified baseline; no upload.");
           previousVersion=version;
           writeFileSync(join(process.env.RUNNER_TEMP,"gth-release-previous-version"),version,{mode:0o600,flag:"wx"});
         }else if(!afterUpload&&version!==previousVersion)stop("Active production version changed during build.");
@@ -339,6 +357,16 @@ async function main() {
   console.log("Worker bundle passed GTH internal compressed size limit.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
   await verifyProtection();
+  if(manualRelease){
+    const current=spawnSync("gh",["api","repos/p13780811-debug/GTH-tour-travels-booking/git/ref/heads/main","--jq",".object.sha"],{
+      encoding:"utf8",timeout:35000,env:{PATH:process.env.PATH,HOME:process.env.HOME,GH_TOKEN:process.env.GH_TOKEN,GH_HOST:"github.com"}
+    });
+    if(current.status!==0||current.stdout?.trim()!==releaseControl)stop("Trusted main advanced during build; no upload.");
+    const preview=await cfRead("/workers/scripts/gth-pro-preview-20261126/deployments");
+    const versions=preview?.deployments?.[0]?.versions;
+    if(!Array.isArray(versions)||versions.length!==1||versions[0].percentage!==100||versions[0].version_id!==expectedPreview)
+      stop("Owner-reviewed preview replaced during build; no upload.");
+  }
   if(publicRelease)writeFileSync(join(process.env.RUNNER_TEMP,"gth-release-upload-attempted"),"1",{mode:0o600,flag:"wx"});
   const deploy = spawnSync("./node_modules/.bin/wrangler", ["deploy","--secrets-file",file], {
     env:cloudEnv, encoding:"utf8", stdio:["ignore","pipe","pipe"], timeout:300000, maxBuffer:8*1024*1024

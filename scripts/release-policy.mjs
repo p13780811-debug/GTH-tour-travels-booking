@@ -47,7 +47,12 @@ export function verifyMergedEvidence({commit,pr,main,files,runs,checks,required}
  if(files.length!==pr.changed_files)throw Error("Incomplete changed file inventory");
  const risk=classifyRelease(files);
  if(risk==="none")return risk;
- if(!Array.isArray(runs)||!runs.length||runs.some(r=>r.head_sha!==pr.head.sha||r.event!=="pull_request"||r.status!=="completed"||r.conclusion!=="success"))throw Error("PR CI evidence not fully successful");
+ verifyPRChecks({head:pr.head.sha,runs,checks,required});
+ return risk;
+}
+export function verifyPRChecks({head,runs,checks,required}){
+ if(!sha.test(head||""))throw Error("Invalid PR head");
+ if(!Array.isArray(runs)||!runs.length||runs.some(r=>r.head_sha!==head||r.event!=="pull_request"||r.status!=="completed"||r.conclusion!=="success"))throw Error("PR CI evidence not fully successful");
  for(const name of required)if(!runs.some(r=>r.name===name))throw Error("Missing required workflow: "+name);
  const skip=new Set(["repair","maharera-authorized-daily-ingestion","Supabase Preview"]);
  // This source monitor is intentionally schedule/manual-only. Its paired offline
@@ -55,9 +60,9 @@ export function verifyMergedEvidence({commit,pr,main,files,runs,checks,required}
  const officialMonitorSkipped=c=>c.name==="live-official-source-monitor"&&runs.some(r=>
   r.name==="GTH Tender Official Source Diagnostics"&&r.path===".github/workflows/tender-sources-diagnostics.yml"&&
   c.details_url?.startsWith("https://github.com/"+repo+"/actions/runs/"+r.id+"/job/")&&
-  checks.some(x=>x.name==="verify-open-source-schemas"&&x.head_sha===pr.head.sha&&x.status==="completed"&&x.conclusion==="success"&&x.details_url?.startsWith("https://github.com/"+repo+"/actions/runs/"+r.id+"/job/")));
- if(!checks.length||checks.some(c=>c.head_sha!==pr.head.sha||c.status!=="completed"||!(c.conclusion==="success"||c.conclusion==="skipped"&&(skip.has(c.name)||officialMonitorSkipped(c)))))throw Error("Incomplete or failed PR check evidence");
- return risk;
+  checks.some(x=>x.name==="verify-open-source-schemas"&&x.head_sha===head&&x.status==="completed"&&x.conclusion==="success"&&x.details_url?.startsWith("https://github.com/"+repo+"/actions/runs/"+r.id+"/job/")));
+ if(!checks.length||checks.some(c=>c.head_sha!==head||c.status!=="completed"||!(c.conclusion==="success"||c.conclusion==="skipped"&&(skip.has(c.name)||officialMonitorSkipped(c)))))throw Error("Incomplete or failed PR check evidence");
+ return true;
 }
 export function assertReleaseBaseline(receipt,previousChanges){
  if(!sha.test(receipt?.source||"")||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt?.version||""))throw Error("Missing verified production baseline");

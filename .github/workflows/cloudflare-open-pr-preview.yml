@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'Open PR number to preview (e.g. 340)'
-        required: true
+        description: 'Open PR number (required unless exact merged target is supplied)'
+        required: false
         type: string
       expected_sha:
         description: 'Exact green PR head SHA (optional)'
@@ -20,6 +20,18 @@ on:
         type: choice
         options: [transport, core]
         default: transport
+      target_sha:
+        description: 'Exact full source SHA for owner manual preview; blank retains open PR mode'
+        type: string
+        default: ''
+      baseline_run_id:
+        description: 'Verified prior production release Run ID'
+        type: string
+        default: ''
+      supabase_exception_check_id:
+        description: 'Optional exact authorized Supabase migration-history drift check ID'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,11 +48,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
-      pr_sha: ${{ steps.pr.outputs.sha }}
+      pr_sha: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
+      manual_mode: ${{ steps.manual.outputs.target_sha != '' }}
+      baseline_source: ${{ steps.manual.outputs.baseline_source }}
+      baseline_version: ${{ steps.manual.outputs.baseline_version }}
+      baseline_run: ${{ steps.manual.outputs.baseline_run }}
+      exception: ${{ steps.manual.outputs.exception }}
       version: ${{ steps.version.outputs.version }}
-      pr_number: ${{ steps.pr.outputs.number }}
+      pr_number: ${{ steps.manual.outputs.target_pr || steps.pr.outputs.number }}
       tree: ${{ steps.source.outputs.tree }}
-      scope: ${{ steps.pr.outputs.scope }}
+      scope: ${{ steps.manual.outputs.target_sha != '' && 'core' || steps.pr.outputs.scope }}
     env:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
@@ -58,7 +75,25 @@ jobs:
             exit 1
           fi
 
+      - name: Check out trusted main for exact merged-target proof
+        if: inputs.target_sha != ''
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate owner manual target and cumulative release history
+        if: inputs.target_sha != ''
+        id: manual
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GTH_MANUAL_TARGET: ${{ inputs.target_sha }}
+          GTH_MANUAL_BASELINE_RUN: ${{ inputs.baseline_run_id }}
+          GTH_MANUAL_SUPABASE_EXCEPTION: ${{ inputs.supabase_exception_check_id }}
+          GTH_MANUAL_AUTO_RELEASE: ${{ vars.GTH_AUTO_RELEASE_ENABLED }}
+        run: node scripts/release-manual-evidence.mjs preview
       - name: Validate open same-repo PR and resolve head SHA
+        if: inputs.target_sha == ''
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,16 +170,19 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-          ref: ${{ steps.pr.outputs.sha }}
+          ref: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
 
       - name: Verify checked-out commit matches exact PR head
         id: source
         env:
-          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+          EXPECTED_SHA: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
+          EXPECTED_TREE: ${{ steps.manual.outputs.target_tree }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+          tree="$(git rev-parse HEAD^{tree})"
+          if [ -n "$EXPECTED_TREE" ]; then test "$tree" = "$EXPECTED_TREE"; fi
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -202,7 +240,7 @@ jobs:
       - name: Deploy open PR to protected preview Worker (never production)
         env:
           GTH_AUTO_PREVIEW_BRANCH: ${{ vars.GTH_AUTO_PREVIEW_BRANCH }}
-          GTH_AUTO_PREVIEW_HEAD: ${{ steps.pr.outputs.sha }}
+          GTH_AUTO_PREVIEW_HEAD: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
           GTH_CLOUDFLARE_RUNTIME_ENV: ${{ secrets.GTH_CLOUDFLARE_RUNTIME_ENV }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_URL: ${{ secrets.GTH_TRAVEL_DB_URL }}
           NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY: ${{ secrets.GTH_TRAVEL_DB_PUBLISHABLE_KEY }}
@@ -252,7 +290,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          EXPECTED_SHA: ${{ steps.pr.outputs.sha }}
+          EXPECTED_SHA: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
@@ -264,9 +302,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-          PR_SHA: ${{ steps.pr.outputs.sha }}
-          PR_BRANCH: ${{ steps.pr.outputs.ref }}
+          PR_NUMBER: ${{ steps.manual.outputs.target_pr || steps.pr.outputs.number }}
+          PR_SHA: ${{ steps.manual.outputs.target_sha || steps.pr.outputs.sha }}
+          PR_BRANCH: ${{ steps.manual.outputs.target_sha != '' && 'main' || steps.pr.outputs.ref }}
         run: |
           set -euo pipefail
           subdomain="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-max-time 60 --max-time 25 \
@@ -362,6 +400,7 @@ jobs:
           echo "Browser QA succeeded." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm the reviewed PR head remains current
+        if: needs.preview.outputs.manual_mode != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ needs.preview.outputs.pr_number }}
@@ -369,7 +408,18 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg sha "$PR_SHA" '.state=="open" and .base.ref=="main" and .head.sha==$sha' >/dev/null
+      - name: Confirm trusted main and pinned merged target remain current
+        if: needs.preview.outputs.manual_mode == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ needs.preview.outputs.pr_sha }}
+          TREE: ${{ needs.preview.outputs.tree }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/commits/$TARGET --jq '.tree.sha')" = "$TREE"
       - name: Record verified preview receipt (no credentials)
+        if: needs.preview.outputs.manual_mode != 'true'
         env:
           PR_NUMBER: ${{ needs.preview.outputs.pr_number }}
           PR_SHA: ${{ needs.preview.outputs.pr_sha }}
@@ -381,9 +431,32 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gth-open-preview-receipt"
           jq -n --argjson pr "$PR_NUMBER" --arg head "$PR_SHA" --arg tree "$PR_TREE" --arg version "$PREVIEW_VERSION" --arg scope "$AUDIT_SCOPE" --arg run "$GITHUB_RUN_ID" --arg control "$GITHUB_SHA" '{pr:$pr,head:$head,tree:$tree,version:$version,scope:$scope,run:$run,control:$control}' > "$RUNNER_TEMP/gth-open-preview-receipt/receipt.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.preview.outputs.manual_mode != 'true'
         with:
           name: gth-open-pr-preview-receipt-${{ needs.preview.outputs.pr_sha }}
           path: ${{ runner.temp }}/gth-open-preview-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Record exact merged-target manual preview receipt
+        if: needs.preview.outputs.manual_mode == 'true'
+        env:
+          TARGET: ${{ needs.preview.outputs.pr_sha }}
+          TREE: ${{ needs.preview.outputs.tree }}
+          BASE_SOURCE: ${{ needs.preview.outputs.baseline_source }}
+          BASE_VERSION: ${{ needs.preview.outputs.baseline_version }}
+          BASE_RUN: ${{ needs.preview.outputs.baseline_run }}
+          EXCEPTION: ${{ needs.preview.outputs.exception }}
+          PR_NUMBER: ${{ needs.preview.outputs.pr_number }}
+          VERSION: ${{ needs.preview.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gth-manual-preview-receipt"
+          jq -n --arg target "$TARGET" --arg tree "$TREE" --arg control "$GITHUB_SHA" --arg baselineSource "$BASE_SOURCE" --arg baselineVersion "$BASE_VERSION" --arg baselineRun "$BASE_RUN" --arg exception "$EXCEPTION" --argjson pr "$PR_NUMBER" --arg run "$GITHUB_RUN_ID" --arg version "$VERSION" '{mode:"manual",target:$target,tree:$tree,control:$control,baselineSource:$baselineSource,baselineVersion:$baselineVersion,baselineRun:$baselineRun,exception:$exception,pr:$pr,run:$run,version:$version,scope:"core"}' > "$RUNNER_TEMP/gth-manual-preview-receipt/receipt.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.preview.outputs.manual_mode == 'true'
+        with:
+          name: gth-manual-preview-receipt-${{ needs.preview.outputs.pr_sha }}
+          path: ${{ runner.temp }}/gth-manual-preview-receipt/receipt.json
           if-no-files-found: error
           retention-days: 30
       - name: Publish combined verification result
