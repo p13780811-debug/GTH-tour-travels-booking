@@ -19,13 +19,13 @@ Do not execute the commands below from PR CI, a public browser, an automated job
 
 ```bash
 # Owner runs only after explicit deployment approval; never during PR review.
-curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \
   'https://www.gthproglobal.com/api/sports/hub?sport=all&filter=upcoming'
-curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \
   'https://www.gthproglobal.com/api/sports/hub?sport=unknown'
-curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
-  --header 'Content-Type: application/json' \\
-  --data '{"action":"refresh","confirmFreeTier":true,"sport":"soccer_epl","feed":"odds"}' \\
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \
+  --header 'Content-Type: application/json' \
+  --data '{"action":"refresh","confirmFreeTier":true,"sport":"soccer_epl","feed":"odds"}' \
   'https://www.gthproglobal.com/api/sports/hub'
 ```
 
@@ -38,9 +38,9 @@ set +x
 read -r -s -p 'Owner CRON_SECRET: ' sports_secret; printf '\n'
 if [ -z "$sports_secret" ]; then unset sports_secret; exit 1; fi
 sports_owner_post() {
-  printf 'Authorization: Bearer %s\n' "$sports_secret" | \\
-    curl --silent --show-error --max-time 60 --write-out '\nHTTP %{http_code}\n' \\
-      --header @- --header 'Content-Type: application/json' --data "$1" \\
+  printf 'Authorization: Bearer %s\n' "$sports_secret" | \
+    curl --silent --show-error --max-time 60 --write-out '\nHTTP %{http_code}\n' \
+      --header @- --header 'Content-Type: application/json' --data "$1" \
       'https://www.gthproglobal.com/api/sports/hub'
 }
 # Execute once only if the ledger is absent and the owner approved the allowance.
