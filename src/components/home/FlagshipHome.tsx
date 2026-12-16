@@ -1,4 +1,10 @@
 import FlagshipDiscovery from "./FlagshipDiscovery";
+import HomepageRailArrows from "./HomepageRailArrows";
+import HomepageHero from "./HomepageHero";
+import {CampaignRail,SpotlightBanner,TrendingBento,SplitPromos} from "./HomepageVisualZones";
+import {homepageVisualAssets} from "./homepageVisuals";
+import {HomepagePhotoRail} from "./HomepageSupplierRails";
+import {HOTEL_COUNTRIES} from "@/lib/travel/hotel-audience";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import { SITE_CONFIG } from "@/lib/site-config";
 import FlagshipImage from "./FlagshipImage";
@@ -9,8 +15,6 @@ import OfficialSocialLinks from "@/components/sections/OfficialSocialLinks";
 import Link from "next/link";
 import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
-
-const matchDayPlanPath = "/stadiums/wankhede-stadium#match-day-plan";
 
 const pillars = [
   {
@@ -119,11 +123,10 @@ function BrandGlobe() {
 
 export default function FlagshipHome() {
   return (
-    <main className={`${styles.site} gth-master-home`} id="main-content">
+    <main className={styles.site} id="main-content">
       <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
-      <section className={styles.hero} aria-labelledby="flagship-heading">
-        <div className={styles.earth} aria-hidden="true" />
+      <HomepageHero countries={HOTEL_COUNTRIES} header={(
         <header className={styles.topbar}>
           <Link href="/" aria-label="GTH PRO homepage" className={styles.headerBrand}>
             <span className={styles.headerVideo}>
@@ -143,12 +146,31 @@ export default function FlagshipHome() {
             <Link href="/tickets">Tickets</Link>
           </nav>
         </header>
-        <div className={styles.heroCenter}>
+      )} brand={(
           <h1 className={styles.brand} id="flagship-heading" aria-label="GTH PRO">
             <span className={styles.brandSilver}>GTH</span>
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1>
-          <p className={styles.ecosystemTitle}>Find the source. Know the next step.</p>
+      )}/>
+      <CampaignRail />
+      <div className={styles.marketSection}><HomepagePhotoRail kind="hotel"/></div>
+      <SpotlightBanner />
+      <div className={styles.marketSection}><HomepagePhotoRail kind="activity"/></div>
+      <TrendingBento />
+      <SplitPromos />
+      <FlagshipDiscovery reserved={[...homepageVisualAssets,...pillars.map(pillar=>pillar.image)]} />
+      <div className="gth-master-home">
+      <section className={styles.intelligenceSection} aria-labelledby="home-intelligence">
+        <div className={styles.intelligenceIntro}>
+          <p className={styles.campaignBrand}>GTH PRO GLOBAL</p>
+          <h2 id="home-intelligence">Global Intelligence Ecosystem</h2>
+          <p>One place to explore travel, property, public procurement and worldwide events.</p>
+          <section aria-label="GTH PRO app and Research Desk shortcuts" className={styles.intelligenceActions}>
+            <Link href="/app" prefetch={false} className={`gth-btn-gold ${styles.marketGold}`}>Open GTH PRO App Home <ArrowUpRight size={17} aria-hidden="true"/></Link>
+            <Link href="/app/board" prefetch={false} className={styles.intelligenceSecondary}>My Research Desk <ArrowUpRight size={17} aria-hidden="true"/></Link>
+          </section>
+          <details className="w-full max-w-3xl min-w-0">
+            <summary className="cursor-pointer py-2 text-sm font-semibold">Search all GTH PRO services</summary>
           <form action="/search" method="get" role="search" aria-label="GTH PRO Master Search" className={styles.masterSearch}>
             <div className={styles.masterSearchField}>
               <Search size={21} strokeWidth={1.8} aria-hidden="true" />
@@ -168,42 +190,13 @@ export default function FlagshipHome() {
               <option value="ticket">Worldwide Tickets</option>
               <option value="blog">Travel Guides</option>
             </select>
-            <button type="submit" className={`gth-btn-gold [background:var(--gold)]! text-black! ${styles.masterSearchSubmit}`}>
+            <button type="submit" className={`gth-btn-gold ${styles.masterSearchSubmit}`}>
               <span>Search</span><ArrowUpRight size={18} aria-hidden="true" />
             </button>
           </form>
-          <nav aria-label="Find a verified next step" className="relative z-[5] mt-1 flex max-w-full flex-wrap justify-center gap-2">
-            <Link href="/intelligence" prefetch={false} aria-label="Ask GTH AI in the source-backed Decision Desk"
-              className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold sm:px-4 sm:text-sm">
-              <Sparkles size={15} aria-hidden="true" /> Ask GTH AI
-            </Link>
-            <Link href={matchDayPlanPath} prefetch={false} aria-label="Plan Wankhede match day"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--flag-edge)] bg-[var(--flag-navy)] px-2.5 py-2 text-xs font-bold text-[var(--flag-gold)] sm:px-4 sm:text-sm">
-              <Ticket size={15} aria-hidden="true" /> Plan match day
-            </Link>
-          </nav>
+          </details>
         </div>
-        <div className={styles.motto} aria-hidden="true"><span>IDEAS TO IMPACT</span><small>POWERED BY TECHNOLOGY</small></div>
-        <a className={styles.scrollCue} href="#pillars" aria-label="Explore our four connected platforms">Explore four platforms <span aria-hidden="true">↓</span></a>
-        <p className={styles.tagline}><span>Global Intelligence Ecosystem</span></p>
-      </section>
-
-      {/* Direct, static entry points remain reachable on mobile even when the
-          flagship route hides the global bottom bar. No data is fetched. */}
-      <section aria-label="GTH PRO app and Research Desk shortcuts"
-        className="relative z-10 border-y border-[var(--flag-edge)] bg-[var(--flag-navy)] px-3 py-3 sm:py-4">
-        <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 sm:gap-3">
-          <Link href="/app" className="gth-btn-gold [background:var(--gold)]! text-black! inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold sm:text-sm">
-            Open GTH PRO App Home <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-          <Link href="/app/board" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--flag-edge)] px-2 py-3 text-center text-xs font-bold text-[var(--flag-gold)] sm:text-sm">
-            My Research Desk <ArrowUpRight size={16} aria-hidden="true"/>
-          </Link>
-        </div>
-      </section>
-
-      <FlagshipDiscovery reserved={pillars.map(pillar => pillar.image)} />
-
+      <HomepageRailArrows railId="pillars" label="platforms"/>
       <section className={styles.pillars} id="pillars" aria-label="Explore Real Estate, Travel, Tender and Worldwide Tickets platforms">
         {pillars.map(({id,title,image,alt,href,eyebrow,description,Icon,links})=>(
           <article key={id} className={styles.pillar}>
@@ -224,9 +217,7 @@ export default function FlagshipHome() {
           </article>
         ))}
       </section>
-
-      <HomeCapabilityProof />
-
+        <HomeCapabilityProof />
       <section className={styles.capabilities} aria-label="GTH PRO technology values">
         {capabilities.map(({title,detail,Icon})=>(
           <div className={styles.capability} key={title}>
@@ -234,6 +225,8 @@ export default function FlagshipHome() {
           </div>
         ))}
       </section>
+      </section>
+      </div>
       <PartnerSpotlight placement="home" />
       <footer className={styles.cityFooter}>
         <div className={styles.cityOverlay}/>

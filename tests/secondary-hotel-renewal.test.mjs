@@ -107,3 +107,8 @@ test("secondary renewal is narrowly reviewed; privileged or unrelated workflow e
   ""
  ])assert.equal(isAuthorizedSecondaryRenewal(path,changed),false);
 });
+
+test("renewal retains documented property classification within the same content request",()=>{
+ const h=plan[0];const items=selectCandidates({data:[{...fixture(h,1),hotelTypeId:206},{...fixture(h,2),hotelTypeId:"201"},{...fixture(h,3),hotelTypeId:-1}]},h);
+ assert.equal(items.length,3);assert.equal(items[0].hotelTypeId,206);assert.equal(items[1].hotelTypeId,undefined);assert.equal(items[2].hotelTypeId,undefined);
+});

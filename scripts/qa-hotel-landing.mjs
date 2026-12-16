@@ -8,7 +8,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.GTH_HOTEL_QA_ORIGIN||"http://127.0.0.1:4211";
 assert.equal(new URL(origin).hostname,"127.0.0.1");
 const evidence="/tmp/gth-hotel-landing-qa";await mkdir(evidence,{recursive:true});
-// Existing catalogue fixtures only. The main booking search must not mount a SearchBar.
+// Existing catalogue fixtures only. Block the SearchBar explicitly to exercise the saved-destination fallback.
 const sdk=String.raw`(()=>{
  window.__hotelFixture={lists:[],inits:0};
  window.LiteAPI={init(options){if(++window.__hotelFixture.inits!==1)throw Error('Duplicate SDK init');window.__hotelFixture.domain=options.domain;},HotelsList:{create(options){
@@ -100,7 +100,8 @@ try{
   assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),0,"metadata-only landing must not mount rate-list SDK");
   assert.equal(apiCalls,before,"booking landing must not query Supabase hotel directory");
   await assertTwoActions(page);
-  assert.equal(sdkRequests,0,"metadata-only hotel landing never loads supplier rate-list SDK");
+  assert.ok(sdkRequests>0,"official SearchBar attempted before local fallback");
+  await frame.getByText(/Worldwide search could not load/).waitFor();
   assert.equal(await frame.locator('input[name="city"]').inputValue(),"");
   await frame.getByRole("button",{name:"Find rooms",exact:true}).click();
   assert.equal(new URL(page.url()).pathname,"/hotels","empty search must not navigate to supplier");
@@ -155,7 +156,7 @@ try{
   await page.getByRole("button",{name:"Hotel directory",exact:true}).click();await page.getByText("Fixture directory hotel",{exact:true}).first().waitFor();
   const country=page.getByRole("combobox",{name:"Country",exact:true});assert.equal(await country.evaluate(s=>getComputedStyle(s).colorScheme),theme==="night"?"dark":"light");
   assert.equal(await frame.count(),0);
-  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.equal(sdkRequests,0);
+  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.ok(sdkRequests>0);
   await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,theme!=="night");
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }
@@ -249,15 +250,63 @@ try{
  await fallback.goto(origin+"/hotels?currency=USD",{waitUntil:"networkidle"});
  const fallbackForm=await selectStay(fallback,"Kolkata","IN");
  const fallbackButton=fallbackForm.getByRole("button",{name:"Find rooms",exact:true});
- await fallbackButton.click();await fallbackForm.getByText(/An exact booking link for Kolkata is not verified/).waitFor();
- assert.equal(new URL(fallback.url()).pathname,"/hotels");
  const fallbackNavigation=fallback.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
  await fallbackButton.click();await fallbackNavigation;
- const target=new URL(fallback.url());assert.equal(target.pathname,"/");assert.equal(target.searchParams.has("placeId"),false);
+ const target=new URL(fallback.url());assert.equal(target.pathname,"/hotels");assert.equal(target.searchParams.get("placeId"),"ChIJZ_YISduC-DkRvCxsj-Yw40M");
  assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);assert.equal(target.searchParams.get("currency"),"USD");
  assert.deepEqual(JSON.parse(Buffer.from(target.searchParams.get("occupancies"),"base64").toString()),[{adults:2,children:[]}]);
  await fallback.close();
- assert.equal(unproxied.length,0);assert.equal(proxyCalls,0);assert.equal(sdkRequests,0,"no supplier rate-list SDK requests on hotel landing");
+ assert.equal(unproxied.length,0);assert.equal(proxyCalls,0);assert.ok(sdkRequests>0,"SDK failure branch exercised; no rate-list widget mounted");
+
+ // SearchBar-only integration fixture: the supplier implements these controls and
+ // navigation. These assertions do NOT prove live supplier suggestions or inventory.
+ const searchBarFixture = String.raw`(()=>{
+  let domain="";
+  window.LiteAPI={init(options){domain=options.domain;},SearchBar:{create(options){
+   if(typeof options.onSearchClick==="function")throw Error("Custom search interceptor must not be installed");
+   const root=document.querySelector(options.selector),form=document.createElement("form");
+   form.setAttribute("aria-label","QA official SearchBar fixture");
+   root.dataset.fixtureCurrency=new URLSearchParams(options.deepLinkParams).get("currency");
+   form.style.cssText="display:flex;flex-wrap:wrap;gap:8px;width:650px;max-width:100%;box-sizing:border-box";
+   const field=(name,type,value)=>{const label=document.createElement("label");label.textContent=name;label.style.cssText="display:flex;flex:1 1 120px;min-width:0;flex-direction:column";const input=document.createElement("input");input.type=type;input.value=value||"";input.setAttribute("aria-label",name);input.required=true;input.style.cssText="min-width:0;max-width:100%;min-height:44px";label.append(input);form.append(label);return input;};
+   const city=field("Destination","search",""),suggestion=document.createElement("button");
+   suggestion.type="button";suggestion.textContent="Varanasi QA suggestion";suggestion.hidden=true;form.append(suggestion);
+   let selected=false;city.oninput=()=>{selected=false;suggestion.hidden=!city.value.toLowerCase().startsWith("var");};
+   suggestion.onclick=()=>{city.value="Varanasi";selected=true;suggestion.hidden=true;};
+   const checkin=field("Check-in","date",""),checkout=field("Check-out","date",""),adults=field("Adults","number","2"),rooms=field("Rooms","number","1"),children=field("Child age","number","5");
+   const search=document.createElement("button");search.type="submit";search.textContent="Search";search.style.minHeight="44px";form.append(search);root.append(form);
+   form.onsubmit=e=>{e.preventDefault();if(!selected)return;const u=new URL("https://"+domain+"/hotels");const params=new URLSearchParams(options.deepLinkParams);params.set("placeId","qa_fixture_varanasi");params.set("checkin",checkin.value);params.set("checkout",checkout.value);params.set("occupancies",btoa(JSON.stringify(Array.from({length:Number(rooms.value)},()=>({adults:Number(adults.value),children:[Number(children.value)]})))));u.search=params.toString();location.assign(u.href);};
+  }}};
+ })();`;
+ const widgetScenarios=[];
+ for(const [surface,width] of [["/",390],["/hotels",390],["/app/hotels",390],["/travel?travelMode=hotels",390],["/hotels",768],["/hotels",1440]])for(const theme of ["day","night"]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",async request=>{
+   if(request.request().url()===HOTEL_WIDGET_SCRIPT)return request.fulfill({contentType:"application/javascript",body:searchBarFixture});
+   return route(request);
+  });
+  await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
+  await page.goto(origin+surface,{waitUntil:"domcontentloaded"});
+  if(surface==="/"&&width<768)await page.getByRole("button",{name:"Where would you like to go?"}).click();
+  const root=page.locator('[data-gth-worldwide-stay-search="true"]');
+  await root.scrollIntoViewIfNeeded();
+  const form=root.getByRole("form",{name:"QA official SearchBar fixture"});
+  await form.waitFor();assert.equal(await root.count(),1);
+  const currency=page.getByRole("combobox",{name:"Hotel display currency",exact:true});
+  await currency.selectOption("GBP");
+  await page.locator('[data-gth-worldwide-stay-search="true"][data-fixture-currency="GBP"]').waitFor();
+  await form.getByRole("searchbox",{name:"Destination"}).fill("Var");
+  await form.getByRole("button",{name:"Varanasi QA suggestion"}).click();
+  await form.getByLabel("Check-in",{exact:true}).fill(start);await form.getByLabel("Check-out",{exact:true}).fill(end);
+  await form.getByLabel("Adults",{exact:true}).fill("2");await form.getByLabel("Rooms",{exact:true}).fill("2");await form.getByLabel("Child age",{exact:true}).fill("6");
+  assert.ok(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().width>=Math.min(innerWidth-80,260)));
+  assert.ok(await form.evaluate(el=>Array.from(el.querySelectorAll("input,button:not([hidden])")).every(c=>{const r=c.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.right<=innerWidth+1;})));
+  const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN&&url.pathname==="/hotels");
+  await form.getByRole("button",{name:"Search",exact:true}).click();await navigation;
+  const result=new URL(page.url());assert.equal(result.searchParams.get("placeId"),"qa_fixture_varanasi");assert.equal(result.searchParams.get("currency"),"GBP");assert.equal(result.searchParams.get("checkin"),start);assert.equal(result.searchParams.get("checkout"),end);assert.deepEqual(JSON.parse(atob(result.searchParams.get("occupancies"))),[{adults:2,children:[6]},{adults:2,children:[6]}]);
+  widgetScenarios.push({surface,width,theme,fixtureOnly:true,oneClick:true});await page.close();
+ }
+ await writeFile(evidence+"/searchbar-fixture.json",JSON.stringify(widgetScenarios,null,2));
  const retired=await fetch(origin+"/api/hotels/places-search?query=Dubai&language=en",{redirect:"manual"});assert.equal(retired.status,404,"retired API must not return the old 502");
  const result={status:"PASS",fixtureOnly:true,proxyCalls,hostedHandoffCases,scenarios,mobileHandoff:"PASS: hosted search entry and saved stay currency, dates, rooms and child ages retained",desktopResults:"PASS: identical saved stay href",sdkIndependentHandoff:"PASS",bookingLandingDirectoryReads:0,geography:"PASS: city first, country next, manual override, country fallback and private/public cache isolation",warmReferenceAdditionalCalls:referenceAfter.requests-referenceBefore.requests,warmGeoAdditionalCalls:geoAfter.hotels-geoBefore.hotels,evidence};await writeFile(evidence+"/result.json",JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }catch(error){

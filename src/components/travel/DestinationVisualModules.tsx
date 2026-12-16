@@ -77,7 +77,7 @@ export default async function DestinationVisualModules({city,countryCode,prepare
   {banners.length>0&&<section aria-label="Destination travel offers" className="min-w-0">
    <h2 className="mb-3 text-xl font-semibold">Explore more in {name}</h2>
    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-    {banners.map((b,index)=><a key={b.href} href={b.href} target="_blank" rel="noopener noreferrer sponsored" className={flight?"gth-glass group grid min-w-0 grid-cols-[3fr_2fr] items-stretch rounded-2xl border border-[var(--border)] text-[var(--text)] hover:border-[var(--gold)]":"gth-glass flex min-h-36 min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 text-[var(--text)] hover:border-[var(--gold)]"}>
+    {banners.map((b,index)=><a key={b.href} href={b.href} target="_blank" rel="noopener noreferrer sponsored" className={flight?("gth-glass group grid min-w-0 items-stretch rounded-2xl border border-[var(--border)] text-[var(--text)] hover:border-[var(--gold)] "+(art?.[index]?"grid-cols-[3fr_2fr]":"grid-cols-1")):"gth-glass flex min-h-36 min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 text-[var(--text)] hover:border-[var(--gold)]"}>
      {flight?<><span className="flex min-w-0 flex-col justify-center gap-2 p-4 sm:p-5">
       <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">{b.category}</span>
       <strong className="break-words text-xl leading-tight md:text-2xl">{index?"City highlights":b.title}</strong>

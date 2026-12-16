@@ -1,19 +1,22 @@
 "use client";
 import {useEffect,useId,useState} from "react";
 import {localMarketplacePlaces,mergeMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
-export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation,onPlaceChange,initialText}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null;onPlaceChange?:(place:MarketplacePlace|null)=>void;initialText?:string}){
+export default function MarketplacePlaceField({name,label,airport=false,worldwideAirport=false,ground=false,field,placeholder,initialPlace,suggestedLocation,onPlaceChange,initialText,extraPlaces,reviewedOnly=false}:{name:string;label:string;airport?:boolean;worldwideAirport?:boolean;ground?:boolean;field:string;placeholder?:string;initialPlace?:MarketplacePlace;suggestedLocation?:{city:string;country:string}|null;onPlaceChange?:(place:MarketplacePlace|null)=>void;initialText?:string;extraPlaces?:readonly MarketplacePlace[];reviewedOnly?:boolean}){
  const id=useId(),[text,setText]=useState(initialPlace?initialPlace.name+" ("+(initialPlace.code||initialPlace.countryCode)+")":initialText??""),[picked,setPicked]=useState<MarketplacePlace|null>(initialPlace??null),[open,setOpen]=useState(false),[active,setActive]=useState(-1),[remote,setRemote]=useState<MarketplacePlace[]>([]);
- const items=mergeMarketplacePlaces(worldwideAirport?[]:localMarketplacePlaces(text,airport),remote);
+ const needle=text.normalize("NFKC").trim().toLocaleLowerCase("en");
+ const reviewed=needle.length>=2&&needle.length<=70&&!airport&&!worldwideAirport?(extraPlaces??[]).filter(place=>place.name.toLocaleLowerCase("en").startsWith(needle)).slice(0,8):[];
+ const local=reviewedOnly?reviewed:worldwideAirport?[]:mergeMarketplacePlaces(reviewed,localMarketplacePlaces(text,airport));
+ const items=mergeMarketplacePlaces(local,reviewedOnly?[]:remote);
  const suggested=suggestedLocation?localMarketplacePlaces(suggestedLocation.city,airport).filter(p=>p.countryCode===suggestedLocation.country&&p.name.toLowerCase()===suggestedLocation.city.toLowerCase()):[];
  useEffect(()=>{
-  setRemote([]);if(picked||!open||text.trim().length<2)return;
+  setRemote([]);if(reviewedOnly||picked||!open||text.trim().length<2)return;
   const controller=new AbortController();
   const timer=setTimeout(async()=>{const deadline=setTimeout(()=>controller.abort(),2500);try{
     const response=await fetch((worldwideAirport?"/api/flights/airport-search?":"/api/marketplace/places?")+new URLSearchParams({q:text.trim(),...(airport&&!worldwideAirport?{kind:"airport"}:{})}),{signal:controller.signal});
     if(response.ok){const value:unknown=await response.json();if(!controller.signal.aborted)setRemote(mergeMarketplacePlaces([],value));}
    }catch{}finally{clearTimeout(deadline);}},300);
   return()=>{clearTimeout(timer);controller.abort();};
- },[text,open,picked,airport,worldwideAirport]);
+ },[text,open,picked,airport,worldwideAirport,reviewedOnly]);
  function select(item:MarketplacePlace){setPicked(item);setText(item.name+" ("+(item.code||item.countryCode)+")");setOpen(false);setActive(-1);onPlaceChange?.(item);}
  return <div className="relative min-w-0">
   <label htmlFor={id} className="block text-xs font-semibold">{label}</label>

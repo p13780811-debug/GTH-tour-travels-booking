@@ -76,7 +76,8 @@ test("Missing dates allow genuine provider discovery; invalid, partial and stale
 test("Travel hotel tab reuses Nuitee SDK direct results; flights 12Go/Aviasales untouched",()=>{
  const src=read("src/components/travel/ConnectedTravelWorkspace.tsx");
  const sdk=read("src/components/hotel/HotelBookingExperience.tsx");
- assert.match(src,/<HotelBookingExperience currency=\{draft.currency\} directHandoff hostedSearchHref=\{directHotelHref\?\?undefined\} \/>/);
+ assert.match(src,/<TravelStaySearch trip=\{draft\} countries=\{countries\}/);
+ assert.doesNotMatch(src,/<HotelBookingExperience/);
  assert.match(src,/data-gth-travel-hotel-supplier="direct"/);
  assert.match(sdk,/<NativeHotelSearch/);
  assert.match(sdk,/<NativeHotelSearch/);
@@ -101,4 +102,26 @@ test("marketplace sends mapped destinations directly to supplier listings",()=>{
  const unknown=new URL(marketplace.marketplaceHotelHandoff("Unmapped City",base.start,base.end,"2"),"https://gthproglobal.com");
  assert.equal(unknown.pathname,"/app/hotels");assert.equal(unknown.searchParams.get("city"),"Unmapped City");assert.equal(unknown.searchParams.get("checkin"),base.start);
  assert.match(read("src/app/go/marketplace/route.ts"),/return redirect\(handoff\)/);
+});
+
+test("one Travel hotel search, compact shared currency and isolated supplier controls",()=>{
+ const travel=read("src/components/travel/ConnectedTravelWorkspace.tsx"),widget=read("src/components/hotel/WorldwideStayWidget.tsx"),css=read("src/components/travel/ConnectedTravelWorkspace.module.css");
+ assert.equal((travel.match(/<TravelStaySearch /g)||[]).length,1);
+ assert.doesNotMatch(travel,/<HotelBookingExperience/);
+ assert.match(widget,/initialMode="worldwide"/);
+ assert.doesNotMatch(widget,/onSearchClick\s*:|window\.location\.assign\(|\/api\/hotels\/booking/);
+ assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/useState\(!profileMode\)/);
+ assert.match(widget,/w-auto! max-w-32/);
+ assert.match(css,/:not\(\[data-gth-worldwide-stay-search\] \*\)/);
+ assert.match(read("src/app/transport/page.tsx"),/travel\?["']\+hotelParams\.toString\(\)/);
+});
+
+test("official SearchBar mount has responsive sizing without intercepting supplier navigation",()=>{
+ const widget=read("src/components/hotel/WorldwideStayWidget.tsx"),css=read("src/components/hotel/NuiteeHotelsListWidget.module.css"),travel=read("src/components/travel/ConnectedTravelWorkspace.module.css");
+ assert.match(widget,/styles\.searchMount/);
+ assert.match(css,/\.searchMount\s*\{[^}]*width:\s*100%[^}]*overflow:\s*visible/);
+ assert.match(css,/@media \(max-width: 767px\)/);
+ assert.match(css,/\.searchMount > :where\(div, form, iframe\)[^{]*\{[^}]*max-width:\s*100%/);
+ assert.match(travel,/\.plan\[data-gth-travel-hotel-supplier="direct"\][^{]*\{[^}]*padding-inline:8px/);
+ assert.doesNotMatch(widget,/onSearchClick\s*:/);
 });

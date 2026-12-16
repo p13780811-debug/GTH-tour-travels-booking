@@ -1,7 +1,7 @@
 // Pure server-side content parser shared by the Next route and Cloudflare binding.
 // No credentials, rate search, place lookup, or caller-supplied endpoint.
 import {cityLabels} from "./hotel-geo-bounds";
-export type HotelProfile={id:string;name:string;city:string;country:string;address:string;image:string|null;stars:number|null;latitude:number|null;longitude:number|null};
+export type HotelProfile={id:string;name:string;city:string;country:string;address:string;image:string|null;stars:number|null;latitude:number|null;longitude:number|null;hotelTypeId?:number};
 const URL_BASE="https://api.liteapi.travel/v3.0/data/hotels";
 export const HOTEL_PROFILE_PAGE_SIZE=24;
 export function parseNuiteeHotels(input:unknown,country:string,city=""):{items:HotelProfile[];hasMore:boolean}{
@@ -22,6 +22,7 @@ export function parseNuiteeHotels(input:unknown,country:string,city=""):{items:H
     let image:string|null=null;
     try{const photo=new URL(String(row.main_photo));if(photo.protocol==="https:"&&!photo.username&&!photo.password&&!photo.port&&photo.hostname.includes(".")&&!/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(photo.hostname))image=photo.toString();}catch{}
     seen.add(row.id);items.push({id:row.id,name,city:text(row.city,100),country,address:text(row.address,240),image,
+      ...(typeof row.hotelTypeId==="number"&&Number.isSafeInteger(row.hotelTypeId)&&row.hotelTypeId>0&&row.hotelTypeId<=10000?{hotelTypeId:row.hotelTypeId}:{}),
       stars:typeof row.stars==="number"&&Number.isInteger(row.stars)&&row.stars>=1&&row.stars<=5?row.stars:null,
       latitude:typeof row.latitude==="number"&&Number.isFinite(row.latitude)&&Math.abs(row.latitude)<=90?row.latitude:null,
       longitude:typeof row.longitude==="number"&&Number.isFinite(row.longitude)&&Math.abs(row.longitude)<=180?row.longitude:null});

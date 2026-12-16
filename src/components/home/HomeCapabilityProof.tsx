@@ -76,27 +76,17 @@ export default function HomeCapabilityProof() {
           </p>
         </header>
 
-        <div className={styles.proofGrid}>
-          {capabilityGroups.map(({id,title,eyebrow,description,Icon,actions}) => (
-            <article className={styles.proofCard} key={id} aria-labelledby={"gth-proof-"+id}>
-              <div className={styles.proofCardHeading}>
-                <Icon size={25} strokeWidth={1.7} aria-hidden="true"/>
-                <div>
-                  <p className={styles.proofCardEyebrow}>{eyebrow}</p>
-                  <h3 id={"gth-proof-"+id}>{title}</h3>
-                </div>
-              </div>
-              <p className={styles.proofCardDescription}>{description}</p>
-              <nav className={styles.proofLinks} aria-label={title+" public tools and services"}>
-                {actions.map(({label,href}) => (
-                  <Link href={href} key={href} prefetch={false} className={styles.proofLink}>
-                    <span>{label}</span><ArrowUpRight size={16} aria-hidden="true"/>
-                  </Link>
-                ))}
-              </nav>
-            </article>
-          ))}
-        </div>
+        <details className={styles.proofDirectory}>
+          <summary>Browse all platform tools and public service links</summary>
+          <p>{capabilityGroups.map(group=>group.description).join(" ")}</p>
+          <nav className={styles.proofLinks} aria-label="All public tools and services">
+            {capabilityGroups.map(({actions})=>actions.map(({label,href})=>(
+              <Link href={href} key={href} prefetch={false} className={styles.proofLink}>
+                <span>{label}</span><ArrowUpRight size={16} aria-hidden="true"/>
+              </Link>
+            )))}
+          </nav>
+        </details>
 
         <div className={styles.proofFooter}>
           <p>

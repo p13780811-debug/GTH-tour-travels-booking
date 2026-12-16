@@ -18,7 +18,7 @@ test("only exact owner merge with earlier trusted verified preview can release",
 });
 const source=readFileSync(new URL("../scripts/cloudflare-stage.mjs",import.meta.url),"utf8");
 const helper=source.split("// BEGIN bounded read-only Cloudflare API retry\n")[1].split("// END bounded read-only Cloudflare API retry")[0];
-const retry=runInNewContext(helper+"\nreadCloudflareJson");
+const retry=runInNewContext(helper+"\nreadInventoryJson");
 const response=(status,body)=>({ok:status===200,status,json:async()=>body});
 test("transient inventory GET retry succeeds without redeploy",async()=>{
  let n=0; const notes=[];

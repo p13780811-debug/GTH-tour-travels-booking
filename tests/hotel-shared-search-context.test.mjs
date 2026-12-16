@@ -7,7 +7,9 @@ test("shared hotel workspace owns currency, without a second booking currency sn
  assert.match(page,/currency=hotelCurrency\(params.get\("currency"\)\)/);
  assert.match(booking,/displayCurrency=hotelCurrency\(currency\)/);
  assert.match(booking,/hotelBookingParams\(\{\.\.\.restored,currency:displayCurrency\}\)/);
- assert.match(booking,/<NativeHotelSearch key=\{displayCurrency\} currency=\{displayCurrency\}/);
+ assert.match(booking,/<WorldwideStayWidget key=\{displayCurrency\} initialCurrency=\{displayCurrency\} onCurrencyChange=\{replaceHotelSearchCurrency\}/);
+ assert.match(booking,/fallback=\{<NativeHotelSearch key=\{displayCurrency\} currency=\{displayCurrency\}/);
+ assert.match(comparison,/<WorldwideStayWidget initialMode="worldwide" initialCurrency=\{hotelCurrency\(defaultCurrency\)\} onCurrencyChange=\{replaceHotelSearchCurrency\}/);
  assert.match(comparison,/const current=useHotelSearchParams\(\)/);
  assert.match(comparison,/defaultCurrency=currency\|\|initial\("currency"\)/);
  assert.match(comparison,/stayKey\.delete\("currency"\)/);

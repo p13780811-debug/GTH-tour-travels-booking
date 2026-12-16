@@ -86,3 +86,13 @@ test('stale supplier links recover to search rather than silently changing the s
  const withoutDates=new URL(hotelSupplierPathRedirect('/hotels/lp7246c',new URLSearchParams('currency=USD&email=private&redirect=https://attacker.invalid'),now));
  assert.equal(withoutDates.hostname,'hotel.gthproglobal.com');assert.equal(withoutDates.search,'?language=en&currency=USD');
 });
+
+// A supplier-selected destination does not need to be in the static city registry.
+test("official callback accepts a valid supplier-selected airport or other destination and preserves the full stay",()=>{
+ const start=new Date(Date.now()+86400000*10).toISOString().slice(0,10),end=new Date(Date.now()+86400000*12).toISOString().slice(0,10);
+ const placeId="ChIJ_test_supplier_selected_airport";
+ const params=hotelWidgetSearchParams({place:{place_id:placeId},checkin:start,checkout:end,occupancies:btoa(JSON.stringify(occupancy)),redirect:"https://attacker.invalid"},"GBP");
+ assert.ok(params);const search=parseHotelBookingSearch(params);assert.ok(search);const target=new URL(hotelWhiteLabelUrl(search));
+ assert.equal(target.origin,HOTEL_BOOKING_ORIGIN);assert.equal(target.pathname,"/hotels");assert.equal(target.searchParams.get("placeId"),placeId);assert.equal(target.searchParams.get("currency"),"GBP");assert.equal(target.searchParams.get("checkin"),start);assert.equal(target.searchParams.get("checkout"),end);assert.deepEqual(JSON.parse(atob(target.searchParams.get("occupancies"))),canonicalOccupancy);assert.equal(target.searchParams.has("redirect"),false);
+ assert.equal(hotelWidgetSearchParams({place:{place_id:"https://attacker.invalid"},checkin:start,checkout:end,occupancies:btoa(JSON.stringify(occupancy))}),null);
+});

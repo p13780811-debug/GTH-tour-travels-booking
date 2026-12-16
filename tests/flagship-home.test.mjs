@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import {createHash} from "node:crypto";
+import sharp from "sharp";
 
 const source = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const home = source("src/app/page.tsx");
 const flagship = source("src/components/home/FlagshipHome.tsx");
+const carousel = source("src/components/home/HomepageHero.tsx");
+const visuals = source("src/components/home/homepageVisuals.ts");
 const css = source("src/components/home/FlagshipHome.module.css");
 const mega = source("src/app/mega-aggregator/page.tsx");
 const navbar = source("src/components/Navbar.tsx");
@@ -26,7 +30,12 @@ test("root is the cinematic flagship, not the previous demo or mega aggregator",
   assert.doesNotMatch(home, /GTHHomeV13|MegaAggregator/);
   assert.match(flagship, /Global Intelligence Ecosystem/);
   assert.match(flagship, /function BrandGlobe\(\)/);
-  assert.match(flagship, /styles\.earth/);
+  assert.match(flagship, /<HomepageHero countries=\{HOTEL_COUNTRIES\}/);
+  assert.match(carousel, /className=\{styles\.marketHero\}/);
+  assert.match(carousel, /heroSlides\.map/);
+  assert.match(carousel, /4500/);
+  assert.match(carousel, /prefers-reduced-motion: reduce/);
+  assert.equal([...visuals.split("export const campaigns")[0].matchAll(/"(\/images\/[^"]+\.jpg)"/g)].length,6);
   for (const name of ["Real Estate", "Travel", "Tender", "Worldwide Tickets"]) assert.ok(flagship.includes(name));
   assert.match(css, /\.pillars[\s\S]*grid-template-columns:\s*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css, /@media \(max-width: 680px\)/);
@@ -112,7 +121,8 @@ test("feature label contrast defeats global navigation color, without changing s
 
 
 test("hero has one clear platform navigation and borderless tabs", () => {
-  const hero = flagship.slice(flagship.indexOf("<section className={styles.hero}"), flagship.indexOf("<section className={styles.pillars}"));
+  const hero = flagship.slice(flagship.indexOf("<HomepageHero "), flagship.indexOf("<CampaignRail />"));
+  assert.match(carousel, /aria-labelledby="flagship-heading"/);
   assert.doesNotMatch(hero, /styles\.sectorNav/);
   assert.doesNotMatch(css, /\.sectorNav/);
   for (const href of ["/real-estate", "/travel", "/tender", "/tickets"]) {
@@ -121,7 +131,7 @@ test("hero has one clear platform navigation and borderless tabs", () => {
   assert.match(css, /\.topNav a\s*\{[^}]*border:\s*0;/);
   assert.match(css, /\.topNav a\s*\{[^}]*box-shadow:\s*none;/);
   assert.match(css, /\.topNav a\s*\{[^}]*background:\s*transparent;/);
-  assert.match(hero, /IDEAS TO IMPACT/);
+  assert.match(carousel, /IDEAS TO IMPACT/);
   assert.doesNotMatch(hero, /<span>Ideas<\/span><span>Technology<\/span>/);
   assert.match(css, /\.motto\s*\{[^}]*font-style:\s*normal;/);
   assert.doesNotMatch(css, /transform:\s*rotate\(-9deg\)/);
@@ -215,4 +225,18 @@ test("entity master search returns real hotel name matches and verified-source t
   assert.match(hotelPage, /hotelParamsFor\(nextPage\)/);
   assert.match(search, /No matching published record found/);
   assert.doesNotMatch(search, /invented listings|mock results|fake hotel inventory/);
+});
+
+test("all six homepage hero images are distinct high-resolution landscape originals",async()=>{
+  const images=[...visuals.split("export const campaigns")[0].matchAll(/"(\/images\/[^"]+\.jpg)"/g)].map(match=>match[1]);
+  assert.equal(images.length,6);
+  const hashes=new Set();
+  for(const path of images){
+    const buffer=readFileSync(new URL("../public"+path,import.meta.url));
+    const metadata=await sharp(buffer).metadata();
+    assert.ok(metadata.width>=1200&&metadata.height>0&&metadata.width/metadata.height>=1.45,path+" must be a wide high-resolution source");
+    const hash=createHash("sha256").update(buffer).digest("hex");
+    assert.ok(!hashes.has(hash),"Duplicate hero image: "+path);
+    hashes.add(hash);
+  }
 });

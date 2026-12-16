@@ -48,41 +48,56 @@ for (const name of Object.keys(base)) {
   if (allowed.has(name) || name.startsWith("NEXT_PUBLIC_")) delete base[name];
 }
 let dir;
+let verificationPhase = "staging setup";
 // BEGIN bounded read-only Cloudflare API retry
-async function readCloudflareJson(url, headers, label, {
-  fetcher = fetch, pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
-  report = message => console.error(message), timeout = () => AbortSignal.timeout(30000),
+// Fixed diagnostics only: never print response bodies, URLs, raw exceptions or credentials.
+function safeFailureKind(error) {
+  const name = error?.name;
+  const code = error?.cause?.code ?? error?.code;
+  if (name === "TimeoutError" || name === "AbortError" || ["ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT","UND_ERR_HEADERS_TIMEOUT","UND_ERR_BODY_TIMEOUT"].includes(code)) return "timeout";
+  if (["ECONNRESET","ECONNREFUSED","EAI_AGAIN","ENOTFOUND","UND_ERR_SOCKET"].includes(code)) return code;
+  if (name === "SyntaxError") return "invalid JSON or syntax";
+  if (name === "TypeError") return "network or invalid response";
+  return "unexpected exception";
+}
+
+// Bounded retries for read-only inventory requests; never retry Wrangler upload.
+async function readInventoryJson(url, headers, label, {
+  fetcher = fetch,
+  pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  report = message => console.error(message),
+  timeout = () => AbortSignal.timeout(30000),
 } = {}) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     let response;
     try {
       response = await fetcher(url, {headers, redirect:"error", signal:timeout()});
     } catch (error) {
-      const kind = error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network or redirect";
-      report(label + ": " + kind + " (attempt " + attempt + "/3)");
-      if (attempt === 3) throw Error(label + ": read failed after bounded retries");
-      await pause(1000 * attempt);
+      report(label + ": " + safeFailureKind(error) + " (attempt " + attempt + "/3)");
+      if (attempt === 3) throw Error("Inventory read failed.");
+      await pause(attempt * 1000);
       continue;
     }
     if (!response.ok) {
       const status = response.status;
-      await response.body?.cancel().catch(()=>{});
+      try { await response.body?.cancel(); } catch {}
       report(label + ": HTTP " + status + " (attempt " + attempt + "/3)");
       if (!(status === 408 || status === 429 || status >= 500 && status <= 599) || attempt === 3)
-        throw Error(label + ": HTTP " + status);
-      await pause(1000 * attempt);
+        throw Error("Inventory HTTP verification failed.");
+      await pause(attempt * 1000);
       continue;
     }
     try { return await response.json(); }
-    catch {
-      report(label + ": invalid JSON response (attempt " + attempt + "/3)");
-      if (attempt === 3) throw Error(label + ": invalid JSON response");
-      await pause(1000 * attempt);
+    catch (error) {
+      report(label + ": response read failed (" + safeFailureKind(error) + ", attempt " + attempt + "/3)");
+      if (attempt === 3) throw Error("Inventory response verification failed.");
+      await pause(attempt * 1000);
     }
   }
-  throw Error(label + ": read failed");
+  throw Error("Inventory verification failed.");
 }
 // END bounded read-only Cloudflare API retry
+
 async function main() {
   const featuredPreview = !productionCandidate &&
     process.env.GITHUB_EVENT_NAME === "push" &&
@@ -193,9 +208,10 @@ async function main() {
   values.GTH_INGESTION_ENABLED = "false";
   values.VERCEL_ENV=productionCandidate?"production":"preview"; // Existing SEO and budget code uses this environment label, not VERCEL=1.
   if (Object.keys(values).length > 64) stop("Worker free-tier environment limit exceeded.");
+  verificationPhase = "pre-deployment Worker inventory";
   const cfBase = "https://api.cloudflare.com/client/v4/accounts/" + account;
   const cfHeaders = { Authorization: "Bearer " + token };
-  const data = await readCloudflareJson(cfBase + "/workers/scripts", cfHeaders, "Pre-deployment Worker inventory");
+  const data = await readInventoryJson(cfBase + "/workers/scripts", cfHeaders, "Pre-deployment Worker inventory");
   if (!data.success || !Array.isArray(data.result)) stop("Invalid Cloudflare target inventory response.");
   const existingCandidate=productionCandidate?data.result.find(w=>w.id===target):undefined;
   // Explicitly authorized isolated-candidate redeploy only. Public Workers are never overwritten by this workflow.
@@ -203,7 +219,7 @@ async function main() {
   if(existingCandidate&&!existingCandidate.modified_on) stop("Cannot establish existing candidate revision.");
   if(!productionCandidate&&!data.result.some(w=>w.id===target)) stop("Expected existing protected preview Worker is missing.");
   const cfRead = async (path,complete=false) => {
-    const d=await readCloudflareJson(cfBase + path, cfHeaders, "Preview protection inventory");
+    const d=await readInventoryJson(cfBase + path, cfHeaders, "Preview protection inventory");
     if(!d.success) stop("Preview protection inventory rejected.");
     if(complete&&d.result_info&&((d.result_info.total_pages??1)>1||
       (typeof d.result_info.total_count==="number"&&d.result_info.total_count!==d.result?.length))) stop("Incomplete preview policy inventory; no overwrite.");
@@ -280,7 +296,9 @@ async function main() {
     await challenge.body?.cancel();
     console.log("Existing owner + dedicated QA token preview verified; no custom domain attached.");
   };
+  verificationPhase = "pre-build protection verification";
   await verifyProtection();
+  verificationPhase = "real-config build and bundle audit";
   if (!existsSync("wrangler.jsonc") || !existsSync("open-next.config.ts")) stop("Missing tested Worker config.");
   const config = JSON.parse((await import("node:fs")).readFileSync("wrangler.jsonc", "utf8"));
   if (config.name !== target || config.routes?.length || config.workers_dev !== !productionCandidate || config.preview_urls !== false) stop("Unexpected staging Worker configuration.");
@@ -379,7 +397,7 @@ async function main() {
     console.log(JSON.stringify({file:name.replaceAll(process.cwd()+"/",""), bytesInOutput:bytes}));
   }
   // Cloudflare removed the gzip platform limit on 2026-09-04. The current platform
-  // cap is 64 MiB uncompressed for both staging and production. Gzip is diagnostic only.
+  // cap is 64 MiB uncompressed for both staging and production. GTH additionally enforces its internal 5 MiB gzip budget.
   // https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/
   const sizeMatch = (String(dryRun.stdout || "") + "\n" + String(dryRun.stderr || "")).match(/Total Upload:\s*([\d.]+)\s*KiB\s*\/\s*gzip:\s*([\d.]+)\s*KiB/i);
   if (!sizeMatch) stop("Cannot confirm compressed and uncompressed bundle sizes. No upload attempted.");
@@ -391,18 +409,28 @@ async function main() {
   console.log("Worker bundle passed current platform size limit.");
   console.log("Worker bundle passed GTH internal compressed size limit.");
   // Existing protected workers.dev endpoint only; no version preview URLs or custom domains.
+  verificationPhase = "pre-upload protection verification";
   await verifyProtection();
+  verificationPhase = "Wrangler upload";
   const deploy = spawnSync("./node_modules/.bin/wrangler", ["deploy","--secrets-file",file], {
     env:cloudEnv, encoding:"utf8", stdio:["ignore","pipe","pipe"], timeout:300000, maxBuffer:8*1024*1024
   });
   diagnostics(deploy, "Wrangler private deployment");
-  const inventory = await readCloudflareJson(cfBase + "/workers/scripts", cfHeaders, "Post-deployment Worker inventory");
+  verificationPhase = "post-deployment Worker inventory";
+  const inventory = await readInventoryJson(cfBase + "/workers/scripts", cfHeaders, "Post-deployment Worker inventory");
   if (!inventory.success || !Array.isArray(inventory.result)) stop("Invalid post-deployment inventory.");
   const exists = inventory.result.some(w => w.id === target);
   console.log("Private staging Worker exists: " + (exists ? "yes" : "no"));
   if (deploy.status !== 0 || !exists) stop("Private deployment not verified; do not overwrite any existing resource.");
+  verificationPhase = "post-deployment protection verification";
   await verifyProtection(true);
   console.log((productionCandidate?"Isolated production candidate deployed; no public URL.":"Protected preview redeployed; Access challenge retained.")+" Source commit: "+process.env.GITHUB_SHA);
   console.log("DNS unchanged. Production rollout requires smoke tests and explicit release.");
 }
-try { await main(); } catch { if(!process.exitCode) { console.error("Staging operation failed; no success assumed."); process.exitCode=1; } } finally { if(dir) rmSync(dir,{recursive:true,force:true}); }
+try { await main(); }
+catch (error) {
+  if(!process.exitCode) {
+    console.error("Staging operation failed during " + verificationPhase + ": " + safeFailureKind(error) + "; no success assumed.");
+    process.exitCode=1;
+  }
+} finally { if(dir) rmSync(dir,{recursive:true,force:true}); }

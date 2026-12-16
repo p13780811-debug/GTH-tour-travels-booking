@@ -10,7 +10,8 @@ const css=read("src/components/home/FlagshipHome.module.css");
 
 test("flagship remains the approved cinematic home and brand has full crawler-readable text",()=>{
  assert.match(home,/return <FlagshipHome \/>/);
- assert.match(flagship,/className=\{styles\.earth\}/);
+ assert.match(flagship,/<HomepageHero countries=\{HOTEL_COUNTRIES\}/);
+ assert.match(read("src/components/home/HomepageHero.tsx"),/className=\{styles\.marketHero\}/);
  assert.match(flagship,/BrandVideo name="logo-motion"/);
  assert.match(flagship,/className=\{styles\.pillars\}/);
  assert.match(flagship,/className=\{styles\.cityFooter\}/);
@@ -57,12 +58,12 @@ test("no fake live metrics, provider guarantees, security internals or new datab
  assert.match(home,/property research and public tender opportunities/);
 });
 
-test("styles remain in the existing homepage module and respect its existing navy/gold theme",()=>{
+test("capability surfaces inherit central Day/Night tokens outside the approved cinematic hero",()=>{
  for(const selector of [".proofSection",".proofInner",".proofGrid",".proofCard",".proofLink",".proofFooter"]){
    assert.ok(css.includes(selector),selector);
  }
- assert.match(css,/\.proofSection \{[\s\S]*?background: var\(--flag-navy\)/);
- assert.match(css,/\.proofCard \{[\s\S]*?border: 1px solid var\(--flag-edge\)/);
+ assert.match(css,/\.proofSection \{[\s\S]*?background: var\(--bg\)/);
+ assert.match(css,/\.proofCard \{[\s\S]*?border: 1px solid var\(--border\)/);
  assert.match(css,/\.proofLink \{[\s\S]*?color: var\(--text\)/);
  assert.match(css,/@media \(max-width: 680px\) \{\s*\.proofSection/);
  assert.doesNotMatch(proof,/style=\{|<style/);

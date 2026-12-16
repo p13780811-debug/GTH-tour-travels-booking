@@ -46,7 +46,7 @@ export function selectCandidates(input,hub){
   const image=photoUrl(p.main_photo);if(!image)continue;
   const identity=image.origin+image.pathname;if(photos.has(identity))continue;
   ids.add(p.id);photos.add(identity);
-  out.push({id:p.id,name,city,country:hub.country,address:clean(p.address,240),image:image.href,stars:Number.isInteger(p.stars)&&p.stars>=1&&p.stars<=5?p.stars:null,latitude:p.latitude,longitude:p.longitude});
+  out.push({id:p.id,name,city,country:hub.country,address:clean(p.address,240),image:image.href,...(Number.isSafeInteger(p.hotelTypeId)&&p.hotelTypeId>0&&p.hotelTypeId<=10000?{hotelTypeId:p.hotelTypeId}:{}),stars:Number.isInteger(p.stars)&&p.stars>=1&&p.stars<=5?p.stars:null,latitude:p.latitude,longitude:p.longitude});
  }
  return out;
 }

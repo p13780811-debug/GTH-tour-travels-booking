@@ -35,10 +35,10 @@ export default function DiscoveryRail({ children, credits }: { children: ReactNo
     });
   }
 
-  const arrow = "grid size-11 shrink-0 place-items-center rounded-full border border-[var(--flag-edge)] bg-[var(--flag-navy)] text-[var(--flag-gold)] disabled:opacity-40 enabled:cursor-pointer enabled:hover:border-[var(--flag-gold)]";
+  const arrow = "grid size-11 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] disabled:opacity-40 enabled:cursor-pointer enabled:hover:border-[var(--gold)]";
   return (
-    <section aria-labelledby="discover-title" className="relative bg-[var(--flag-navy)] px-4 py-5 md:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section aria-labelledby="discover-title" className="relative min-w-0 bg-[var(--bg)] py-2">
+      <div className="mx-auto min-w-0 max-w-7xl">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="discover-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Where to next?</h2>
           {!(edges.start && edges.end) && <div className="flex gap-2">
@@ -46,10 +46,10 @@ export default function DiscoveryRail({ children, credits }: { children: ReactNo
             <button className={arrow} type="button" aria-label="Next picks" aria-controls="home-picks" disabled={edges.end} onClick={() => move(1)}><ChevronRight aria-hidden /></button>
           </div>}
         </div>
-        <ul id="home-picks" ref={rail} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2">
+        <ul id="home-picks" ref={rail} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2">
           {children}
         </ul>
-        <div className="[&_details]:text-[var(--flag-silver)] [&_details]:mt-0">{credits}</div>
+        <div className="[&_details]:text-[var(--text-soft)] [&_details]:mt-0">{credits}</div>
       </div>
     </section>
   );

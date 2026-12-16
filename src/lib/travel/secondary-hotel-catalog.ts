@@ -22,6 +22,7 @@ async function readFresh(scope:Scope,parse:Parse):Promise<Batch>{
  const rows=JSON.parse(body);if(!Array.isArray(rows)||!rows.length||rows.length>150)throw Error("Invalid catalog");
  const result:Batch={};
  for(const row of rows){
+  try{
   const s=scope(row.country_code,row.city,1),checkedAt=Date.parse(row.checked_at);
   if(!s.city||row.city_key!==s.city.toLocaleLowerCase("en")||!Number.isFinite(checkedAt)||checkedAt>Date.now()||!Array.isArray(row.profiles)||row.profiles.length>24)throw Error("Invalid catalog row");
   const {items}=parse({data:row.profiles.map((p:Record<string,unknown>)=>({...p,main_photo:p.image}))},s.country,s.city);
@@ -29,7 +30,9 @@ async function readFresh(scope:Scope,parse:Parse):Promise<Batch>{
   const valid=items.filter(p=>{if(!/^lp[0-9a-f]{5,32}$/.test(p.id)||!p.image||/placeholder|no[-_]?image|default[-_]?hotel/i.test(p.image))return false;const u=new URL(p.image),key=u.origin+u.pathname;if(seen.has(key))return false;seen.add(key);return true;});
   if(result[s.key]||!valid.length)throw Error("Invalid catalog identities");
   result[s.key]={checkedAt,page:{items:valid,hasMore:false}};
+  }catch{/* Skip only the invalid city row; never substitute another city. */}
  }
+ if(!Object.keys(result).length)throw Error("No valid secondary hotel catalog rows");
  return result;
 }
 // Only the reviewed server reader supplies the pure scope and parser callbacks.
@@ -38,8 +41,15 @@ export async function getSecondaryHotelSnapshot(country:string,city:string,scope
  const s=scope(country,city,1);if(!s.city)return null;
  const now=Date.now();
  if(now>=renewAt&&now>=retryAt){
-  if(!pending){pending=unstable_cache(()=>readFresh(scope,parse),["gth-secondary-hotel-catalog-v1"],{revalidate:604800})().then(batch=>{memory=batch;renewAt=Date.now()+WEEK;return batch;}).catch(error=>{retryAt=Date.now()+DAY;throw error;}).finally(()=>{pending=undefined;});}
-  try{await pending;}catch{/* Keep the last successfully read static catalog. */}
+  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+   // Worker cache APIs may be unavailable on Access-protected preview. Keep
+   // only fulfilled public data across requests, never a request-owned promise.
+   try{const batch=await readFresh(scope,parse);memory=batch;renewAt=Date.now()+WEEK;retryAt=0;}
+   catch{retryAt=Date.now()+(memory?DAY:120000);if(!memory)throw Error("Secondary hotel catalogue unavailable");}
+  }else{
+   if(!pending){pending=unstable_cache(()=>readFresh(scope,parse),["gth-secondary-hotel-catalog-v1"],{revalidate:604800})().then(batch=>{memory=batch;renewAt=Date.now()+WEEK;return batch;}).catch(error=>{retryAt=Date.now()+(memory?DAY:120000);throw error;}).finally(()=>{pending=undefined;});}
+   try{await pending;}catch{/* Keep the last successfully read static catalog. */}
+  }
  }
  const entry=memory?.[s.key];return entry?{...entry.page,stale:Date.now()-entry.checkedAt>=DAY}:null;
 }

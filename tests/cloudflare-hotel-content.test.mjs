@@ -51,7 +51,7 @@ test("invalid scopes, missing credentials and protected preview fail closed; no 
 });
 test("Cloudflare Next reader shares the binding for destination cards and hotel feeds, never falls through to Redis",async()=>{
  const a=fixture();let guard=0;const binding={idFromName(n){assert.equal(n,"global-hotel-content-v1");return n;},get(){return a.object;}};
- function reader(env){return load("src/lib/travel/nuitee-free-hotels.ts",{"server-only":{},"next/cache":{unstable_cache(){throw Error("Must not use Next cache in Cloudflare");}},"./nuitee-read-budget":{reserveNuiteeRefresh:async()=>{guard++;}},"./secondary-hotel-catalog":{getSecondaryHotelSnapshot:async()=>null},"./nuitee-hotel-content-core":a.core},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1"}},globalThis:{[Symbol.for("__cloudflare-context__")]:{env}}});}
+ function reader(env){return load("src/lib/travel/nuitee-free-hotels.ts",{"server-only":{},"next/cache":{unstable_cache(){throw Error("Must not use Next cache in Cloudflare");}},"./nuitee-read-budget":{reserveNuiteeRefresh:async()=>{guard++;}},"./secondary-hotel-catalog":{getSecondaryHotelSnapshot:async()=>null},"./hotel-preview-snapshot":load("src/lib/travel/hotel-preview-snapshot.ts",{},{Date:Clock}),"./nuitee-hotel-content-core":a.core},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1"}},globalThis:{[Symbol.for("__cloudflare-context__")]:{env}}});}
  const api=reader({GTH_CLOUDFLARE_INGRESS:"1",GTH_HOTEL_CONTENT:binding});assert.equal((await api.getFreeHotelProfiles("IN","Kolkata",1)).items[0].id,"lp12345");
  await api.getFreeHotelProfiles("IN","Kolkata",1);assert.equal(a.calls.length,1);
  await assert.rejects(reader({GTH_CLOUDFLARE_INGRESS:"1"}).getFreeHotelProfiles("IN","Kolkata",1));assert.equal(guard,0);
@@ -87,4 +87,26 @@ test("flight-only cache reads never refill or reserve on cold, stale, expired or
  await a.object.fetch(req());assert.equal(a.calls.length,1);const budget=await a.storage.get("budget");
  now+=2*86400000;const stale=await a.object.fetch(flightReq());assert.equal((await stale.json()).items.length,1);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
  now+=7*86400000;const expired=await a.object.fetch(flightReq());assert.equal((await expired.json()).items.length,0);assert.equal(a.calls.length,1);assert.deepEqual(await a.storage.get("budget"),budget);
+});
+
+test("content parser preserves supplier property classification without guessing missing types",()=>{
+ const core=load("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds});
+ const result=core.parseNuiteeHotels({data:[{...profile("Kolkata","IN","lp12345"),hotelTypeId:206},{...profile("Kolkata","IN","lp12346"),hotelTypeId:"204"},profile("Kolkata","IN","lp12347")]},"IN","Kolkata");
+ assert.equal(result.items[0].hotelTypeId,206);assert.equal(result.items[1].hotelTypeId,undefined);assert.equal(result.items[2].hotelTypeId,undefined);
+});
+
+test("actual secondary snapshot is exact-country/city scoped and expires at its real checked timestamp",()=>{
+ const api=load("src/lib/travel/hotel-preview-snapshot.ts");
+ const at=Date.parse("2026-12-15T00:00:00Z");
+ for(const [city,country] of [["Mumbai","IN"],["Kolkata","IN"],["Dubai","AE"],["Tokyo","JP"],["London","GB"]]){
+  const scope={country,city,page:1},page=api.reviewedSecondaryHotelSnapshot(scope,at);assert.equal(page.items.length,8);assert.ok(page.items.every(x=>x.city===city&&x.country===country&&/^lp[0-9a-f]{5,32}$/.test(x.id)&&x.image.startsWith("https://")));assert.equal(new Set(page.items.map(x=>x.image)).size,8);assert.equal(api.reviewedSecondaryHotelSnapshot({...scope,country:"ZZ"},at),null);assert.equal(api.reviewedSecondaryHotelSnapshot(scope,Date.parse("2026-12-20T00:00:00Z")),null);
+ }
+});
+test("cached marketplace recovers actual snapshot when secondary read fails without supplier refresh",async()=>{
+ class SnapshotClock extends Date{static now(){return Date.parse("2026-12-15T00:00:00Z");}}
+ const core=load("src/lib/travel/nuitee-hotel-content-core.ts",{"./hotel-geo-bounds":bounds});
+ const snapshot=load("src/lib/travel/hotel-preview-snapshot.ts",{},{Date:SnapshotClock});
+ const reader=load("src/lib/travel/nuitee-free-hotels.ts",{"server-only":{},"next/cache":{unstable_cache(){throw Error("No Next cache");}},"./nuitee-read-budget":{reserveNuiteeRefresh:async()=>{throw Error("No supplier call allowed");}},"./secondary-hotel-catalog":{getSecondaryHotelSnapshot:async()=>{throw Error("Temporary database read failure");}},"./hotel-preview-snapshot":snapshot,"./nuitee-hotel-content-core":core},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1"}}});
+ assert.equal((await reader.getCachedFlightHotelProfiles("IN","Mumbai")).items.length,8);
+ await assert.rejects(reader.getCachedFlightHotelProfiles("US","Mumbai"));
 });
