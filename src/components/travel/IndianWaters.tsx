@@ -74,7 +74,11 @@ export function filterIndianWaters(destination:string,type:string):IndianWaterOp
   return (!type||option.type===type)&&terms.every(term=>haystack.includes(term));
  });
 }
-function commonsPhotoUrl(file:string):string{return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+"?width=800";}
+function commonsPhotoUrl(file:string):string{
+ // Mandovi's original is already 829px wide. Avoid the failing thumbnail
+ // transformation while retaining the reviewed Commons file path and credit.
+ return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+(file===photos.goa.file?"":"?width=800");
+}
 function commonsSourceUrl(file:string):string{return "https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file).replace(/%20/g,"_");}
 export default function IndianWaters({options=indianWaterOptions,mediaSession=createMediaResolverSession()}:{options?:readonly IndianWaterOption[];mediaSession?:MediaResolverSession}){
  if(options.length===0)return null;

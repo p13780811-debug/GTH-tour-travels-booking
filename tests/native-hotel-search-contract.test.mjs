@@ -13,7 +13,9 @@ test("hosted hotel search never mounts the failing embedded SDK or proxy",()=>{
  assert.match(wrapper,/<NativeHotelSearch/);assert.doesNotMatch(wrapper,/srcDoc|searchDocument|searchFrame|loadSearch|nativeSearch/);
  assert.match(read("src/app/hotels/page.tsx"),/searchPath=\{workspacePath\} directHandoff/);
  assert.match(read("src/app/app/hotels/page.tsx"),/<HotelWorkspace\/>/);
- assert.match(read("src/components/travel/ConnectedTravelWorkspace.tsx"),/<HotelBookingExperience currency=\{draft.currency\} directHandoff hostedSearchHref=\{directHotelHref\?\?undefined\} \/>/);
+ const travel=read("src/components/travel/ConnectedTravelWorkspace.tsx");
+ assert.match(travel,/<TravelStaySearch trip=\{draft\}/);
+ assert.doesNotMatch(travel,/<HotelBookingExperience/);
  const loader=read("src/components/hotel/nuitee-sdk.ts");
  assert.match(loader,/initialized.has\(sdk\)/);assert.match(loader,/initialized.add\(sdk\)/);
  assert.match(loader,/if\(retry&&script\)/);assert.match(loader,/if\(pending\)/);
@@ -73,7 +75,12 @@ test("obsolete places route and XHR interceptor are removed, all entry points sh
  assert.match(read("src/app/hotels/page.tsx"),/<HotelBookingExperience/);
  assert.match(read("src/app/app/hotels/page.tsx"),/import HotelWorkspace from "\.\.\/\.\.\/hotels\/page"/);
  assert.match(read("src/app/travel/page.tsx"),/<ConnectedTravelEntry/);
- assert.match(read("src/components/travel/ConnectedTravelWorkspace.tsx"),/<HotelBookingExperience/);
+ const travel=read("src/components/travel/ConnectedTravelWorkspace.tsx");
+ assert.match(travel,/<TravelStaySearch/);
+ assert.match(read("src/app/travel/TravelStaySearch.tsx"),/<WorldwideStayWidget/);
+ assert.match(read("src/components/home/HomepageSearchConsole.tsx"),/<WorldwideStayWidget/);
+ assert.match(read("src/components/hotel/HotelOptionSelector.tsx"),/<WorldwideStayWidget/);
+ assert.match(read("src/components/hotel/HotelBookingExperience.tsx"),/<WorldwideStayWidget/);
 });
 
 test("static app hotel shell and booking panel read the same browser URL context",()=>{

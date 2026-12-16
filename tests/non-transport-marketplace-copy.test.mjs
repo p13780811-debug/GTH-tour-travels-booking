@@ -44,9 +44,10 @@ test("public category navigation is contained and protected shells remain separa
 });
 const white=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob});
 const routing=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":white},{btoa,atob});
+const reviewed=loadTenderTs("src/lib/travel/hotel-reviewed-destinations.ts",{"./hotel-routing":routing},{btoa,atob});
 const currency=loadTenderTs("src/lib/travel/hotel-currency.ts");
 const trip=loadTenderTs("src/lib/travel/connected-trip.ts",{"./hotel-whitelabel":white,"./hotel-currency":currency,"../flights/fare-search":{},"./nuiteeAirportIndex":{airportIndex:[]}},{btoa,atob});
-const {GET}=loadTenderTs("src/app/travel/stay-search/route.ts",{"@/lib/travel/connected-trip":trip,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"},{code:"GB"},{code:"JP"},{code:"US"}]},"@/lib/travel/hotel-whitelabel":white,"@/lib/travel/hotel-routing":routing});
+const {GET}=loadTenderTs("src/app/travel/stay-search/route.ts",{"@/lib/travel/connected-trip":trip,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"},{code:"GB"},{code:"JP"},{code:"US"}]},"@/lib/travel/hotel-whitelabel":white,"@/lib/travel/hotel-reviewed-destinations":reviewed});
 const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const base={tripCountry:"IN",tripCity:"Mumbai",tripStart:day(10),tripEnd:day(13),tripAdults:"2",tripRooms:"1",tripChildren:"4",tripCurrency:"INR"};
 const req=(patch={},extra="")=>new Request("https://example.test/travel/stay-search?"+new URLSearchParams({...base,...patch})+extra);
@@ -56,8 +57,7 @@ test("stay search uses actual reviewed route and occupancy builders without exte
  assert.equal(url.searchParams.get("checkin"),base.tripStart);assert.equal(url.searchParams.get("checkout"),base.tripEnd);
  assert.equal(url.searchParams.get("currency"),"INR");assert.equal(url.searchParams.get("adults"),"2");
  assert.deepEqual(JSON.parse(atob(url.searchParams.get("occupancies"))),[{adults:2,children:[4]}]);
- const response2=GET(req({tripCity:"London",tripCountry:"US"}));assert.equal(response2.status,303);
- const unmapped=new URL(response2.headers.get("location"));assert.equal(unmapped.pathname,"/");assert.equal(unmapped.searchParams.has("placeId"),false);
+ for(const [tripCity,tripCountry] of [["London","US"],["Varanasi","IN"]]){const response2=GET(req({tripCity,tripCountry}));assert.equal(response2.status,400);assert.equal(response2.headers.get("location"),null);}
 });
 test("stay search rejects malformed, duplicated, unexpected or unsafe preferences",()=>{
  for(const patch of [{tripCity:"<script>"},{tripCountry:"ZZ"},{tripCity:""},{tripStart:day(-2)},{tripEnd:day(10)},{tripEnd:day(102)},{tripAdults:"0"},{tripRooms:"9"},{tripChildren:"18"},{tripCurrency:"XXX"},{tripCity:"https://evil.test"},{tripCity:"x".repeat(81)}]){

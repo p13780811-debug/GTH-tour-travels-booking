@@ -55,6 +55,17 @@ test("photo identity is unique and placeholder images are not represented as pro
 
 test("hotel landing never mounts supplier rate-list widget; related visuals use existing category imagery",()=>{
  const page=read("src/app/hotels/page.tsx"),ui=read("src/components/hotel/HotelProfileResults.tsx");
- assert.ok(page.includes("showOffers={false} showNearby={!initialCity}"));assert.ok(page.includes("showNearby={false} showOffers={false}"));
+ assert.ok(page.includes("showOffers={false} initialArea={discoveryCity?"));assert.ok(page.includes("showNearby={false} showOffers={false}"));
  assert.ok(ui.includes("destinationServicePhoto(item.category)"));assert.ok(ui.includes("@/lib/destinations/service-visuals"));assert.ok(ui.includes("seen.has(photo)"));assert.doesNotMatch(ui,/mediaFactory|mediaRegistry/);assert.doesNotMatch(ui,/["']\/images\//);
+});
+
+test("official property types filter only source-classified cached profiles",()=>{
+ const types=load("src/lib/travel/hotel-property-types.ts");
+ assert.equal(types.HOTEL_PROPERTY_TYPES.length,15);
+ assert.equal(new Set(types.HOTEL_PROPERTY_TYPES.map(row=>row[0])).size,15);
+ const list=cards.buildHotelProfileCards([{...hotel,hotelTypeId:206},{...hotel,id:"lp12345",hotelTypeId:201},{...hotel,id:"lp54321",hotelTypeId:"204"},{...hotel,id:"lp88888",hotelTypeId:-1}],"Kolkata","IN",stay,now);
+ assert.equal(list.length,4);
+ assert.equal(list[0].hotelTypeId,206);assert.equal(list[1].hotelTypeId,201);assert.equal(list[2].hotelTypeId,undefined);assert.equal(list[3].hotelTypeId,undefined);
+ assert.equal(types.hotelPropertyTypeLabel(206),"Resorts");assert.equal(types.matchesHotelPropertyType(206,"206"),true);assert.equal(types.matchesHotelPropertyType(undefined,"206"),false);assert.equal(types.matchesHotelPropertyType(undefined,"all"),true);assert.equal(types.matchesHotelPropertyType(206,"999"),false);
+ const ui=read("src/components/hotel/HotelProfileResults.tsx");assert.match(ui,/HOTEL_PROPERTY_TYPES\.map/);assert.match(ui,/matchesHotelPropertyType\(item\.hotelTypeId,propertyType\)/);assert.match(ui,/<aside/);assert.equal((ui.match(/fetch\(/g)||[]).length,1);
 });

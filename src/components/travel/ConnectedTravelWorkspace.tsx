@@ -6,7 +6,6 @@ import Image from "next/image";
 import {ArrowRight,ArrowUpRight,ArrowLeftRight,BedDouble,CalendarDays,Globe2,MapPin,Plane,Search,ShieldCheck,Sparkles,Ticket,Users} from "lucide-react";
 import TravelStaySearch from "@/app/travel/TravelStaySearch";
 import NearbyHotelDiscovery from "@/components/hotel/NearbyHotelDiscovery";
-import HotelBookingExperience from "@/components/hotel/HotelBookingExperience";
 import {HOTEL_CURRENCY_OPTIONS} from "@/lib/travel/hotel-currency";
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {connectedHotelBookingHref} from "@/lib/travel/connected-hotel-handoff";
@@ -67,7 +66,7 @@ export default function ConnectedTravelWorkspace({trip,initialMode,countries,exp
   <div className={styles.searchCard}>
    <div className={styles.searchTop}><h2 id="connected-travel-title">Where will you go next?</h2><span><Globe2 size={15} aria-hidden="true"/>Your journey, connected</span></div>
    <div role="tablist" aria-label="Plan your journey" className={styles.tabs}>{TRAVEL_MODES.map((item,index)=>{const {label,Icon}=tabs[item];return <button key={item} type="button" role="tab" id={"travel-tab-"+item} aria-selected={mode===item} aria-controls={"travel-panel-"+item} tabIndex={mode===item?0:-1} ref={node=>{buttons.current[index]=node;}} onKeyDown={event=>keys(event,index)} onClick={()=>changeMode(item)}><Icon size={20} aria-hidden="true"/>{label}</button>;})}</div>
-   {(mode as TravelMode)==="hotels"?<div className={styles.plan} data-gth-travel-hotel-supplier="direct"><TravelStaySearch trip={draft} countries={countries} childrenAges={children} onChildren={setChildren} onEdit={edit}/><div className="mt-4"><HotelBookingExperience currency={draft.currency} directHandoff hostedSearchHref={directHotelHref??undefined} /></div><a href={profileHref} className="gth-btn mt-3 inline-flex min-h-11 items-center px-4 text-sm font-semibold">Explore destination hotel profiles</a></div>:<form ref={form} className={styles.plan} aria-label={tabs[mode].label+" search"} onSubmit={event=>{event.preventDefault();if(mode==="flights"){if(readyFlight)searchLink.current?.click();else apply();}else if((mode as TravelMode)==="hotels"){
+   {(mode as TravelMode)==="hotels"?<div className={styles.plan} data-gth-travel-hotel-supplier="direct"><TravelStaySearch trip={draft} countries={countries} childrenAges={children} onChildren={setChildren} onEdit={edit}/><a href={profileHref} className="gth-btn mt-3 inline-flex min-h-11 items-center px-4 text-sm font-semibold">Explore destination hotel profiles</a></div>:<form ref={form} className={styles.plan} aria-label={tabs[mode].label+" search"} onSubmit={event=>{event.preventDefault();if(mode==="flights"){if(readyFlight)searchLink.current?.click();else apply();}else if((mode as TravelMode)==="hotels"){
      if(!apply())return;
      if(!directHotelHref){setError("Choose valid hotel dates and guests to search available stays.");return;}
      window.location.assign(directHotelHref);

@@ -1,0 +1,332 @@
+[
+  {
+    "id": "offers",
+    "title": "Explore travel offers",
+    "description": "Discover current booking options and check the latest terms.",
+    "layout": "offers",
+    "cards": [
+      {
+        "title": "City breaks in Paris",
+        "detail": "Explore activities and city experiences",
+        "href": "/go/promotions/klook?placement=home",
+        "city": "Paris",
+        "country": "FR"
+      },
+      {
+        "title": "Dubai waterfront experiences",
+        "detail": "Explore sightseeing cruises",
+        "href": "/go/promotions/getyourguide?placement=home",
+        "city": "Dubai",
+        "country": "AE"
+      }
+    ]
+  },
+  {
+    "id": "stays",
+    "title": "Find your kind of stay",
+    "description": "Browse accommodation categories and select your destination.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Hotels",
+        "detail": "City stays and holidays",
+        "href": "/hotels?category=hotel&view=directory",
+        "category": "hotel",
+        "file": "hotel-01.webp"
+      },
+      {
+        "title": "Apartments",
+        "detail": "Explore apartment stays",
+        "href": "/hotels?category=apartment&view=directory",
+        "category": "property",
+        "file": "property-01.webp"
+      },
+      {
+        "title": "Resorts",
+        "detail": "Relax and explore resort stays",
+        "href": "/hotels?category=resort&view=directory",
+        "editorial": "/images/app/resort.webp"
+      }
+    ]
+  },
+  {
+    "id": "world",
+    "title": "Discover worldwide destinations",
+    "description": "Five destinations to start planning your next journey.",
+    "layout": "mosaic",
+    "cards": [
+      {
+        "title": "New York",
+        "detail": "United States",
+        "href": "/hotels?city=New%20York&country=US",
+        "city": "New York",
+        "country": "US"
+      },
+      {
+        "title": "Melbourne",
+        "detail": "Australia",
+        "href": "/hotels?city=Melbourne&country=AU",
+        "city": "Melbourne",
+        "country": "AU"
+      },
+      {
+        "title": "London",
+        "detail": "United Kingdom",
+        "href": "/destinations/london?country=United%20Kingdom",
+        "city": "London",
+        "country": "GB"
+      },
+      {
+        "title": "Paris",
+        "detail": "France",
+        "href": "/hotels?city=Paris&country=FR",
+        "city": "Paris",
+        "country": "FR"
+      },
+      {
+        "title": "Accra",
+        "detail": "Ghana",
+        "href": "/hotels?city=Accra&country=GH",
+        "city": "Accra",
+        "country": "GH"
+      }
+    ]
+  },
+  {
+    "id": "india",
+    "title": "Explore India",
+    "description": "Discover cities, heritage and short breaks.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Mumbai",
+        "detail": "Maharashtra",
+        "href": "/hotels?city=Mumbai&country=IN",
+        "city": "Mumbai",
+        "country": "IN"
+      },
+      {
+        "title": "Kolkata",
+        "detail": "West Bengal",
+        "href": "/hotels?city=Kolkata&country=IN",
+        "city": "Kolkata",
+        "country": "IN"
+      },
+      {
+        "title": "Jaipur",
+        "detail": "Rajasthan",
+        "href": "/hotels?city=Jaipur&country=IN",
+        "city": "Jaipur",
+        "country": "IN"
+      },
+      {
+        "title": "Digha",
+        "detail": "West Bengal coast",
+        "href": "/hotels?city=Digha&country=IN",
+        "city": "Digha",
+        "country": "IN"
+      }
+    ]
+  },
+  {
+    "id": "beach",
+    "title": "Looking for a beach trip?",
+    "description": "Coastal escapes and island holidays.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Goa",
+        "detail": "India",
+        "href": "/hotels?city=Goa&country=IN",
+        "city": "Goa",
+        "country": "IN"
+      },
+      {
+        "title": "Maldives",
+        "detail": "Indian Ocean",
+        "href": "/hotels?city=Maldives&country=MV",
+        "city": "Maldives",
+        "country": "MV"
+      },
+      {
+        "title": "Cape Town",
+        "detail": "South Africa",
+        "href": "/hotels?city=Cape%20Town&country=ZA",
+        "city": "Cape Town",
+        "country": "ZA"
+      }
+    ]
+  },
+  {
+    "id": "mountains",
+    "title": "Escape to the mountains",
+    "description": "Discover hill stations and mountain holidays.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Manali",
+        "detail": "Winter holidays in Himachal Pradesh",
+        "href": "/hotels?city=Manali&country=IN",
+        "exactEditorial": "/manali.jpg"
+      },
+      {
+        "title": "Shimla",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Shimla&country=IN",
+        "editorial": "/images/cities/shimla.jpg"
+      },
+      {
+        "title": "Darjeeling",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Darjeeling&country=IN",
+        "editorial": "/images/cities/darjeeling.jpg"
+      },
+      {
+        "title": "Munnar",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Munnar&country=IN",
+        "editorial": "/images/cities/munnar.jpg"
+      },
+      {
+        "title": "Gulmarg",
+        "detail": "Explore stays in India",
+        "href": "/hotels?city=Gulmarg&country=IN",
+        "editorial": "/images/cities/gulmarg.jpg"
+      }
+    ]
+  },
+  {
+    "id": "island",
+    "title": "Island adventures",
+    "description": "Discover tropical coastlines and island experiences.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Bali",
+        "detail": "Tropical coast and resort stays in Indonesia",
+        "href": "/hotels?city=Bali&country=ID",
+        "city": "Bali",
+        "country": "ID",
+        "exactEditorial": "/images/hotels/bali-2.jpg"
+      }
+    ]
+  },
+  {
+    "id": "transport",
+    "title": "Make every journey count",
+    "description": "Choose your mode of travel and open its dedicated search.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Flights",
+        "detail": "Compare your next flight",
+        "href": "/flights",
+        "category": "flights",
+        "file": "flights-01.webp"
+      },
+      {
+        "title": "Trains",
+        "detail": "Find rail connections",
+        "href": "/transport?mode=train",
+        "category": "train",
+        "file": "train-01.webp"
+      },
+      {
+        "title": "Buses",
+        "detail": "Plan intercity journeys",
+        "href": "/transport?mode=bus",
+        "category": "bus",
+        "file": "bus-01.webp"
+      },
+      {
+        "title": "Ferries",
+        "detail": "Explore water crossings",
+        "href": "/transport?mode=ferry",
+        "category": "ferry",
+        "file": "ferry-01.webp"
+      },
+      {
+        "title": "Car rentals",
+        "detail": "Choose a rental destination",
+        "href": "/transport?mode=cars",
+        "category": "cars",
+        "file": "cars-01.webp"
+      },
+      {
+        "title": "Airport transfers",
+        "detail": "Plan airport pickups",
+        "href": "/transport?mode=transfer",
+        "category": "transfers",
+        "file": "transfers-01.webp"
+      },
+      {
+        "title": "Cruises",
+        "detail": "Explore cruise holidays",
+        "href": "/cruises",
+        "category": "cruises",
+        "file": "cruises-01.webp"
+      }
+    ]
+  },
+  {
+    "id": "events",
+    "title": "Make it a match day",
+    "description": "Explore venue guides and official event information.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Wankhede Stadium",
+        "detail": "Mumbai",
+        "href": "/stadiums/wankhede-stadium#match-day-plan",
+        "city": "Mumbai",
+        "country": "IN",
+        "venue": "wankhede-stadium"
+      },
+      {
+        "title": "Eden Gardens",
+        "detail": "Kolkata",
+        "href": "/stadiums/eden-gardens",
+        "city": "Kolkata",
+        "country": "IN",
+        "venue": "eden-gardens"
+      },
+      {
+        "title": "Wembley Stadium",
+        "detail": "London",
+        "href": "/stadiums/wembley-stadium",
+        "city": "London",
+        "country": "GB",
+        "venue": "wembley-stadium"
+      },
+      {
+        "title": "Melbourne Cricket Ground",
+        "detail": "Melbourne",
+        "href": "/stadiums/melbourne-cricket-ground",
+        "city": "Melbourne",
+        "country": "AU",
+        "venue": "melbourne-cricket-ground"
+      }
+    ]
+  },
+  {
+    "id": "business",
+    "title": "Discover opportunities beyond travel",
+    "description": "Research property markets and public procurement.",
+    "layout": "rail",
+    "cards": [
+      {
+        "title": "Mumbai property records",
+        "detail": "Explore the project registry",
+        "href": "/real-estate/registry?district=Mumbai%20City",
+        "editorial": "/brand/property-story.jpg"
+      },
+      {
+        "title": "Kolkata tender notices",
+        "detail": "Browse public opportunities",
+        "href": "/tender?q=Kolkata",
+        "category": "tender",
+        "file": "tender-01.webp"
+      }
+    ]
+  }
+]

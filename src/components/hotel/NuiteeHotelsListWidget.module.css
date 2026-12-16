@@ -7,3 +7,12 @@
 .supplier [data-gth-nuitee-ink="text"] { color: var(--text) !important; }
 .supplier [data-gth-nuitee-ink="muted"] { color: var(--text-soft) !important; }
 .supplier [data-gth-nuitee-border] { border-color: var(--border) !important; }
+
+/* SearchBar sizing only. Keep the vendor's own layout, event handlers and
+ * popups; no colour override, zoom/scale or horizontal scrolling wrapper. */
+.searchMount { width: 100%; min-width: 0; max-width: 100%; overflow: visible; }
+@media (max-width: 767px) {
+  .searchMount > :where(div, form, iframe) { width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
+  .searchMount :where(form) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  .searchMount :where(input[type="text"], input[type="search"]) { min-width: 0; max-width: 100%; font-size: 16px; }
+}

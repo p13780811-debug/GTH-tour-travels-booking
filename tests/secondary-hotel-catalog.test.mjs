@@ -16,3 +16,17 @@ test("secondary batch cache coalesces destinations, never calls supplier or Core
  now+=86400001;fail=false;assert.equal((await get("IN","Kolkata")).stale,true);assert.equal(calls,3);
  runtime.NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED="false";assert.equal(await get("IN","Kolkata"),null);assert.equal(calls,3);
 });
+
+test("protected Worker reads the existing public snapshot without Next cache and reuses fulfilled data",async()=>{
+ let calls=0;
+ const lib=load("src/lib/travel/secondary-hotel-catalog.ts",{"server-only":{},"next/cache":{unstable_cache:()=>{throw Error("Protected cache unavailable");}},"../supabase/travel-public-config":{configuredTravelPublicDb:()=>({url:"https://travel.supabase.co",key:"sb_publishable_fixture"})}},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED:"true",NEXT_PUBLIC_SUPABASE_URL:"https://core.supabase.co"}},fetch:async(url)=>{calls++;assert.equal(url.origin,"https://travel.supabase.co");return Response.json([{country_code:"IN",city_key:"mumbai",city:"Mumbai",checked_at:new Date(Date.now()-1000).toISOString(),profiles:[{id:"lp12345",name:"Fixture hotel",city:"Mumbai",country:"IN",image:"https://images.example.com/hotel.jpg"}]}]);}});
+ for(let i=0;i<8;i++)assert.equal((await lib.getSecondaryHotelSnapshot("IN","Mumbai",core.hotelContentScope,core.parseNuiteeHotels)).items.length,1);
+ assert.equal(calls,1);
+});
+
+test("one invalid secondary city cannot erase valid hotel cards from other cities",async()=>{
+ const valid={country_code:"IN",city_key:"mumbai",city:"Mumbai",checked_at:new Date(Date.now()-1000).toISOString(),profiles:[{id:"lp12345",name:"Fixture hotel",city:"Mumbai",country:"IN",image:"https://images.example.com/hotel.jpg"}]};
+ const lib=load("src/lib/travel/secondary-hotel-catalog.ts",{"server-only":{},"next/cache":{unstable_cache:fn=>fn},"../supabase/travel-public-config":{configuredTravelPublicDb:()=>({url:"https://travel.supabase.co",key:"sb_publishable_fixture"})}},{process:{env:{GTH_CLOUDFLARE_INGRESS:"1",NEXT_PUBLIC_GTH_TRAVEL_DB_ENABLED:"true",NEXT_PUBLIC_SUPABASE_URL:"https://core.supabase.co"}},fetch:async()=>Response.json([{...valid,city:"Other city",city_key:"wrong"},valid])});
+ assert.equal((await lib.getSecondaryHotelSnapshot("IN","Mumbai",core.hotelContentScope,core.parseNuiteeHotels)).items.length,1);
+ assert.equal(await lib.getSecondaryHotelSnapshot("IN","Other city",core.hotelContentScope,core.parseNuiteeHotels),null);
+});

@@ -89,3 +89,26 @@ test("any arrival city scopes supplier photos and both tracked offers to the sam
  assert.equal(sampled.length,12);
  assert.ok(sampled.every(url=>!url.endsWith("3.jpg")));
 });
+
+// Existing licensed local files, exact arrival identity and stable unique allocation.
+import {load as loadLocalMedia} from "./helpers/load-local-media.mjs";
+import {existsSync} from "node:fs";
+test("Kolkata arrival uses two distinct local landmarks and an honest tour photograph",()=>{
+ const {createMediaResolverSession}=loadLocalMedia("src/lib/media/mediaFactory.ts");
+ const {withDestinationPhotoOriginals}=loadLocalMedia("src/lib/media/destinationPhotoPool.ts");
+ const {selectArrivalPhotos}=loadLocalMedia("src/lib/flights/arrival-photos.ts");
+ const session=withDestinationPhotoOriginals(createMediaResolverSession());
+ const airport={city:"Kolkata",countryCode:"IN",code:"CCU"};
+ const result=selectArrivalPhotos(session,airport);
+ const urls=[...result.offers,result.tour].map(item=>item?.url);
+ assert.equal(urls[0],"/images/locations/kolkata--1.webp");
+ assert.equal(urls[1],"/images/locations/eden-gardens--1.webp");
+ assert.equal(urls[2],"/images/transport/tour-01.webp");
+ assert.equal(result.tour.representative,true);
+ assert.equal(new Set(urls).size,3);for(const url of urls)assert.ok(existsSync("public"+url),url);
+ assert.deepEqual([...selectArrivalPhotos(session,airport).offers].map(item=>item?.url),urls.slice(0,2));
+ const foreign=selectArrivalPhotos(withDestinationPhotoOriginals(createMediaResolverSession()),{...airport,countryCode:"GB"});
+ assert.ok(foreign.offers.every(item=>item===null));assert.equal(foreign.tour?.representative,true);
+ assert.match(read("src/components/flights/FlightArrivalMarketplace.tsx"),/banners\?\.tours/);
+ assert.match(read("src/components/flights/FlightMedia.tsx"),/Tour category photograph/);
+});

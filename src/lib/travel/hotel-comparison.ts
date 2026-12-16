@@ -4,6 +4,7 @@ import {preferredCurrencyForCountry} from "../router/edgeGeoAutoDetect";
 import {validCountry} from "../tender/localization";
 import {HOTEL_CURRENCY_OPTIONS} from "./hotel-currency";
 import {cleanHotelDestination,resolveHotelRoute} from "./hotel-routing";
+import {resolveReviewedHotelRoute} from "./hotel-reviewed-destinations";
 import {normalizeHotelOccupancies,type HotelOccupancy} from "./hotel-whitelabel";
 import {localHotelAlternativeHref} from "./klook-hotel-search";
 
@@ -13,7 +14,7 @@ export type HotelComparisonOption={
  href:string;
  carriesStay:boolean;
 };
-const fields=new Set(["city","country","checkin","checkout","adults","rooms","occupancies","currency"]);
+const fields=new Set(["city","country","checkin","checkout","adults","rooms","occupancies","currency","catalogue"]);
 
 // Additive, offline-reviewed catalog for the hotel workspace. The protected
 // shared resolver retains its four existing city IDs and all stay validation.
@@ -28,6 +29,7 @@ export function hotelComparisonOptions(query:URLSearchParams,now=new Date()):Hot
  for(const key of query.keys()){
   if(!fields.has(key)||query.getAll(key).length!==1||!query.get(key))return null;
  }
+ if(query.has("catalogue")&&query.get("catalogue")!=="1")return null;
  const city=cleanHotelDestination(query.get("city"));
  const country=validCountry(query.get("country"));
  if(!city||!country)return null;
@@ -42,7 +44,8 @@ export function hotelComparisonOptions(query:URLSearchParams,now=new Date()):Hot
   try{occupancies=normalizeHotelOccupancies(JSON.parse(atob(encoded)))??undefined;}catch{return null;}
   if(!occupancies)return null;
  }
- const primary=resolveHotelRoute({destination:city,countryCode:country,currency,
+ const resolve=query.get("catalogue")==="1"?resolveReviewedHotelRoute:resolveHotelRoute;
+ const primary=resolve({destination:city,countryCode:country,currency,
   checkIn:query.get("checkin")??undefined,checkOut:query.get("checkout")??undefined,
   adults:query.get("adults")??undefined,rooms:query.get("rooms")??undefined,occupancies},now);
  if(primary.status==="invalid"||!isSafeProviderOutboundUrl("nuitee",primary.url))return null;

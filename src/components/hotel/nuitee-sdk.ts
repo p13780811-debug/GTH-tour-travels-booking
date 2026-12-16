@@ -1,7 +1,7 @@
 "use client";
 import {HOTEL_BOOKING_ORIGIN,HOTEL_WIDGET_SCRIPT} from "@/lib/travel/hotel-whitelabel";
 
-type SearchOptions={selector:string;primaryColor?:string;deepLinkParams:string;labelsOverride:{searchAction:string;placePlaceholderText:string}};
+type SearchOptions={selector:string;primaryColor?:string;onSearchClick?:(searchData:unknown)=>void;deepLinkParams:string;labelsOverride:{searchAction:string;placePlaceholderText:string}};
 type ListOptions=SearchOptions&{placeId:string;currency:string;hasSearchBar:boolean;rows:number};
 type Sdk={init:(options:{domain:string;deepLinkParams:string})=>void;SearchBar:{create:(options:SearchOptions)=>unknown};HotelsList:{create:(options:ListOptions)=>unknown}};
 type Widget= "SearchBar" | "HotelsList";
