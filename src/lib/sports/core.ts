@@ -20,7 +20,10 @@ export const LEAGUES = {
 export type League = keyof typeof LEAGUES;
 export const LEAGUE_KEYS = Object.keys(LEAGUES) as League[];
 export type Feed = "odds" | "scores";
-export type Group = "all" | "cricket" | "football" | "tennis";
+export const SPORTS=["cricket","football","tennis"] as const;
+export type Sport=typeof SPORTS[number];
+export type Group="all"|Sport;
+export function isSport(v:unknown):v is Sport{return typeof v==="string"&&SPORTS.some(s=>s===v);}
 export type Filter = "upcoming" | "live" | "results";
 export type HubQuery = {sport:Group|League;filter:Filter;search:string;id:string};
 export const DEFAULT_QUERY:HubQuery={sport:"all",filter:"upcoming",search:"",id:""};
@@ -135,11 +138,38 @@ export function combine(snapshots:Snapshot[],now:number):Match[]{
   }
   return [...map.values()];
 }
-export function selectMatches(matches:Match[],q:HubQuery):Match[]{
+export function matchingMatches(matches:Match[],q:HubQuery):Match[]{
   const terms=q.search.toLocaleLowerCase("en").split(/\s+/).filter(Boolean);
   return matches.filter(m=>(q.sport==="all"||m.group===q.sport||m.league===q.sport)&&m.status===q.filter&&(!q.id||q.id===m.id)&&
     terms.every(t=>(m.title+" "+m.label+" "+m.group+" "+(m.venueSlug??"")).toLocaleLowerCase("en").includes(t)))
-    .sort((a,b)=>q.filter==="results"?b.start.localeCompare(a.start):a.start.localeCompare(b.start)).slice(0,60);
+    .sort((a,b)=>q.filter==="results"?b.start.localeCompare(a.start):a.start.localeCompare(b.start));
+}
+export const PAGE_SIZE=60;
+export function selectMatches(matches:Match[],q:HubQuery):Match[]{return matchingMatches(matches,q).slice(0,PAGE_SIZE);}
+export function predictionSlug(m:Pick<Match,"id"|"league"|"source">):string{
+  return m.source==="reviewed"?m.id:"match-"+m.league+"-"+m.id;
+}
+export function validPredictionSlug(slug:unknown):slug is string{
+  if(typeof slug!=="string"||slug.length>120)return false;
+  if(/^reviewed-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/.test(slug))return true;
+  const found=/^match-([a-z0-9_]+)-([a-f0-9]{32})$/.exec(slug);
+  return !!found&&isLeague(found[1]);
+}
+// Web page pagination is separate from the fixed API query contract.
+export function parseMarketplaceQuery(raw:Record<string,string|string[]|undefined>,scope?:Sport){
+  const params=new URLSearchParams();
+  let invalid=false;
+  for(const [key,value] of Object.entries(raw)){
+    if(key==="page")continue;
+    if(Array.isArray(value)){invalid=true;continue;}
+    if(typeof value==="string")params.append(key,value);
+  }
+  const number=raw.page;
+  const page=number===undefined?1:typeof number==="string"&&/^(?:[1-9]|1[0-9]|20)$/.test(number)?Number(number):null;
+  if(scope&&!params.has("sport"))params.set("sport",scope);
+  const query=invalid?null:parseQuery(params);
+  const valid=!!query&&page!==null&&(!scope||query.sport===scope||(isLeague(query.sport)&&LEAGUES[query.sport].group===scope));
+  return {query:valid?query!:{...DEFAULT_QUERY,sport:scope??"all"},page:valid?page!:1,invalid:!valid};
 }
 export function providerCost(feed:Feed){return feed==="scores"?2:1;}
 export function canSpend(remaining:unknown,cost:number):boolean{

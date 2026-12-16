@@ -4,7 +4,7 @@ import {eventHotelBookingHref} from "@/lib/travel/hotel-routing";
 import {destinationFlightHref} from "@/lib/destinations/ecosystem";
 import {transportMarketplaceHref} from "@/lib/travel/transport-marketplace-context";
 import {ticketDestinations} from "@/lib/travel/stadium-ticket-destinations";
-import {combine,selectMatches,LEAGUES,TTL,guardedRefresh,canSpend,providerCost,type Match,type HubQuery,type League,type Feed} from "./core";
+import {combine,matchingMatches,predictionSlug,validPredictionSlug,PAGE_SIZE,LEAGUES,TTL,guardedRefresh,canSpend,providerCost,type Match,type HubQuery,type League,type Feed} from "./core";
 import {oddsProvider} from "./providers/odds";
 import {readSportsStore,claimRefresh,finishCircuit,writeMetadata,writeSnapshot,productionSports} from "./store";
 
@@ -48,23 +48,51 @@ function links(match:Match){
     transport:venue?transportMarketplaceHref("transfer",{from:"",to:venue.city+", "+venue.countryCode,date:"",returnDate:"",people:"",currency:"",locale:""}):"/transport",
   };
 }
-export async function getHub(query:HubQuery,now=new Date()){
+// One bounded, cache-only catalogue for collection and detail routes.
+async function catalogue(now:Date){
   const store=await readSportsStore(),events=reviewed(now),matched=new Set<string>();
+  const canonical=new Map<string,string>(),aliases=new Map<string,string>();
   const provider=combine(store.snapshots,now.getTime()).map(m=>{
     const reference=matchReviewed(m,events);
     if(!reference)return m;
+    // Preserve the reviewed canonical even if a supplier fixture is later cached.
+    if(matched.has(reference.id))return m;
     matched.add(reference.id);
+    canonical.set(predictionSlug(m),reference.id);
+    aliases.set(predictionSlug(m),reference.id);
     return {...m,venueSlug:reference.venueSlug,sourceUrl:reference.sourceUrl};
   });
-  const selected=selectMatches([...provider,...events.filter(e=>!matched.has(e.id))],query);
-  return {
-    matches:selected.map(m=>({...m,links:links(m),
-      oddsStale:m.oddsUpdatedAt!==null&&now.getTime()-m.oddsUpdatedAt>TTL.odds*1000,
-      scoreStale:m.scoreUpdatedAt!==null&&now.getTime()-m.scoreUpdatedAt>TTL.scores*1000})),
-    leagues:Object.entries(LEAGUES).map(([id,v])=>({id,...v,active:store.metadata&&now.getTime()-store.metadata.fetchedAt<TTL.metadata*1000?store.metadata.active.includes(id as League):null})),
-    state:provider.length?"cached":"reviewed",asOf:store.snapshots.length?Math.max(...store.snapshots.map(s=>s.fetchedAt)):null,
-  };
+  return {matches:[...provider,...events.filter(e=>!matched.has(e.id))],canonical,aliases,metadata:store.metadata,
+    state:provider.length?"cached" as const:"reviewed" as const,
+    asOf:store.snapshots.length?Math.max(...store.snapshots.map(s=>s.fetchedAt)):null};
 }
+function publicMatch(m:Match,now:Date,canonical:Map<string,string>){
+  // No spread of raw upstream objects: Match is reconstructed by the store.
+  const slug=predictionSlug(m);
+  return {...m,predictionSlug:canonical.get(slug)??slug,links:links(m),
+    oddsStale:m.oddsUpdatedAt!==null&&now.getTime()-m.oddsUpdatedAt>TTL.odds*1000,
+    scoreStale:m.scoreUpdatedAt!==null&&now.getTime()-m.scoreUpdatedAt>TTL.scores*1000};
+}
+export async function getHub(query:HubQuery,now=new Date(),page=1){
+  const c=await catalogue(now);
+  const selected=matchingMatches(c.matches,query);
+  const pages=Math.max(1,Math.ceil(selected.length/PAGE_SIZE));
+  const current=Math.min(Math.max(1,page),pages);
+  return {matches:selected.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(m=>publicMatch(m,now,c.canonical)),
+    leagues:Object.entries(LEAGUES).map(([id,v])=>({id,...v,active:c.metadata&&now.getTime()-c.metadata.fetchedAt<TTL.metadata*1000?c.metadata.active.includes(id as League):null})),
+    state:c.state,asOf:c.asOf,page:current,pages,total:selected.length};
+}
+export async function getMatchDetail(slug:string,now=new Date()){
+  if(!validPredictionSlug(slug))return null;
+  const c=await catalogue(now);
+  const wanted=c.aliases.get(slug)??slug;
+  const match=c.matches.find(m=>(c.canonical.get(predictionSlug(m))??predictionSlug(m))===wanted);
+  if(!match)return null;
+  const related=c.matches.filter(m=>m!==match&&m.group===match.group&&m.status==="upcoming")
+    .sort((a,b)=>a.start.localeCompare(b.start)).slice(0,6).map(m=>publicMatch(m,now,c.canonical));
+  return {match:publicMatch(match,now,c.canonical),related};
+}
+export type PublicMatch=ReturnType<typeof publicMatch>;
 export async function refreshSports(league:League,feed:Feed){
   const provider=oddsProvider();
   const token=crypto.randomUUID();

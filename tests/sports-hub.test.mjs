@@ -189,3 +189,71 @@ test("server component and client-facing source do not import private adapters o
   assert.match(ops,/Never activate the independent PR #228/);
   for(const path of ["src/lib/sports/providers/odds.ts","src/lib/sports/store.ts","src/app/api/sports/hub/route.ts"])assert.doesNotMatch(file(path),/console\.(?:log|error|warn|debug)|throw error/);
 });
+
+test("marketplace sport and fixture slug validation is strict; pagination stays outside API",()=>{
+  for(const sport of ["cricket","football","tennis"])assert.equal(core.isSport(sport),true);
+  for(const sport of ["all","Cricket","__proto__","../tennis"])assert.equal(core.isSport(sport),false);
+  const slug="match-soccer_epl-"+"a".repeat(32);
+  assert.equal(core.validPredictionSlug(slug),true);
+  assert.equal(core.validPredictionSlug("reviewed-melbourne-cricket-ground-2026-12-26"),true);
+  for(const s of ["match-invalid-"+"a".repeat(32),"../match","reviewed-x","match-soccer_epl-foo"])assert.equal(core.validPredictionSlug(s),false);
+  assert.equal(core.parseMarketplaceQuery({page:"2"},"tennis").page,2);
+  assert.equal(core.parseMarketplaceQuery({sport:"soccer_epl"},"tennis").invalid,true);
+  assert.equal(core.parseMarketplaceQuery({page:"0"}).invalid,true);
+  assert.equal(core.parseMarketplaceQuery({sport:["cricket","football"]}).invalid,true);
+  assert.equal(core.parseQuery(new URLSearchParams("page=2")),null);
+});
+test("exact prediction lookup covers uncapped catalogue, stable reviewed canonical and 404 candidates",async()=>{
+  const now=new Date("2026-12-16T12:00:00Z");
+  const id="b".repeat(32);
+  const snapshot=core.normalizeFeed([{id,sport_key:"cricket_test_match",home_team:"Australia",away_team:"New Zealand",commence_time:"2026-12-26T00:00:00Z"}],"cricket_test_match","odds",now.getTime());
+  const stadiums=load("src/lib/travel/stadiums.ts");
+  const h=load("src/lib/sports/hub.ts",{"server-only":{},"@/lib/travel/stadiums":stadiums,
+    "@/lib/travel/hotel-routing":{eventHotelBookingHref:()=>"/hotels"},"@/lib/destinations/ecosystem":{destinationFlightHref:()=>"/flights"},
+    "@/lib/travel/transport-marketplace-context":{transportMarketplaceHref:()=>"/transport"},"@/lib/travel/stadium-ticket-destinations":{ticketDestinations:[]},"./core":core,
+    "./providers/odds":{oddsProvider:()=>{throw Error("Provider access forbidden");}},"./store":{readSportsStore:async()=>({snapshots:[snapshot],metadata:null}),productionSports:()=>false}});
+  const canonical="reviewed-melbourne-cricket-ground-2026-12-26";
+  const detail=await h.getMatchDetail(canonical,now);
+  assert.equal(detail.match.predictionSlug,canonical);
+  assert.equal(detail.match.links.city,"Melbourne");
+  assert.equal((await h.getMatchDetail("match-cricket_test_match-"+id,now)).match.predictionSlug,canonical);
+  assert.equal(await h.getMatchDetail("match-soccer_epl-"+"f".repeat(32),now),null);
+  assert.equal(await h.getMatchDetail("../secret",now),null);
+  const list=await h.getHub(core.DEFAULT_QUERY,now);
+  for(const m of list.matches)assert.ok(await h.getMatchDetail(m.predictionSlug,now));
+});
+test("collection and fixture metadata/JSON-LD use canonical origin and do not invent event offers or venues",()=>{
+  const stadiums=load("src/lib/travel/stadiums.ts");
+  const destinations=load("src/lib/travel/stadium-ticket-destinations.ts");
+  const site=load("src/lib/seo/site.ts");
+  const seo=load("src/lib/sports/marketplace.ts",{"server-only":{},"@/lib/seo/site":site,"@/lib/travel/stadiums":stadiums,"@/lib/travel/stadium-ticket-destinations":destinations,"@/lib/travel/stadium-concierge":{venueLocations:{}},"@/lib/destinations/visual-media":{LUXURY_VISUALS:{tickets:"/images/luxury/tickets.webp"}},"./core":core});
+  const titles=new Set();
+  for(const mode of ["sports","cricket","football","tennis","predictions"]){
+    const m=seo.collectionMetadata(mode);titles.add(m.title);
+    assert.match(m.alternates.canonical,/^https:\/\/www\.gthproglobal\.com\//);
+    assert.equal(m.robots.index,false);
+    assert.equal(m.openGraph.url,m.alternates.canonical);
+    assert.equal(m.twitter.card,"summary_large_image");
+    const graph=seo.collectionSchema(mode)["@graph"];
+    assert.equal(graph[0]["@type"],"CollectionPage");assert.equal(graph[1]["@type"],"BreadcrumbList");
+  }
+  assert.equal(titles.size,5);assert.equal(seo.directories().venues.length,11);
+  assert.equal(seo.directories("tennis").venues.length,0);
+  const match={title:"A vs B",label:"Premier League",start:"2027-01-01T10:00:00Z",predictionSlug:"match-soccer_epl-"+"a".repeat(32),source:"provider",venueSlug:null,sourceUrl:null,links:{city:null,tickets:"/tickets/sports"}};
+  const event=seo.matchSchema(match)["@graph"][0];
+  assert.equal(event["@type"],"SportsEvent");assert.equal(event.location,undefined);assert.equal(event.offers,undefined);
+  const m=seo.matchMetadata(match);assert.ok(m.alternates.canonical.endsWith(match.predictionSlug));
+  assert.ok(!seo.jsonLd({name:"</script>"}).includes("</script>"));
+  const reviewed={...match,label:"Concerts",source:"reviewed",venueSlug:"singapore-national-stadium",sourceUrl:"https://example.invalid/event"};
+  const known=seo.matchSchema(reviewed)["@graph"][0];assert.equal(known["@type"],"Event");assert.equal(known.location.name,"Singapore National Stadium");
+});
+test("new pages enforce server-only rendering, dynamic metadata, exact notFound and no provider imports",()=>{
+  for(const p of ["src/app/sports/page.tsx","src/app/sports/[sport]/page.tsx","src/app/predictions/page.tsx","src/app/predictions/[slug]/page.tsx"]){
+    const s=file(p);assert.match(s,/import "server-only"/);assert.match(s,/generateMetadata/);assert.doesNotMatch(s,/ODDS_API_KEY|CRON_SECRET|UPSTASH_REDIS_REST_TOKEN|providers\/odds|sports\/store|fetch\(/);
+    if(p.includes("["))assert.match(s,/notFound\(\)/);
+  }
+  assert.match(file("src/app/sports/[sport]/page.tsx"),/generateStaticParams/);
+  const ui=file("src/components/sports/SportsHub.tsx");
+  assert.match(ui,/application\/ld\+json/);assert.match(ui,/\/predictions\/"\+m\.predictionSlug/);
+  assert.doesNotMatch(ui,/text-white|bg-black|text-yellow-500|style=\{/);
+});
