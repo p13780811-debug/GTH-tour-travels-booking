@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {parseQuery,isLeague,validFeed,consensus,normalizeFeed,combine,selectMatches,guardedRefresh,providerCost,canSpend,TTL} from "../src/lib/sports/core.ts";
+const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+test("strict allowlist, no duplicate filters or arbitrary provider paths",()=>{
+  assert.equal(parseQuery(new URLSearchParams("sport=cricket&filter=live")).sport,"cricket");
+  assert.equal(parseQuery(new URLSearchParams("sport=tennis_atp_us_open")).sport,"tennis_atp_us_open");
+  for(const q of ["sport=__proto__","sport=tennis_atp","sport=all&sport=cricket","filter=unknown","key=secret","search=%3Cscript%3E","id=../../anything","id=abc"])assert.equal(parseQuery(new URLSearchParams(q)),null);
+  assert.equal(isLeague("cricket_ipl"),true);
+  assert.equal(validFeed("cricket_ipl","scores"),false);
+  assert.equal(validFeed("soccer_epl","scores"),true);
+});
+const book=(key,outcomes)=>({key,markets:[{key:"h2h",outcomes:outcomes.map(([name,price])=>({name,price}))}]});
+test("probability math normalizes per complete bookmaker and preserves draw",()=>{
+  const result=consensus([book("a",[["A",2],["B",4],["Draw",4]]),book("b",[["A",1.5],["B",3],["Draw",3]]),book("a",[["A",1.01],["B",100],["Draw",100]]),book("invalid",[["A",2],["B",2]])],"A","B",true);
+  assert.equal(result.books,2);
+  assert.ok(Math.abs(result.outcomes.reduce((a,v)=>a+v.probability,0)-1)<1e-12);
+  assert.ok(Math.abs(result.outcomes[0].probability-.5)<1e-12);
+  assert.equal(result.outcomes[0].decimal,1.75);
+  assert.equal(consensus([book("bad",[["A",1],["B",2]])],"A","B",false),null);
+});
+test("live state requires real scores and freshness; cache joins exact identities",()=>{
+  const now=Date.parse("2027-01-01T12:00:00Z"),id="a".repeat(32);
+  const event={id,sport_key:"soccer_epl",home_team:"A",away_team:"B",commence_time:"2027-01-01T11:00:00Z"};
+  const odds=normalizeFeed([{...event,bookmakers:[book("x",[["A",2],["B",3],["Draw",3]])]}],"soccer_epl","odds",now);
+  const scores=normalizeFeed([{...event,completed:false,last_update:"2027-01-01T11:59:00Z",scores:[{name:"A",score:"1"},{name:"B",score:"0"}]}],"soccer_epl","scores",now);
+  const live=combine([scores,odds],now);
+  assert.equal(live[0].status,"live");assert.equal(live[0].insight.books,1);
+  assert.equal(selectMatches(live,{sport:"football",filter:"live",search:"A",id:""}).length,1);
+  assert.equal(combine([scores,odds],now+TTL.scores*1000+1)[0].status,"unknown");
+  assert.equal(combine([scores],now+TTL.stale*1000+1).length,0);
+  assert.equal(normalizeFeed([{...event,sport_key:"other"}],"soccer_epl","scores",now).matches.length,0);
+});
+test("quota fails closed, reserves conservative credits, and never calls provider on missing key or denied claim",async()=>{
+  let loads=0,saves=0,trips=0,claims=0;
+  const claim=async()=>{claims++;return true;},load=async()=>{loads++;return 7;},save=async()=>{saves++;},trip=async()=>{trips++;};
+  assert.equal(await guardedRefresh(false,claim,load,save,trip),"disabled");
+  assert.equal(claims,0);
+  assert.equal(await guardedRefresh(true,async()=>false,load,save,trip),"blocked");
+  assert.equal(await guardedRefresh(true,async()=>{throw Error();},load,save,trip),"blocked");
+  assert.equal(loads,0);
+  assert.equal(await guardedRefresh(true,claim,load,save,trip),"updated");
+  assert.equal(saves,1);
+  assert.equal(await guardedRefresh(true,claim,async()=>{throw Error();},save,trip),"unavailable");
+  assert.equal(trips,1);assert.equal(saves,1);
+  assert.equal(providerCost("scores"),2);assert.equal(providerCost("odds"),1);
+  assert.equal(canSpend(26,2),false);assert.equal(canSpend(27,2),true);assert.equal(canSpend(null,1),false);
+});
+test("server-only provider, protected refresh, cache-only public UI, and reviewed fallback",()=>{
+  const provider=file("src/lib/sports/providers/odds.ts"),store=file("src/lib/sports/store.ts"),hub=file("src/lib/sports/hub.ts"),route=file("src/app/api/sports/hub/route.ts"),ui=file("src/components/sports/SportsHub.tsx"),page=file("src/app/sports/page.tsx");
+  assert.match(provider,/import "server-only"/);assert.match(provider,/process\.env\.ODDS_API_KEY/);
+  for(const s of [ui,page])assert.doesNotMatch(s,/ODDS_API_KEY|CRON_SECRET|api\.the-odds-api\.com|fetch\(/);
+  assert.match(store,/import "server-only"/);assert.match(store,/LIMIT_SCRIPT/);
+  assert.match(store,/spent\+cost>cap/);assert.match(store,/HINCRBY/);assert.match(store,/refresh-lock/);
+  assert.match(route,/timingSafeEqual/);assert.match(route,/confirmFreeTier!==true/);
+  assert.doesNotMatch(route.split("export async function GET")[1].split("function owner")[0],/refreshSports|fetch\(/);
+  assert.match(hub,/upcomingStadiumEvents/);assert.match(hub,/guardedRefresh\(Boolean\(provider\)/);
+  assert.match(ui,/no scores or odds are invented/);
+  assert.match(hub,/eventHotelBookingHref/);assert.match(hub,/destinationFlightHref/);assert.match(hub,/transportMarketplaceHref/);
+});
