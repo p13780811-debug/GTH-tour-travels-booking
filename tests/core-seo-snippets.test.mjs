@@ -32,3 +32,13 @@ test("remaining transport notices stay visible and excluded from snippets",()=>{
   assert.doesNotMatch(source,/data-nosnippet=""[^>]*hidden/);
  }
 });
+
+test("transport page affiliate notices stay visible, linked and excluded from search snippets",()=>{
+ for(const [route,phrase] of [["cars","Partner widgets may earn GTH PRO an affiliate commission."],["transfers","Affiliate disclosure: GTH PRO may earn a commission when you book through a partner."]]){
+  const source=read("src/app/"+route+"/page.tsx");
+  const notice=[...source.matchAll(/<p\b[^>]*data-nosnippet=""[^>]*>[\s\S]*?<\/p>/g)].find(match=>match[0].includes(phrase))?.[0];
+  assert.ok(notice,route+" disclosure");
+  assert.match(notice,/<Link href="\/affiliate-disclosure"/,route+" link");
+  assert.doesNotMatch(notice,/<p\b[^>]*(?:\bhidden\b|aria-hidden="true")/,route+" visibility");
+ }
+});
