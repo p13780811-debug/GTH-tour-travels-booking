@@ -92,13 +92,16 @@ export function assertInvocation(env,mode){
     !sha.test(env.GITHUB_SHA||"")||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||
     !sha.test(env.GTH_MANUAL_TARGET||env.GITHUB_SHA||"")||(env.GTH_MANUAL_BASELINE_RUN&&!id.test(env.GTH_MANUAL_BASELINE_RUN))||
     !id.test(env.GITHUB_RUN_ID||"")||
-    (env.GTH_MANUAL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_SUPABASE_EXCEPTION)))throw Error("Untrusted or incomplete owner manual release invocation");
+    (env.GTH_MANUAL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_SUPABASE_EXCEPTION))||
+    (env.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION)))throw Error("Untrusted or incomplete owner manual release invocation");
 }
 export function assertPostMergeChecks({target,checks,runs,exception="",paths,currentRun=""}){
  if(!runs.some(r=>r.name==="GTH Production Check"&&r.head_sha===target&&r.event==="push"&&r.status==="completed"&&r.conclusion==="success"))throw Error("Missing successful post-merge Production Check");
+ const scheduledJobs=runs.filter(r=>r.event==="schedule"&&Number.isSafeInteger(r.id)).map(r=>"https://github.com/"+repo+"/actions/runs/"+r.id+"/job/");
  const operations=new Set();
  for(const r of runs){
    if(r.head_sha!==target)throw Error("Post-merge workflow wrong SHA: "+r.name);
+   if(r.event==="schedule")continue;
    // Deployment attempts are not application CI. The production baseline
    // is independently verified with successful deploy job and exact source.
    if([releasePath,legacyPreviewPath].includes(r.path)&&(String(r.id)===currentRun||r.event==="workflow_dispatch"||r.event==="workflow_run"||r.conclusion==="skipped")){
@@ -109,6 +112,7 @@ export function assertPostMergeChecks({target,checks,runs,exception="",paths,cur
  if(!checks.length)throw Error("Missing post-merge checks");
  for(const c of checks){
    if(c.head_sha!==target)throw Error("Post-merge check wrong SHA: "+c.name);
+   if(scheduledJobs.some(url=>c.details_url?.startsWith(url)))continue;
    if([...operations].some(id=>String(c.details_url||"").startsWith("https://github.com/"+repo+"/actions/runs/"+id+"/job/")))continue;
    if(c.status!=="completed")throw Error("Post-merge check pending: "+c.name);
    if(c.conclusion==="success"||c.conclusion==="skipped"&&skipped.has(c.name))continue;
@@ -117,7 +121,7 @@ export function assertPostMergeChecks({target,checks,runs,exception="",paths,cur
       (c.output?.summary||"").trim()===fence+"\nRemote migration versions not found in local migrations directory.\n"+fence&&!paths.some(schemaPath))continue;
    throw Error("Post-merge check failed: "+c.name+" ("+c.id+")");
  }
- if(exception&&!checks.some(c=>String(c.id)===exception&&c.conclusion==="failure"&&c.name==="Supabase Preview"))throw Error("Specified migration-history exception not found on target");
+ if(exception&&!checks.some(c=>String(c.id)===exception&&c.conclusion==="failure"&&c.name==="Supabase Preview"))throw Error("Specified migration-history exception not found on checked SHA");
 }
 function verifyRun(run,path,runId){
  if(String(run?.id)!==runId||run.path!==path||run.head_branch!=="main"||run.head_repository?.full_name!==repo||
@@ -180,7 +184,8 @@ export function evaluate({env,mode,get,git,readReceipt}){
    if(controlChain.includes(commitSha)&&classifyRelease(changed)!=="none")throw Error("Runtime change in control history");
    const runs=latest(complete(get("actions/runs?head_sha="+pr.head.sha+"&event=pull_request&per_page=100"),"workflow_runs"));
    const checks=complete(get("commits/"+pr.head.sha+"/check-runs?per_page=100&filter=latest"),"check_runs");
-   verifyPRChecks({head:pr.head.sha,runs,checks,required});
+   const requiredForPR=classifyRelease(changed)==="none"?required.filter(name=>name!=="Cloudflare OpenNext compatibility build"):required;
+   verifyPRChecks({head:pr.head.sha,runs,checks,required:requiredForPR});
    if(runtimeChain.includes(commitSha)&&classifyRelease(changed)!=="none")targetPr=pr.number;
  }
  if(!targetPr)throw Error("No reviewed application merge");
@@ -190,7 +195,7 @@ export function evaluate({env,mode,get,git,readReceipt}){
    assertPostMergeChecks({target:shaValue,checks,runs,exception:exceptionValue,paths:delta,currentRun:env.GITHUB_RUN_ID});
  }
  post(target,exception);
- if(control!==target)post(control,"");
+ if(control!==target)post(control,env.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION||"");
  const tree=get("git/commits/"+target).tree.sha;
  if(!sha.test(tree||""))throw Error("Invalid pinned source tree");
  const result={authorized:"true",target_sha:target,target_pr:targetPr,target_tree:tree,baseline_source:base.source,baseline_version:base.version,baseline_run:baselineRun,exception,control_sha:control};

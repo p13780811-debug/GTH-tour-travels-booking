@@ -16,6 +16,10 @@ on:
         description: 'Optional exact authorized Supabase migration-history drift check ID'
         type: string
         default: ''
+      control_supabase_exception_check_id:
+        description: 'Optional exact authorized Supabase migration-history drift check ID for current main when target_sha is older'
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -53,6 +57,7 @@ jobs:
           GTH_MANUAL_TARGET: ${{ inputs.target_sha }}
           GTH_MANUAL_BASELINE_RUN: ${{ inputs.baseline_run_id }}
           GTH_MANUAL_SUPABASE_EXCEPTION: ${{ inputs.supabase_exception_check_id }}
+          GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION: ${{ inputs.control_supabase_exception_check_id }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then

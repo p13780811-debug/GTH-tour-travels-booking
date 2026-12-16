@@ -37,12 +37,12 @@ import {assertInvocation,assertPostMergeChecks,evaluate} from "../scripts/releas
 import {assertOwnerMergedTree} from "../scripts/release-policy.mjs";
 {
 const repo="p13780811-debug/GTH-tour-travels-booking",owner=repo.split("/")[0],a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),t="d".repeat(40),version="12345678-1234-1234-1234-123456789abc";
-const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789"});
+const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789",GTH_MANUAL_SUPABASE_EXCEPTION:"",GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION:""});
 test("owner manual dispatch accepts blank target and baseline with auto-release off, no preview required",()=>{
  assert.doesNotThrow(()=>assertInvocation(env(),"release"));
  assert.doesNotThrow(()=>assertInvocation({...env(),GTH_MANUAL_TARGET:"",GTH_MANUAL_BASELINE_RUN:""},"release"));
  assert.throws(()=>assertInvocation({...env(),GITHUB_ACTOR:"other",GTH_MANUAL_AUTO_RELEASE:"true"},"release"));
- for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GITHUB_REF","refs/heads/other"]]){
+ for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GITHUB_REF","refs/heads/other"],["GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION","invalid"]]){
   assert.throws(()=>assertInvocation({...env(),[k]:v},"release"));
  }
 });
@@ -72,6 +72,14 @@ test("only exact approved Supabase history drift without migration changes may b
   const copy=JSON.parse(JSON.stringify(f));mutate(copy);assert.throws(()=>assertPostMergeChecks(copy));
  }
 });
+test("scheduled post-merge jobs and their checks do not block release, but push failures still do",()=>{
+ const f=post(),url="https://github.com/"+repo+"/actions/runs/99/job/";
+ f.runs.push({id:99,name:"scheduled audit",head_sha:a,event:"schedule",status:"completed",conclusion:"failure"});
+ f.checks.push({name:"scheduled audit",head_sha:a,status:"completed",conclusion:"failure",details_url:url+"1"});
+ assert.doesNotThrow(()=>assertPostMergeChecks(f));
+ f.runs.push({id:100,name:"push audit",head_sha:a,event:"push",status:"completed",conclusion:"failure"});
+ assert.throws(()=>assertPostMergeChecks(f),/Post-merge workflow failed or pending: push audit/);
+});
 test("owner single-click release verifies cumulative app changes and baseline without any preview evidence",()=>{
  const base="e".repeat(40),app="f".repeat(40),control="1".repeat(40),appHead="2".repeat(40),controlHead="3".repeat(40),appTree="4".repeat(40),controlTree="5".repeat(40);
  const releasePath=".github/workflows/gth-reusable-cloudflare-release.yml";
@@ -87,7 +95,8 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  const map=new Map([["git/ref/heads/main",{object:{sha:control}}],["actions/runs/123",run(123,releasePath,base)],["actions/runs/123/jobs?per_page=100",jobs("123",["deploy"])],["commits/"+app+"/pulls?per_page=100",[appPr]],["commits/"+control+"/pulls?per_page=100",[controlPr]],["pulls/10",appPr],["pulls/11",controlPr]]);
  for(const [key,c] of commits)map.set("git/commits/"+key,c);
  for(const head of [appHead,controlHead]){
-  const rs=["GTH Production Check","Deep-link sentinel","Cloudflare OpenNext compatibility build"].map((name,i)=>({...run(i+10,"ci",head,"pull_request",name),workflow_id:i+1}));
+ const names=["GTH Production Check","Deep-link sentinel",...(head===appHead?["Cloudflare OpenNext compatibility build"]:[])];
+ const rs=names.map((name,i)=>({...run(i+10,"ci",head,"pull_request",name),workflow_id:i+1}));
   map.set("actions/runs?head_sha="+head+"&event=pull_request&per_page=100",full("workflow_runs",rs));
   map.set("commits/"+head+"/check-runs?per_page=100&filter=latest",full("check_runs",[{name:"build",head_sha:head,status:"completed",conclusion:"success"}]));
  }
@@ -105,6 +114,13 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  const readReceipt=(id,name)=>{assert.equal(id,"123");assert.equal(name,"gth-production-release-receipt");return {source:base,version};};
  const args={env:e,mode:"release",get,git,readReceipt};
  const result=evaluate(args);assert.equal(result.authorized,"true");assert.equal(result.target_sha,app);assert.equal(result.target_pr,10);
+ const appRuns=map.get("actions/runs?head_sha="+appHead+"&event=pull_request&per_page=100").workflow_runs;
+ const openNextIndex=appRuns.findIndex(r=>r.name==="Cloudflare OpenNext compatibility build");
+ appRuns.splice(openNextIndex,1);
+ map.get("actions/runs?head_sha="+appHead+"&event=pull_request&per_page=100").total_count=appRuns.length;
+ assert.throws(()=>evaluate(args),/Missing required workflow: Cloudflare OpenNext compatibility build/);
+ appRuns.splice(openNextIndex,0,{...run(12,"ci",appHead,"pull_request","Cloudflare OpenNext compatibility build"),workflow_id:3});
+ map.get("actions/runs?head_sha="+appHead+"&event=pull_request&per_page=100").total_count=appRuns.length;
  map.set("commits/"+app+"/pulls?per_page=100",[]);
  assert.throws(()=>evaluate(args));
  map.set("commits/"+app+"/pulls?per_page=100",[appPr]);
@@ -125,6 +141,21 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  e.GTH_MANUAL_BASELINE_RUN="";
  assert.equal(evaluate(args).baseline_run,"123");
  assert.equal(evaluate(args).authorized,"true");
+ const targetChecks=map.get("commits/"+app+"/check-runs?per_page=100&filter=latest").check_runs;
+ const controlChecks=map.get("commits/"+control+"/check-runs?per_page=100&filter=latest").check_runs;
+ const targetCheckInventory=map.get("commits/"+app+"/check-runs?per_page=100&filter=latest");
+ const controlCheckInventory=map.get("commits/"+control+"/check-runs?per_page=100&filter=latest");
+ const driftSummary="```\nRemote migration versions not found in local migrations directory.\n```";
+ targetChecks.push({name:"Supabase Preview",id:201,app:{name:"Supabase"},head_sha:app,status:"completed",conclusion:"failure",output:{summary:driftSummary}});
+ controlChecks.push({name:"Supabase Preview",id:202,app:{name:"Supabase"},head_sha:control,status:"completed",conclusion:"failure",output:{summary:driftSummary}});
+ targetCheckInventory.total_count=targetChecks.length;
+ controlCheckInventory.total_count=controlChecks.length;
+ e.GTH_MANUAL_TARGET=app;
+ e.GTH_MANUAL_SUPABASE_EXCEPTION="201";
+ e.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION="202";
+ assert.equal(evaluate(args).authorized,"true");
+ e.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION="203";
+ assert.throws(()=>evaluate(args),/Post-merge check failed: Supabase Preview \(202\)/);
  assert.throws(()=>evaluate({...args,env:{...e,GITHUB_ACTOR:"other"}}));
  assert.throws(()=>evaluate({...args,env:{...e,GTH_MANUAL_TARGET:b}}));
 
