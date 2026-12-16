@@ -9,3 +9,49 @@ Existing env names: ODDS_API_KEY, CRON_SECRET, UPSTASH_REDIS_REST_URL, UPSTASH_R
 No merge with older stadium-predictions PR #228 in parallel: it has an independent quota system and unverified provider/database gates. Keep this PR isolated until owner chooses one architecture. No automatic homepage/navbar/sitemap entry in this isolated change.
 
 Security audit: PR #228 (dbd91022c93e1518703896b633a449bb9de6438e) uses Supabase stadium_prediction_api_budget, stadium_prediction_refresh_claims and reserve_stadium_prediction_budget RPC; no Redis namespace in its refresh path. PR #366 uses {gth:sports:v1}: exclusively. Separate storage does not isolate the provider account credit balance. Public reads never authorize refresh. Application errors are replaced with fixed messages; provider URL query authentication still requires infrastructure log redaction. Compile-only OpenNext success is not a browser/runtime or deployed-bundle secret audit.
+
+## Owner-only dark-launch checklist (documentation, not authorization)
+
+Do not execute the commands below from PR CI, a public browser, an automated job or this draft. First obtain explicit owner approval to merge and separately deploy; use the exact verified commit. Keep the existing production launch/ingress flags unchanged during this draft. Preview and non-production requests must not activate provider refresh. Never activate the independent PR #228 prediction refresh or cron alongside #366; confirm it remains disabled before allocating credits.
+
+1. Before any provider use, inspect the Odds provider account dashboard and Upstash entitlement/usage manually. Record the remaining credits, plan, reset date and other consumers; rotate previously disclosed keys. Confirm infrastructure fetch/URL logging redacts the provider query and authentication headers; disable verbose tracing. Record the deployed commit and the dashboard baseline. Never include credentials in screenshots, artifacts or support messages.
+2. On the owner-approved deployment, use the canonical HTTPS origin. First test public GET, invalid GET, and unauthenticated POST. No authentication or quota initialization is needed for these checks. The unauthorized POST must be HTTP 403 with the fixed error Not authorized. A redirect, 2xx, or any other status is not a pass; stop. In parallel compare provider dashboard credit counters before/after and verify no supplier request for this path using redacted runtime evidence. Dashboard counters alone cannot establish that a zero-credit metadata request never occurred. Do not continue if either observation is unavailable.
+
+```bash
+# Owner runs only after explicit deployment approval; never during PR review.
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
+  'https://www.gthproglobal.com/api/sports/hub?sport=all&filter=upcoming'
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
+  'https://www.gthproglobal.com/api/sports/hub?sport=unknown'
+curl --silent --show-error --max-time 20 --write-out '\nHTTP %{http_code}\n' \\
+  --header 'Content-Type: application/json' \\
+  --data '{"action":"refresh","confirmFreeTier":true,"sport":"soccer_epl","feed":"odds"}' \\
+  'https://www.gthproglobal.com/api/sports/hub'
+```
+
+Expected status: GET 200 with normalized/reviewed data, invalid GET 400, unauthorized POST 403. Inspect actual body and headers; public responses are no-store. Review HTML/RSC responses and loaded client assets for accidental raw payload, error stack, private namespace or secret markers. Verify 360/390/768/1440px, day/night, empty state, filter controls, accessible contrast/focus and exact destination handoffs in a real browser. No provider calls are required for these checks.
+
+3. **Separate explicit owner activation only.** If the preceding checks and quota review pass and the owner authorizes a controlled refresh, use a private Bash terminal with tracing disabled. Read the existing secret silently; never paste a secret into shell command history, URL, JSON, environment dump or output. The header is provided through stdin, not a command-line secret argument. Do not use curl verbose/trace options or redirects. Initialize the smallest reviewed allowance once (example: 1 credit, not a recurring budget); if already initialized/blocked, inspect the existing ledger without resetting it. Do not automatically rerun a failed or ambiguous request.
+
+```bash
+set +x
+read -r -s -p 'Owner CRON_SECRET: ' sports_secret; printf '\n'
+if [ -z "$sports_secret" ]; then unset sports_secret; exit 1; fi
+sports_owner_post() {
+  printf 'Authorization: Bearer %s\n' "$sports_secret" | \\
+    curl --silent --show-error --max-time 60 --write-out '\nHTTP %{http_code}\n' \\
+      --header @- --header 'Content-Type: application/json' --data "$1" \\
+      'https://www.gthproglobal.com/api/sports/hub'
+}
+# Execute once only if the ledger is absent and the owner approved the allowance.
+sports_owner_post '{"action":"initialize","confirmFreeTier":true,"credits":1}'
+# STOP here and review the status; initialization itself never contacts the provider.
+# Only after explicit owner approval of one chargeable-credit attempt and dashboard
+# evidence of active competition and >=26 remaining credits, execute the next line once:
+# sports_owner_post '{"action":"refresh","confirmFreeTier":true,"sport":"soccer_epl","feed":"odds"}'
+# If proceeding later, define the function again with a newly read secret.
+unset sports_secret
+unset -f sports_owner_post
+```
+
+The example refresh is commented out intentionally. Only the owner may uncomment it after reviewing the gates. Expected success is HTTP 200 with status updated; blocked, disabled, unavailable, unexpected status, timeout or ambiguous outcome requires investigation, not retry. Confirm the provider balance delta (no more than the reserved cost), durable ledger, updated timestamp and public snapshot; no automatic reset, refund or scheduler. Preserve last-good data and keep the circuit closed to new calls on failure. A preview cannot certify the production cache/Redis/ingress or actual supplier entitlement.

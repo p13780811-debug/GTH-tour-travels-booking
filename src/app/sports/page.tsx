@@ -1,3 +1,4 @@
+import "server-only";
 import type {Metadata} from "next";
 import {isPublicLaunch,siteUrl} from "@/lib/seo/site";
 import {DEFAULT_QUERY,parseQuery} from "@/lib/sports/core";

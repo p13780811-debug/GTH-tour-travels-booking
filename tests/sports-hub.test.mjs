@@ -176,6 +176,16 @@ test("unknown provider venue uses general discovery and reviewed fallback contai
 });
 test("server component and client-facing source do not import private adapters or log secrets",()=>{
   const ui=file("src/components/sports/SportsHub.tsx"),page=file("src/app/sports/page.tsx");
-  for(const s of [ui,page])assert.doesNotMatch(s,/providers\/odds|sports\/store|ODDS_API_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|["']use client["']/);
+  for(const s of [ui,page]){
+    assert.match(s,/import "server-only"/);
+    assert.doesNotMatch(s,/providers\/odds|sports\/store|ODDS_API_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|["']use client["']/);
+  }
+  assert.match(ui,/bg-\[var\(--text\)\] text-\[var\(--bg\)\]/);
+  assert.match(ui,/grid-cols-1 gap-2 min-\[400px\]:grid-cols-2/);
+  assert.doesNotMatch(ui,/tracking-widest text-\[var\(--gold\)\]/);
+  const ops=file("src/lib/sports/OPERATIONS.md");
+  assert.match(ops,/unauthorized POST 403/);
+  assert.match(ops,/--header @-/);
+  assert.match(ops,/Never activate the independent PR #228/);
   for(const path of ["src/lib/sports/providers/odds.ts","src/lib/sports/store.ts","src/app/api/sports/hub/route.ts"])assert.doesNotMatch(file(path),/console\.(?:log|error|warn|debug)|throw error/);
 });
