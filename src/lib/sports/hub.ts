@@ -6,7 +6,7 @@ import {transportMarketplaceHref} from "@/lib/travel/transport-marketplace-conte
 import {ticketDestinations} from "@/lib/travel/stadium-ticket-destinations";
 import {combine,selectMatches,LEAGUES,TTL,guardedRefresh,canSpend,providerCost,type Match,type HubQuery,type League,type Feed} from "./core";
 import {oddsProvider} from "./providers/odds";
-import {readSportsStore,claimRefresh,tripCircuit,writeMetadata,writeSnapshot,productionSports} from "./store";
+import {readSportsStore,claimRefresh,finishCircuit,writeMetadata,writeSnapshot,productionSports} from "./store";
 
 function reviewed(now:Date):Match[]{
   return stadiums.flatMap(venue=>upcomingStadiumEvents(venue,now).map(event=>{
@@ -67,8 +67,9 @@ export async function getHub(query:HubQuery,now=new Date()){
 }
 export async function refreshSports(league:League,feed:Feed){
   const provider=oddsProvider();
+  const token=crypto.randomUUID();
   return guardedRefresh(Boolean(provider)&&productionSports(),
-    ()=>claimRefresh(league,feed),
+    ()=>claimRefresh(league,feed,token),
     async()=>{
       if(!provider)throw new Error("Provider unavailable");
       // Fetch free quota evidence before each paid endpoint; metadata is stored
@@ -77,6 +78,6 @@ export async function refreshSports(league:League,feed:Feed){
       await writeMetadata(catalog);
       if(!catalog.active.includes(league)||!canSpend(remaining,providerCost(feed)))throw new Error("Provider quota or coverage unavailable");
       return (await provider.load(league,feed,remaining)).snapshot;
-    },writeSnapshot,tripCircuit);
+    },async snapshot=>{await writeSnapshot(snapshot);await finishCircuit(token,true);},()=>finishCircuit(token,false));
 }
 export type HubData=Awaited<ReturnType<typeof getHub>>;

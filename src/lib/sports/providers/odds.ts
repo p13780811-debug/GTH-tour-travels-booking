@@ -35,11 +35,17 @@ export function oddsProvider():SportsProvider|null{
     const url=new URL(path,origin);
     url.search=new URLSearchParams({...params,apiKey:key!}).toString();
     // No Next.js fetch cache containing credential-bearing URLs; no retry or redirect.
-    const response=await fetch(url,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
-    if(!response.ok){void response.body?.cancel().catch(()=>{});throw new Error("Provider unavailable");}
-    const remaining=count(response.headers.get("x-requests-remaining"));
-    const used=count(response.headers.get("x-requests-last"));
-    return {payload:await body(response),remaining,used};
+    // Never propagate a fetch/JSON exception, URL, headers, body or error cause.
+    // The upstream authenticates via query parameter; do not log this URL.
+    try{
+      const response=await fetch(url,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+      if(!response.ok){void response.body?.cancel().catch(()=>{});throw new Error();}
+      try{
+        const remaining=count(response.headers.get("x-requests-remaining"));
+        const used=count(response.headers.get("x-requests-last"));
+        return {payload:await body(response),remaining,used};
+      }catch{void response.body?.cancel().catch(()=>{});throw new Error();}
+    }catch{throw new Error("Provider unavailable");}
   }
   return {
     async metadata(){

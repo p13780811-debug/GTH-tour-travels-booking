@@ -30,16 +30,17 @@ export function isLeague(v:unknown):v is League {
   return typeof v==="string" && Object.hasOwn(LEAGUES,v);
 }
 export function validFeed(league:League,feed:unknown):feed is Feed {
-  return feed==="odds" || (feed==="scores" && LEAGUES[league].scores);
+  return isLeague(league) && (feed==="odds" || (feed==="scores" && LEAGUES[league].scores));
 }
 export function parseQuery(p:URLSearchParams):HubQuery|null {
   if(p.toString().length>500 || [...p.keys()].some(k=>!["sport","filter","search","id"].includes(k)||p.getAll(k).length!==1))return null;
   const sport=p.get("sport")??"all", filter=p.get("filter")??"upcoming", raw=p.get("search")??"", id=p.get("id")??"";
   if(!["all","cricket","football","tennis"].includes(sport)&&!isLeague(sport))return null;
   if(filter!=="upcoming"&&filter!=="live"&&filter!=="results")return null;
-  if(raw.length>80||! /^[\p{L}\p{M}\p{N} .&'’()-]*$/u.test(raw))return null;
+  const search=raw.normalize("NFKC").trim();
+  if(raw.length>80||search.length>80||! /^[\p{L}\p{M}\p{N} .&'’()-]*$/u.test(raw)||! /^[\p{L}\p{M}\p{N} .&'’()-]*$/u.test(search))return null;
   if(id&&!/^(?:[a-f0-9]{32}|reviewed-[a-z0-9-]{3,90})$/.test(id))return null;
-  return {sport:sport as HubQuery["sport"],filter,search:raw.normalize("NFKC").trim(),id};
+  return {sport:sport as HubQuery["sport"],filter,search,id};
 }
 export type Insight={books:number;outcomes:{name:string;decimal:number;probability:number}[]};
 export type Match={
@@ -89,7 +90,7 @@ export function consensus(raw:unknown,home:string,away:string,draw:boolean):Insi
   return {books:seen.size,outcomes:names.map((n,i)=>({name:n,decimal:totals[i].decimal/seen.size,probability:totals[i].probability/seen.size}))};
 }
 export function normalizeFeed(raw:unknown,league:League,feed:Feed,now:number):Snapshot{
-  if(!Array.isArray(raw))throw new Error("Invalid provider payload");
+  if(!validFeed(league,feed)||!Array.isArray(raw))throw new Error("Invalid provider payload");
   const matches:Match[]=[];
   const seen=new Set<string>();
   for(const item of raw.slice(0,250)){
@@ -142,7 +143,7 @@ export function selectMatches(matches:Match[],q:HubQuery):Match[]{
 }
 export function providerCost(feed:Feed){return feed==="scores"?2:1;}
 export function canSpend(remaining:unknown,cost:number):boolean{
-  return typeof remaining==="number"&&Number.isSafeInteger(remaining)&&remaining>=25+cost;
+  return (cost===1||cost===2)&&typeof remaining==="number"&&Number.isSafeInteger(remaining)&&remaining>=25+cost;
 }
 export type RefreshResult="updated"|"disabled"|"blocked"|"unavailable";
 export async function guardedRefresh<T>(enabled:boolean,claim:()=>Promise<boolean>,load:()=>Promise<T>,save:(v:T)=>Promise<void>,trip:()=>Promise<void>):Promise<RefreshResult>{
