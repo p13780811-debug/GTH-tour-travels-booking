@@ -156,7 +156,7 @@ export function validPredictionSlug(slug:unknown):slug is string{
   return !!found&&isLeague(found[1]);
 }
 // Web page pagination is separate from the fixed API query contract.
-export function parseMarketplaceQuery(raw:Record<string,string|string[]|undefined>,scope?:Sport){
+export function parseMarketplaceQuery(raw:Record<string,string|string[]|undefined>,scope?:Sport):{query:HubQuery;page:number;invalid:boolean}{
   const params=new URLSearchParams();
   let invalid=false;
   for(const [key,value] of Object.entries(raw)){
