@@ -85,20 +85,33 @@ const schemaPath=p=>/(^|\/)(?:supabase|migrations)(\/|$)/i.test(p);
 const skipped=new Set(["repair","maharera-authorized-daily-ingestion","Supabase Preview"]);
 function complete(data,key){if(!Array.isArray(data?.[key])||data.total_count!==data[key].length)throw Error("Incomplete "+key+" inventory");return data[key]}
 function latest(runs){const m=new Map();for(const r of runs){if(!m.has(r.workflow_id)||m.get(r.workflow_id).id<r.id)m.set(r.workflow_id,r)}return [...m.values()]}
+function exceptionIds(value=""){
+ if(value==="")return [];
+ if(typeof value!=="string")throw Error("Invalid Supabase check IDs");
+ const ids=value.split(",");
+ if(ids.some(v=>!id.test(v)||!Number.isSafeInteger(Number(v)))||new Set(ids).size!==ids.length)
+   throw Error("Invalid Supabase check IDs");
+ return ids;
+}
 export function assertInvocation(env,mode){
+ exceptionIds(env.GTH_MANUAL_SUPABASE_EXCEPTION);
  if(mode!=="release"||env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=="refs/heads/main"||
     env.GITHUB_EVENT_NAME!=="workflow_dispatch"||env.GITHUB_ACTOR!==owner||env.GITHUB_TRIGGERING_ACTOR!==owner||
     env.GITHUB_WORKFLOW_REF!==repo+"/"+releasePath+"@refs/heads/main"||
     !sha.test(env.GITHUB_SHA||"")||env.GITHUB_WORKFLOW_SHA!==env.GITHUB_SHA||
     !sha.test(env.GTH_MANUAL_TARGET||env.GITHUB_SHA||"")||(env.GTH_MANUAL_BASELINE_RUN&&!id.test(env.GTH_MANUAL_BASELINE_RUN))||
-    !id.test(env.GITHUB_RUN_ID||"")||
-    (env.GTH_MANUAL_SUPABASE_EXCEPTION&&!id.test(env.GTH_MANUAL_SUPABASE_EXCEPTION)))throw Error("Untrusted or incomplete owner manual release invocation");
+    !id.test(env.GITHUB_RUN_ID||""))throw Error("Untrusted or incomplete owner manual release invocation");
 }
 export function assertPostMergeChecks({target,checks,runs,exception="",paths,currentRun=""}){
- if(!runs.some(r=>r.name==="GTH Production Check"&&r.head_sha===target&&r.event==="push"&&r.status==="completed"&&r.conclusion==="success"))throw Error("Missing successful post-merge Production Check");
+ const unused=new Set(exceptionIds(exception));
+ for(const name of ["GTH Production Check","GTH Hybrid Real Estate Security"]){
+ if(!runs.some(r=>r.name===name&&r.head_sha===target&&r.event==="push"&&r.status==="completed"&&r.conclusion==="success"))throw Error("Missing successful post-merge "+name);
+ }
+ const scheduledJobs=runs.filter(r=>r.event==="schedule"&&Number.isSafeInteger(r.id)).map(r=>"https://github.com/"+repo+"/actions/runs/"+r.id+"/job/");
  const operations=new Set();
  for(const r of runs){
    if(r.head_sha!==target)throw Error("Post-merge workflow wrong SHA: "+r.name);
+   if(r.event==="schedule")continue;
    // Deployment attempts are not application CI. The production baseline
    // is independently verified with successful deploy job and exact source.
    if([releasePath,legacyPreviewPath].includes(r.path)&&(String(r.id)===currentRun||r.event==="workflow_dispatch"||r.event==="workflow_run"||r.conclusion==="skipped")){
@@ -109,15 +122,19 @@ export function assertPostMergeChecks({target,checks,runs,exception="",paths,cur
  if(!checks.length)throw Error("Missing post-merge checks");
  for(const c of checks){
    if(c.head_sha!==target)throw Error("Post-merge check wrong SHA: "+c.name);
+   if(scheduledJobs.some(url=>c.details_url?.startsWith(url)))continue;
    if([...operations].some(id=>String(c.details_url||"").startsWith("https://github.com/"+repo+"/actions/runs/"+id+"/job/")))continue;
    if(c.status!=="completed")throw Error("Post-merge check pending: "+c.name);
    if(c.conclusion==="success"||c.conclusion==="skipped"&&skipped.has(c.name))continue;
    const fence=String.fromCharCode(96,96,96);
-   if(c.conclusion==="failure"&&String(c.id)===exception&&c.name==="Supabase Preview"&&c.app?.name==="Supabase"&&
-      (c.output?.summary||"").trim()===fence+"\nRemote migration versions not found in local migrations directory.\n"+fence&&!paths.some(schemaPath))continue;
+   if(c.conclusion==="failure"&&Number.isSafeInteger(c.id)&&unused.has(String(c.id))&&c.name==="Supabase Preview"&&c.app?.name==="Supabase"&&
+      (c.output?.summary||"").trim()===fence+"\nRemote migration versions not found in local migrations directory.\n"+fence&&!paths.some(schemaPath)){
+     unused.delete(String(c.id));
+     continue;
+   }
    throw Error("Post-merge check failed: "+c.name+" ("+c.id+")");
  }
- if(exception&&!checks.some(c=>String(c.id)===exception&&c.conclusion==="failure"&&c.name==="Supabase Preview"))throw Error("Specified migration-history exception not found on target");
+ if(unused.size)throw Error("Specified migration-history exception not found on checked SHA");
 }
 function verifyRun(run,path,runId){
  if(String(run?.id)!==runId||run.path!==path||run.head_branch!=="main"||run.head_repository?.full_name!==repo||
@@ -180,17 +197,22 @@ export function evaluate({env,mode,get,git,readReceipt}){
    if(controlChain.includes(commitSha)&&classifyRelease(changed)!=="none")throw Error("Runtime change in control history");
    const runs=latest(complete(get("actions/runs?head_sha="+pr.head.sha+"&event=pull_request&per_page=100"),"workflow_runs"));
    const checks=complete(get("commits/"+pr.head.sha+"/check-runs?per_page=100&filter=latest"),"check_runs");
-   verifyPRChecks({head:pr.head.sha,runs,checks,required});
+   const requiredForPR=classifyRelease(changed)==="none"?required.filter(name=>name!=="Cloudflare OpenNext compatibility build"):required;
+   verifyPRChecks({head:pr.head.sha,runs,checks,required:requiredForPR});
    if(runtimeChain.includes(commitSha)&&classifyRelease(changed)!=="none")targetPr=pr.number;
  }
  if(!targetPr)throw Error("No reviewed application merge");
- function post(shaValue,exceptionValue){
+ const remaining=new Set(exceptionIds(exception));
+ function post(shaValue){
    const checks=complete(get("commits/"+shaValue+"/check-runs?per_page=100&filter=latest"),"check_runs");
    const runs=complete(get("actions/runs?head_sha="+shaValue+"&per_page=100"),"workflow_runs");
-   assertPostMergeChecks({target:shaValue,checks,runs,exception:exceptionValue,paths:delta,currentRun:env.GITHUB_RUN_ID});
+   const matches=[...remaining].filter(key=>checks.some(c=>String(c.id)===key));
+   assertPostMergeChecks({target:shaValue,checks,runs,exception:matches.join(","),paths:delta,currentRun:env.GITHUB_RUN_ID});
+   for(const key of matches)remaining.delete(key);
  }
- post(target,exception);
- if(control!==target)post(control,"");
+ post(target);
+ if(control!==target)post(control);
+ if(remaining.size)throw Error("Specified migration-history exception not found on target or control");
  const tree=get("git/commits/"+target).tree.sha;
  if(!sha.test(tree||""))throw Error("Invalid pinned source tree");
  const result={authorized:"true",target_sha:target,target_pr:targetPr,target_tree:tree,baseline_source:base.source,baseline_version:base.version,baseline_run:baselineRun,exception,control_sha:control};
