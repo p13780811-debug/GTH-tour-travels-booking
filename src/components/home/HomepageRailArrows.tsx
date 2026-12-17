@@ -39,7 +39,7 @@ export default function HomepageRailArrows({railId,label}:{railId:string;label:s
     const distance=step>0?step*Math.max(1,Math.floor(rail.clientWidth/step)):rail.clientWidth;
     rail.scrollBy({left:direction*distance,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
-  return <div className={styles.railArrows} role="group" aria-label={label+" scroll controls"}>
+  return <div className={styles.railArrows} role="group" data-overflow={!(edges.start&&edges.end)} aria-label={label+" scroll controls"}>
     <button type="button" className={styles.railArrow} aria-label={"Previous "+label} aria-controls={railId} disabled={edges.start} onClick={()=>move(-1)}><ChevronLeft aria-hidden="true"/></button>
     <button type="button" className={styles.railArrow} aria-label={"Next "+label} aria-controls={railId} disabled={edges.end} onClick={()=>move(1)}><ChevronRight aria-hidden="true"/></button>
   </div>;

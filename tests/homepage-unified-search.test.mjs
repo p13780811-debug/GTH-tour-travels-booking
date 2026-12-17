@@ -73,3 +73,15 @@ test("worldwide booking keeps the official SDK direct navigation and the saved f
  const response=request({mode:"stays",city:"Varanasi",country:"IN",checkin:day(5),checkout:day(8),adults:"2",currency:"INR"});
  assert.equal(response.status,400);
 });
+
+test("home stay is country-bound and carries exact rooms, dates and party",()=>{
+ const base={mode:"stays",city:"Kolkata",country:"IN",checkin:day(5),checkout:day(8),adults:"3",rooms:"2",currency:"USD"};
+ const target=new URL(request(base).headers.get("location"));
+ assert.equal(target.origin,white.HOTEL_BOOKING_ORIGIN);
+ assert.equal(target.searchParams.get("placeId"),reviewed.findHotelDestination("Kolkata","IN")[2]);
+ for(const key of ["currency","adults","rooms","checkin","checkout"])assert.equal(target.searchParams.get(key),base[key]);
+ assert.deepEqual(JSON.parse(atob(target.searchParams.get("occupancies"))).map(r=>r.adults),[2,1]);
+ for(const patch of [{city:"Darjeeling"},{city:"London",country:"CA"},{city:"Mumbai",country:"US"},{country:"US"},{rooms:"4"},{rooms:"0"},{rooms:"-1"},{checkin:day(-1)},{currency:"usd"},{placeId:"injected"}]){
+   assert.equal(request({...base,...patch}).status,400);
+ }
+});

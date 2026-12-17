@@ -88,6 +88,10 @@ test("exact scenic Manali and coastal Bali selections share the homepage-wide id
  for(const section of sections.filter(s=>s.id!=="offers"&&s.id!=="world")){
   for(const card of section.cards){
    const photo=resolveHomepageDiscoveryPhoto(media,section.id+":"+card.title,card);
+   if(["india","beach","mountains","island"].includes(section.id)){
+    assert.equal(section.cards.length,6);
+    assert.ok(photo?.url,card.title+" must survive all earlier homepage image reservations");
+   }
    if(Object.hasOwn(expected,card.title))assert.equal(photo?.url,expected[card.title]);
    if(photo)selected.push(photo.url);
   }

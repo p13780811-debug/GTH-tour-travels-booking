@@ -9,6 +9,7 @@ import {approvedLocationPhotos,resolveLocationPhoto} from "@/lib/media/locationM
 import sections from "./homepage-visual-library.json";
 import {Fragment} from "react";
 import DiscoveryRail from "./DiscoveryRail";
+import {DestinationActions} from "./ArrivalPlan";
 import HomepageRailArrows from "./HomepageRailArrows";
 import {withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
 import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
@@ -61,15 +62,22 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
           {!offers&&<HomepageRailArrows railId={"home-rail-"+section.id} label={section.title}/>}
           <ul id={"home-rail-"+section.id} className={cards.length===1?"grid min-w-0 grid-cols-1 [&>li]:w-full":mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
             {cards.map((card,index)=><li key={card.href} className={mosaic?"w-[78%] shrink-0 snap-start md:w-auto "+(index<2?"md:col-span-3":"md:col-span-2"):offers?"min-w-0":"w-[68%] grow shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"}>
-              <Link href={card.href} prefetch={false} className={destinationRail?"gth-master-home group "+styles.destinationTile+" "+styles.discoveryTile+" "+styles.destinationCard:"group flex min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
+              <a href={card.href} className={destinationRail?"gth-master-home group "+styles.destinationTile+" "+styles.discoveryTile+" "+styles.destinationCard:"group flex min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
                 <div className={destinationRail?styles.destinationPhoto:"relative isolate shrink-0 overflow-hidden "+(offers?"aspect-square w-[34%]":"aspect-[16/10] w-full md:aspect-[2/1]")}>
                   <Image src={card.photo.url} alt="" fill loading="lazy" sizes={offers?"(max-width: 640px) 34vw, 180px":"(max-width: 767px) 78vw, 50vw"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"/>
                 </div>
                 <div className={destinationRail?styles.destinationLabel:"flex min-w-0 flex-1 items-center justify-between gap-2 p-3"}>
-                  <div className="min-w-0"><h3 className="text-base font-semibold leading-snug text-[var(--text)]">{card.title}</h3><p className="mt-1 text-xs leading-relaxed text-[var(--text-soft)]">{card.detail}</p></div>
+                  <div className="min-w-0"><h3 className="text-base font-semibold leading-snug text-[var(--text)]">{card.title}</h3><p className="mt-1 text-xs leading-relaxed text-[var(--text-soft)]">{card.href.startsWith("#guide-")?"Open local guide":card.detail}</p></div>
                   <ArrowUpRight size={17} className="shrink-0 text-[var(--gold)]" aria-hidden="true"/>
                 </div>
-              </Link>
+              </a>
+              {destinationRail&&card.city&&card.country&&<>
+                {card.href.startsWith("#guide-")&&<article tabIndex={-1} id={card.href.slice(1)} className="hidden target:block scroll-mt-24 p-3">
+                  <h4>{card.city}, {card.country}</h4><p>{card.detail}</p>
+                  <a href={"#home-section-"+section.id}>Back to destinations</a>
+                </article>}
+                <DestinationActions city={card.city} country={card.country}/>
+              </>}
               {card.city&&card.country&&card.href.startsWith("/hotels?")&&<div className="mt-2 flex flex-wrap gap-3 text-xs underline">{[tripDestinationHotelHref(card.city.toLowerCase().replaceAll(" ","-"),card.country),trackedHotelCityHref(card.city,card.country)].filter((href):href is string=>Boolean(href)).map((href,i)=><a key={href} href={href} target="_blank" rel="noopener noreferrer sponsored">{i===0?"Compare stays":"More accommodation options"}</a>)}</div>}
             </li>)}
           </ul>

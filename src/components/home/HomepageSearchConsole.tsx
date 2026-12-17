@@ -1,5 +1,7 @@
 "use client";
 
+import {useTrip} from "./TripContext";
+import {gateway,readTrip,stayHref} from "./trip";
 import {useEffect,useRef,useState} from "react";
 import {Hotel, Plane, Route, Building2, FileSearch, Ticket, Search} from "lucide-react";
 import Link from "next/link";
@@ -25,8 +27,14 @@ const field = "mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-[var(
 const textLabel = "block min-w-0 text-sm font-semibold text-[var(--text)]";
 
 export default function HomepageSearchConsole({countries,mode,onModeChange}:{countries:readonly {code:string;name:string}[];mode:HomepageMode;onModeChange:(mode:HomepageMode)=>void}){
+  const {trip,save}=useTrip();
   const [country,setCountry]=useState("");
+  const [invalid,setInvalid]=useState(false);
   const [currency,setCurrency]=useState("INR");
+  useEffect(()=>{
+    setCountry(trip?.country??"");
+    setCurrency(trip?.currency??"INR");
+  },[trip]);
   const stayPanel=useRef<HTMLDivElement>(null);
   const focusStay=useRef(false);
   // Reopen the existing booking panel; do not remount the hosted widget or reset its inputs.
@@ -38,7 +46,7 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
   useEffect(()=>{
     if(mode==="stays"&&focusStay.current){focusStay.current=false;stayPanel.current?.focus();}
   },[mode]);
-  const dates=resolveHotelDates(undefined,undefined);
+  const dates=trip||resolveHotelDates(undefined,undefined);
   return <section aria-label="Unified marketplace search" className={styles.dockSurface}>
     <button type="button" aria-controls="home-stays-panel" onClick={openStay} className={styles.dockTrigger+" gth-glass mb-2 flex min-h-12 w-full items-center gap-3 rounded-full border px-4 text-left text-base font-semibold md:hidden"}>
       <Search size={19} aria-hidden="true"/><span>Where would you like to go?</span>
@@ -49,14 +57,27 @@ export default function HomepageSearchConsole({countries,mode,onModeChange}:{cou
           <Link key={id} href={id==="flights"?"/flights":"/transport"} prefetch={false}><Icon size={18} aria-hidden="true"/>{label}</Link>:
           <button key={id} type="button" aria-pressed={mode===id} onClick={()=>onModeChange(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
       </div>
-      <div id="home-stays-panel" ref={stayPanel} tabIndex={-1} hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
+      <div id="home-stays-panel" ref={stayPanel} tabIndex={-1} hidden={mode!=="stays"}><WorldwideStayWidget initialCurrency={currency} onCurrencyChange={setCurrency} fallback={<form key={trip?new URLSearchParams(trip).toString():"empty"} onSubmit={event=>{
+        const data=new FormData(event.currentTarget);
+        const params=new URLSearchParams();
+        for(const key of ["city","country","adults","rooms","checkin","checkout","currency"])params.set(key,String(data.get(key)));
+        const airport=gateway(params.get("city")!,params.get("country")!);
+        if(airport)params.set("airport",airport.code);
+        event.preventDefault();
+        const selected=readTrip(params);
+        const href=selected&&stayHref(selected);
+        if(!href||!save(params)){setInvalid(true);return;}
+        window.location.assign(href);
+      }} action="/home-search" method="get" className="mt-3 grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-6">
         <input type="hidden" name="mode" value="stays"/>
 
-          <MarketplacePlaceField name="city" label="Destination" field={field} placeholder="Choose a saved destination" extraPlaces={reviewedHotelPlaces} reviewedOnly onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
+          <MarketplacePlaceField initialPlace={trip?{name:trip.city,countryCode:trip.country}:undefined} name="city" label="Destination" field={field} placeholder="Choose a saved destination" extraPlaces={reviewedHotelPlaces} reviewedOnly onPlaceChange={place=>setCountry(place?.countryCode??"")}/>
           <label className={textLabel}>Country<input value={countries.find(item=>item.code===country)?.name??country} readOnly placeholder="Selected automatically" className={field}/></label>
           <label className={textLabel}>Check-in<input type="date" name="checkin" defaultValue={dates.checkin} required className={field}/></label>
           <label className={textLabel}>Check-out<input type="date" name="checkout" defaultValue={dates.checkout} required className={field}/></label>
-          <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={2} required className={field}/></label>
+          <label className={textLabel}>Guests<input type="number" name="adults" min={1} max={20} defaultValue={trip?.adults||2} required className={field}/></label>
+          <label className={textLabel}>Rooms<input type="number" name="rooms" min={1} max={8} defaultValue={trip?.rooms||1} required className={field}/></label>
+          {invalid&&<p role="alert">Choose a saved destination, valid dates and at least one adult per room.</p>}
           <label className={textLabel}>Currency<select name="currency" value={currency} onChange={e=>setCurrency(e.target.value)} className="gth-input min-h-12 w-auto! max-w-40">{HOTEL_CURRENCY_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.code}</option>)}</select></label>
 
         <button type="submit" className={styles.marketGold+" gth-master-home col-span-2 lg:col-span-6"}>Find rooms</button>
