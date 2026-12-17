@@ -58,3 +58,11 @@ The example refresh is commented out intentionally. Only the owner may uncomment
 
 ## Marketplace routes and indexing
 Sports and prediction collections are cache-only. Valid sport paths are cricket, football and tennis. Fixture detail uses exact catalogue membership, not an arbitrary title or a provider lookup. Provider fixture IDs are scoped by allowlisted league; reviewed fixture IDs remain canonical when an exact reviewed team/date match is found. An expired provider snapshot may return 404; no invented historical result is retained. All canonical URLs use the primary domain; production indexing remains gated by the existing public launch flag. JSON-LD uses verified event facts only; unknown venues and unverified ticket offers are omitted, and non-sport calendar events use Event rather than SportsEvent. No new sitemap, middleware, cron, schema, dependency or global CSS. Add exact-head browser and rich-result validation to the owner QA checklist before release.
+
+## Match-day membership
+
+The public brief reads the current filtered result set. Its UTC date identifies the day of display. Event dates without a supplied time remain calendar dates. The safety indicator states policy only. It never estimates a provider balance or resets the durable ledger.
+
+Use an existing confirmed Supabase account. After membership approval, set sports_vip_until in admin-managed app_metadata to an expiry in Unix seconds. Remove it to revoke future access. Configure the Supabase email redirect allowlist for the canonical sports and prediction pages. Member sign-in uses email links with account creation disabled.
+
+Set GTH_SPORTS_TELEGRAM_REQUEST_URL and GTH_SPORTS_WHATSAPP_REQUEST_URL server-side only after enabling administrator approval on each private group. Approved members can see and share request links. Check membership again before admitting each request, remove expired members in both services and rotate leaked links. No channel is shown when unconfigured. Alerts are editor-posted. Membership activation, payment collection and group moderation are manual.

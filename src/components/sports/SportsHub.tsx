@@ -1,4 +1,7 @@
 import "server-only";
+import MemberAccess from "./MemberAccess";
+import {destinationFlightHref} from "@/lib/destinations/ecosystem";
+import {eventHotelBookingHref} from "@/lib/travel/hotel-routing";
 import Image from "next/image";
 import Link from "next/link";
 import {CalendarDays,MapPin,Ticket,Plane,Hotel,TrainFront,ArrowUpRight,Activity} from "lucide-react";
@@ -57,10 +60,28 @@ function MatchCard({match:m,detail=false}:{match:HubData["matches"][number];deta
         <Link prefetch={false} href={m.links.stadium??"/stadiums"} className={button}><MapPin size={16}/>{m.links.stadium?"Venue & nearby stays":"Venue directory"}</Link>
         <Link prefetch={false} href={m.links.hotels} className={button}><Hotel size={16}/>Hotels</Link>
         <Link prefetch={false} href={m.links.flights} className={button}><Plane size={16}/>Flights</Link>
-        <Link prefetch={false} href={m.links.transport} className={button+" min-[400px]:col-span-2"}><TrainFront size={16}/>Transport</Link>
+        <Link prefetch={false} href={m.links.transport} className={button}><TrainFront size={16}/>Transport</Link>
+        <Link prefetch={false} href="/transfers" className={button}>Airport transfers</Link>
       </div>
     </div>
   </article>;
+}
+function DailyBrief({matches}:{matches:HubData["matches"]}){
+  const today=new Date().toISOString().slice(0,10);
+  const sameDay=matches.filter(m=>m.start.slice(0,10)===today);
+  const featured=sameDay[0]??matches[0];
+  const odds=featured?.status==="upcoming"&&!featured.oddsStale&&featured.oddsUpdatedAt!==null?featured.insight:null;
+  return <section className="gth-glass min-w-0 space-y-3 rounded-3xl border border-[var(--border)] p-5">
+    <p className="text-xs font-semibold">FREE · <time dateTime={today}>{today}</time> UTC</p>
+    <h2 className="text-xl font-bold">Daily match briefing</h2>
+    {featured?<><p className="text-sm">{sameDay.length?"Today in these results":"From this selection"} · {time(featured.start,featured.dateOnly)}</p>
+      <h3 className="break-words text-lg font-semibold">{featured.title}</h3>
+      {odds?<p className="text-sm">Market estimates · {odds.outcomes.map(o=>o.name+" "+(100*o.probability).toFixed(1)+"%").join(" · ")}</p>:
+       featured.scores.length===2?<p>Recorded score · {featured.scores.map(s=>s.name+" "+s.score).join(" · ")}</p>:
+       <p className="text-sm">{featured.links.venue?featured.links.venue+" · "+featured.links.city:"Confirm the venue with the organizer."} {featured.dateOnly?"Check the start time before choosing your train or flight.":"Check the latest team announcement before kickoff."}</p>}
+      <Link className={button} prefetch={false} href={"/predictions/"+featured.predictionSlug}>Read free match preview</Link></>:
+      <p>No matching fixtures in this selection. <Link href="/sports" className="underline">Browse all sports</Link></p>}
+  </section>;
 }
 export default function SportsHub({data,query,invalid=false,mode="sports"}:{data:HubData;query:HubQuery;invalid?:boolean;mode?:CollectionMode}){
   const info=collectionInfo(mode),scope=isSport(mode)?mode:undefined,base=info.path;
@@ -81,6 +102,11 @@ export default function SportsHub({data,query,invalid=false,mode="sports"}:{data
           <Image src={LUXURY_VISUALS.tickets} alt="Stadium atmosphere — editorial sports travel inspiration" fill unoptimized sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" priority/>
         </div>
       </section>
+      <div className="grid min-w-0 gap-4 md:grid-cols-2"><DailyBrief matches={data.matches}/><MemberAccess/></div>
+      <details className="rounded-2xl border border-[var(--border)] p-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Data usage · Automatic refresh off</summary>
+        <p className="mt-2">Monthly safety limit · 100 credits maximum, 25 held in reserve. Reading fixtures uses no odds credits. The allowance requires manual review and does not reset automatically.</p>
+      </details>
       <section aria-label="Sports filters" className="gth-glass rounded-3xl border border-[var(--border)] p-4 sm:p-6">
         <div className="flex flex-wrap gap-2" aria-label="Sport">{allowedTabs.map(([id,label])=><Link prefetch={false} aria-current={query.sport===id?"page":undefined} key={id} className={query.sport===id?gold:button} href={href(query,{sport:id},base)}>{label}</Link>)}</div>
         <form action={base} method="get" role="search" className="mt-4 grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -127,7 +153,13 @@ function Directories({scope}:{scope?:Sport}){
   const {venues,portals}=directories(scope);
   return <section aria-label="Match-day directories" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl font-bold">Featured stadium guides</h2><Link className={button} href="/stadiums" prefetch={false}>All stadiums</Link></div>
-    {venues.length?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{venues.map(v=><article key={v.slug} className="gth-glass rounded-2xl border border-[var(--border)] p-4 space-y-2"><p className="text-xs text-[var(--text-soft)]">{v.city} · {v.country}</p><h3 className="font-bold">{v.name}</h3><p className="text-sm text-[var(--text-soft)]">{v.sports.join(" · ")}</p><Link prefetch={false} className={button} href={"/stadiums/"+v.slug}>Venue & nearby stays</Link></article>)}</div>:<p className="text-sm text-[var(--text-soft)]">No dedicated verified stadium guide for this sport in the current directory. Use the official tournament sources to confirm the venue.</p>}
+    {venues.length?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{venues.map(v=><article key={v.slug} className="gth-glass rounded-2xl border border-[var(--border)] p-4 space-y-2"><p className="text-xs text-[var(--text-soft)]">{v.city} · {v.country}</p><h3 className="font-bold">{v.name}</h3><p className="text-sm text-[var(--text-soft)]">{v.sports.join(" · ")}</p><Link prefetch={false} className={button} href={"/stadiums/"+v.slug}>Venue & nearby stays</Link>
+      <nav aria-label={"Plan a visit to "+v.name} className="grid grid-cols-2 gap-2">
+        <Link className={button} prefetch={false} href={eventHotelBookingHref(v.city,v.countryCode)}>Hotels</Link>
+        <Link className={button} prefetch={false} href={destinationFlightHref(v.flightCity??v.city,v.countryCode)}>Flights</Link>
+        <Link className={button} prefetch={false} href="/transfers">Transfers</Link>
+        <Link className={gold} prefetch={false} href={"/stadiums/"+v.slug+"#venue-tickets"}>Tickets</Link>
+      </nav></article>)}</div>:<p className="text-sm text-[var(--text-soft)]">No dedicated verified stadium guide for this sport in the current directory. Use the official tournament sources to confirm the venue.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl font-bold">Official tournament directories</h2><Link prefetch={false} className={button} href="/tickets/sports">Sports tickets</Link></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{portals.map(p=><a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="gth-glass min-w-0 break-words rounded-2xl border border-[var(--border)] p-4"><span className="block font-semibold">{p.name} <ArrowUpRight size={14} className="inline"/></span><span className="mt-1 block text-xs text-[var(--text-soft)]">{p.region} · {p.kind==="official-tickets"?"Official ticket portal":"Official schedule"}</span></a>)}</div>
     <div className="flex flex-wrap gap-2"><Link className={button} href="/hotels" prefetch={false}>Find hotels</Link><Link className={button} href="/flights" prefetch={false}>Find flights</Link><Link className={button} href="/transport" prefetch={false}>Airport & city transport</Link></div>
@@ -151,6 +183,7 @@ export function PredictionDetail({match,related}:{match:HubData["matches"][numbe
           {venue?<><h3 className="font-semibold">{venue.name}</h3><p>{venue.overview}</p><p>{venue.seating}</p>{venue.transit&&<p><strong>Transit:</strong> {venue.transit}</p>}<Link className={gold} prefetch={false} href={match.links.stadium!}>Stadium guide & nearby stays</Link></>:<><p className="text-[var(--text-soft)]">The source does not confirm a venue or city. Check the official organizer before booking non-refundable travel. No location has been inferred from team names.</p><Link className={button} prefetch={false} href="/stadiums">Explore venue directory</Link></>}
         </section>
       </div>
+      <MemberAccess key={match.predictionSlug} slug={match.predictionSlug}/>
       <Methodology/>
       <section className="space-y-3"><h2 className="text-xl font-bold">Related fixtures</h2>{related.length?<div className="grid gap-3 sm:grid-cols-2">{related.map(m=><Link key={m.predictionSlug} className="gth-glass rounded-2xl border border-[var(--border)] p-4 break-words" prefetch={false} href={"/predictions/"+m.predictionSlug}><strong>{m.title}</strong><span className="block text-sm text-[var(--text-soft)]">{time(m.start,m.dateOnly)}</span></Link>)}</div>:<p>No other verified upcoming fixtures in this category at the moment.</p>}<Link className={button} prefetch={false} href={isSport(match.group)?"/sports/"+match.group:"/sports"}>Browse more fixtures</Link></section>
       <p className="text-xs text-[var(--text-soft)]">Ticket availability and travel terms must be confirmed with the seller. <Link href="/affiliate-disclosure" className="underline">Booking information</Link></p>
