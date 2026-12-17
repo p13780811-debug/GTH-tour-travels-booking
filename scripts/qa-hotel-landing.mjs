@@ -303,6 +303,17 @@ try{
   const hostedLink=page.locator('[data-gth-worldwide-booking-link="true"]');
   await hostedLink.waitFor({state:"visible"});
   const hostedUrl=new URL(await hostedLink.getAttribute("href"));assert.equal(hostedUrl.origin,HOTEL_BOOKING_ORIGIN);assert.equal(hostedUrl.searchParams.get("currency"),"GBP");
+  const dialog=page.getByRole("dialog",{name:"GTH PRO hotel search"});
+  const hostedFrame=page.locator('iframe[title="GTH PRO worldwide stays"]');
+  assert.equal(await hostedFrame.count(),0,"hosted page loads only on demand");
+  await page.getByRole("button",{name:"Search stays worldwide",exact:true}).click();
+  await dialog.waitFor({state:"visible"});
+  await hostedFrame.waitFor({state:"visible"});
+  assert.equal(await hostedFrame.getAttribute("src"),hostedUrl.href);
+  await hostedFrame.contentFrame().getByText("QA handoff target.",{exact:false}).waitFor();
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().width<=innerWidth+1));
+  await dialog.getByRole("button",{name:"Close",exact:true}).click();
+  await hostedFrame.waitFor({state:"detached"});
   await form.getByRole("searchbox",{name:"Destination"}).fill("Var");
   await form.getByRole("button",{name:"Varanasi QA suggestion"}).click();
   await form.getByLabel("Check-in",{exact:true}).fill(start);await form.getByLabel("Check-out",{exact:true}).fill(end);

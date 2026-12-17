@@ -68,6 +68,9 @@ test("worldwide hosted search remains a one-click, currency-preserving alternati
   const html=renderToStaticMarkup(React.createElement(widget.default,{initialMode:mode,initialCurrency:"GBP",fallback:saved}));
   const match=html.match(/<a href="([^"]+)" data-gth-worldwide-booking-link="true"[^>]*>Open worldwide booking site<\/a>/);
   assert.ok(match,"genuine hosted link visible in both widget modes");
+  assert.match(html,/aria-haspopup="dialog"[^>]*>Search stays worldwide/);
+  assert.doesNotMatch(html,/<iframe/,"no supplier page fetch before interaction");
+  if(mode==="worldwide")assert.ok(match.index<html.indexOf("data-gth-worldwide-stay-search"));
   const url=new URL(match[1].replaceAll("&amp;","&"));
   assert.equal(url.href,routing.hotelWhiteLabelSearchUrl("GBP"));
   assert.equal(url.searchParams.has("placeId"),false,"never invent a destination ID");
