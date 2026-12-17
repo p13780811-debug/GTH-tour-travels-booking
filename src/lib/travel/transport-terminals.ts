@@ -50,3 +50,18 @@ export function reviewedTerminalPair(mode:TerminalMode,from:string,to:string,dat
  const href=terminalSearchHref({mode,fromCity:a.city+", "+a.country,toCity:b.city+", "+b.country,fromTerminal:a.id,toTerminal:b.id,date,people},now);
  return href?{from:a,to:b,href}:null;
 }
+
+/** City handoffs stay city-scoped. A station code is a lookup key, not a partner ID. */
+const railCities=[
+ ["PAD","London Paddington","London"],["KGX","London Kings Cross","London"],
+ ["MAN","Manchester Piccadilly","Manchester"],["EDB","Edinburgh Waverley","Edinburgh"],
+ ["BHM","Birmingham New Street","Birmingham"],["GLC","Glasgow Central","Glasgow"]
+] as const;
+export function stopHints(mode:string,raw:string){
+ const q=raw.normalize("NFKC").trim().toLowerCase();
+ if(q.length<2||q.length>70)return [];
+ if(mode==="train")return railCities.filter(row=>row.some(term=>term.toLowerCase().startsWith(q)))
+  .map(([code,name,city])=>({label:code+" — "+name,value:city+", GB",terminal:""}));
+ return verified.filter(stop=>stop.mode===mode&&[stop.city,stop.name,stop.partnerPlace].some(term=>term.toLowerCase().includes(q)))
+  .map(stop=>({label:stop.name+" · "+stop.city,value:stop.city+", "+stop.country,terminal:stop.id}));
+}

@@ -33,7 +33,7 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
     const photo = resolveLocationPhoto(media, "featured:"+pick.href, pick);
     if (!photo) return [];
     if (photo.credit) credits.push(photo.credit);
-    return [<li key={pick.href} className="w-[78%] shrink-0 snap-start sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(25%_-_0.75rem)]">
+    return [<li key={pick.href} className="w-[78%] grow shrink-0 snap-start sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(25%_-_0.75rem)]">
       <Link href={pick.href} prefetch={false} className={"gth-master-home "+styles.destinationTile+" "+styles.discoveryTile}>
         <Image src={photo.url} fill alt="" sizes="(max-width: 767px) 78vw, 25vw" loading="lazy" className="object-cover"/>
         <span className={styles.destinationLabel}><strong>{pick.title}</strong><small>{pick.label}</small></span>
@@ -59,8 +59,8 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
             <p className="mt-1 text-sm text-[var(--text-soft)]">{section.description}</p>
           </header>
           {!offers&&<HomepageRailArrows railId={"home-rail-"+section.id} label={section.title}/>}
-          <ul id={"home-rail-"+section.id} className={mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
-            {cards.map((card,index)=><li key={card.href} className={mosaic?"w-[78%] shrink-0 snap-start md:w-auto "+(index<2?"md:col-span-3":"md:col-span-2"):offers?"min-w-0":"w-[68%] shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"}>
+          <ul id={"home-rail-"+section.id} className={cards.length===1?"grid min-w-0 grid-cols-1 [&>li]:w-full":mosaic?"flex min-w-0 snap-x gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 md:grid md:grid-cols-6 md:overflow-visible":offers?"grid min-w-0 gap-3 sm:grid-cols-2":"flex min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
+            {cards.map((card,index)=><li key={card.href} className={mosaic?"w-[78%] shrink-0 snap-start md:w-auto "+(index<2?"md:col-span-3":"md:col-span-2"):offers?"min-w-0":"w-[68%] grow shrink-0 snap-start sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(25%_-_0.5625rem)]"}>
               <Link href={card.href} prefetch={false} className={destinationRail?"gth-master-home group "+styles.destinationTile+" "+styles.discoveryTile+" "+styles.destinationCard:"group flex min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] "+(offers?"flex-row-reverse items-stretch":"flex-col")}>
                 <div className={destinationRail?styles.destinationPhoto:"relative isolate shrink-0 overflow-hidden "+(offers?"aspect-square w-[34%]":"aspect-[16/10] w-full md:aspect-[2/1]")}>
                   <Image src={card.photo.url} alt="" fill loading="lazy" sizes={offers?"(max-width: 640px) 34vw, 180px":"(max-width: 767px) 78vw, 50vw"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"/>

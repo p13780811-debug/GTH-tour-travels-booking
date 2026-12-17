@@ -23,7 +23,10 @@ export default function TransferAirportFinder() {
     return airportIndex.filter(item =>
       [item.name, item.city, item.code, item.countryCode, airportCountryNames[item.countryCode] ?? ""]
         .some(value => value.toLocaleLowerCase("en").includes(normalized))
-    ).slice(0, 8);
+    ).sort((a,b)=>{
+      const rank=(item:typeof a)=>item.code.toLowerCase()===normalized?0:item.city.toLowerCase().startsWith(normalized)?1:2;
+      return rank(a)-rank(b);
+    }).slice(0, 8);
   }, [query]);
 
   return (
