@@ -79,7 +79,7 @@ export default function TransfersPage() {
         An external provider handles your booking. GTH PRO does not dispatch vehicles, guarantee availability, or process transport reservations.
       </details>
     </TravelServicePage>
-    <p data-nosnippet="" className="mx-auto max-w-7xl px-4 pb-5 text-xs text-[var(--text-soft)]">We may earn a commission. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link></p>
+    <p data-nosnippet="" className="mx-auto max-w-7xl px-4 pb-5 text-xs text-[var(--text-soft)]">Affiliate disclosure: GTH PRO may earn a commission when you book through a partner. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link></p>
     </>
   );
 }
