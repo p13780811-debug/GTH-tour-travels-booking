@@ -1,9 +1,9 @@
 import { cardStay, contextualGroundBookingHref, approvedDiscoveryHref } from "@/lib/router/deepLinkFactory";
 import { buildPartnerSearch } from "@/lib/travel/partner-search";
 import { buildCruiseProviderSearch } from "@/lib/travel/cruise-provider-search";
-import { tripDestinationHotelHref } from "@/lib/travel/trip-direct-affiliate";
+import { tripDestinationHotelHref, tripDirectHref } from "@/lib/travel/trip-direct-affiliate";
 
-export const placements = ["home", "hotels", "train", "bus", "transfers", "tours", "activities"] as const;
+export const placements = ["home", "hotels", "train", "bus", "transfers", "tours", "activities", "flights", "transport", "travel", "cars", "ferry", "destinations", "featured"] as const;
 export type Placement = (typeof placements)[number];
 export type CampaignId = "nuitee" | "12go" | "klook" | "getyourguide" | "trip" | "impact" | "travelpayouts";
 type Schedule = { startsAt: string; endsAt: string | null };
@@ -25,6 +25,7 @@ export const campaigns: readonly Campaign[] = [
   {...evergreen, id:"impact", brand:"impact.com", vertical:"Publisher information", headline:"How partner referrals work", cta:"Read our disclosure", badge:"Attribution network", priority:70},
 ];
 const first: Record<Placement, readonly CampaignId[]> = {
+  flights:[], transport:["12go"], travel:["nuitee"], cars:["12go"], ferry:["12go"], destinations:["nuitee"], featured:["nuitee"],
   home:[], hotels:["nuitee","trip"], train:["12go"], bus:["12go"], transfers:["12go"],
   tours:["klook","getyourguide"], activities:["klook","getyourguide"],
 };
@@ -44,9 +45,27 @@ export function isPlacement(s: string): s is Placement {
   return placements.some(p => p === s);
 }
 /** Public, reviewed publisher identifiers belong to the existing supplier builders. */
-export function promotionDestination(id: CampaignId, placement: Placement, now = new Date()): string | null {
+export function promotionDestination(id: BannerId, placement: Placement, now = new Date()): string | null {
   const sub = "gth_spotlight_" + placement;
   switch (id) {
+    case "aviasales":
+      return "/go/marketplace?"+new URLSearchParams({mode:"flights",from:"BOM",to:"CCU",start:cardStay(now).checkin,people:"1"});
+    case "bookaway":
+      return "/go/transport/bookaway?"+new URLSearchParams({mode:"bus",from:"Bangkok",to:"Chiang Mai",date:cardStay(now).checkin,people:"2"});
+    case "pickup": {
+      const href=buildPartnerSearch({kind:"transfers",destination:"Singapore"});
+      if(!href)return null;
+      const url=new URL(href);
+      url.searchParams.set("sub_id",sub);
+      return url.href;
+    }
+    case "trip-flight": {
+      const href=tripDirectHref("flights");
+      if(!href)return null;
+      const url=new URL(href);
+      url.searchParams.set("trip_sub1",sub);
+      return url.href;
+    }
     case "nuitee": return "/api/hotels/booking?city=London&country=GB&currency=GBP";
     case "12go": {
       const mode = placement === "transfers" ? "transfer" : placement === "bus" ? "bus" : "train";
@@ -71,6 +90,51 @@ export function promotionDestination(id: CampaignId, placement: Placement, now =
     case "impact": return "/affiliate-disclosure#partner-networks";
   }
 }
-export function promotionEntry(id: CampaignId, placement: Placement): string {
+export function promotionEntry(id: BannerId, placement: Placement): string {
   return "/go/promotions/" + id + "?placement=" + placement;
+}
+
+// One schedule for storefront banners. Partner marks stay in the separate
+// directory, so a second product never creates a duplicate partner logo.
+export type BannerId=CampaignId|"trip-flight"|"aviasales"|"pickup"|"bookaway";
+export type Banner=Omit<Campaign,"id">&{id:BannerId};
+const extra:Banner[]=[
+  {...evergreen,id:"trip-flight",brand:"Trip.com",vertical:"Flights",headline:"Plan your next flight",cta:"Search flights",badge:"Booking partner",photo:["New York","US"],priority:15},
+  {...evergreen,id:"aviasales",brand:"Aviasales",vertical:"Flights",headline:"Mumbai to Kolkata",cta:"Compare fares",badge:"Booking partner",photo:["Kolkata","IN"],priority:16},
+  {...evergreen,id:"pickup",brand:"Klook",vertical:"Airport transfers",headline:"Arrive in Singapore",cta:"Find airport pickup",badge:"Booking partner",photo:["Singapore","SG"],priority:17},
+  {...evergreen,id:"bookaway",brand:"Bookaway",vertical:"Intercity bus",headline:"Bangkok to Chiang Mai",cta:"Explore buses",badge:"Booking partner",photo:["Bangkok","TH"],priority:18},
+];
+const explore=["nuitee","aviasales","klook","trip","trip-flight","getyourguide"] as const;
+const arrival=["nuitee","aviasales","pickup","trip","trip-flight"] as const;
+const targets:Record<Placement,readonly BannerId[]>={
+  home:[], featured:[...explore,"pickup","12go","bookaway"], travel:[...explore,"12go","bookaway","pickup"],
+  flights:["aviasales","nuitee","pickup","trip-flight","trip"], hotels:explore,
+  train:explore,bus:explore,transport:explore,cars:explore,transfers:explore,ferry:explore,
+  tours:arrival,activities:arrival,destinations:arrival,
+};
+export function bannerCampaigns(placement:Placement):Banner[]{
+  if(!isPlacement(placement))return [];
+  const pool:Banner[]=[...customerCampaigns(placement),...extra];
+  return targets[placement].flatMap(id=>pool.filter(c=>c.id===id));
+}
+
+// Never take a redirect or photo URL from the request.
+export function safeBannerTarget(id:BannerId,href:string|null){
+  if(!href || /[\\\s#\x00-\x1f]/.test(href))return false;
+  const local:Partial<Record<BannerId,string>>={
+    nuitee:"/api/hotels/booking",aviasales:"/go/marketplace","12go":"/go/transport/reserve",bookaway:"/go/transport/bookaway"
+  };
+  if(Object.hasOwn(local,id))return href.startsWith(local[id]+"?");
+  try{
+    const url=new URL(href);
+    if(url.username||url.password||url.protocol!=="https:"||url.port)return false;
+    if(id==="pickup"||id==="klook"){
+      const target=new URL(url.searchParams.get("u")??"");
+      return url.hostname==="tp.media"&&url.pathname==="/r"&&target.protocol==="https:"&&!target.port&&target.hostname==="www.klook.com"
+        && !target.username&&!target.password&&target.pathname==="/en-IN/search/result/";
+    }
+    if(id==="getyourguide")return url.hostname==="www.getyourguide.com"&&url.pathname==="/s/";
+    return url.hostname==="www.trip.com"&&((id==="trip-flight"&&url.pathname==="/flights/")||
+      (id==="trip"&&url.pathname==="/hotels/tokyo-hotels-list-228/"));
+  }catch{return false}
 }

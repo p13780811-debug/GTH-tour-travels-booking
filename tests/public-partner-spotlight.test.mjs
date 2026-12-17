@@ -110,11 +110,47 @@ test("customer-facing partner displays exclude internal attribution networks wit
  const component=readFileSync("src/components/partners/PartnerSpotlight.tsx","utf8");
  const controls=readFileSync("src/components/partners/PromotionControls.tsx","utf8");
  const css=readFileSync("src/components/partners/spotlight.module.css","utf8");
- const home=component.slice(component.indexOf('if (placement === "home")'),component.indexOf("const cards = customerOffers"));
+ const home=component.slice(component.indexOf('if (placement === "home")'),component.indexOf("const cards = resolveBanners"));
  assert.match(home,/Our Partners/);
  assert.doesNotMatch(home,/data-offer-rail|Affiliate disclosure|data-promotion-link|<a\b/);
  assert.doesNotMatch(component,/data-brand-strip|styles\.cornerMark|styles\.centerMark|\{c\.badge\}/);
  assert.doesNotMatch(controls,/data-brand-strip|Pause brand strip/);
  assert.doesNotMatch(css,/@keyframes brands|mask-image/);
- assert.match(component,/rel="sponsored noopener noreferrer"/);
+ assert.match(readFileSync("src/components/partners/ContextualPromoBannerStrip.tsx","utf8"),/rel="sponsored noopener noreferrer"/);
+});
+
+test("mapped pages show only reviewed complementary categories with distinct local photos",()=>{
+ const {resolveBanners}=load("src/lib/partners/resolve-banners.ts");
+ for(const placement of ["flights","hotels","transport","train","bus","cars","transfers","ferry","tours","activities","destinations","featured","travel"]){
+  const cards=Array.from(resolveBanners(placement,undefined,+start));
+  const ids=cards.map(c=>c.campaign.id);
+  assert.ok(ids.includes("nuitee")&&ids.includes("aviasales")&&ids.includes("trip-flight"));
+  if(["flights","activities","tours","destinations"].includes(placement)){
+   assert.ok(ids.includes("pickup")&&!ids.includes("klook"));
+  }else assert.ok(ids.includes("klook")&&ids.includes("getyourguide"));
+  assert.equal(new Set(cards.map(c=>c.photo.url)).size,cards.length);
+  for(const {campaign,photo,active,href} of cards){
+   assert.equal(active,true);
+   assert.ok(statSync("public"+photo.url).size>0);
+   assert.equal(href,"/go/promotions/"+campaign.id+"?placement="+placement);
+   assert.ok(registry.safeBannerTarget(campaign.id,registry.promotionDestination(campaign.id,placement,start)));
+  }
+ }
+ for(const key of ["home","admin","tender","real-estate","checkout","auth","app","__proto__","flights&next=x"])
+  assert.equal(resolveBanners(key).length,0);
+});
+
+test("promotion targets reject spoofed providers, credentials, nested redirects and invalid schedules",()=>{
+ const valid=new URL(registry.promotionDestination("trip-flight","flights",start));
+ const spoof=new URL(valid);spoof.hostname+=".invalid";
+ const auth=new URL(valid);auth.username="x";
+ const nested=new URL(registry.promotionDestination("pickup","flights",start));
+ nested.searchParams.set("u",spoof.href);
+ for(const bad of ["//"+valid.host+valid.pathname,spoof.href,auth.href,"javascript:alert(1)",valid.href+"\n","/go/marketplace-evil?x",nested.href])
+  for(const id of ["trip-flight","pickup","aviasales"])assert.equal(registry.safeBannerTarget(id,bad),false);
+ const flight=new URL(registry.promotionDestination("trip-flight","flights",start));
+ assert.ok(flight.searchParams.get("SID"));
+ assert.equal(flight.searchParams.get("trip_sub1"),"gth_spotlight_flights");
+ assert.equal(registry.campaignActive({startsAt:"invalid",endsAt:null},+start),false);
+ assert.equal(registry.campaignActive({startsAt:start.toISOString(),endsAt:start.toISOString()},+start),false);
 });
