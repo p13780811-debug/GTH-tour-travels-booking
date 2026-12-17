@@ -125,6 +125,14 @@
         "href": "/hotels?city=Digha&country=IN",
         "city": "Digha",
         "country": "IN"
+      },
+      {
+        "title": "Agra",
+        "detail": "Uttar Pradesh",
+        "href": "/hotels?city=Agra&country=IN",
+        "city": "Agra",
+        "country": "IN",
+        "exactEditorial": "/images/cities/agra.jpg"
       }
     ]
   },
@@ -208,6 +216,30 @@
         "city": "Bali",
         "country": "ID",
         "exactEditorial": "/images/hotels/bali-2.jpg"
+      },
+      {
+        "title": "Phuket",
+        "detail": "Island beaches in Thailand",
+        "href": "/hotels?city=Phuket&country=TH",
+        "city": "Phuket",
+        "country": "TH",
+        "exactEditorial": "/images/cities/phuket.jpg"
+      },
+      {
+        "title": "Singapore",
+        "detail": "Marina Bay and city stays",
+        "href": "/hotels?city=Singapore&country=SG",
+        "city": "Singapore",
+        "country": "SG",
+        "exactEditorial": "/images/cities/singapore.jpg"
+      },
+      {
+        "title": "Andaman",
+        "detail": "Andaman Islands, India",
+        "href": "/hotels?city=Andaman&country=IN",
+        "city": "Andaman",
+        "country": "IN",
+        "exactEditorial": "/images/cities/andaman.jpg"
       }
     ]
   },
