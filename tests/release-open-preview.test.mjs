@@ -37,12 +37,12 @@ import {assertInvocation,assertPostMergeChecks,evaluate} from "../scripts/releas
 import {assertOwnerMergedTree} from "../scripts/release-policy.mjs";
 {
 const repo="p13780811-debug/GTH-tour-travels-booking",owner=repo.split("/")[0],a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),t="d".repeat(40),version="12345678-1234-1234-1234-123456789abc";
-const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789",GTH_MANUAL_SUPABASE_EXCEPTION:"",GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION:""});
+const env=()=>({GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"workflow_dispatch",GITHUB_ACTOR:owner,GITHUB_TRIGGERING_ACTOR:owner,GITHUB_WORKFLOW_REF:repo+"/.github/workflows/gth-reusable-cloudflare-release.yml@refs/heads/main",GITHUB_SHA:a,GITHUB_WORKFLOW_SHA:a,GTH_MANUAL_TARGET:b,GTH_MANUAL_BASELINE_RUN:"123",GTH_MANUAL_AUTO_RELEASE:"false",GITHUB_RUN_ID:"789",GTH_MANUAL_SUPABASE_EXCEPTION:""});
 test("owner manual dispatch accepts blank target and baseline with auto-release off, no preview required",()=>{
  assert.doesNotThrow(()=>assertInvocation(env(),"release"));
  assert.doesNotThrow(()=>assertInvocation({...env(),GTH_MANUAL_TARGET:"",GTH_MANUAL_BASELINE_RUN:""},"release"));
  assert.throws(()=>assertInvocation({...env(),GITHUB_ACTOR:"other",GTH_MANUAL_AUTO_RELEASE:"true"},"release"));
- for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GITHUB_REF","refs/heads/other"],["GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION","invalid"]]){
+ for(const [k,v] of [["GITHUB_ACTOR","other"],["GITHUB_TRIGGERING_ACTOR","other"],["GITHUB_EVENT_NAME","push"],["GTH_MANUAL_TARGET","main"],["GITHUB_WORKFLOW_SHA",b],["GITHUB_REF","refs/heads/other"],["GTH_MANUAL_SUPABASE_EXCEPTION","invalid"]]){
   assert.throws(()=>assertInvocation({...env(),[k]:v},"release"));
  }
 });
@@ -64,7 +64,17 @@ test("owner two-parent merge accepts base advancement while preserving reviewed 
   assert.throws(()=>assertOwnerMergedTree(invalid));
  }
 });
-const post=()=>({target:a,checks:[{name:"static",id:1,head_sha:a,status:"completed",conclusion:"success"}],runs:[{id:2,name:"GTH Production Check",head_sha:a,event:"push",status:"completed",conclusion:"success"}],paths:["src/app/page.tsx"]});
+const post=()=>({target:a,checks:[{name:"static",id:1,head_sha:a,status:"completed",conclusion:"success"}],runs:["GTH Production Check","GTH Hybrid Real Estate Security"].map((name,i)=>({id:i+2,name,head_sha:a,event:"push",status:"completed",conclusion:"success"})),paths:["src/app/page.tsx"]});
+test("drift IDs require unique exact positive safe integers and both push gates",()=>{
+ for(const v of ["0","01","1,","1,,2",",1","2,2","1, 2","1e3","-2","9007199254740992","2\n"]){
+  assert.throws(()=>assertInvocation({...env(),GTH_MANUAL_SUPABASE_EXCEPTION:v},"release"),/Invalid Supabase/);
+ }
+ for(const index of [0,1]){
+  const f=post();
+  f.runs[index].event="schedule";
+  assert.throws(()=>assertPostMergeChecks(f),/Missing successful post-merge/);
+ }
+});
 test("only exact approved Supabase history drift without migration changes may be excluded",()=>{
  const f=post();f.exception="3";f.checks.push({name:"Supabase Preview",id:3,app:{name:"Supabase"},head_sha:a,status:"completed",conclusion:"failure",output:{summary:String.fromCharCode(96,96,96)+"\nRemote migration versions not found in local migrations directory.\n"+String.fromCharCode(96,96,96)}});
  assert.doesNotThrow(()=>assertPostMergeChecks(f));
@@ -101,7 +111,7 @@ test("owner single-click release verifies cumulative app changes and baseline wi
   map.set("commits/"+head+"/check-runs?per_page=100&filter=latest",full("check_runs",[{name:"build",head_sha:head,status:"completed",conclusion:"success"}]));
  }
  for(const head of [app,control]){
-  map.set("actions/runs?head_sha="+head+"&per_page=100",full("workflow_runs",[run(20,"ci",head,"push","GTH Production Check")]));
+  map.set("actions/runs?head_sha="+head+"&per_page=100",full("workflow_runs",[run(20,"ci",head,"push","GTH Production Check"),run(21,"ci",head,"push","GTH Hybrid Real Estate Security")]));
   map.set("commits/"+head+"/check-runs?per_page=100&filter=latest",full("check_runs",[{name:"build",head_sha:head,status:"completed",conclusion:"success"}]));
  }
  const get=key=>{if(!map.has(key))throw Error("Missing fixture: "+key);return map.get(key)};
@@ -151,10 +161,13 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  targetCheckInventory.total_count=targetChecks.length;
  controlCheckInventory.total_count=controlChecks.length;
  e.GTH_MANUAL_TARGET=app;
- e.GTH_MANUAL_SUPABASE_EXCEPTION="201";
- e.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION="202";
+ e.GTH_MANUAL_SUPABASE_EXCEPTION="202,201";
  assert.equal(evaluate(args).authorized,"true");
- e.GTH_MANUAL_CONTROL_SUPABASE_EXCEPTION="203";
+ e.GTH_MANUAL_SUPABASE_EXCEPTION="201,202,203";
+ assert.throws(()=>evaluate(args),/not found on target or control/);
+ e.GTH_MANUAL_SUPABASE_EXCEPTION="201,202";
+ assert.equal(evaluate(args).authorized,"true");
+ e.GTH_MANUAL_SUPABASE_EXCEPTION="201,203";
  assert.throws(()=>evaluate(args),/Post-merge check failed: Supabase Preview \(202\)/);
  assert.throws(()=>evaluate({...args,env:{...e,GITHUB_ACTOR:"other"}}));
  assert.throws(()=>evaluate({...args,env:{...e,GTH_MANUAL_TARGET:b}}));

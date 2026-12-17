@@ -4,7 +4,6 @@ on:
     branches: [main, infra/cloudflare-preflight-20261125]
     paths:
       - '.github/workflows/cloudflare-build-probe.yml'
-      - 'scripts/release-*.mjs'
       - 'scripts/cloudflare-*.mjs'
       - 'next.config.ts'
       - 'src/**'
@@ -12,8 +11,6 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tests/mobile-app-install.test.mjs'
-      - 'tests/release-open-preview.test.mjs'
-      - 'tests/release-policy.test.mjs'
   push:
     branches: [infra/cloudflare-preflight-20261125]
     paths:
