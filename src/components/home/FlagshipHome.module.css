@@ -1128,8 +1128,8 @@
 }
 :global(html.dark) .site .heroStage {
   --home-dock-ink:var(--gth-silver);
-  --home-dock-tint:color-mix(in srgb,var(--gth-silver) 18%,transparent);
-  --home-dock-shine:color-mix(in srgb,var(--gth-silver) 32%,transparent);
+  --home-dock-tint:color-mix(in srgb,var(--gth-navy-deep) 74%,transparent);
+  --home-dock-shine:color-mix(in srgb,var(--gth-silver) 10%,transparent);
   --home-dock-field:color-mix(in srgb,var(--gth-navy-deep) 72%,var(--gth-silver));
 }
 .marketHero {
@@ -1235,6 +1235,14 @@
 .marketHero :is(a,button):focus-visible,.marketSection :is(a,button):focus-visible,.dockSurface :is(a,button,input,select):focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 @media(max-width:767px) {
   .marketHero { height:300px; min-height:0; }
+  /* Pair the saved-search action with currency without touching the hosted widget. */
+  .dockSurface :global(#home-stays-panel) form[action="/home-search"] { row-gap:6px; }
+  .dockSurface :global(#home-stays-panel) form[action="/home-search"] [role="alert"] { grid-column:1/-1; }
+  .dockSurface :global(#home-stays-panel) form[action="/home-search"] .marketGold {
+    grid-column:span 1;
+    min-width:0;
+    padding-inline:6px;
+  }
   .marketHeroContent { padding:8px 16px 0; gap:5px; }
   .marketHeroCopy { padding:2px 12px 0 0; }
   .marketHeroCopy .brand { font-size:43px; margin:0 0 5px; }
