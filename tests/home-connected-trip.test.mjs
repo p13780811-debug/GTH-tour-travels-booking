@@ -32,18 +32,20 @@ test("arrival guides use exact airports, no invented origin or inferred flight d
  assert.equal(flightHref("XXX"),null);
  assert.equal(arrivalTransfer({...base,adults:"10"}),null);
 });
-test("four guide rails keep six distinct local image files, including guide-only Darjeeling",()=>{
+test("four guide rails keep six distinct local image files, each with an exact stay destination",()=>{
  const rows=JSON.parse(readFileSync("src/components/home/homepage-visual-library.json","utf8"));
  const hashes=new Set();
  for(const id of ["india","beach","mountains","island"]){
   const {cards}=rows.find(row=>row.id===id);
   assert.equal(new Set(cards.map(c=>c.city)).size,6);
   for(const card of cards){
+   assert.equal(findHotelDestination(card.city,card.country)?.[0],card.city);
    assert.match(card.href,/^(?:\/destinations\/|#guide-)/);
    hashes.add(createHash("sha256").update(readFileSync("public"+card.exactEditorial)).digest("hex"));
   }
  }
  assert.equal(hashes.size,24);
- assert.equal(findHotelDestination("Darjeeling","IN"),undefined);
+ assert.equal(findHotelDestination("Darjeeling","IN")[2],"ChIJuwH1TGUu5DkRKnDUeVlVdUE");
+ assert.equal(findHotelDestination("Port Blair","IN"),undefined);
  assert.equal(findHotelDestination("London","CA"),undefined);
 });

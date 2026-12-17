@@ -1,7 +1,7 @@
 import {cleanHotelDestination,resolveHotelRoute,type HotelRouteIntent,type HotelRouteResolution} from "./hotel-routing";
 
 /** Public destination identifiers. First four preserve the existing reviewed baseline.
- * Remaining records transcribed from owner-provided hosted booking results on 2026-12-14.
+ * Additional records transcribed from owner-provided hosted booking results.
  * No rates, dates, credentials or room availability are stored here. Area IDs such
  * as Goa, Bali and Maldives are not interchangeable with their constituent cities.
  */
@@ -42,6 +42,21 @@ export const HOTEL_DESTINATIONS = [
   ["Barcelona","ES","ChIJ5TCOcRaYpBIRCmZHTz37sEQ"],
   ["Auckland","NZ","ChIJ--acWvtHDW0RF5miQ2HvAAU"],
   ["Cape Town","ZA","ChIJ1-4miA9QzB0Rh6ooKPzhf2g"],
+  // Owner-supplied White Label destination links, 2026-12-18.
+  ["Darjeeling","IN","ChIJuwH1TGUu5DkRKnDUeVlVdUE"],
+  ["Agra","IN","ChIJ2UEvfIUNdDkRQjtSqTjvSng"],
+  ["Manali","IN","ChIJP9A_FgiHBDkRzXZQvg6oKYE"],
+  ["Shimla","IN","ChIJZ25d4-N4BTkRt1Sf__Z_fh8"],
+  ["Munnar","IN","ChIJbZoJTXmZBzsRDH48VeVQMgY"],
+  ["Ooty","IN","ChIJjdfztYS9qDsRQj8-yRTbmxc"],
+  ["Srinagar","IN","ChIJ78XjhlaF4TgRxgXjwXxLJGY"],
+  ["Kovalam","IN","ChIJZewZCgmlBTsRrGK3wFsxf7Y"],
+  ["Andaman and Nicobar Islands","IN","ChIJ8w9lKw-gZDARLMv8SFYFgM4"],
+  ["Lakshadweep","IN","ChIJPZfkymXNnzsRqukshBZ0vRc"],
+  ["Colombo","LK","ChIJA3B6D9FT4joRjYPTMk0uCzI"],
+  ["Accra","GH","ChIJc6e3soSQ3w8R0y0OZdhO0b4"],
+  ["Tbilisi","GE","ChIJa2JP5tcMREARo25X4u2E0GE"],
+  ["Bratislava","SK","ChIJl2HKCjaJbEcRaEOI_YKbH2M"],
 ] as const;
 const aliases:Readonly<Record<string,string>>={bangalore:"bengaluru",bombay:"mumbai",calcutta:"kolkata",cochin:"kochi"};
 function destinationKey(value:string){const key=value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();return Object.hasOwn(aliases,key)?aliases[key]:key;}
