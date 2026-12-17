@@ -56,7 +56,9 @@ test("server-only provider, protected refresh, cache-only public UI, and reviewe
   assert.match(route,/timingSafeEqual/);assert.match(route,/confirmFreeTier!==true/);
   assert.doesNotMatch(route.split("export async function GET")[1].split("function owner")[0],/refreshSports|fetch\(/);
   assert.match(hub,/upcomingStadiumEvents/);assert.match(hub,/guardedRefresh\(Boolean\(provider\)/);
-  assert.match(ui,/no scores or odds are invented/);
+  assert.match(ui,/Fixtures from the reviewed event calendar/);
+  assert.match(ui,/m\.scores\.length===2/);
+  assert.doesNotMatch(ui,/\.insight|\.oddsUpdatedAt|\.oddsStale/);
   assert.match(hub,/eventHotelBookingHref/);assert.match(hub,/destinationFlightHref/);assert.match(hub,/transportMarketplaceHref/);
 });
 
