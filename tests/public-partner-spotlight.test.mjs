@@ -154,3 +154,20 @@ test("promotion targets reject spoofed providers, credentials, nested redirects 
  assert.equal(registry.campaignActive({startsAt:"invalid",endsAt:null},+start),false);
  assert.equal(registry.campaignActive({startsAt:start.toISOString(),endsAt:start.toISOString()},+start),false);
 });
+
+test("directory banners leave featured city photos and the flight search action unique",()=>{
+ const {resolveBanners}=load("src/lib/partners/resolve-banners.ts");
+ const {createMediaResolverSession}=load("src/lib/media/mediaFactory.ts");
+ const {resolveLocationPhoto}=load("src/lib/media/locationMedia.ts");
+ const session=createMediaResolverSession();
+ const primary=new Set();
+ for(const [city,country] of [["London","GB"],["Kolkata","IN"],["Singapore","SG"],["Tokyo","JP"],["New York","US"]]){
+  const photo=resolveLocationPhoto(session,city,{city,country});
+  assert.ok(photo);
+  primary.add(photo.identity);
+ }
+ const cards=resolveBanners("destinations",undefined,+start);
+ assert.equal(cards.length,5);
+ for(const card of cards)assert.ok(!primary.has(card.photo.identity));
+ for(const {campaign} of resolveBanners("travel",undefined,+start))assert.notEqual(campaign.cta,"Search flights");
+});

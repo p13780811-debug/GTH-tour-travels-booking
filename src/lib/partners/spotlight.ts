@@ -99,7 +99,7 @@ export function promotionEntry(id: BannerId, placement: Placement): string {
 export type BannerId=CampaignId|"trip-flight"|"aviasales"|"pickup"|"bookaway";
 export type Banner=Omit<Campaign,"id">&{id:BannerId};
 const extra:Banner[]=[
-  {...evergreen,id:"trip-flight",brand:"Trip.com",vertical:"Flights",headline:"Plan your next flight",cta:"Search flights",badge:"Booking partner",photo:["New York","US"],priority:15},
+  {...evergreen,id:"trip-flight",brand:"Trip.com",vertical:"Flights",headline:"Plan your next flight",cta:"Explore flight offers",badge:"Booking partner",photo:["New York","US"],priority:15},
   {...evergreen,id:"aviasales",brand:"Aviasales",vertical:"Flights",headline:"Mumbai to Kolkata",cta:"Compare fares",badge:"Booking partner",photo:["Kolkata","IN"],priority:16},
   {...evergreen,id:"pickup",brand:"Klook",vertical:"Airport transfers",headline:"Arrive in Singapore",cta:"Find airport pickup",badge:"Booking partner",photo:["Singapore","SG"],priority:17},
   {...evergreen,id:"bookaway",brand:"Bookaway",vertical:"Intercity bus",headline:"Bangkok to Chiang Mai",cta:"Explore buses",badge:"Booking partner",photo:["Bangkok","TH"],priority:18},
