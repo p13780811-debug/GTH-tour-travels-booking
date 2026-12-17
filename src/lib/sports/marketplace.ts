@@ -9,15 +9,15 @@ import {isSport,type Sport} from "./core";
 import type {PublicMatch} from "./hub";
 
 export const sportCopy:Record<Sport,{name:string;title:string;description:string}>={
-  cricket:{name:"Cricket",title:"Cricket fixtures, odds & match-day travel",description:"Explore IPL and international T20, ODI and Test cricket fixtures, cached market insights, official competition sources and cricket stadium travel."},
-  football:{name:"Football",title:"Football fixtures, odds & match-day travel",description:"Follow Premier League and Champions League fixtures, cached scores and market probabilities, official football ticket sources and stadium travel."},
-  tennis:{name:"Tennis",title:"Tennis tournament fixtures, odds & travel",description:"Explore ATP and WTA tournament fixtures, cached market insights, official Grand Slam ticket sources and travel planning. Venue details appear only when confirmed."}
+  cricket:{name:"Cricket",title:"Cricket fixtures, previews & match-day travel",description:"Explore IPL and international T20, ODI and Test cricket fixtures, venue guides, official competition sources and cricket stadium travel."},
+  football:{name:"Football",title:"Football fixtures, previews & match-day travel",description:"Follow Premier League and Champions League fixtures, recorded scores and match previews, official football ticket sources and stadium travel."},
+  tennis:{name:"Tennis",title:"Tennis tournament fixtures, previews & travel",description:"Explore ATP and WTA tournament fixtures, venue guides, official Grand Slam ticket sources and travel planning. Venue details appear only when confirmed."}
 };
 export type CollectionMode="sports"|"predictions"|Sport;
 export function collectionInfo(mode:CollectionMode){
   if(isSport(mode))return {...sportCopy[mode],path:"/sports/"+mode};
-  if(mode==="predictions")return {name:"Predictions",title:"Sports predictions & market probability insights",description:"Explore cached cricket, football and tennis market-implied probabilities, fixture analysis, official sources and match-day travel. No guaranteed predictions or fabricated scores.",path:"/predictions"};
-  return {name:"Sports",title:"Sports marketplace — fixtures, tickets & travel",description:"Discover cricket, football and tennis fixtures, cached odds and scores, 11 stadium guides, official ticket directories and connected hotels, flights and transfers.",path:"/sports"};
+  if(mode==="predictions")return {name:"Match research",title:"Match intelligence & pre-match analytics",description:"Read cricket, football and tennis previews, explore venue guides and plan match-day travel with official event sources.",path:"/predictions"};
+  return {name:"Sports",title:"Sports marketplace — fixtures, tickets & travel",description:"Discover cricket, football and tennis fixtures, recorded scores, 11 stadium guides, official ticket directories and connected hotels, flights and transfers.",path:"/sports"};
 }
 const absolute=(path:string)=>new URL(path,PRIMARY_ORIGIN).toString();
 function metadata(title:string,description:string,path:string):Metadata{
@@ -32,7 +32,7 @@ export function collectionMetadata(mode:CollectionMode):Metadata{
 export function matchMetadata(m:PublicMatch):Metadata{
   const city=m.links.city?" in "+m.links.city:"";
   const title=m.title+" — "+m.label+" match analysis"+city;
-  const description=m.title+" · "+m.start.slice(0,10)+city+". Review "+(m.insight&&m.status==="upcoming"?"cached market-implied probabilities":"available fixture information")+" and official ticket sources, venue guides and match-day travel. Not a betting guarantee.";
+  const description=m.title+" · "+m.start.slice(0,10)+city+". Explore fixture details, official ticket sources, venue guides and match-day travel.";
   return metadata(title,description,"/predictions/"+m.predictionSlug);
 }
 type Crumb={name:string;path:string};
@@ -53,7 +53,7 @@ export function matchSchema(m:PublicMatch){
   if(venue)event.location={"@type":"Place",name:venue.name,address:{"@type":"PostalAddress",addressLocality:venue.city,addressCountry:venue.countryCode}};
   if(m.sourceUrl&&validTicketDestination(m.sourceUrl))event.sameAs=m.sourceUrl;
   if(m.links.tickets.startsWith("https://")&&validTicketDestination(m.links.tickets))event.relatedLink=m.links.tickets;
-  return {"@context":"https://schema.org","@graph":[event,breadcrumbs([{name:"Predictions",path:"/predictions"},{name:m.title,path}])]};
+  return {"@context":"https://schema.org","@graph":[event,breadcrumbs([{name:"Match research",path:"/predictions"},{name:m.title,path}])]};
 }
 export function jsonLd(data:Record<string,unknown>){return safeStructuredData(data);}
 export function directories(scope?:Sport){

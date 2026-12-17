@@ -1,40 +1,34 @@
 import "server-only";
 import type {PublicMatch} from "./hub";
 
-export function entitled(metadata:unknown, now=Date.now()){
-  if(!metadata || typeof metadata!=="object" || !Object.hasOwn(metadata,"sports_vip_until"))return false;
-  const until=(metadata as Record<string,unknown>).sports_vip_until;
-  return typeof until==="number" && Number.isSafeInteger(until) && until<=253402300799 && until>Math.floor(now/1000);
+export function entitled(metadata:unknown,slug:string,now=Date.now()){
+  if(!metadata||typeof metadata!=="object"||!Object.hasOwn(metadata,"sports_research_passes"))return false;
+  const passes=(metadata as Record<string,unknown>).sports_research_passes;
+  if(!passes||typeof passes!=="object"||Array.isArray(passes)||!Object.hasOwn(passes,slug))return false;
+  const until=(passes as Record<string,unknown>)[slug];
+  return typeof until==="number"&&Number.isSafeInteger(until)&&until<=253402300799&&until>Math.floor(now/1000);
 }
 
-// Accept only private group request links. Group administrators must approve requests.
-export function alertChannels(telegram?:string,whatsapp?:string){
-  const channels=[];
-  if(telegram && /^https:\/\/t\.me\/\+[A-Za-z0-9_-]{12,64}$/.test(telegram))channels.push({name:"Telegram",href:telegram});
-  if(whatsapp && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{12,64}$/.test(whatsapp))channels.push({name:"WhatsApp",href:whatsapp});
-  return channels;
+export function freeChannel(handle=process.env.GTH_SPORTS_TELEGRAM_CHANNEL){
+  return handle && /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(handle) && !/bot$/i.test(handle)
+    ? "https://t.me/"+handle : null;
 }
 
-export function matchBrief(m:PublicMatch){
-  const notes=[m.title];
-  if(m.status==="upcoming" && m.insight && !m.oddsStale && m.oddsUpdatedAt!==null){
-    const [first,second]=[...m.insight.outcomes].sort((a,b)=>b.probability-a.probability);
-    if(first && second){
-      const gap=(first.probability-second.probability)*100;
-      notes.push(gap<0.1?"The top two market estimates are effectively level.":
-        first.name+" leads "+second.name+" by "+gap.toFixed(1)+" percentage points in the saved market estimates.");
-      notes.push(m.insight.books===1?"Only one complete market is available. There is no independent comparison.":
-        "Based on "+m.insight.books+" complete markets. The spread reflects prices, not a forecast of the winning margin.");
-    }
-  }
-  if(m.status==="upcoming"){
-    if(m.group==="cricket")notes.push("Check the toss and confirmed XI before assessing the chase. A change of opening pair can alter the powerplay.");
-    if(m.group==="football")notes.push("Compare the starting full-backs with the opposing wingers. Changes on either flank can shift the press.");
-    if(m.group==="tennis")notes.push("Check the court assignment and preceding match. A long previous session can push back first serve.");
-    if(m.dateOnly)notes.push("Only the date is confirmed. Check the organizer’s start time before arranging pickup.");
-  }else if(m.scores.length===2){
-    notes.push("Recorded score: "+m.scores.map(s=>s.name+" "+s.score).join(" · ")+(m.scoreStale?" (older snapshot)":""));
-  }
-  if(m.links.venue)notes.push("For "+m.links.venue+", confirm the entrance printed on your ticket and choose a return pickup outside the exit crowd.");
-  return notes;
+// Only a reviewed, fixture-specific edition can enable a pass. Never serialize the
+// edition into the public page or send it to the browser before authorization.
+export function researchEdition(match:PublicMatch,raw=process.env.GTH_SPORTS_RESEARCH_JSON){
+  if(!raw||raw.length>32000||match.group==="other"||match.status!=="upcoming")return null;
+  try{
+    const editions=JSON.parse(raw);
+    if(!editions||Array.isArray(editions)||!Object.hasOwn(editions,match.predictionSlug))return null;
+    const item=editions[match.predictionSlug];
+    if(item?.reviewed!==true||item.start!==match.start||!Array.isArray(item.notes)||!item.notes.length||item.notes.length>8)return null;
+    const notes:string[]=item.notes;
+    if(!notes.every(n=>typeof n==="string"&&n.trim().length>=20&&n.length<=1200&&!/[<>\p{Cc}]|https?:|\b(?:odds|bookie|betting|wager|tips|win[- ]rate)\b/iu.test(n)))return null;
+    if(typeof item.source!=="string"||item.source.length>500)return null;
+    const source=new URL(item.source);
+    if(source.protocol!=="https:"||source.username||source.password||source.port||source.search||source.hash||
+      !/^(www\.)?(icc-cricket\.com|iplt20\.com|premierleague\.com|uefa\.com|atptour\.com|wtatennis\.com|wimbledon\.com)$/.test(source.hostname))return null;
+    return {notes,source:source.href};
+  }catch{return null;}
 }
