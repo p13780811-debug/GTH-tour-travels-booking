@@ -63,7 +63,7 @@ export default function ArrivalPlan(){
     </form>
     {error&&<p role="alert">{error}</p>}
     {temporary&&<p role="status">Storage unavailable. Changes apply to this page only.</p>}
-    {trip&&<article className="space-y-2 py-4" aria-label="Saved trip">
+    {trip&&<article className="gth-glass mt-3 space-y-2 rounded-2xl px-4 py-4" aria-label="Saved trip">
       <h3 className="font-semibold">{trip.city}, {trip.country} · {trip.checkin} – {trip.checkout} · Adults {trip.adults} · Rooms {trip.rooms} · {trip.currency}</h3>
       <ol className="list-decimal pl-5">
         {airport&&<li><a className={hrefClass} href={"/travel/airports/"+airport.code.toLowerCase()}>{airport.code} airport guide</a> · {airport.name}. Confirm your terminal on your ticket.</li>}
