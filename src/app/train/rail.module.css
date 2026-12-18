@@ -1,0 +1,39 @@
+.stage > main { min-height:auto; }
+.stage > main > div { display:flex; flex-direction:column; padding-bottom:0; }
+.stage header { order:-2; position:relative; isolation:isolate; display:flex; align-items:flex-end; min-height:clamp(14rem,24vw,21rem); padding:1.25rem 1.25rem 4rem; margin-top:1rem; border-radius:1.75rem; overflow:hidden; background:var(--card); }
+.stage header figure { display:block; position:absolute; inset:0; z-index:-1; aspect-ratio:auto; max-height:none; }
+.stage header > div, .stage nav[aria-label="Connected travel search"], .stage section[aria-label="Journey search"], .content .caption {
+  border:1px solid var(--border);
+  border-radius:1.25rem;
+  background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 89%,transparent);
+  color:var(--text);
+  backdrop-filter:blur(16px) saturate(135%);
+  box-shadow:var(--shadow);
+}
+.stage header > div { padding:1rem; }
+.stage header h1 { font-size:clamp(1.5rem,3.6vw,3rem); }
+.stage header p:first-child { color:var(--text-soft); }
+.stage nav[aria-label="Connected travel search"] { order:-1; margin:-3rem 1rem 0; flex-wrap:nowrap; overflow:auto; padding:.65rem; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.stage nav a { flex:none; }
+.stage section[aria-label="Journey search"] { margin:0 1rem 1rem; border-top-left-radius:0; border-top-right-radius:0; position:relative; z-index:1; }
+.stage nav[aria-label="Transport page navigation"] { order:2; }
+.stage details { order:3; }
+.content { width:min(100% - 2rem,77rem); margin-inline:auto; color:var(--text); }
+.banner,.sight,.pass { position:relative; overflow:hidden; border-radius:1.25rem; border:1px solid var(--border); color:var(--text); }
+.banner,.sight { display:flex; align-items:end; padding:.8rem; aspect-ratio:2; min-height:11rem; }
+.sight { aspect-ratio:4/5; }
+.content .caption { position:relative; padding:.65rem .9rem; border-radius:.9rem; }
+.content small { display:block; font-weight:600; letter-spacing:.09em; text-transform:uppercase; font-size:.68rem; }
+.content strong { display:flex; gap:.5rem; align-items:center; font-size:1.1rem; line-height:1.2; margin-top:.2rem; }
+.pass { display:flex; flex-direction:column; }
+.pass img { width:100%; aspect-ratio:16/9; object-fit:cover; }
+.pass span { padding:1rem; font-size:.875rem; }
+.pass strong { margin-bottom:.5rem; }
+.pass b { display:flex; align-items:center; gap:.5rem; margin:auto 1rem 0; padding-block:.8rem; border-top:1px dashed var(--border); font-size:.9rem; }
+.pass b svg:last-child { margin-inline-start:auto; }
+@media(max-width:639px) {
+  .stage header { padding:.75rem .75rem 3.75rem; }
+  .stage header p:last-child { display:none; }
+  .stage nav[aria-label="Connected travel search"],.stage section[aria-label="Journey search"] { margin-inline:0; }
+}

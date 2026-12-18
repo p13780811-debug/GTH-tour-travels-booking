@@ -1,3 +1,5 @@
+import {RailDiscovery,RailSights} from "./RailDiscovery";
+import styles from "./rail.module.css";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import type { Metadata } from "next";
 import FlagshipTransportPage from "@/components/travel/FlagshipTransportPage";
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 
 export default function TrainPage() {
   return <>
-    <FlagshipTransportPage mode="train" railOnly/>
+    <div className={styles.stage}><FlagshipTransportPage mode="train" railOnly/></div>
+    <RailDiscovery/>
     <JourneyGallery mode="train"/>
+    <RailSights/>
   </>;
 }
