@@ -53,9 +53,10 @@ test("public capability proof is server-rendered semantic HTML with grounded fea
 test("no fake live metrics, provider guarantees, security internals or new database load",()=>{
  assert.doesNotMatch(proof,/100% ISR|sub.50|verified active paths|185,000|185000|12,000|12000|perfect score|guaranteed booking|guaranteed results/i);
  assert.doesNotMatch(proof,/service[_-]role|SUPABASE|secret|NEXT_PUBLIC_|access[_-]token|database shard|API key/i);
- assert.match(proof,/final price, availability and checkout/);
+ assert.match(proof,/Check current prices and availability with the booking provider/);
  assert.match(proof,/confirm deadlines and eligibility with the issuing authority/);
- assert.match(home,/property research and public tender opportunities/);
+ assert.match(home,/property research, public tender opportunities and events/);
+ assert.match(read("src/lib/seo/brand-copy.ts"),/research property, find public tenders/);
 });
 
 test("capability surfaces inherit central Day/Night tokens outside the approved cinematic hero",()=>{

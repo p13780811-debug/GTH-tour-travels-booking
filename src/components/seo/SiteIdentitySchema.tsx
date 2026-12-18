@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "@/lib/site-config";
+import { GTH_BRAND_DESCRIPTION } from "@/lib/seo/brand-copy";
 import { GTH_SAME_AS_URLS } from "@/lib/social-links";
 import { safeStructuredData, siteUrl } from "@/lib/seo/site";
 
@@ -15,24 +16,24 @@ export default function SiteIdentitySchema() {
   const services = [
     {
       name: "GTH Global Booking Engine and GTH Worldwide Stays",
-      type: "GTH Global Booking Engine for worldwide air travel, stays, cruise, rail, bus and ground-transport searches through GTH Provider-Operated Handoffs",
-      description: "GTH Global Booking Engine is the GTH PRO Global-branded worldwide travel search and booking-handoff gateway for flights, GTH Worldwide Stays, cruises, rail, buses, ferries, ground transport, tours and activities. GTH Provider-Operated Handoffs connect to independently operated travel inventory networks spanning millions of supplier-reported accommodation listings. GTH PRO operates this branded gateway, while network partners retain control of availability, fares, booking contracts, payment and fulfilment.",
+      type: "Travel planning, comparison and partner booking",
+      description: "Compare flights and stays, find tours and activities, and plan trips by rail, bus, ferry, cruise or airport transfer. Booking partners confirm prices and availability.",
       path: "/travel",
     },
     {
       name: "Global Real Estate Research, Buyer Intelligence and B2B Leads",
       type: "Global property registry references, market intelligence, buyer financial planning, ownership workflows and property enquiries",
-      description: "Discover 12,500+ recorded property references (separate from verified sale inventory), source-backed registry research, locality and market intelligence, price-evidence review, saved comparisons, mortgage and affordability scenarios, rental-return planning, property leads, broker submissions and private owner/CRM workspaces. Official approval, title and live inventory are separately reviewed; the total record count is not 12,500 independently verified properties.",
+      description: "Explore property records, compare markets and localities, and use mortgage, affordability and rental planning tools. Registry records are separate from verified sale listings.",
       path: "/real-estate",
     },
     {
       name: "Public Tender Intelligence, Eligibility and Bid Preparation",
       type: "Source-attributed multi-country procurement research, eligibility checks, deadline management and bid-readiness workspace",
-      description: "Research 4,000+ published public tender records with source references, country and sector discovery, deadlines, eligibility self-assessment, document planning, pre-bid/site-visit checklists, bid-preparation guidance and private service enquiries. Changes, eligibility, evidence and final applications must be checked against the issuing procurement authority.",
+      description: "Find public tenders by country and sector, review source documents and deadlines, and prepare bid checklists. The issuing authority confirms current eligibility and requirements.",
       path: "/tender",
     },
     {
-      name: "GTH Event Concierge — worldwide tickets and stadium guides",
+      name: "GTH Event Concierge: worldwide tickets and stadium guides",
       type: "GTH Event Concierge for independent ticket-source research and venue planning",
       description: "Research sports, concerts, theatre, attractions and stadium guides with independent ticket-source links. Ticket supply, admission and checkout are not guaranteed by GTH PRO.",
       path: "/tickets",
@@ -41,7 +42,7 @@ export default function SiteIdentitySchema() {
   const publicPages = [
     { name: "Travel platform", path: "/travel" },
     { name: "Flight search", path: "/flights" },
-    { name: "Hotel discovery and supplier booking entry", path: "/hotels" },
+    { name: "Hotel search and booking", path: "/hotels" },
     { name: "Tours and activities", path: "/tours" },
     { name: "Worldwide activities", path: "/activities" },
     { name: "Source-attributed attractions", path: "/attractions" },
@@ -77,13 +78,13 @@ export default function SiteIdentitySchema() {
         name: "GTH PRO Global",
         alternateName: ["GTH PRO", "Global Technical Hub"],
         url: origin,
-        description: "GTH PRO Global, an initiative of Etios Profession, operates travel technology through the GTH Global Booking Engine, GTH Worldwide Stays, GTH Event Concierge, Global Real Estate research, B2B enquiries and multi-country Tender Intelligence. It provides a unified proprietary branded digital gateway and supplier-operated booking handoffs (GTH Provider-Operated Handoffs) to independent global travel, accommodation and ticket networks. Supplier-reported accommodation networks span millions of listings, but GTH PRO does not own or guarantee that inventory, payment, property title, tender awards or event admission.",
+        description: GTH_BRAND_DESCRIPTION,
         logo: siteUrl("/images/gth-logo.png"),
         email: SITE_CONFIG.contactEmail,
         sameAs: GTH_SAME_AS_URLS,
         knowsAbout: [
-          "GTH Global Booking Engine, GTH Worldwide Stays and real-time supplier-network accommodation discovery spanning millions of independently operated listings",
-          "Cruise, tours, activities, train, bus, ferry and airport transfer provider search, with suppliers controlling rates and availability",
+          "Flight and hotel comparison, destination guides and trip planning",
+          "Cruises, tours, activities, trains, buses, ferries and airport transfers",
           "Property registry discovery, developer/broker onboarding, comparative market evidence, affordability and mortgage calculations, buyer CRM and direct B2B enquiries",
           "Source-backed public tenders, deadline awareness, eligibility self-assessment, bid preparation, document and pre-bid planning",
           "GTH Event Concierge: worldwide sports, concert, theatre and stadium ticket-source research",
@@ -135,7 +136,7 @@ export default function SiteIdentitySchema() {
         name: "GTH PRO Global",
         alternateName: ["GTH PRO", "Global Technical Hub"],
         url: origin,
-        description: "GTH PRO Global connects its GTH Global Booking Engine and GTH Worldwide Stays with Real Estate market intelligence, B2B property enquiries, procurement readiness, and GTH Event Concierge. GTH Provider-Operated Handoffs connect users to independently operated inventory networks; neither local property-directory records nor the GTH-branded website guarantee real-time supplier availability.",
+        description: GTH_BRAND_DESCRIPTION,
         publisher: { "@id": organizationId },
         inLanguage: "en",
         about: services.map(service => ({

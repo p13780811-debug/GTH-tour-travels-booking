@@ -6,6 +6,9 @@ import ts from "typescript";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
+const brand={exports:{}};
+vm.runInNewContext(ts.transpileModule(read("src/lib/seo/brand-copy.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:brand.exports,module:brand},{timeout:2000});
+
 function identityGraph(){
  const file=read("src/components/seo/SiteIdentitySchema.tsx");
  const compiled=ts.transpileModule(file,{compilerOptions:{
@@ -18,6 +21,7 @@ function identityGraph(){
  vm.runInNewContext(ts.transpileModule(read("src/lib/social-links.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:social.exports,module:social},{timeout:2000});
  const fake={
   "@/lib/social-links":social.exports,
+  "@/lib/seo/brand-copy":brand.exports,
   "@/lib/site-config":{SITE_CONFIG:{contactEmail:"official@gthproglobal.com"}},
   "@/lib/seo/site":{
    siteUrl: path=>new URL(path,origin).toString(),
@@ -59,8 +63,10 @@ test("one Google-compliant identity graph exists in root HEAD and no duplicate a
  assert.deepEqual(organization.sameAs,["https://www.youtube.com/@GTHPROGlobal","https://www.instagram.com/official.gthpro/","https://www.linkedin.com/company/gthproglobal/","https://www.facebook.com/profile.php?id=61595252305427"]);
  assert.equal(graph["@graph"].filter(v=>v["@type"]==="Organization").length,1);
  assert.equal(organization.logo,"https://www.gthproglobal.com/images/gth-logo.png");
- for(const value of ["real estate","travel technology","tender"])
-  assert.match(organization.description.toLowerCase(),new RegExp(value));
+ assert.equal(organization.description,brand.exports.GTH_BRAND_DESCRIPTION);
+ assert.equal(website.description,organization.description);
+ assert.match(organization.description,/plan trips, research property, find public tenders and explore events/i);
+ assert.doesNotMatch(organization.description,/handoff|supplier-operated|aggregator|Etios Profession/i);
  assert.ok(website.hasPart.some(p=>p.url==="https://www.gthproglobal.com/verification"));
  for(const item of [...website.hasPart,...website.about]){
   assert.ok(item.url.startsWith("https://www.gthproglobal.com/"));
@@ -102,4 +108,20 @@ test("remove owner-unwanted house ad from homepage and shared footer without del
  assert.match(footer,/EcosystemFooter/);
  assert.match(read("src/lib/portfolio/projects.ts"),/thali-treats-palava/);
  assert.match(read("src/app/page.tsx"),/return <FlagshipHome \/>/);
+});
+
+test("cited landing pages lead with capabilities and keep visible operating disclosures separate",()=>{
+ const home=read("src/app/page.tsx"),about=read("src/app/about/page.tsx"),gateway=read("src/app/mega-aggregator/page.tsx");
+ for(const text of [home,about,gateway]){
+   assert.doesNotMatch(text,/third.party handoffs?|supplier.operated|provider.operated handoffs?|direct airline/i);
+   assert.match(text,/openGraph/);
+   assert.match(text,/twitter/);
+ }
+ assert.match(home,/description: "Plan your next trip/);
+ assert.match(about,/description: "Learn how GTH PRO Global/);
+ assert.match(about,/<section data-nosnippet=""[^>]*>[\s\S]*?Etios Profession/);
+ assert.match(about,/partner confirms the price and availability and handles payment, changes and refunds/);
+ assert.match(about,/href="\/affiliate-disclosure"/);
+ assert.match(gateway,/<GTHNetwork partners=\{partners\}/);
+ assert.match(read("src/components/sections/GTHNetwork.tsx"),/rel="noopener noreferrer sponsored"/);
 });

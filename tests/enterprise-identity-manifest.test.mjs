@@ -6,6 +6,9 @@ import ts from "typescript";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
+const brand={exports:{}};
+vm.runInNewContext(ts.transpileModule(read("src/lib/seo/brand-copy.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:brand.exports,module:brand},{timeout:2000});
+
 function buildGraph(){
   const source=read("src/components/seo/SiteIdentitySchema.tsx");
   const js=ts.transpileModule(source,{compilerOptions:{
@@ -18,6 +21,7 @@ function buildGraph(){
   vm.runInNewContext(ts.transpileModule(read("src/lib/social-links.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:social.exports,module:social},{timeout:2000});
   const modules={
     "@/lib/social-links":social.exports,
+    "@/lib/seo/brand-copy":brand.exports,
     "@/lib/site-config":{SITE_CONFIG:{contactEmail:"official@gthproglobal.com"}},
     "@/lib/seo/site":{
       siteUrl:p=>new URL(p,origin).toString(),
@@ -58,9 +62,10 @@ test("one factual Organization and WebSite graph accurately describes four audit
   const org=data["@graph"].find(n=>n["@type"]==="Organization");
   const site=data["@graph"].find(n=>n["@type"]==="WebSite");
   assert.ok(org&&site);
-  assert.match(org.description,/GTH Global Booking Engine/);
-  assert.match(org.description,/GTH Worldwide Stays|global travel/i);
-  assert.match(org.description,/millions of listings|millions of accommodation listings/i);
+  assert.equal(org.description,brand.exports.GTH_BRAND_DESCRIPTION);
+  assert.equal(site.description,org.description);
+  assert.match(org.description,/plan trips, research property, find public tenders and explore events/i);
+  assert.doesNotMatch(org.description,/million|inventory|handoff|supplier-operated/i);
   assert.doesNotMatch(JSON.stringify(data),/21,700|21k hotels/i);
   assert.match(JSON.stringify(data),/eligibility self-assessment/i);
   assert.match(JSON.stringify(data),/mortgage|affordability/i);
@@ -81,9 +86,10 @@ test("one factual Organization and WebSite graph accurately describes four audit
   }
   const serialized=JSON.stringify(data);
   assert.doesNotMatch(serialized,/aggregateRating|reviewCount|governmentAgency|taxID|founder|security certified|100% verified|service.role|SUPABASE_SERVICE_ROLE_KEY/i);
-  assert.match(org.description,/initiative of Etios Profession/);
-  assert.match(org.description,/supplier-operated booking handoffs/);
-  for(const brand of ["GTH Global Booking Engine","GTH Worldwide Stays","GTH Event Concierge","GTH Provider-Operated Handoffs"]){
+  assert.match(read("src/app/verification/page.tsx"),/initiative of Etios Profession/);
+  assert.match(read("src/app/affiliate-disclosure/page.tsx"),/set prices, process payments, issue bookings/);
+  assert.ok(items.some(s=>/Booking partners confirm prices and availability/.test(s.description)));
+  for(const brand of ["GTH Global Booking Engine","GTH Worldwide Stays","GTH Event Concierge"]){
     assert.match(serialized,new RegExp(brand));
   }
   const forbidden=/Nuitee|Aviasales|GetYourGuide|Ticketmaster|StubHub|Partnerize|CJ Affiliate|Amadeus|Travelpayouts|Klook|WeGoTrip|Tiqets|KKday/i;
