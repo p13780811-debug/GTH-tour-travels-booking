@@ -60,8 +60,8 @@ export default function GTHTransportSearchWidget({ mode, flightOnly = false, ini
       {invalidJourney && <p role="alert" className="mt-3 text-sm text-[var(--text)]">Check your journey details, choose a valid future date, and try again.</p>}
       {activeMode==="flight"?<form method="GET" action="/go/marketplace" className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <input type="hidden" name="mode" value="flights"/><input type="hidden" name="surface" value={pathname?.startsWith("/app")?"app":"web"}/>
-        <MarketplacePlaceField name="from" label="From" airport field={field} placeholder="City or airport"/>
-        <MarketplacePlaceField name="to" label="To" airport field={field} placeholder={initialDestination||"Destination city or airport"}/>
+        <MarketplacePlaceField name="from" label="From" airport worldwideAirport field={field} placeholder="City or airport"/>
+        <MarketplacePlaceField name="to" label="To" airport worldwideAirport field={field} placeholder={initialDestination||"Destination city or airport"}/>
         <label className="text-sm font-semibold">Departure date<input name="start" type="date" min={today} required className={field}/></label>
         <label className="text-sm font-semibold">Travelers<select name="people" defaultValue="1" className={field}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
         <button type="submit" className="gth-btn-gold inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-bold">Find flights <ArrowRight size={18}/></button>

@@ -153,11 +153,11 @@ export default function FlagshipTransportConsole({initialMode,headingClass,enabl
           {(requestedCurrency||requestedLocale)&&<p className="mb-3 text-xs text-[var(--text-soft)]" role="status">Requested preferences: {[requestedCurrency,requestedLocale].filter(Boolean).join(" · ")}. Confirm supported currency and language with the transport provider before booking.</p>}
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)] items-end gap-2 lg:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)_minmax(0,.8fr)_auto] lg:gap-3">
             <label className="grid min-w-0 gap-2 text-sm font-semibold">From
-              {mode==="train"?<RailStationInput name="from" label="Departure railway station" value={from} onValue={setFrom} stations={stations} className={field}/>:<GroundCityInput name="from" value={from} onValue={value=>{setFrom(value);setFromTerminal("");}} placeholder="Origin city" className={field}/>}
+              {mode==="train"?<RailStationInput name="from" label="Departure railway station" value={from} onValue={setFrom} stations={stations} className={field}/>:<GroundCityInput mode={mode} onTerminal={setFromTerminal} name="from" value={from} onValue={value=>{setFrom(value);setFromTerminal("");}} placeholder="Origin city" className={field}/>}
             </label>
             <button type="button" aria-label="Swap origin and destination" onClick={()=>{setFrom(to);setTo(from);setRailResults(false);setRailFallback(false);setFromTerminal("");setToTerminal("");setTerminalError(false);}} className={outline+" h-12 rounded-xl px-0"}><ArrowLeftRight size={18} aria-hidden="true"/></button>
             <label className="grid min-w-0 gap-2 text-sm font-semibold">To
-              {mode==="train"?<RailStationInput name="to" label="Arrival railway station" value={to} onValue={setTo} stations={stations} className={field}/>:<GroundCityInput name="to" value={to} onValue={value=>{setTo(value);setToTerminal("");}} placeholder="Destination city" className={field}/>}
+              {mode==="train"?<RailStationInput name="to" label="Arrival railway station" value={to} onValue={setTo} stations={stations} className={field}/>:<GroundCityInput mode={mode} onTerminal={setToTerminal} name="to" value={to} onValue={value=>{setTo(value);setToTerminal("");}} placeholder="Destination city" className={field}/>}
             </label>
             <label className="col-span-3 grid min-w-0 gap-2 text-sm font-semibold sm:col-span-2 lg:col-span-1">Departure
               <input type="date" name="date" value={date} onChange={e=>setDate(e.target.value)} min={date?localDate():undefined} required className={field}/>

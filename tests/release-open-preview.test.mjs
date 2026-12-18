@@ -195,3 +195,20 @@ test("single dispatch workflow keeps push disabled unless explicitly enabled and
  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner"));
  assert.match(workflow,/Confirm owner-reviewed preview version is still active \(automatic release only\)\n        if: github.event_name == 'push'/);
 });
+
+test("10021 evidence prints only recognized reasons and bounded Worker frames",()=>{
+ const operator=readFileSync(new URL("../scripts/cloudflare-release-pr273.mjs",import.meta.url),"utf8");
+ const source=operator.split("// BEGIN 10021 diagnostics\n")[1].split("// END 10021 diagnostics")[0];
+ const report=runInNewContext(source+"\nvalidationEvidence");
+ const code="[code: 10021]";
+ const cpu="Script startup exceeded CPU time limit";
+ assert.equal(report(cpu+" [code: 100210]"),"");
+ assert.equal(report(cpu+" [code: 10000]"),"");
+ assert.equal(report(cpu+" \x1b[31m"+code+"\x1b[0m"),"Cloudflare 10021: "+cpu+"; safe frames: none available");
+ assert.equal(report("startup "+code+" private detail\n::warning::hidden\n at private.js:1:2"),
+   "Cloudflare 10021: unclassified validation failure; safe frames: none available");
+ const trace=[code,"Uncaught TypeError: private binding"," at privateName (/private/path/cloudflare-worker.js:12:345)",
+  " at handler.mjs:10:45"," at handler.mjs:10:45"," at index.js:123456789:1",
+  " at worker.js:4:3?secret"," at worker.js:7:8"," at index.js:1:2"].join("\r\n");
+ assert.equal(report(trace),"Cloudflare 10021: Uncaught TypeError; safe frames: cloudflare-worker.js:12:345, handler.mjs:10:45, worker.js:7:8");
+});

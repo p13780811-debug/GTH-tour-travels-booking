@@ -89,7 +89,7 @@ export default async function StadiumPage({ params }: Props) {
       <MatchDayConcierge slug={venue.slug} name={venue.name} bookingUrl={safeHotelHandoff(venue)}/>
       <EventShockwave target={{kind:"stadium",id:venue.slug}}/>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="gth-glass rounded-2xl border border-[var(--border)] p-6">
+        <section id="venue-tickets" className="gth-glass rounded-2xl border border-[var(--border)] p-6">
           <h2 className="text-2xl font-bold">Events & official sources</h2>
           <p className="my-4 text-sm leading-6 text-[var(--text-soft)]">Confirm the venue, event date and ticket release in the organizer’s calendar. Follow the organizer’s approved ticket links.</p>
           <ExternalLink href={venue.schedule.url}>{venue.schedule.label}</ExternalLink>
@@ -149,7 +149,9 @@ export default async function StadiumPage({ params }: Props) {
       <section className="gth-glass mt-6 rounded-2xl border border-[var(--border)] p-6">
         <h2 className="text-2xl font-bold">Plan your trip</h2>
         <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">Explore stays in {venue.city}, flights to {flightCity} and airport transfers. Choose your dates and airport in each service, then check the journey to the venue.</p>
-        <nav aria-label="Plan your stadium trip" className="mt-4 flex flex-wrap gap-3">
+        <nav aria-label="Plan your stadium trip" className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link prefetch={false} className="gth-btn" href="/tickets/sports">Stadium tickets</Link>
+          <Link prefetch={false} className="gth-btn" href="/predictions">Free match previews</Link>
           <Link prefetch={false} href={"/hotels?" + new URLSearchParams({ view:"booking", city: venue.city, country: venue.countryCode })} className="gth-btn-gold inline-flex min-h-12 items-center rounded-xl px-4">Explore {venue.city} stays</Link>
           <Link prefetch={false} href={destinationFlightHref(flightCity)} className="gth-btn-gold inline-flex min-h-12 items-center rounded-xl px-4">Flights to {flightCity}</Link>
           <Link prefetch={false} href="/transfers" className="gth-btn-gold inline-flex min-h-12 items-center rounded-xl px-4">Choose airport transfer</Link>

@@ -11,7 +11,15 @@ const json=(value:unknown,status=200)=>Response.json(value,{status,headers});
 export async function GET(req:Request){
   const query=parseQuery(new URL(req.url).searchParams);
   if(!query)return json({error:"Invalid sports filters"},400);
-  try{return json(await getHub(query));}catch{return json({error:"Sports data unavailable"},503);}
+  try{
+    const data=await getHub(query);
+    return json({...data,matches:data.matches.map(m=>({
+      id:m.id,predictionSlug:m.predictionSlug,title:m.title,label:m.label,league:m.league,group:m.group,
+      home:m.home,away:m.away,start:m.start,dateOnly:m.dateOnly,status:m.status,source:m.source,
+      scores:m.scores,scoreUpdatedAt:m.scoreUpdatedAt,scoreStale:m.scoreStale,venueSlug:m.venueSlug,
+      sourceUrl:m.sourceUrl,links:m.links
+    }))});
+  }catch{return json({error:"Sports data unavailable"},503);}
 }
 function owner(req:Request){
   const secret=process.env.CRON_SECRET;

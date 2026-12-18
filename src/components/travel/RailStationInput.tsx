@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useId,useRef,useState,type KeyboardEvent} from "react";
-import {lookupRailStation,railStationLabel,railStationSuggestions,railStationValue,type RailStation} from "@/lib/travel/rail-stations";
+import {lookupRailStation,railOptionTitle,railStationLabel,railStationSuggestions,railStationValue,type RailStation} from "@/lib/travel/rail-stations";
 
 export default function RailStationInput({name,label,value,onValue,stations,className}:{
  name:"from"|"to";label:string;value:string;onValue:(value:string)=>void;stations:readonly RailStation[];className:string;
@@ -44,7 +44,7 @@ export default function RailStationInput({name,label,value,onValue,stations,clas
    {rows.map((s,i)=><li key={railStationValue(s)} id={id+"-"+i} role="option" aria-selected={i===index}
     onMouseDown={e=>e.preventDefault()} onClick={()=>choose(s)}
     className={"cursor-pointer rounded-md px-2 py-2 text-sm "+(i===index?"bg-[var(--bg-soft)]":"hover:bg-[var(--bg-soft)]")}>
-    <span className="block font-semibold">{railStationLabel(s)}</span>
+    <span className="block font-semibold">{railOptionTitle(s)}</span>
     {s.area&&<span className="block text-xs text-[var(--text-soft)]">{s.area}</span>}
    </li>)}
   </ul>}

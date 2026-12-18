@@ -129,8 +129,8 @@ export default function CarsPage() {
         <Link href="/transfers" className="underline">Airport Transfers</Link><Link href="/bus" className="underline">Bus</Link>
         <Link href="/train" className="underline">Rail</Link><Link href="/destinations" className="underline">Destinations</Link>
       </nav>
-      <p className="flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
-        <BadgeInfo size={17} className="mt-1 shrink-0"/> We may earn a commission. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link>.
+      <p data-nosnippet="" className="flex items-start gap-2 text-xs leading-6 text-[var(--text-soft)]">
+        <BadgeInfo size={17} className="mt-1 shrink-0"/> Partner widgets may earn GTH PRO an affiliate commission. <Link href="/affiliate-disclosure" className="underline">Affiliate disclosure</Link>.
       </p>
     </div>
     <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
