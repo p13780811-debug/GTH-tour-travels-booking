@@ -1,3 +1,6 @@
+import {Fragment} from "react";
+import ArrivalPlan from "./ArrivalPlan";
+import {TripProvider} from "./TripContext";
 import FlagshipDiscovery from "./FlagshipDiscovery";
 import HomepageRailArrows from "./HomepageRailArrows";
 import HomepageHero from "./HomepageHero";
@@ -126,8 +129,9 @@ export default function FlagshipHome() {
     <main className={styles.site} id="main-content">
       <ThemeToggle syncOnly />
       <a className={styles.skipLink} href="#pillars">Skip to platforms</a>
-      <HomepageHero countries={HOTEL_COUNTRIES} header={(
-        <header className={styles.topbar}>
+      <TripProvider>
+      <HomepageHero countries={HOTEL_COUNTRIES} key="marketplace-hero" header={(
+        <header key="home-header" className={styles.topbar}>
           <Link href="/" aria-label="GTH PRO homepage" className={styles.headerBrand}>
             <span className={styles.headerVideo}>
               <BrandVideo name="logo-motion" label="GTH PRO animated official logo" className={styles.headerVideoMedia} controls={false} loop={true} />
@@ -147,11 +151,12 @@ export default function FlagshipHome() {
           </nav>
         </header>
       )} brand={(
-          <h1 className={styles.brand} id="flagship-heading" aria-label="GTH PRO">
+          <Fragment key="home-brand"><h1 className={styles.brand} id="flagship-heading" aria-label="GTH PRO">
             <span className={styles.brandSilver}>GTH</span>
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
-          </h1>
+          </h1></Fragment>
       )}/>
+      <ArrivalPlan />
       <CampaignRail />
       <div className={styles.marketSection}><HomepagePhotoRail kind="hotel"/></div>
       <SpotlightBanner />
@@ -159,6 +164,7 @@ export default function FlagshipHome() {
       <TrendingBento />
       <SplitPromos />
       <FlagshipDiscovery reserved={[...homepageVisualAssets,...pillars.map(pillar=>pillar.image)]} />
+      </TripProvider>
       <div className="gth-master-home">
       <section className={styles.intelligenceSection} aria-labelledby="home-intelligence">
         <div className={styles.intelligenceIntro}>

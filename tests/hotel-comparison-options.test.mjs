@@ -142,7 +142,7 @@ test("reviewed Dubai city prediction extends the existing static primary handoff
  assert.doesNotMatch(source,/\bfetch\s*\(|NUITEE_PRODUCTION_API_KEY|supabase|sdk\.umd\.js/i);
 });
 
-test("explicit marketplace catalogue routes all 36 reviewed destinations directly, without changing legacy links",()=>{
+test("explicit marketplace catalogue routes all reviewed destinations directly, without changing legacy links",()=>{
  const party=[{adults:2,children:[6]},{adults:1,children:[]}];
  for(const [city,country,placeId] of reviewed.HOTEL_DESTINATIONS){
   const result=search({city,country,catalogue:"1",checkin:"2026-12-17",checkout:"2026-12-18",currency:"INR",occupancies:btoa(JSON.stringify(party))});
