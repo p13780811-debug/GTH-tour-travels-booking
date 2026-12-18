@@ -15,27 +15,24 @@ function SearchBar({currency,onFailure}:{currency:string;onFailure:()=>void}){
  const [ready,setReady]=useState(false);
  useEffect(()=>{
   const node=root.current;if(!node)return;
-  let live=true,started=false,failed=false,timer=0;
+  let live=true,failed=false,timer=0;
   const fail=()=>{if(live&&!failed){failed=true;window.clearTimeout(timer);onFailure();}};
   const hasControls=()=>Boolean(node.querySelector("input:not([type=hidden])")&&node.querySelector("button"));
   const markReady=()=>{if(live&&!failed&&hasControls()){setReady(true);window.clearTimeout(timer);}};
   const observe=new MutationObserver(markReady);
   observe.observe(node,{childList:true,subtree:true});
-  const start=()=>{
-   if(started||!live)return;started=true;
-   timer=window.setTimeout(fail,25000);
-   void loadNuiteeSdk("SearchBar").then(async sdk=>{
-    if(!live||failed)return;
-    initializeNuiteeSdk(sdk);
-    const color=getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
-    await sdk.SearchBar.create({selector:"#"+id,deepLinkParams:new URLSearchParams({language:"en",currency}).toString(),labelsOverride:{searchAction:"Search",placePlaceholderText:"City, airport or hotel destination"},...(/^#[0-9a-f]{6}$/i.test(color)?{primaryColor:color}:{})});
-    if(!live||failed)return;
-    markReady();
-   }).catch(fail);
-  };
-  const visible=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){visible?.disconnect();start();}});
-  if(visible)visible.observe(node);else start();
-  return ()=>{live=false;visible?.disconnect();window.clearTimeout(timer);observe.disconnect();node.replaceChildren();};
+  // Mounting already requires an explicit click. Do not wait for scrolling
+  // before starting the SDK or the fallback timeout.
+  timer=window.setTimeout(fail,25000);
+  void loadNuiteeSdk("SearchBar").then(async sdk=>{
+   if(!live||failed)return;
+   initializeNuiteeSdk(sdk);
+   const color=getComputedStyle(document.documentElement).getPropertyValue("--gold").trim();
+   await sdk.SearchBar.create({selector:"#"+id,deepLinkParams:new URLSearchParams({language:"en",currency}).toString(),labelsOverride:{searchAction:"Search",placePlaceholderText:"City, airport or hotel destination"},...(/^#[0-9a-f]{6}$/i.test(color)?{primaryColor:color}:{})});
+   if(!live||failed)return;
+   markReady();
+  }).catch(fail);
+  return ()=>{live=false;window.clearTimeout(timer);observe.disconnect();node.replaceChildren();};
  },[id,currency,onFailure]);
  return <div className="relative w-full min-w-0 max-w-full overflow-visible">
   {!ready&&<p role="status" className="text-sm text-[var(--text-soft)]">Loading worldwide hotel search…</p>}
@@ -67,6 +64,9 @@ export default function WorldwideStayWidget({fallback,fallbackKind="saved",initi
  const [localCurrency,setLocalCurrency]=useState(hotelCurrency(initialCurrency));
  const currency=hotelCurrency(onCurrencyChange?initialCurrency:localCurrency);
  const [inline,setInline]=useState(false);
+ const [hydrated,setHydrated]=useState(false);
+ // The static app shell can paint before React has attached click handlers.
+ useEffect(()=>setHydrated(true),[]);
  const [mode,setMode]=useState<"worldwide"|"saved">(initialMode);
  const [failed,setFailed]=useState(false);
  // A slow SDK failure must not close an active hosted search.
@@ -88,7 +88,7 @@ export default function WorldwideStayWidget({fallback,fallbackKind="saved",initi
   {(mode==="worldwide"||fallbackKind==="saved")&&<div className="gth-glass flex min-w-0 flex-wrap items-center gap-3 rounded-2xl p-3"><span className="w-full text-sm font-semibold">City, airport, neighbourhood or hotel</span><WorldwideBookingLink currency={currency} primary={mode==="saved"} onPanelChange={panelChanged}/></div>}
   {mode==="worldwide"&&<div className="flex flex-wrap items-center gap-3 text-sm">
    {fallbackKind==="saved"&&fallback&&<button type="button" className="gth-btn min-h-11 px-3" onClick={()=>setMode("saved")}>Search saved destinations</button>}
-   <button type="button" aria-expanded={inline} className="min-h-11 underline underline-offset-4" onClick={()=>setInline(value=>!value)}>{inline?"Close inline search":"Use inline search"}</button>
+   <button type="button" aria-expanded={inline} disabled={!hydrated} className="min-h-11 underline underline-offset-4 disabled:opacity-60" onClick={()=>setInline(value=>!value)}>{inline?"Close inline search":"Use inline search"}</button>
   </div>}
   {mode==="worldwide"&&inline&&<SearchBar key={currency} currency={currency} onFailure={handleFailure}/>}
   {failed&&mode==="saved"&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search did not load. Open the booking site to search any supported destination.</p>}
