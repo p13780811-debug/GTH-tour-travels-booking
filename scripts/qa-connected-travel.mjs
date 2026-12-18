@@ -62,6 +62,8 @@ const route=async r=>{
 async function waitForHotelFallback(page){
  const surface=page.locator('[data-gth-travel-hotel-supplier="direct"]');
  await surface.waitFor({state:"visible"});
+ const inline=surface.getByRole("button",{name:"Use inline search",exact:true});
+ if(!await surface.locator('[data-gth-travel-stay-search="true"]').count())await inline.click();
  await surface.locator('[data-gth-worldwide-stay-search="true"], [data-gth-travel-stay-search="true"]').first().waitFor({state:"attached"});
  await surface.evaluate(el=>{
   const target=el.querySelector('[data-gth-worldwide-stay-search="true"]')||el;

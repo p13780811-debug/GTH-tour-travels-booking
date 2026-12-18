@@ -70,7 +70,12 @@ test("worldwide hosted search remains a one-click, currency-preserving alternati
   assert.ok(match,"genuine hosted link visible in both widget modes");
   assert.match(html,/aria-haspopup="dialog"[^>]*>Search stays worldwide/);
   assert.doesNotMatch(html,/<iframe/,"no supplier page fetch before interaction");
-  if(mode==="worldwide")assert.ok(match.index<html.indexOf("data-gth-worldwide-stay-search"));
+  if(mode==="worldwide"){
+   assert.doesNotMatch(html,/data-gth-worldwide-stay-search/,"inline SDK requires explicit interaction");
+   assert.ok(match.index<html.indexOf("Use inline search"));
+   assert.ok(match.index<html.indexOf("Search saved destinations"));
+   assert.ok(html.indexOf("Search stays worldwide")<match.index);
+  }
   const url=new URL(match[1].replaceAll("&amp;","&"));
   assert.equal(url.href,routing.hotelWhiteLabelSearchUrl("GBP"));
   assert.equal(url.searchParams.has("placeId"),false,"never invent a destination ID");

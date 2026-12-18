@@ -96,6 +96,7 @@ try{
   const before=apiCalls;
   await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
   const frame=page.locator(formSelector);
+  await frame.getByRole("button",{name:"Use inline search",exact:true}).click();
   await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();
   assert.equal(await page.locator('[data-gth-nuitee-supplier-hotels="true"]').count(),0,"metadata-only landing must not mount rate-list SDK");
   assert.equal(apiCalls,before,"booking landing must not query Supabase hotel directory");
@@ -161,7 +162,9 @@ try{
   await page.getByRole("button",{name:"Hotel directory",exact:true}).click();await page.getByText("Fixture directory hotel",{exact:true}).first().waitFor();
   const country=page.getByRole("combobox",{name:"Country",exact:true});assert.equal(await country.evaluate(s=>getComputedStyle(s).colorScheme),theme==="night"?"dark":"light");
   assert.equal(await frame.count(),0);
-  await page.getByRole("button",{name:"Book a stay",exact:true}).click();await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.ok(sdkRequests>0);
+  await page.getByRole("button",{name:"Book a stay",exact:true}).click();
+  if(!await frame.getByRole("button",{name:"Find rooms",exact:true}).isVisible())await frame.getByRole("button",{name:"Use inline search",exact:true}).click();
+  await frame.getByRole("button",{name:"Find rooms",exact:true}).waitFor();await assertTwoActions(page);assert.ok(sdkRequests>0);
   await page.getByRole("button",{name:theme==="night"?"Switch to day theme":"Switch to night theme",exact:true}).click();await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,theme!=="night");
   scenarios.push({width,theme,searchBottom:Math.round(buttonBox.y+buttonBox.height),overflow:false});await page.close();
  }
@@ -173,6 +176,7 @@ try{
   await page.route("**/*",route);
   await page.goto(origin+surface,{waitUntil:"networkidle"});
   const comparison=page.locator("#compare-hotel-options");
+  await comparison.getByText("Browse hotels and compare stays",{exact:true}).click();
   const city=comparison.getByRole("combobox",{name:"City",exact:true});
   const country=comparison.getByRole("textbox",{name:"Country or region",exact:true});
   for(const [name,code,label,id] of [["Mumbai","IN","India","724"],["Tokyo","JP","Japan","228"]]){
@@ -190,6 +194,7 @@ try{
    assert.equal(target.searchParams.get("adult"),"2");assert.equal(target.searchParams.get("crn"),"1");assert.equal(target.searchParams.get("curr"),params.get("currency"));
    assert.equal(target.searchParams.get("Allianceid"),"11527727");assert.equal(target.searchParams.get("SID"),"337245420");assert.equal(target.searchParams.get("trip_sub3"),"D21684595");
    await page.goto(origin+surface,{waitUntil:"networkidle"});
+   await comparison.getByText("Browse hotels and compare stays",{exact:true}).click();
   }
   await selectCity(page,"Tokyo","JP");
   await city.fill("Lon");assert.equal(await country.inputValue(),"");
@@ -207,6 +212,7 @@ try{
   await page.goto(origin+surface+"?currency=USD",{waitUntil:"networkidle"});
   assert.equal(await page.locator('[data-gth-native-hotel-search="true"]').count(),0);
   assert.equal(await page.locator('iframe[title="Worldwide hotel destination, dates and guests"]').count(),0);
+  await page.getByText("Browse hotels and compare stays",{exact:true}).click();
   await assertTwoActions(page);
   const city=theme==="day"?"Mumbai":"Dubai",country=theme==="day"?"IN":"AE";
   const placeId=theme==="day"?"ChIJwe1EZjDG5zsRaYxkjY_tpF0":"ChIJRcbZaklDXz4RYlEphFBu5r0";
@@ -246,6 +252,7 @@ try{
  assert.equal(new Set(bookingTargets).size,1,"saved stays preserve the same supplier URL on both surfaces");
  blockSdk=true;
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route("**/*",route);await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
+ await page.getByRole("button",{name:"Use inline search",exact:true}).click();
  const direct=(await selectStay(page)).getByRole("button",{name:"Find rooms",exact:true});
  await direct.waitFor();await assertTwoActions(page);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -253,6 +260,7 @@ try{
  const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);await direct.click();await navigation;assertStayTarget(new URL(page.url()),"INR");await page.close();
  const fallback=await browser.newPage({viewport:{width:390,height:844}});await fallback.route("**/*",route);
  await fallback.goto(origin+"/hotels?currency=USD",{waitUntil:"networkidle"});
+ await fallback.getByRole("button",{name:"Use inline search",exact:true}).click();
  const fallbackForm=await selectStay(fallback,"Kolkata","IN");
  const fallbackButton=fallbackForm.getByRole("button",{name:"Find rooms",exact:true});
  const fallbackNavigation=fallback.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
@@ -294,6 +302,8 @@ try{
   await page.goto(origin+surface,{waitUntil:"domcontentloaded"});
   if(surface==="/"&&width<768)await page.getByRole("button",{name:"Where would you like to go?"}).click();
   const root=page.locator('[data-gth-worldwide-stay-search="true"]');
+  assert.equal(await root.count(),0,"no SDK mount before explicit request");
+  await page.getByRole("button",{name:"Use inline search",exact:true}).click();
   await root.scrollIntoViewIfNeeded();
   const form=root.getByRole("form",{name:"QA official SearchBar fixture"});
   await form.waitFor();assert.equal(await root.count(),1);
