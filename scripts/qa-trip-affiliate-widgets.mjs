@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
-import {HOTEL_BOOKING_ORIGIN} from "../src/lib/travel/hotel-whitelabel.ts";
+import {HOTEL_BOOKING_ORIGIN,HOTEL_WIDGET_SCRIPT} from "../src/lib/travel/hotel-whitelabel.ts";
 const base=process.env.GTH_QA_BASE||"http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa";
 await mkdir(folder,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
@@ -83,10 +83,23 @@ try{
    const id="lp12345";
    return route.fulfill({json:{city:"Tokyo",country:"JP",items:[{id,name:"Tokyo QA fixture hotel",city:"Tokyo",address:"Fixture address",image:null,stars:4,href:origin+"/hotels/"+id+"?"+params}],stale:false,exactCity:true,primaryHref:origin+"/hotels?"+params}});
   });
-  await page.route("https://components.liteapi.travel/v1.0/sdk.umd.js",route=>route.abort());
+  let sdkRequests=0;
+  await page.route(HOTEL_WIDGET_SCRIPT,route=>{sdkRequests++;return route.abort();});
   await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
   const hotelForm=page.locator('[data-gth-hotel-search-form="true"]');
-  await hotelForm.getByRole("button",{name:"Use inline search",exact:true}).click();
+  // Treat the newly opened inline mount as below the fold, regardless of layout.
+  // An explicit click must start the request and fallback without any scrolling.
+  await page.evaluate(()=>{
+   const observe=IntersectionObserver.prototype.observe;
+   IntersectionObserver.prototype.observe=function(target){
+    if(target.matches('[data-gth-worldwide-stay-search="true"]'))return;
+    return observe.call(this,target);
+   };
+  });
+  const useInline=hotelForm.getByRole("button",{name:"Use inline search",exact:true});
+  await useInline.waitFor({state:"visible"});
+  assert.equal(sdkRequests,0,"The hosted-first form does not load the SDK before opt-in");
+  await Promise.all([page.waitForRequest(HOTEL_WIDGET_SCRIPT,{timeout:10000}),useInline.click()]);
   await hotelForm.getByText(/Worldwide search could not load/).waitFor({state:"visible"});
   await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector('[data-gth-hotel-search-form="true"] input[name="city"]')?.value==="Tokyo"&&document.querySelector('[data-gth-hotel-search-form="true"] input[name="country"]')?.value==="JP");
