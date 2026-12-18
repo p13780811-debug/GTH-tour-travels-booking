@@ -97,7 +97,7 @@ try{
    };
   });
   const useInline=hotelForm.getByRole("button",{name:"Use inline search",exact:true});
-  await useInline.waitFor({state:"visible"});
+  await useInline.and(page.locator("button:enabled")).waitFor({state:"visible"});
   assert.equal(sdkRequests,0,"The hosted-first form does not load the SDK before opt-in");
   await Promise.all([page.waitForRequest(HOTEL_WIDGET_SCRIPT,{timeout:10000}),useInline.click()]);
   await hotelForm.getByText(/Worldwide search could not load/).waitFor({state:"visible"});

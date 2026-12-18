@@ -64,6 +64,9 @@ export default function WorldwideStayWidget({fallback,fallbackKind="saved",initi
  const [localCurrency,setLocalCurrency]=useState(hotelCurrency(initialCurrency));
  const currency=hotelCurrency(onCurrencyChange?initialCurrency:localCurrency);
  const [inline,setInline]=useState(false);
+ const [hydrated,setHydrated]=useState(false);
+ // The static app shell can paint before React has attached click handlers.
+ useEffect(()=>setHydrated(true),[]);
  const [mode,setMode]=useState<"worldwide"|"saved">(initialMode);
  const [failed,setFailed]=useState(false);
  // A slow SDK failure must not close an active hosted search.
@@ -85,7 +88,7 @@ export default function WorldwideStayWidget({fallback,fallbackKind="saved",initi
   {(mode==="worldwide"||fallbackKind==="saved")&&<div className="gth-glass flex min-w-0 flex-wrap items-center gap-3 rounded-2xl p-3"><span className="w-full text-sm font-semibold">City, airport, neighbourhood or hotel</span><WorldwideBookingLink currency={currency} primary={mode==="saved"} onPanelChange={panelChanged}/></div>}
   {mode==="worldwide"&&<div className="flex flex-wrap items-center gap-3 text-sm">
    {fallbackKind==="saved"&&fallback&&<button type="button" className="gth-btn min-h-11 px-3" onClick={()=>setMode("saved")}>Search saved destinations</button>}
-   <button type="button" aria-expanded={inline} className="min-h-11 underline underline-offset-4" onClick={()=>setInline(value=>!value)}>{inline?"Close inline search":"Use inline search"}</button>
+   <button type="button" aria-expanded={inline} disabled={!hydrated} className="min-h-11 underline underline-offset-4 disabled:opacity-60" onClick={()=>setInline(value=>!value)}>{inline?"Close inline search":"Use inline search"}</button>
   </div>}
   {mode==="worldwide"&&inline&&<SearchBar key={currency} currency={currency} onFailure={handleFailure}/>}
   {failed&&mode==="saved"&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search did not load. Open the booking site to search any supported destination.</p>}
