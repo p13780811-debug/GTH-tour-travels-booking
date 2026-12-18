@@ -1,3 +1,4 @@
+import VisualMarketplace from "@/components/marketplace/VisualMarketplace";
 import type { Metadata } from "next"
 import RealEstateFooter from "@/components/real-estate/RealEstateFooter"
 import styles from "@/components/real-estate/Listing.module.css"
@@ -38,5 +39,5 @@ export const metadata: Metadata = {
 }
 
 export default function RealEstateLayout({ children }: { children: React.ReactNode }) {
- return <div className={styles.estateScope}>{children}<RealEstateFooter /></div>
+ return <div className={styles.estateScope}>{children}<VisualMarketplace page="real-estate"/><RealEstateFooter /></div>
 }
