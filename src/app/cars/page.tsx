@@ -1,3 +1,4 @@
+import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
@@ -70,7 +71,9 @@ export default function CarsPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-3 sm:py-6 sm:px-6">
       <GroundTravelNav/>
       <TravelpayoutsCarWidget />
+      <TransportPromos mode="cars" exclude={["/images/cities/barcelona.jpg"]}/>
       <JourneyGallery mode="cars"/>
+      <TransportSights exclude={["/images/cities/rome.jpg"]}/>
       <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><summary className="cursor-pointer font-semibold">Plan rental details or explore another destination</summary><div className="mt-4 space-y-4"><CarRentalPlanner /><TravelPartnerSearch kind="cars" /></div></details>
 
       <section aria-labelledby="worldwide-search-heading">

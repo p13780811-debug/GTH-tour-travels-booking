@@ -1,3 +1,4 @@
+import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import PlannedAirportTransfer from "@/components/travel/PlannedAirportTransfer";
 import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
@@ -53,7 +54,9 @@ export default function TransfersPage() {
           Airport Explorer <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
+      <TransportPromos mode="transfer" exclude={["/images/cities/barcelona.jpg","/images/cities/lisbon.jpg"]}/>
       <JourneyGallery mode="transfers"/>
+      <TransportSights exclude={["/images/cities/rome.jpg"]}/>
       <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
       <PlannedAirportTransfer/>
