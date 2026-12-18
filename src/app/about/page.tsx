@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "@/lib/site-config";
+import { LEGACY_EDITORIAL } from "@/lib/media/mediaRegistry";
 import { GTH_BRAND_KEYWORDS } from "@/lib/seo/brand-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
  description: "Learn how GTH PRO Global helps you compare travel options, research property, find public tenders and explore ticket sources for events worldwide.",
  keywords: GTH_BRAND_KEYWORDS,
  openGraph: {title, description: "Learn how GTH PRO Global helps you compare travel options, research property, find public tenders and explore ticket sources for events worldwide."},
- twitter: {card:"summary_large_image", title, description:"Learn how GTH PRO Global helps you compare travel options, research property, find public tenders and explore ticket sources for events worldwide.", images:["/images/global-earth.jpg"]},
+ twitter: {card:"summary_large_image", title, description:"Learn how GTH PRO Global helps you compare travel options, research property, find public tenders and explore ticket sources for events worldwide.", images:[LEGACY_EDITORIAL.earthPoster]},
  alternates:{canonical:"/about"},
 };
 const divisions=[
