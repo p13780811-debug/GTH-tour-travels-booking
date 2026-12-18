@@ -10,7 +10,7 @@ export type GroundIntent={mode:GroundMode;from:string;to:string;date:string;peop
 export type GroundPlan={from:string;to:string;city:string;country:string;date:string;people:string;target:string|null;provider:"12go"|"bookaway"|"official-ferry"|"trip"|"irctc"|null;prefilled:boolean;official:boolean;shortNotice:boolean;note?:string};
 const DAY=86400000;
 const key=(s:string)=>s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
-const countries:Readonly<Record<string,string>>={...transportCityCountries,dubrovnik:"HR",split:"HR",krabi:"TH",mazgaon:"IN",mazagon:"IN","bhaucha dhakka":"IN","bhaucha dhakka ferry wharf":"IN","ferry wharf":"IN","ferry wharf mazgaon":"IN",mandwa:"IN","mandwa jetty":"IN",alibaug:"IN",alibag:"IN"};
+const countries:Readonly<Record<string,string>>={...transportCityCountries,howrah:"IN",dubrovnik:"HR",split:"HR",krabi:"TH",mazgaon:"IN",mazagon:"IN","bhaucha dhakka":"IN","bhaucha dhakka ferry wharf":"IN","ferry wharf":"IN","ferry wharf mazgaon":"IN",mandwa:"IN","mandwa jetty":"IN",alibaug:"IN",alibag:"IN"};
 const stationCities:Readonly<Record<string,string>>={CSMT:"Mumbai",MMCT:"Mumbai",BDTS:"Mumbai",LTT:"Mumbai",DR:"Mumbai",PNVL:"Panvel",HWH:"Howrah",SHM:"Kolkata",SDAH:"Kolkata",KOAA:"Kolkata",PUNE:"Pune",MAO:"Madgaon",THVM:"Thivim",NDLS:"New Delhi"};
 const cityOf=(raw:string)=>{
  const m=raw.normalize("NFKC").trim().match(/^([\p{L}\p{M}\p{N} .’'-]{2,75})(?:,\s*([A-Za-z]{2}))?$/u);if(!m)return null;
@@ -73,6 +73,20 @@ export function connectedGroundPlan(i:GroundIntent,now=new Date(),stations:reado
  if(!target){if(india){target=IRCTC;provider="irctc";}else if(mode==="train"){const tripTarget=tripDirectHref("trains");if(tripTarget){target=tripTarget;provider="trip";}}}
  return {...base,target,provider,prefilled:provider==="12go"};
 }
+/** A different mode always requires a separate, explicit click. Never infer a pier. */
+export function groundAlternatives(intent:GroundIntent,now=new Date()){
+ const original=connectedGroundPlan(intent,now);
+ if(!original||original.target||intent.fromTerminal||intent.toTerminal)return [];
+ const choices: {mode:GroundMode;target:string;prefilled:boolean;official:boolean}[]=[];
+ for(const mode of ["train","bus","ferry"] as const){
+  if(mode===intent.mode)continue;
+  const option=connectedGroundPlan({...intent,mode},now);
+  if(!option?.target||option.provider==="trip")continue;
+  choices.push({mode,target:option.target,prefilled:option.prefilled,official:option.provider==="irctc"||option.provider==="official-ferry"});
+ }
+ return choices;
+}
+
 export function groundHotelHref(city:string,country:string,date:string,people:string,currency?:string,now=new Date()):string|null{
  if(!/^[\p{L}\p{M}\p{N} .’'-]{2,80}$/u.test(city)||! /^[A-Z]{2}$/.test(country)||! /^[1-8]$/.test(people)||! /^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const start=Date.parse(date+"T00:00:00Z");if(!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==date)return null;
