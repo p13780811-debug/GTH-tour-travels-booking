@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import HotelRail from "./HotelRail";
-import sights from "../travel/DestinationSightCarousel.module.css";
+import sights from "../../app/hotels/HotelsLanding.module.css";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BedDouble, ChevronRight, MapPin, Search } from "lucide-react";
+import { ArrowRight, BedDouble, Heart, ChevronRight, MapPin, Search } from "lucide-react";
 import {trackedHotelCityHref,destinationHotelHref} from "@/lib/travel/klook-hotel-search";
 import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
 
@@ -68,6 +68,9 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
     // The real booking provider owns hotel results, rates and final dates.
     window.location.assign(destinationHotelHref(selected) || route("booking",selected));
   };
+  const [saved, setSaved] = useState<string[]>([]);
+  const [onlySaved, setOnlySaved] = useState(false);
+  const visible = onlySaved ? destinations.filter(place => saved.includes(place.city)) : destinations;
   const active = types.some(t => t.value === activeCategory) ? activeCategory : "";
   return (
     <section aria-labelledby="gth-hotel-discovery-heading" className="border-b border-[var(--border)] bg-[var(--bg)]">
@@ -107,7 +110,12 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
           Choose dates and check availability on the booking site.
         </p>
 
-        <div className="mt-7 flex items-center justify-between gap-3">
+        {currentMode === "booking" && <>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+          {saved.length > 0 && <button type="button" className="gth-btn min-h-11 px-4 text-sm"
+            aria-pressed={onlySaved} onClick={() => setOnlySaved(!onlySaved)}>
+            {onlySaved ? "Show all" : "Saved (" + saved.length + ")"}
+          </button>}
           <h3 className="text-lg font-bold sm:text-xl">Explore destinations</h3>
           <Link prefetch={false} href="/destinations" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4">
             More <ChevronRight size={15} aria-hidden="true" />
@@ -116,25 +124,36 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
         <HotelRail label="hotel destinations">
         <nav aria-label="Featured hotel destination booking searches"
           className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:mx-0 sm:gap-4 sm:px-0">
-          {destinations.map(place => <Link key={place.city}
+          {visible.map(place => <div key={place.city} className={sights.tile}>
+            <Link
             href={destinationHotelHref(place.city)||route("booking",place.city)} prefetch={false}
             rel={trackedHotelCityHref(place.city)&&resolveHotelRoute({destination:place.city}).status!=="ready"?"sponsored noopener noreferrer":undefined}
-            className={sights.card+" bg-[var(--card)] border border-[var(--border)] w-[68vw] max-w-72 shrink-0 sm:w-60 lg:w-[calc((100%-3rem)/4)]"}
+            className={sights.destinationCard+" bg-[var(--card)] border border-[var(--border)]"}
             aria-label={"Search bookable stays in " + place.city}>
             <Image src={place.image} alt={place.city + " destination scenery"} fill
-              sizes="(max-width: 640px) 68vw, 288px" className={sights.photo}/>
-            <span className={sights.caption}>
+              sizes="(max-width: 640px) 72vw, (max-width: 1023px) 50vw, 300px" className="object-cover"/>
+            <span className={"gth-glass "+sights.destinationCaption}>
               <strong>{place.city}</strong>
               <span>{place.label} <ArrowRight size={16} aria-hidden="true"/></span>
             </span>
-          </Link>)}
+            </Link>
+            <button type="button" className={sights.save} aria-label={"Save " + place.city + " for this visit"}
+              aria-pressed={saved.includes(place.city)} onClick={() => {
+                const next = saved.includes(place.city) ? saved.filter(name => name !== place.city) : [...saved, place.city];
+                setSaved(next);
+                if (!next.length) setOnlySaved(false);
+              }}>
+              <Heart size={19} aria-hidden="true" fill={saved.includes(place.city) ? "currentColor" : "none"}/>
+            </button>
+          </div>)}
         </nav>
         </HotelRail>
+        </>}
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold sm:text-xl">Browse stays by type</h3>
-            <p className="mt-1 text-xs text-[var(--text-soft)]">Directory categories, not room deals or live prices</p>
+            <p className="mt-1 text-xs text-[var(--text-soft)]">Explore the directory by property type.</p>
           </div>
           {currentMode === "directory" && <a href="#hotel-results" className="text-sm font-semibold underline underline-offset-4">Results</a>}
         </div>
