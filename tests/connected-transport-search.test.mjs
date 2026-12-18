@@ -8,7 +8,7 @@ function load(path,imports={}){const mod={exports:{}};vm.runInNewContext(ts.tran
 const station=load("src/lib/travel/rail-stations.ts"),choices=load("src/lib/travel/rail-booking-choices.ts",{"./rail-stations":station}),book=load("src/lib/travel/bookaway-routes.ts"),data=load("src/lib/travel/transport-console-data.ts");
 const terminals=load("src/lib/travel/transport-terminals.ts");
 const trip=load("src/lib/travel/trip-direct-affiliate.ts"),wl=load("src/lib/travel/hotel-whitelabel.ts"),hotel=load("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":wl});
-const {groundHotelHref,connectedGroundPlan:plan,readGroundIntent,retainedGroundHref,resolveModeAwareLegacyTransport}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals,"./trip-direct-affiliate":trip,"./hotel-routing":hotel});
+const {groundAlternatives,groundHotelHref,connectedGroundPlan:plan,readGroundIntent,retainedGroundHref,resolveModeAwareLegacyTransport}=load("src/lib/travel/connected-transport-search.ts",{"./rail-stations":station,"./rail-booking-choices":choices,"./bookaway-routes":book,"./transport-console-data":data,"./transport-terminals":terminals,"./trip-direct-affiliate":trip,"./hotel-routing":hotel});
 const now=new Date("2026-12-10T06:00:00Z"),base={mode:"train",from:"IN-CSMT",to:"IN-PUNE",people:"2",date:"2026-12-17"};
 test("India rail uses reviewed branded route only after conservative 96 hours",()=>{
  const later=plan(base,now);assert.equal(later.provider,"12go");assert.equal(later.city,"Pune");assert.equal(later.prefilled,true);assert.equal(new URL(later.target,"https://gthproglobal.com").searchParams.get("to"),"Pune Jn");
@@ -81,4 +81,27 @@ test("unmapped rail and hotel destinations retain honest fallback",()=>{
  const known=new URL(groundHotelHref("Mumbai","IN",base.date,"2","INR",now));assert.equal(known.hostname,"hotel.gthproglobal.com");assert.ok(known.searchParams.get("placeId"));assert.equal(known.searchParams.get("checkin"),base.date);
  const unknown=new URL(groundHotelHref("Pune","IN",base.date,"2","INR",now),"https://www.gthproglobal.com");assert.equal(unknown.pathname,"/hotels");assert.equal(unknown.searchParams.get("city"),"Pune");assert.equal(unknown.searchParams.get("adults"),"2");
  assert.equal(groundHotelHref("https://evil.test","IN",base.date,"2","INR",now),null);
+});
+
+test("Howrah to Digha has no invented ferry or automatic mode switch",()=>{
+ const intent={mode:"ferry",from:"Howrah, IN",to:"Digha, IN",date:base.date,people:"1"};
+ assert.equal(plan(intent,now).target,null);
+ const choices=groundAlternatives(intent,now);
+ assert.equal(choices.length,1);
+ assert.equal(choices[0].mode,"train");
+ assert.equal(choices[0].target,"https://www.irctc.co.in/nget/train-search");
+ assert.equal(choices[0].prefilled,false);
+ assert.equal(groundAlternatives({...intent,fromTerminal:"unknown"},now).length,0);
+ assert.equal(groundAlternatives({...intent,from:"Howrah, GB"},now).length,0);
+ assert.equal(groundAlternatives({...intent,from:"https://evil.test"},now).length,0);
+});
+test("alternative links preserve reviewed mode and selected trip, never claim a ferry",()=>{
+ const intent={mode:"ferry",from:"Mumbai, IN",to:"Pune, IN",people:"3",date:base.date};
+ const bus=groundAlternatives(intent,now).find(x=>x.mode==="bus");
+ const q=new URL(bus.target,"https://www.gthproglobal.com").searchParams;
+ for(const [k,v] of Object.entries({mode:"bus",date:intent.date,people:"3",from:"Mumbai",to:"Pune"}))assert.equal(q.get(k),v);
+ assert.equal(groundAlternatives({...intent,mode:"bus"},now).length,0);
+ const ui=read("src/components/travel/ConnectedGroundSearch.tsx");
+ assert.doesNotMatch(ui,/Choose a booking search below/);
+ assert.match(ui,/plan.target&&plan.city/);
 });
