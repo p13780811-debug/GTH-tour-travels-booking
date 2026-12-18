@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("sitemap-driven daily SEO monitor checks every indexed candidate not just a static shortlist",()=>{
@@ -48,4 +49,36 @@ test("daily SEO monitor categorizes six website failure modes without claiming G
  assert.match(s,/INDEXABILITY_SITE_CHECK/);
  assert.match(s,/Google Crawled\/Discovered indexing states require Search Console URL Inspection/);
  assert.doesNotMatch(s,/method:\s*["']POST["']|SUPABASE_SERVICE_ROLE|INDEXING_API_KEY/);
+});
+
+test("daily monitor skips unpublished OSM but reports a 404 if advertised",()=>{
+ const code=`
+ const {nativeRobots}=await import("./scripts/cloudflare-native-robots.mjs");
+ const origin="https://www.gthproglobal.com";
+ const env={VERCEL_ENV:"production",GTH_PUBLIC_LAUNCH_ENABLED:"true",GTH_CLOUDFLARE_INGRESS:"1",
+  GTH_OSM_BULK_SITEMAP_ENABLED:process.argv[1]};
+ globalThis.fetch=async input=>{
+  const url=new URL(input);
+  if(url.origin!==origin)throw Error("Unexpected origin");
+  if(url.pathname==="/robots.txt")return nativeRobots(new Request(url),env);
+  if(url.pathname==="/sitemap.xml")return new Response("<urlset><url><loc>"+origin+"/</loc></url></urlset>");
+  if(url.pathname==="/sitemap-index.xml")return new Response("<sitemapindex><sitemap><loc>"+origin+"/sitemap.xml</loc></sitemap></sitemapindex>");
+  if(url.pathname==="/attractions/sitemap.xml"){
+   console.log("REQUESTED_OSM_SITEMAP");
+   return new Response("Not published",{status:404});
+  }
+  return new Response('<title>GTH public source-backed guide</title><meta name="description" content="Find verified public travel and destination information in this example."><link rel="canonical" href="'+origin+url.pathname+'"><h1>Public guide</h1>');
+ };
+ await import("./scripts/monitor-seo.mjs");
+ `;
+ const run=flag=>spawnSync(process.execPath,["--input-type=module","-e",code,flag],{
+  cwd:new URL("../",import.meta.url),encoding:"utf8",timeout:15000,
+ });
+ const disabled=run("false");
+ assert.equal(disabled.status,0,disabled.stdout+disabled.stderr);
+ assert.doesNotMatch(disabled.stdout,/REQUESTED_OSM_SITEMAP/);
+ const enabled=run("true");
+ assert.equal(enabled.status,1,enabled.stdout+enabled.stderr);
+ assert.match(enabled.stdout,/REQUESTED_OSM_SITEMAP/);
+ assert.match(enabled.stdout+enabled.stderr,/http_failure: 1 .*\/attractions\/sitemap\.xml: HTTP 404/);
 });
