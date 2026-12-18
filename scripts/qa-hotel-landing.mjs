@@ -229,6 +229,9 @@ try{
   }
   await page.reload({waitUntil:"networkidle"});
   await page.waitForFunction(()=>document.querySelector('[aria-label="Hotel display currency"]').value==="GBP");
+  await page.getByRole("button",{name:"Browse hotels and compare stays",exact:true}).click();
+  await assertTwoActions(page);
+  assert.equal(await picker.inputValue(),"GBP");
   await selectStay(page,city,country);
   const navigation=page.waitForURL(url=>url.origin===HOTEL_BOOKING_ORIGIN);
   const request=page.waitForRequest(req=>new URL(req.url()).pathname==="/api/hotels/options");
