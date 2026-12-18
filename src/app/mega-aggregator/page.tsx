@@ -15,22 +15,24 @@ import EcosystemHub from "./EcosystemHub";
 
 // Editorial gateway: full worldwide inventory remains on /destinations.
 export const dynamic = "force-static";
+const gatewayDescription = "Plan trips, explore property markets, find public tenders and discover events from the GTH PRO Global Gateway.";
 export const metadata = {
     title: "GTH PRO Global Gateway | Travel, Real Estate, Tenders & Tickets",
-    description: "GTH PRO connects international travel discovery, real estate intelligence and tender opportunity research in one four-pillar global ecosystem.",
+    description: gatewayDescription,
     alternates: { canonical: "/mega-aggregator" },
     keywords: ["GTH PRO", "global travel", "flights", "hotels", "tours", "real estate", "tender intelligence", "worldwide tickets", "stadium events"],
     openGraph: {
         title: "GTH PRO — One Ecosystem. Four Global Pillars.",
-        description: "Explore travel, real estate, tender intelligence and worldwide tickets through one connected global gateway.",
+        description: gatewayDescription,
         images: [LEGACY_EDITORIAL.travelSocial],
     },
+    twitter: {card: "summary_large_image", title: "GTH PRO Global Gateway", description: gatewayDescription, images: [LEGACY_EDITORIAL.travelSocial]},
 };
 
 const partners = [
-    { name: "Kolkata River Cruise", reward: "", description: "Owner-authorized Kolkata Hooghly River cruise. Verify supplier dates and final prices.", image: "/images/mega/tours.jpg", link: reviewedExperienceProductHref("https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata")??"/cruises" },
-    { name: "Explore Experiences", original: "GTH Experiences", reward: "", description: "Discover GTH Experiences through provider-operated booking handoffs; confirm final prices with the supplier", image: "/images/mega/klook.jpg", link: approvedDiscoveryHref("https://klook.tpo.lv/IKb6eSUe") },
-    { name: "Airport Pickups", original: "GTH Mobility", reward: "", description: "Explore airport transfer availability and supplier pickup terms", image: "/images/mega/welcome.jpg", link: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk") },
+    { name: "Kolkata River Cruise", reward: "", description: "Explore a sunset cruise on Kolkata’s Hooghly River. Check dates and prices before booking.", image: "/images/mega/tours.jpg", link: reviewedExperienceProductHref("https://www.getyourguide.com/kolkata-l275/kolkata-hooghly-river-sunset-cruise-with-snacks-drinks-t1250175/?partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata")??"/cruises" },
+    { name: "Explore Experiences", original: "GTH Experiences", reward: "", description: "Find tours, attractions and local experiences for your next trip.", image: "/images/mega/klook.jpg", link: approvedDiscoveryHref("https://klook.tpo.lv/IKb6eSUe") },
+    { name: "Airport Pickups", original: "GTH Mobility", reward: "", description: "Compare airport pickup options and check the meeting point before booking.", image: "/images/mega/welcome.jpg", link: approvedDiscoveryHref("https://tpo.lv/GFuzmgYk") },
     { name: "Flight Compensation", original: "GTH Travel Assist", reward: "", description: "Check independent flight-disruption eligibility and claim services", image: "/images/mega/airhelp.jpg", link: approvedDiscoveryHref("https://airhelp.tpo.lv/W9baN8JY") },
     { name: "Travel Insurance", reward: "", description: "Review independent travel insurance terms, coverage and exclusions", image: "/images/mega/ekta.jpg", link: "/insurance" },
 ];
