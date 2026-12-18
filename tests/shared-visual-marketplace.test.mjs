@@ -36,6 +36,7 @@ for(const page of Object.keys(placements)){
 test("reserve existing landing photography before the first client render",()=>{
   for(const [page,used] of [
     ["real-estate",["/images/real-estate.jpg","/images/luxury/property.webp","/brand/property-story.jpg"]],
+    ["travel",["/images/transport/flights-02.webp","/images/transport/cars-02.webp"]],
     ["bus",["/images/locations/paris--1.webp"]],
   ]){
     const reserved=new Set(used.map(url=>createHash("sha256").update(readFileSync("public"+url)).digest("hex")));

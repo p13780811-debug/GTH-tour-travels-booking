@@ -61,7 +61,7 @@ const journey = ["travel","guides"] as const;
 const explore = ["guides","travel"] as const;
 const match = ["venues","travel"] as const;
 export const placements = {
-  hotels:["guides","travel"],flights:["hubs","travel"],travel:explore,transport:journey,
+  hotels:["guides","travel"],flights:["hubs","travel"],travel:["guides","venues"],transport:journey,
   train:journey,bus:journey,cars:["hubs","travel"],transfers:["hubs","travel"],ferry:journey,
   cruises:explore,insurance:journey,tours:["stays","travel"],activities:["stays","travel"],
   attractions:explore,destinations:["travel","hubs"],guides:explore,blog:explore,
