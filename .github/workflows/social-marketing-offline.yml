@@ -1,0 +1,27 @@
+name: Social marketing offline checks
+on:
+  pull_request:
+    paths:
+      - 'tools/social-marketing/**'
+      - '.github/workflows/social-marketing-offline.yml'
+  push:
+    branches: ['feature/independent-social-marketing-20261205']
+    paths:
+      - 'tools/social-marketing/**'
+      - '.github/workflows/social-marketing-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test tools/social-marketing/*.test.mjs
+      - run: node --check tools/social-marketing/worker.mjs
+      - run: node --input-type=module -e "import {readFileSync} from 'node:fs'; import {validateManifest} from './tools/social-marketing/planner.mjs'; validateManifest(JSON.parse(readFileSync('./tools/social-marketing/campaigns.json','utf8')));"
