@@ -86,6 +86,7 @@ try{
   await page.route("https://components.liteapi.travel/v1.0/sdk.umd.js",route=>route.abort());
   await page.goto(base+"/app/hotels?city=Tokyo&country=JP",{waitUntil:"domcontentloaded",timeout:60000});
   const hotelForm=page.locator('[data-gth-hotel-search-form="true"]');
+  await hotelForm.getByRole("button",{name:"Use inline search",exact:true}).click();
   await hotelForm.getByText(/Worldwide search could not load/).waitFor({state:"visible"});
   await hotelForm.getByRole("button",{name:"Search hotels",exact:true}).waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector('[data-gth-hotel-search-form="true"] input[name="city"]')?.value==="Tokyo"&&document.querySelector('[data-gth-hotel-search-form="true"] input[name="country"]')?.value==="JP");
