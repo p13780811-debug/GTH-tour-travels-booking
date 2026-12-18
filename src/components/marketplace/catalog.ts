@@ -37,10 +37,10 @@ venues.push(
 const property = [
   {title:"Project registry",detail:"Research registrations",href:"/real-estate/registry",category:"property",file:"property-01.webp"},
   city("Mumbai","IN","Mumbai City registrations","/real-estate/registry?district=Mumbai%20City"),
-  editorial("Buyer tools","Plan your budget","/real-estate/tools","/images/real-estate.jpg"),
+  editorial("Buyer tools","Plan your budget","/real-estate/tools","/images/app/property.webp"),
   city("Dubai","AE","International markets","/real-estate/worldwide"),
-  editorial("Market intelligence","Explore property research","/real-estate/market-intelligence","/images/luxury/property.webp"),
-  {title:"Buyer guides",detail:"Before you choose",href:"/real-estate/guides",exactEditorial:"/brand/property-story.jpg"},
+  {...city("Kolkata","IN","Regional property research","/real-estate/markets"),title:"Property markets"},
+  {...city("London","GB","Before you choose","/real-estate/guides"),title:"Buyer guides"},
 ];
 const tender = [
   {title:"Source coverage",detail:"Explore public sources",href:"/tender/coverage",category:"tender",file:"tender-01.webp"},
@@ -74,6 +74,8 @@ export function marketplaceRows(page:Placement){
     const [title,items]=shelves[id];
     const cards: (Card & {photo:NonNullable<ReturnType<typeof resolveHomepageDiscoveryPhoto>>})[]=items.flatMap((item,index)=>{
       if(item.href==="/"+page)return [];
+      // The intercity workspace already features Paris before hydration.
+      if(page==="bus"&&item.city==="Paris")return [];
       const photo=resolveHomepageDiscoveryPhoto(media,"market-"+id+"-"+index,item);
       return photo?[{...item,photo}]:[];
     });

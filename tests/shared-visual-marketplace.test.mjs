@@ -7,7 +7,7 @@ const {marketplaceRows,placements}=load("src/components/marketplace/catalog.ts")
 
 for(const page of Object.keys(placements)){
   test(page+" shares the photo marketplace with unique destinations and real local assets",()=>{
-    const entry=page==="destinations"?"template":"layout";
+    const entry=page==="destinations"||page==="real-estate"?"template":"layout";
     const source=readFileSync("src/app/"+page+"/"+entry+".tsx","utf8");
     assert.ok(source.includes('<VisualMarketplace page="'+page+'"/>'));
     const rows=marketplaceRows(page);
@@ -32,3 +32,15 @@ for(const page of Object.keys(placements)){
     }
   });
 }
+
+test("reserve existing landing photography before the first client render",()=>{
+  for(const [page,used] of [
+    ["real-estate",["/images/real-estate.jpg","/images/luxury/property.webp","/brand/property-story.jpg"]],
+    ["bus",["/images/locations/paris--1.webp"]],
+  ]){
+    const reserved=new Set(used.map(url=>createHash("sha256").update(readFileSync("public"+url)).digest("hex")));
+    for(const row of marketplaceRows(page))for(const {photo} of row.cards){
+      assert.ok(!reserved.has(createHash("sha256").update(readFileSync("public"+photo.url)).digest("hex")),photo.url);
+    }
+  }
+});
