@@ -124,6 +124,43 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  const readReceipt=(id,name)=>{assert.equal(id,"123");assert.equal(name,"gth-production-release-receipt");return {source:base,version};};
  const args={env:e,mode:"release",get,git,readReceipt};
  const result=evaluate(args);assert.equal(result.authorized,"true");assert.equal(result.target_sha,app);assert.equal(result.target_pr,10);
+ const recoveryCommit="6".repeat(40),qaFile="scripts/qa-trip-affiliate-widgets.mjs";
+ const direct=commit(recoveryCommit,"7".repeat(40),base);
+ const qaProof={sha:recoveryCommit,author:{login:owner},commit:{verification:{verified:true}}};
+ const recovery={commit:recoveryCommit,parent:base,reviewedMerge:app};
+ map.set("git/commits/"+recoveryCommit,direct);
+ map.set("commits/"+recoveryCommit+"/pulls?per_page=100",[]);
+ map.set("commits/"+recoveryCommit,qaProof);
+ const appCommit=commits.get(app);
+ appCommit.parents=[{sha:recoveryCommit},{sha:appHead}];
+ appPr.base.sha=recoveryCommit;
+ changes.set(base+recoveryCommit,[qaFile]);
+ changes.set(recoveryCommit+app,[qaFile,"src/app/page.tsx"]);
+ const recoveryArgs={...args,qaRecovery:recovery,git:argv=>{
+  if(argv[0]==="rev-list")return args.git(argv).replace(app+"\n",app+"\n"+recoveryCommit+"\n");
+  return args.git(argv);
+ }};
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:null}),/Expected one owner-merged PR/);
+ assert.equal(evaluate(recoveryArgs).authorized,"true");
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:{...recovery,reviewedMerge:control}}),/Expected one owner-merged PR/);
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:{...recovery,parent:control}}),/Expected one owner-merged PR/);
+ for(const badFiles of [["src/app/page.tsx"],[qaFile,".github/workflows/ci.yml"],["tests/other.test.mjs"],[]]){
+  changes.set(base+recoveryCommit,badFiles);
+  assert.throws(()=>evaluate(recoveryArgs),/file scope mismatch/);
+ }
+ changes.set(base+recoveryCommit,[qaFile]);
+ qaProof.author.login="other";assert.throws(()=>evaluate(recoveryArgs),/signed owner evidence/);qaProof.author.login=owner;
+ qaProof.commit.verification.verified=false;assert.throws(()=>evaluate(recoveryArgs),/signed owner evidence/);qaProof.commit.verification.verified=true;
+ changes.set(recoveryCommit+app,["src/app/page.tsx"]);assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);changes.set(recoveryCommit+app,[qaFile,"src/app/page.tsx"]);
+ appPr.base.sha=base;assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);appPr.base.sha=recoveryCommit;
+ appCommit.tree.sha="8".repeat(40);assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);appCommit.tree.sha=appTree;
+ appPr.merged_by.login="other";assert.throws(()=>evaluate(recoveryArgs),/Unreviewed merge/);appPr.merged_by.login=owner;
+ const qaCi=map.get("commits/"+appHead+"/check-runs?per_page=100&filter=latest").check_runs[0];
+ qaCi.conclusion="failure";assert.throws(()=>evaluate(recoveryArgs),/failed PR check evidence/);qaCi.conclusion="success";
+ const qaPost=map.get("commits/"+app+"/check-runs?per_page=100&filter=latest").check_runs[0];
+ qaPost.conclusion="failure";assert.throws(()=>evaluate(recoveryArgs),/Post-merge check failed/);qaPost.conclusion="success";
+ // Restore the original ordinary cumulative release fixture.
+ appCommit.parents=[{sha:base}];appPr.base.sha=base;
  const appRuns=map.get("actions/runs?head_sha="+appHead+"&event=pull_request&per_page=100").workflow_runs;
  const openNextIndex=appRuns.findIndex(r=>r.name==="Cloudflare OpenNext compatibility build");
  appRuns.splice(openNextIndex,1);
