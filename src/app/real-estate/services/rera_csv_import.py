@@ -2,16 +2,21 @@
 
 import argparse
 import csv
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 import json
+import hashlib
+import io
+import os
+import re
+import subprocess
 import time
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
 from rera_import import MAHARERA_SEARCH_URL, insert_registry_batch, registry_payload
-from rera_table import parse_table
+from rera_table import parse_table, valid_maharera_id
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 100_000
@@ -19,6 +24,7 @@ MAX_BATCH_SIZE = 200
 MAX_REJECTION_DETAILS = 50
 MAX_RERA_SAMPLE = 20
 DAILY_LIMIT = 100
+SNAPSHOT_PILOT_LIMIT = 25
 MIN_BATCH_DELAY_SECONDS = 10
 IST = ZoneInfo('Asia/Kolkata')
 DAILY_DISTRICTS = ("Mumbai Suburban", "Mumbai City", "Thane", "Pune")
@@ -52,11 +58,13 @@ def sensitive_headers(headers):
 
 def _matches_expected_city(record, expected_city):
     target = expected_city.strip().lower()
+    if target in {"raigad", "raigarh"}:
+        return record.get("district", "").strip().casefold() in {"raigad", "raigarh"}
     candidates = [record.get("city", ""), record.get("location", ""), record.get("district", "")]
     return any(target in value.lower() for value in candidates if isinstance(value, str))
 
 
-def load_registry_csv(path, expected_city):
+def load_registry_csv(path, expected_city, *, expected_sha256=None):
     csv_path = Path(path)
     if csv_path.is_symlink():
         raise ValueError('Symlink CSV input not permitted')
@@ -69,7 +77,15 @@ def load_registry_csv(path, expected_city):
     rejected = []
     seen = set()
 
-    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+    if expected_sha256:
+        with csv_path.open("rb") as source:
+            data=source.read(MAX_FILE_BYTES + 1)
+        if len(data)>MAX_FILE_BYTES or hashlib.sha256(data).hexdigest()!=expected_sha256:
+            raise ValueError("Snapshot CSV SHA-256 does not match approval")
+        source_handle=io.StringIO(data.decode("utf-8-sig"),newline="")
+    else:
+        source_handle=csv_path.open("r",encoding="utf-8-sig",newline="")
+    with source_handle as handle:
         reader = csv.reader(handle)
         try:
             headers = next(reader)
@@ -80,6 +96,7 @@ def load_registry_csv(path, expected_city):
             raise ValueError("CSV headers are invalid")
 
         sensitive = sensitive_headers(headers)
+        is_snapshot = any(_normalize_header(h) == "as of" for h in headers)
 
         for line_number, row in enumerate(reader, start=2):
             if line_number - 1 > MAX_ROWS:
@@ -94,10 +111,20 @@ def load_registry_csv(path, expected_city):
                 if record.get("state") and record["state"].strip().lower() != "maharashtra":
                     raise ValueError("Registry row is outside Maharashtra")
 
-                if expected_city:
-                    record["city"] = expected_city.strip()
-
-                record["official_source_url"] = MAHARERA_SEARCH_URL
+                if is_snapshot:
+                    # Snapshot date is retained as input evidence, never as a verification date.
+                    stamp = record.get("snapshot_date", "")
+                    if record.get("taluka") and not record.get("location"):
+                        record["location"] = record["taluka"]
+                    try:
+                        if date.fromisoformat(stamp).isoformat() != stamp:
+                            raise ValueError
+                    except ValueError:
+                        raise ValueError("Invalid registry snapshot date") from None
+                else:
+                    if expected_city:
+                        record["city"] = expected_city.strip()
+                    record["official_source_url"] = MAHARERA_SEARCH_URL
                 payload = registry_payload(record)
 
                 if payload["rera_id"] in seen:
@@ -120,9 +147,65 @@ def _project_ref_from_url(url):
     return host[: -len(suffix)] if host.endswith(suffix) else ""
 
 
-def commit_batches(records, batch_size, expected_project_ref):
+UNIQUE_RERA_SQL = """
+SELECT EXISTS (
+  SELECT 1 FROM pg_catalog.pg_index i
+  JOIN pg_catalog.pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=i.indkey[0]
+  WHERE i.indrelid=to_regclass('public.properties') AND a.attname='rera_id'
+  AND i.indisunique AND i.indisvalid AND i.indisready AND i.indimmediate
+  AND i.indnkeyatts=1 AND i.indpred IS NULL AND i.indexprs IS NULL
+);
+"""
+
+
+def preflight_registry_target(api_url, expected_ref, *, run=subprocess.run):
+    if not isinstance(expected_ref, str) or not re.fullmatch(r"[a-z0-9]{20}", expected_ref):
+        raise RuntimeError("Provide the approved Supabase project ref")
+    api = urlparse(api_url or "")
+    if (api.scheme, api.netloc, api.path, api.query, api.fragment) != (
+        "https", expected_ref + ".supabase.co", "", "", ""
+    ):
+        if (api.scheme, api.netloc, api.path, api.query, api.fragment) != (
+            "https", expected_ref + ".supabase.co", "/", "", ""
+        ):
+            raise RuntimeError("Cloudflare API URL does not match the approved project ref")
+    host = "db." + expected_ref + ".supabase.co"
+    if os.environ.get("PGHOST") != host:
+        raise RuntimeError("Read-only PostgreSQL host does not match the approved project ref")
+    env = {key: os.environ[key] for key in ("PATH","HOME","PGUSER","PGPASSFILE","PGSSLROOTCERT") if key in os.environ}
+    env.update(PGHOST=host, PGPORT="5432", PGDATABASE="postgres", PGSSLMODE="verify-full",
+               PGCONNECT_TIMEOUT="5", PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=5000")
+    try:
+        output = run(["psql","-XAtw","-v","ON_ERROR_STOP=1","-c",UNIQUE_RERA_SQL],
+                     env=env,capture_output=True,text=True,timeout=12,check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise RuntimeError("Could not verify the unique index with the read-only PostgreSQL login") from None
+    if output.strip() != "t":
+        raise RuntimeError("No usable non-partial UNIQUE index on properties.rera_id; blocked")
+    return {"project_ref":expected_ref, "masked_db_host":"db."+expected_ref[:4]+"…"+expected_ref[-4:]+".supabase.co",
+            "binding":"NEXT_PUBLIC_SUPABASE_URL","unique_rera_id":True,"mode":"read-only"}
+
+
+def plan_snapshot_pilot(records, existing_ids):
+    if any(not valid_maharera_id(item) for item in existing_ids):
+        raise ValueError("Invalid ID in existing-ID list")
+    existing = set(existing_ids)
+    pending = [row for row in records if row["rera_id"] not in existing]
+    return pending, len(records)-len(pending)
+
+
+def commit_batches(records, batch_size, expected_project_ref, *, snapshot_pilot=False):
     if not 1 <= batch_size <= MAX_BATCH_SIZE:
         raise ValueError(f"Batch size must be between 1 and {MAX_BATCH_SIZE}")
+
+    if any("snapshot_date" in row for row in records):
+        if not snapshot_pilot:
+            raise RuntimeError("Third-party snapshot is dry-run only; no database write performed")
+        if not 1 <= len(records) <= SNAPSHOT_PILOT_LIMIT or not all(
+            row.get("snapshot_date") and row.get("snapshot_status") in {"ongoing","ongoing_extended"}
+            for row in records
+        ):
+            raise RuntimeError("Pilot requires a curated snapshot of up to 25 ongoing records")
 
     repo_root = Path(__file__).resolve().parents[4]
     backend_dir = repo_root / "backend"
@@ -138,6 +221,9 @@ def commit_batches(records, batch_size, expected_project_ref):
     if not expected_project_ref or actual_project_ref != expected_project_ref:
         raise RuntimeError("Supabase project reference does not match the explicitly approved target")
 
+    if snapshot_pilot:
+        print(json.dumps(preflight_registry_target(url, expected_project_ref)))
+
     client = create_client(url, key)
     inserted = 0
 
@@ -146,7 +232,7 @@ def commit_batches(records, batch_size, expected_project_ref):
             # Fixed conservative pacing, not a bot-disguise mechanism.
             time.sleep(MIN_BATCH_DELAY_SECONDS)
         try:
-            inserted += insert_registry_batch(client, records[start:start + batch_size])
+            inserted += insert_registry_batch(client, records[start:start + batch_size], approved_snapshot_pilot=snapshot_pilot)
         except Exception as exc:
             # Fail closed: never retry writes blindly or continue after rate limiting.
             raise RuntimeError("Supabase batch failed; ingestion stopped safely") from exc
@@ -204,27 +290,60 @@ def main(argv=None):
     parser.add_argument("--batch-size", type=int, default=50)
     parser.add_argument("--daily-limit", type=int, default=DAILY_LIMIT)
     parser.add_argument("--commit", action="store_true")
+    parser.add_argument("--snapshot-dry-run", action="store_true", help="Validate an as_of snapshot without opening a database connection")
     parser.add_argument("--expected-project-ref")
+    parser.add_argument("--pilot-preflight", action="store_true", help="Verify primary DB target and unique index; no writes")
+    parser.add_argument("--snapshot-pilot", action="store_true", help="Plan insert-only snapshot pilot; default is dry-run")
+    parser.add_argument("--existing-rera-ids", help="Optional local newline-separated existing IDs for offline pilot comparison")
+    parser.add_argument("--expected-snapshot-sha256", help="Required for a human-approved snapshot pilot commit")
     args = parser.parse_args(argv)
 
+    if args.pilot_preflight:
+        if any((args.csv_path,args.daily_dir,args.commit,args.snapshot_dry_run,args.snapshot_pilot,args.existing_rera_ids)):
+            parser.error("--pilot-preflight is a standalone read-only check")
+        print(json.dumps(preflight_registry_target(os.environ.get("NEXT_PUBLIC_SUPABASE_URL"),args.expected_project_ref)))
+        return 0
+    if args.snapshot_pilot and (args.daily_dir or args.snapshot_dry_run):
+        parser.error("--snapshot-pilot is separate from daily and snapshot dry-run modes")
+    if args.existing_rera_ids and (not args.snapshot_pilot or args.commit):
+        parser.error("--existing-rera-ids is only for the offline pilot plan")
+    if args.snapshot_pilot and args.commit and not re.fullmatch(r"[a-f0-9]{64}",args.expected_snapshot_sha256 or ""):
+        parser.error("Snapshot pilot commit requires the approved CSV SHA-256")
     if not 1 <= args.daily_limit <= DAILY_LIMIT:
         parser.error('--daily-limit must be between 1 and 100')
     if args.district and not args.daily_dir:
         parser.error('--district requires --daily-dir')
+    if args.snapshot_dry_run and (args.commit or args.daily_dir):
+        parser.error("--snapshot-dry-run cannot be combined with writes or the daily schedule")
     if args.daily_dir:
         if args.csv_path or args.expected_city:
             parser.error("--daily-dir cannot be combined with csv_path or --expected-city")
         chosen_district, records, rejected, sensitive = select_daily_records(args.daily_dir, args.district, args.daily_limit)
     else:
-        if not args.csv_path or not args.expected_city:
+        if not args.csv_path or (not args.expected_city and not (args.snapshot_dry_run or args.snapshot_pilot)):
             parser.error("csv_path and --expected-city are required for normal CSV imports")
         chosen_district = None
-        records, rejected, sensitive = load_registry_csv(args.csv_path, args.expected_city)
+        records, rejected, sensitive = load_registry_csv(args.csv_path, args.expected_city,
+            expected_sha256=args.expected_snapshot_sha256 if args.snapshot_pilot and args.commit else None)
+        if (args.snapshot_dry_run or args.snapshot_pilot) and not all("snapshot_date" in row for row in records):
+            parser.error("--snapshot-dry-run requires a valid as_of snapshot")
+
+    if args.snapshot_pilot and args.commit:
+        if rejected or not 1 <= len(records) <= SNAPSHOT_PILOT_LIMIT:
+            parser.error("Approved pilot must be a curated CSV with at most 25 accepted rows and zero rejects")
+    skipped = None
+    if args.existing_rera_ids:
+        id_file=Path(args.existing_rera_ids)
+        if id_file.is_symlink() or not id_file.is_file() or id_file.stat().st_size > MAX_FILE_BYTES:
+            parser.error("Invalid existing ID file")
+        pending, skipped=plan_snapshot_pilot(records,[x.strip() for x in id_file.read_text(encoding="utf-8").splitlines() if x.strip()])
 
     summary = {
         "mode": "commit" if args.commit else "dry-run",
         "district": chosen_district,
-        "source": "authorized_csv_export",
+        "source": "third_party_snapshot" if (args.snapshot_dry_run or args.snapshot_pilot) else "authorized_csv_export",
+        **({"snapshot_dates": sorted({row["snapshot_date"] for row in records})} if (args.snapshot_dry_run or args.snapshot_pilot) else {}),
+        **({"already_present":skipped,"would_insert":len(pending),"would_update":0} if skipped is not None else {}),
         "freshness": "not-asserted; file modified time is not provenance",
         "accepted": len(records),
         "rejected": len(rejected),
@@ -238,7 +357,7 @@ def main(argv=None):
         if not args.expected_project_ref:
             parser.error("--expected-project-ref is required with --commit")
 
-        inserted = commit_batches(records, args.batch_size, args.expected_project_ref)
+        inserted = commit_batches(records, args.batch_size, args.expected_project_ref, snapshot_pilot=args.snapshot_pilot)
         summary["inserted"] = inserted
         summary["already_present"] = len(records) - inserted
 
