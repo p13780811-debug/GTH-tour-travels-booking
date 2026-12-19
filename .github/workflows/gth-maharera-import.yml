@@ -1,0 +1,108 @@
+name: GTH MahaRERA Snapshot Import
+
+on:
+  workflow_dispatch:
+    inputs:
+      csv_path:
+        description: Tracked CSV under data/maharera (larger files are read-only)
+        type: string
+        # AskRera 2026-12-17 snapshot, filtered to 25 Thane/Raigad records, CC BY 4.0.
+        # https://askrera.com/data/maharera-registered-projects/ · https://creativecommons.org/licenses/by/4.0/
+        default: data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv
+      dry_run:
+        description: Verify CSV and matching registry IDs without writing
+        type: boolean
+        default: true
+      dry_run_run_id:
+        description: Successful approved-sample dry-run ID on this exact main commit (write only)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: maharera-authorized-daily
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    name: Verify or import MahaRERA snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PILOT_PATH: data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv
+      CSV_PATH: ${{ inputs.csv_path }}
+    steps:
+      - name: Authorize owner and exact main dry-run receipt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RECEIPT_ID: ${{ inputs.dry_run_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_ACTOR" != "$OWNER" || "$TRIGGERING_ACTOR" != "$OWNER" ]]; then
+            echo "::error::Only the repository owner may run the importer from main."
+            exit 1
+          fi
+          if [[ "$DRY_RUN" == true ]]; then exit 0; fi
+          if [[ "$DRY_RUN" != false || "$CSV_PATH" != "$PILOT_PATH" || ! "$RECEIPT_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Use the approved pilot CSV and the successful dry_run=true run ID from this main commit."
+            exit 1
+          fi
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$RECEIPT_ID"
+          gh api "$endpoint" | jq -e --arg sha "$GITHUB_SHA" --arg owner "$OWNER" '
+            .head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and
+            .path == ".github/workflows/gth-maharera-import.yml" and .actor.login == $owner and
+            .triggering_actor.login == $owner and .conclusion == "success"
+          ' >/dev/null
+          gh api "$endpoint/jobs?per_page=100" | jq -e '
+            any(.jobs[]; .name == "Verify or import MahaRERA snapshot" and .conclusion == "success" and
+              any(.steps[]; .name == "Record approved 25-row dry run" and .conclusion == "success"))
+          ' >/dev/null
+
+      - name: Checkout exact main source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Confirm live public registry and AskRera attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 5 'https://www.gthproglobal.com/api/real-estate/registry-preview?q=Thane' |
+            jq -e '.items | type == "array" and length > 0' >/dev/null
+          curl -fsS --max-time 5 'https://www.gthproglobal.com/real-estate' |
+            grep -Fi 'https://askrera.com/data/maharera-registered-projects/' >/dev/null
+
+      - name: Read-only CSV and registry verification
+        if: inputs.dry_run
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/run-maharera-manual-pilot.py "$CSV_PATH"
+
+      - name: Record approved 25-row dry run
+        if: inputs.dry_run && inputs.csv_path == 'data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv'
+        run: echo "Approved 25-row read-only check passed; receipt run ID $GITHUB_RUN_ID."
+
+      - name: Install write-mode Python clients
+        if: ${{ ! inputs.dry_run }}
+        run: python -m pip install -r requirements.txt 'psycopg[binary]==3.3.3'
+
+      - name: Insert approved missing rows once and verify
+        if: ${{ ! inputs.dry_run }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MAHARERA_PILOT_READONLY_DATABASE_URL: ${{ secrets.MAHARERA_PILOT_READONLY_DATABASE_URL }}
+          GTH_MAHARERA_OWNER_WRITE: 'true'
+        run: python scripts/run-maharera-manual-pilot.py "$CSV_PATH" --commit
