@@ -1,4 +1,7 @@
 import sys
+import os
+from unittest.mock import patch
+from types import SimpleNamespace
 from datetime import date, timedelta
 import tempfile
 import unittest
@@ -103,6 +106,91 @@ class CsvImportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 rera_csv_import.select_daily_records(tmp, "Thane", run_date=date(2026, 10, 13))
+
+
+class SnapshotDryRunTests(unittest.TestCase):
+    def test_id_formats_fail_closed(self):
+        for prefix in ("PR", "PM", "PP", "PC"):
+            self.assertTrue(rera_table.valid_maharera_id(prefix + "1234567890123"))
+        self.assertTrue(rera_table.valid_maharera_id("P51700000001"))
+        for value in ("", "P123", "PA1234567890123", "PR123456789012", "PR1234567890123\n"):
+            self.assertFalse(rera_table.valid_maharera_id(value))
+
+    def test_snapshot_preserves_original_district_and_missing_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "input.csv"
+            csv_path.write_text(
+                "rera_id,project_name,promoter_name,district,taluka,as_of\n"
+                "PM1234567890123,Public Project,,Raigarh,Panvel,2026-12-17\n"
+                "PR1330002500050,Tulip Apartment Phase-II,,Raigarh,Panvel,2026-12-17\n"
+                "PR1330002500053,04 may,,Raigarh,Panvel,2026-12-17\n"
+                "PR2000002500044,Tulip Apartment Phase-I,,Raigarh,Panvel,2026-12-17\n",
+                encoding="utf-8",
+            )
+            rows, skipped, _ = rera_csv_import.load_registry_csv(csv_path, "Raigad")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(len(skipped), 3)
+            self.assertTrue(all("Quarantined" in r["reason"] for r in skipped))
+            record = rows[0]
+            self.assertEqual(record["district"], "Raigarh")
+            self.assertEqual(record["location"], "Panvel")
+            self.assertEqual(record["taluka"], "Panvel")
+            payload = rera_import.registry_payload(record)
+            self.assertNotIn("developer", payload)
+            self.assertNotIn("official_source_url", payload)
+            self.assertNotIn("last_verified_at", payload)
+            self.assertFalse(payload["verified"])
+            with self.assertRaisesRegex(RuntimeError, "dry-run only"):
+                rera_csv_import.commit_batches(rows, 50, "never-connect")
+            with self.assertRaisesRegex(RuntimeError, "dry-run only"):
+                rera_import.insert_registry_batch(None, rows)
+
+
+    def test_preflight_checks_index_on_the_exact_read_only_target(self):
+        ref="abcdefghijklmnopqrst"
+        def probe(command, **kwargs):
+            self.assertEqual(command[0],"psql")
+            self.assertIn("indisunique",command[-1])
+            self.assertIn("indpred IS NULL",command[-1])
+            self.assertIn("default_transaction_read_only=on",kwargs["env"]["PGOPTIONS"])
+            self.assertEqual(kwargs["env"]["PGSSLMODE"],"verify-full")
+            self.assertNotIn("PGHOSTADDR",kwargs["env"])
+            return SimpleNamespace(stdout="t\n")
+        with patch.dict(os.environ, {"PGHOST":"db."+ref+".supabase.co","PGHOSTADDR":"unsafe"}, clear=True):
+            result=rera_csv_import.preflight_registry_target("https://"+ref+".supabase.co",ref,run=probe)
+            self.assertTrue(result["unique_rera_id"])
+            self.assertEqual(result["project_ref"],ref)
+            self.assertEqual(result["binding"],"NEXT_PUBLIC_SUPABASE_URL")
+            with self.assertRaisesRegex(RuntimeError,"No usable"):
+                rera_csv_import.preflight_registry_target("https://"+ref+".supabase.co",ref,run=lambda *a,**k:SimpleNamespace(stdout="f"))
+            with self.assertRaisesRegex(RuntimeError,"does not match"):
+                rera_csv_import.preflight_registry_target("https://other.supabase.co",ref,run=self.fail)
+
+    def test_offline_pilot_and_conflict_do_nothing_preserve_existing_fields(self):
+        existing="P51700000001"
+        new="PM1234567890123"
+        rows=[{"title":"Snapshot Project","rera_id":n,"snapshot_date":"2026-12-17","snapshot_status":"ongoing"} for n in (existing,new)]
+        stored={existing:{"slug":"owner-edited","official_source_url":"keep-existing","last_verified_at":"keep-date"}}
+        before=stored[existing].copy()
+        pending, skipped=rera_csv_import.plan_snapshot_pilot(rows,[existing])
+        self.assertEqual(([x["rera_id"] for x in pending],skipped),([new],1))
+        class FakeClient:
+            def table(inner, name):
+                self.assertEqual(name,"properties")
+                return inner
+            def upsert(inner, payloads, **options):
+                self.assertEqual(options,{"on_conflict":"rera_id","ignore_duplicates":True})
+                inserted=[]
+                for value in payloads:
+                    if value["rera_id"] not in stored:
+                        stored[value["rera_id"]]=value.copy()
+                        inserted.append(value)
+                return SimpleNamespace(execute=lambda:SimpleNamespace(data=inserted))
+        self.assertEqual(rera_import.insert_registry_batch(FakeClient(),rows,approved_snapshot_pilot=True),1)
+        self.assertEqual(rera_import.insert_registry_batch(FakeClient(),rows,approved_snapshot_pilot=True),0)
+        self.assertEqual(stored[existing],before)
+        self.assertFalse(stored[new]["verified"])
+        self.assertNotIn("last_verified_at",stored[new])
 
 
 if __name__ == "__main__":

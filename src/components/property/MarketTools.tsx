@@ -1,4 +1,5 @@
 "use client"
+import {REGISTRY_LOCALITY_CHIPS} from "@/lib/real-estate/registry-search"
 import Link from "next/link"
 
 export function ProjectTools({title, location, reference}: {title:string; location?:string|null; reference?:string|null}) {
@@ -21,17 +22,23 @@ export function ProjectTools({title, location, reference}: {title:string; locati
 }
 
 type Filters = Record<string,string>
-export function MarketBar({search, choose, refine, filters, checked, toggle}:{
+export function MarketBar({search, choose, refine, filters, checked, toggle, registry}:{
   search:string; choose:(term:string)=>void; refine:(f:Filters)=>void; filters:Filters
-  checked:boolean; toggle:()=>void
+  checked:boolean; toggle:()=>void; registry?:boolean
 }) {
-  const field="min-h-11 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--text)]"
+  const field="min-h-11 max-w-full shrink-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--text)]"
   const budget = filters.currency==="INR" ? [filters.minPrice,filters.maxPrice].join("-") : "-"
-  return <div role="group" aria-label="Quick property filters" className="gth-glass sticky top-16 z-20 my-3 flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap rounded-2xl p-2">
-    {["Mumbai","Thane","Dombivli","Palava","Panvel"].map(city=>
-      <button type="button" key={city} aria-pressed={search===city} className={search===city?"gth-btn gth-btn-gold":field} onClick={()=>choose(search===city?"":city)}>{city}</button>)}
-    <Link href="/real-estate/worldwide" className="gth-btn">Global</Link>
-    <button type="button" aria-pressed={checked} className={checked?"gth-btn gth-btn-gold":field} onClick={toggle}>RERA checked only</button>
+  return <div role="group" aria-label="Quick property filters" className="gth-glass my-3 flex max-w-full flex-wrap items-center gap-2 rounded-2xl p-2">
+    {REGISTRY_LOCALITY_CHIPS.map(city=>
+      <button type="button" key={city} aria-pressed={search===city}
+        className={field+" whitespace-nowrap aria-pressed:[background:var(--btn-bg)] aria-pressed:text-[var(--btn-text)]"}
+        onClick={()=>choose(city)}>{city}</button>)}
+    {search && <button type="button" className={field} onClick={()=>choose("")}>Clear location</button>}
+    <Link href="/real-estate/worldwide" className="inline-flex min-h-11 shrink-0 items-center px-3 text-sm underline">Global</Link>
+    {registry && <button type="button" aria-pressed={checked}
+      className={field+" whitespace-nowrap aria-pressed:[background:var(--btn-bg)] aria-pressed:text-[var(--btn-text)]"}
+      onClick={toggle}>RERA checked only</button>}
+    {!registry && <>
     <select className={field} aria-label="Offer budget in INR" value={["-5000000","5000000-10000000","10000000-20000000","20000000-","-"].includes(budget)?budget:"custom"} onChange={event=>{
       const [minPrice,maxPrice]=event.target.value.split("-")
       refine({minPrice,maxPrice,currency:"INR"})
@@ -47,6 +54,7 @@ export function MarketBar({search, choose, refine, filters, checked, toggle}:{
     <select aria-label="Offer property type" className={field} value={filters.type||""} onChange={e=>refine({type:e.target.value})}>
       <option value="">Property type</option>{["Apartment","Villa","Penthouse","Commercial","Plot"].map(type=><option key={type}>{type}</option>)}
     </select>
+    </>}
   </div>
 }
 

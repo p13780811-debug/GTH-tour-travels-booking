@@ -152,3 +152,38 @@ test("dual database native mobility routes only catalogue to Travel and keeps tr
  assert.equal(await run(req("/api/mobility/cities?q=Mumbai"),{...isolated,NEXT_PUBLIC_TRAVEL_SUPABASE_ANON_KEY:""}),null);
  assert.equal(calls.length,2,"missing Travel configuration must never query Core");
 });
+
+test("native registry exact IDs and district alias match before the limited read",async()=>{
+ for(const q of ["pm1234567890123","Raigad"]){
+  const native=make(async input=>{
+   const url=new URL(input);
+   if(url.pathname.endsWith("/properties")){
+    if(q==="Raigad")assert.match(url.searchParams.get("or"),/district\.ilike\.Raigad,district\.ilike\.Raigarh/);
+    else{
+     assert.equal(url.searchParams.get("rera_id"),"eq.PM1234567890123");
+     assert.equal(url.searchParams.get("or"),null);
+    }
+    return Response.json([{id:1,slug:"project-snapshot",title:"Project Snapshot",rera_id:"PM1234567890123",developer:null,builder_name:null}]);
+   }
+   assert.match(url.pathname,/gth_read_infra_pulse$/);
+   return Response.json([]);
+  });
+  const response=await native(req("/api/real-estate/registry-preview?q="+q),env);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).items[0]?.rera_id,"PM1234567890123");
+ }
+});
+
+test("native locality chips put the same geography in the database query as Next",async()=>{
+ const search=deps["../src/lib/real-estate/registry-search.ts"];
+ for(const q of ["Thane","Dombivli","Palava","Panvel","Navi Mumbai"]){
+  const native=make(async input=>{
+   const url=new URL(input);
+   assert.equal(url.pathname,"/rest/v1/properties");
+   assert.equal(url.searchParams.get("or"),"("+search.registryProjectSearch(q).or+")");
+   assert.equal(url.searchParams.get("limit"),String(search.REGISTRY_PAGE_SIZE));
+   return Response.json([]);
+  });
+  assert.equal((await native(req("/api/real-estate/registry-preview?q="+encodeURIComponent(q)),env)).status,200);
+ }
+});
