@@ -26,7 +26,10 @@ test('six Indian photo cards with exact matched cruise products and no generic K
 });
 test('no pricing, fake images or unapproved new affiliate provider',()=>{
  assert.ok(!ui.includes('₹'));
- assert.ok(ui.includes('<Image'));
+ assert.match(ui,/<IndianCruiseArtwork source=\{image\}/);
+ const artwork=readFileSync('src/components/travel/IndianCruiseArtwork.tsx','utf8');
+ assert.match(artwork,/<Image/);
+ assert.match(artwork,/usingBackup\?backup\.path:source/);
  assert.doesNotMatch(ui,/Special:FilePath/);
  assert.match(ui,/claimExisting\("cruise:india:"\+option.slug,\[option.photo.path\]\)/);
  assert.match(ui,/Indian cruise photo credits/);
@@ -92,4 +95,19 @@ test('six local Indian cruise photos are distinct and include exact source and a
   assert.match(photo.licenseUrl,/^https:\/\/creativecommons\.org\/licenses\/by(?:-sa)?\//);
   assert.ok(photo.author&&photo.alt&&photo.modifications.includes(photo.license));
  }
+});
+
+test('cruise fallback is a separate, local, explicitly generated editorial illustration',()=>{
+ const fallback=JSON.parse(readFileSync('src/data/indian-cruise-illustration.json','utf8'));
+ const photos=Object.values(JSON.parse(readFileSync('src/data/indian-cruise-media.json','utf8')));
+ const index=JSON.parse(readFileSync('src/lib/media/local-asset-index.json','utf8'));
+ const art=readFileSync('public'+fallback.path);
+ assert.equal(fallback.kind,'ai-generated-editorial-fallback');
+ assert.match(fallback.label,/AI-generated illustration, not the booked vessel/);
+ assert.ok(photos.every(photo=>photo.path!==fallback.path&&photo.sha256!==fallback.sha256));
+ assert.equal(art.toString('ascii',8,12),'WEBP');
+ assert.equal(art.length,fallback.bytes);
+ assert.ok(art.length>0&&art.length<30000);
+ assert.equal(createHash('sha256').update(art).digest('hex'),fallback.sha256);
+ assert.equal(index[fallback.path],createHash('sha1').update('blob '+art.length+'\0').update(art).digest('hex'));
 });

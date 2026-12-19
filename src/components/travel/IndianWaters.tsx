@@ -1,7 +1,7 @@
 import photos from "@/data/indian-cruise-media.json";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import {reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
-import Image from "next/image";
+import IndianCruiseArtwork from "./IndianCruiseArtwork";
 import {ArrowUpRight,Check,MapPin,Waves} from "lucide-react";
 import {buildCruiseProviderSearch} from "@/lib/travel/cruise-provider-search";
 import type {CruiseType} from "@/lib/travel/cruises";
@@ -76,12 +76,10 @@ export default function IndianWaters({options=indianWaterOptions,mediaSession=cr
     const href=indianCruiseHref(option);
     const image=mediaSession.claimExisting("cruise:india:"+option.slug,[option.photo.path]);
     return <article key={option.slug} data-india-cruise={option.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-     {image&&<div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
-      <Image src={image} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
+     <IndianCruiseArtwork source={image} alt={option.photo.alt} caption={option.photo.caption}>
       {href&&<a href={href} target="_blank" rel="noopener noreferrer sponsored" aria-label={`View ${option.title} on the provider`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gold)]"/>}
-     </div>}
+     </IndianCruiseArtwork>
      <div className="flex flex-1 flex-col p-5">
-      {image&&<p className="text-xs leading-5 text-[var(--text-soft)]">{option.photo.caption}</p>}
       <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gold)]"><MapPin size={13} aria-hidden="true"/>{option.city} · {option.region}</p>
       <h3 className="mt-3 text-xl font-bold leading-snug">{href?<a href={href} target="_blank" rel="noopener noreferrer sponsored" className="hover:underline focus-visible:underline">{option.title}</a>:option.title}</h3>
       <p className="mt-3 text-sm leading-6 text-[var(--text-soft)]">{option.description}</p>
