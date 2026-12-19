@@ -51,3 +51,17 @@ test("Destination guide photos, airport cards and affiliate banners use separate
  for(const code of routes)assert.ok(shelf.some(c=>c.href==="/travel/airports/"+code),code);
  assert.match(readFileSync("src/app/destinations/layout.tsx","utf8"),/mediaSession=\{destinationMarketplaceMedia\(\).spotlightSession\}/);
 });
+
+test("Kolkata airport discovery can use Victoria Memorial without replacing Eden Gardens in flight arrivals",()=>{
+ const {selectArrivalPhotos}=load("src/lib/flights/arrival-photos.ts");
+ const {locationPhotoCandidates}=load("src/lib/media/locationMedia.ts");
+ const city={city:"Kolkata",country:"IN"};
+ assert.deepEqual(Array.from(locationPhotoCandidates(city),photo=>photo.path),["/images/locations/kolkata--1.webp"]);
+ assert.ok(locationPhotoCandidates(city,true).some(photo=>photo.path==="/images/locations/kolkata--2.webp"));
+ const tile=cards("destinations").find(card=>card.href==="/travel/airports/ccu");
+ assert.equal(tile.photo.url,"/images/locations/kolkata--2.webp");
+ assert.equal(tile.photo.credit.subject,"Victoria Memorial, Kolkata");
+ const arrival=selectArrivalPhotos(withDestinationPhotoOriginals(createMediaResolverSession()),{city:"Kolkata",countryCode:"IN",code:"CCU"});
+ assert.deepEqual(Array.from(arrival.offers,photo=>photo?.url),["/images/locations/kolkata--1.webp","/images/locations/eden-gardens--1.webp"]);
+ assert.equal(arrival.tour?.representative,true);
+});
