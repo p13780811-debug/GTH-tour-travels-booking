@@ -78,7 +78,9 @@ test('All current venues have one reviewed exact venue photo and no city substit
 });
 test('Licensed location files match their reviewed bytes, source identity and attribution',async()=>{
  const {createHash}=await import('node:crypto');
- assert.equal(locations.approvedLocationPhotos.length,29);
+ const manifest=JSON.parse(readFileSync('src/lib/media/location-assets.json','utf8'));
+ assert.equal(locations.approvedLocationPhotos.length, manifest.assets.length);
+ assert.ok(locations.approvedLocationPhotos.length>=34);
  const used=new Set();
  for(const photo of locations.approvedLocationPhotos){
   const bytes=readFileSync('public'+photo.path);

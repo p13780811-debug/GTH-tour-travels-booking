@@ -34,7 +34,8 @@ export function locationPhotoCandidates(subject:LocationSubject):readonly Locati
 /** The established session reserves URLs and underlying asset identity per view.
  * No alternate city's photograph, generic stock or AI image is a fallback. */
 export function resolveLocationPhoto(session:MediaResolverSession,slot:string,subject:LocationSubject):MediaSelection|null{
- const candidates=locationPhotoCandidates(subject);
+ // Primary --1 first; reviewed alternates are independent of manifest order.
+ const candidates=[...locationPhotoCandidates(subject)].sort((a,b)=>a.path.localeCompare(b.path));
  if(!candidates.length)return null;
  const path=session.claimExisting(slot,candidates.map(p=>p.path));
  const photo=candidates.find(p=>p.path===path),identity=path?imageIdentity(path):null;

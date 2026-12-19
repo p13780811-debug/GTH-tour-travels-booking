@@ -1,3 +1,4 @@
+import {destinationMarketplaceMedia} from "@/components/marketplace/catalog";
 import PhotoCredits from "@/components/media/PhotoCredits";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {claimDestinationPhoto,destinationPhotoPath,withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
@@ -222,7 +223,8 @@ export default async function DestinationsPage({ searchParams }: Props) {
   const rails = railNames.map(name=>({name,items:visible.filter(item=>(item.region||"Other regions")===name)}));
   const countryParam = country || "";
   const regionParam = region || "";
-  const mediaSession=withDestinationPhotoOriginals(createMediaResolverSession([MODULE_HEROES.destinations.image]));
+  const {directoryReservedPhotos}=destinationMarketplaceMedia();
+  const mediaSession=withDestinationPhotoOriginals(createMediaResolverSession([MODULE_HEROES.destinations.image,...directoryReservedPhotos]));
   const selectImages=(rows:Destination[],section:string)=>rows.map((item,index)=>{
     const slot="destination:"+section+":"+index;
     const labelCode=destinationCountryCode(item.storedCountry===undefined?item.country:item.storedCountry);
