@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
@@ -50,7 +51,7 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
   const toursParams=new URLSearchParams();
   if(place)toursParams.set("city",place);if(country)toursParams.set("country",country);
   const flightQuery={origin:origin?.code,destination:destination?.code,departDate:journey.date,returnDate:journey.returnDate,people:journey.people,currency:journey.currency};
-  if(!dedicated)return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-transport-marketplace="true"><TransportMarketplaceLanding initialJourney={journey} initialMode={mode} today={today} latest={latest}/><div className="mx-auto max-w-7xl px-4 pb-6"><MediaCredits selections={approvedTransportPhotos.filter(credit=>!["property","tender"].includes(credit.category)).map(credit=>({url:"/images/transport/"+credit.file,identity:credit.sha256,kind:"licensed-editorial" as const,alt:credit.subject,credit}))}/></div></main>;
+  if(!dedicated)return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-transport-marketplace="true"><TransportMarketplaceLanding initialJourney={journey} initialMode={mode} today={today} latest={latest}/><div className="mx-auto max-w-7xl px-4 pb-6"><MediaCredits selections={approvedTransportPhotos.filter(credit=>!["property","tender"].includes(credit.category)).map(credit=>({url:"/images/transport/"+credit.file,identity:credit.sha256,kind:"licensed-editorial" as const,alt:credit.subject,credit}))}/></div><PartnerSpotlight placement="transport"/></main>;
   return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-transport-marketplace="true">
     <div data-transport-booking={dedicated?"true":undefined} className="mx-auto w-full max-w-7xl min-w-0 space-y-4 px-4 pb-24 pt-4 sm:px-6 sm:pt-7">
       <nav aria-label="Travel navigation" className="flex flex-wrap items-center gap-2 text-sm"><Link href="/travel" className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-[var(--text)]">Travel</Link><Link href="/transport" className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-4 font-semibold text-[var(--text)]">Transport marketplace</Link><Link href="/travel/airports" className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-[var(--text)]">Airport explorer</Link><Link href="/mobility" className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-[var(--text)]">Local mobility</Link></nav>
@@ -87,5 +88,5 @@ export default async function TransportPage({searchParams}:{searchParams:Promise
       </section>}
       <p className="text-xs leading-6 text-[var(--text-soft)]">GTH PRO connects independent booking providers. Availability, pricing, payment and confirmation are supplied by the chosen provider. <Link href="/affiliate-disclosure" className="underline">Booking disclosure</Link>.</p>
     </div>
-  </main>;
+  <PartnerSpotlight placement="transport"/></main>;
 }

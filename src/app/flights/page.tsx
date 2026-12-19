@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {flightMedia} from "@/components/flights/FlightMedia";
 import DestinationVisualModules from "@/components/travel/DestinationVisualModules";
 import {Suspense as VisualSuspense} from "react";
@@ -59,6 +60,7 @@ export default async function FlightsPage({searchParams}:Props){
    <FlightArrivalMarketplace context={arrivalContext} banners={media.banners} surface="web">
     {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight art={media.art} city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    </FlightArrivalMarketplace>
+   <PartnerSpotlight placement="flights" mediaSession={media.session}/>
    <PopularDestinations session={media.session} surface="web" origin={originAirport?.code||view.context.origin} exclude={arrivalAirport?.code}/>
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
    <details className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
