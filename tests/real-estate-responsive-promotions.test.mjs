@@ -57,9 +57,11 @@ test("Real Estate portal keeps distinct registry, offers, filtering, compare, pa
  assert.ok(page.includes('const updateSearch = (term: string) =>'));
 });
 
-test("hero prioritizes reviewed local imagery and preserves swipe, autoplay, pause and labeled legacy illustrations",()=>{
+test("hero prioritizes reviewed local imagery and keeps swipe, autoplay and keyboard pause without a photo overlay bar",()=>{
  const media=read("src/components/real-estate/HeroMedia.tsx");
- assert.match(media,/label="Property area photos" overlayControls/);
+ assert.match(media,/label="Property area photos" showControls=\{false\}/);
+ assert.doesNotMatch(media,/overlayControls/);
+ assert.match(carousel,/!showControls.*focus:not-sr-only/);
  assert.match(media,/const scenes=PROPERTY_HERO_SCENES\.flatMap/);
  assert.match(media,/approvedPropertyHeroPhotos\.some/);
  assert.match(media,/Area photography, not photos of listed projects/);

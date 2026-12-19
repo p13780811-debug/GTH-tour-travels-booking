@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import React from 'react';
@@ -112,9 +112,28 @@ test('scoped Real Estate control styling uses existing global theme tokens and p
 
 test('real estate header and footer provide direct routes to the three-pillar ecosystem',()=>{
  const {default:Header}=load('src/components/real-estate/EstateHeader.tsx',{'next/link':link,'next/navigation':{usePathname:()=>'/real-estate'},'@/components/brand/BrandVideo':{default:()=>null},'@/components/ThemeToggle':{default:()=>null}});
- const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'next/link':link});
+ const official=load('src/lib/social-links.ts');
+ const socials=load('src/components/sections/OfficialSocialLinks.tsx',{'@/lib/social-links':official});
+ const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'@/components/sections/OfficialSocialLinks':socials,'next/link':link});
  for(const Component of [Header,Footer]){const html=renderToStaticMarkup(React.createElement(Component));for(const href of ['/','/travel','/tender'])assert.ok(html.includes(`href="${href}"`),`Missing platform route ${href}`);}
  const header=renderToStaticMarkup(React.createElement(Header));assert.match(header,/aria-label="GTH PRO platforms"/);assert.match(header,/aria-current="location"/);
+ for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);
+ assert.match(header,/class="platformNav"/);
+ const footer=renderToStaticMarkup(React.createElement(Footer));
+ for(const href of ['/privacy-policy','/privacy-policy#cookies','/terms-and-conditions','/refund-policy','/affiliate-disclosure','/verification','/contact']){
+  assert.ok(footer.includes(`href="${href}"`),href);
+  assert.ok(existsSync(`src/app${href.split('#')[0]}/page.tsx`),`Missing policy route ${href}`);
+ }
+ assert.match(readFileSync('src/app/privacy-policy/page.tsx','utf8'),/id="cookies"/);
+ assert.match(footer,/Optional property view measurement/);
+ assert.match(footer,/does not confirm title, ownership, current pricing or availability/);
+ for(const {href,id,title} of official.GTH_OFFICIAL_SOCIAL_LINKS){
+  assert.ok(footer.includes(`href="${href.replaceAll('&','&amp;')}"`),href);
+  assert.ok(footer.includes(`aria-label="${title}"`),title);
+  assert.ok(footer.includes(`/images/footer-social-brands.svg#${id}`),id);
+ }
+ assert.equal((footer.match(/rel="noopener noreferrer me"/g)||[]).length,4);
+
 });
 
 test('cross-pillar promotions are labelled in-house and link to real platform routes',()=>{
