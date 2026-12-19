@@ -41,10 +41,22 @@ try{
   await page.getByRole('heading',{name:'A different way to see the world.'}).waitFor();
   assert.equal(await page.locator('[data-cruise]').count(),7);
   assert.equal(await page.locator('[data-india-cruise]').count(),6);
-  for(const img of await page.locator('[data-india-cruise] img').all()){
-   const src=await img.getAttribute('src');
-   assert.ok(src?.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/'),src);
-   assert.ok(await img.getAttribute('alt'));
+  const indiaPhotos={
+   'goa-mandovi-dinner':'goa',
+   'kerala-alleppey-houseboat':'kerala',
+   'mumbai-harbour':'mumbai',
+   'lakshadweep-cruises':'lakshadweep',
+   'kolkata-river-cruises':'kolkata',
+   'andaman-cruises':'andaman'
+  };
+  for(const [slug,place] of Object.entries(indiaPhotos)){
+   const img=page.locator(`[data-india-cruise="${slug}"] img`);
+   assert.equal(await img.count(),1,slug+' must have one photo');
+   assert.equal(await img.getAttribute('src'),`/images/cruises/india-${place}.webp`);
+   assert.ok((await img.getAttribute('alt'))?.trim(),slug+' must have a photo description');
+   await img.scrollIntoViewIfNeeded();
+   await img.evaluate(element=>element.decode());
+   assert.ok(await img.evaluate(element=>element.naturalWidth>0),slug+' photo must load and decode');
   }
   const goaHref=await page.locator('[data-india-cruise="goa-mandovi-dinner"] a').first().getAttribute('href');
   const keralaHref=await page.locator('[data-india-cruise="kerala-alleppey-houseboat"] a').first().getAttribute('href');
