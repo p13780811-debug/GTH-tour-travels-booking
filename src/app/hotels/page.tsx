@@ -375,7 +375,7 @@ function HotelsContent() {
                 <div className={styles.inner}>
                     {/* TITLE */}
                     <div className={styles.intro}>
-                        <div>
+                        <div className={"gth-glass "+styles.heroCopy}>
                             <p className={styles.eyebrow}><Orbit size={14} aria-hidden="true" /> GTH PRO · Global stays</p>
                             <h1 id="hotel-hero-title" className={styles.title}>
                                 Discover Hotels <span>Around the World</span>
@@ -386,8 +386,8 @@ function HotelsContent() {
                             </p>
                         </div>
                         <figure className={styles.visual}>
-                            <Image src={MODULE_HEROES.hotels.image} alt="" fill unoptimized sizes="(min-width: 900px) 360px, 100vw" className="object-cover" />
-                            <figcaption><MapPin size={14} aria-hidden="true" /> Global stays <span>Illustrative visual</span></figcaption>
+                            <Image src={MODULE_HEROES.hotels.image} alt="" fill unoptimized sizes="(min-width: 1280px) 1232px, 100vw" className="object-cover" />
+                            <figcaption><MapPin size={14} aria-hidden="true" /> <span>Illustrative visual</span></figcaption>
                         </figure>
                     </div>
 
@@ -469,7 +469,7 @@ function HotelsContent() {
 <section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
             <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
             {hotelMode === "booking" ? <div>
-              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&(!initialCity||discoveryCity&&discoveryCountry ? <HotelsDiscoveryPlacement currency={currency} showOffers={false} initialArea={discoveryCity?{city:discoveryCity,country:discoveryCountry}:undefined} /> : <p role="status" className="mx-auto max-w-7xl px-4 py-5 text-sm text-[var(--text-soft)]">Choose a country for exact cached hotel profiles, or use worldwide booking search above.</p>)}
+              {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&(!initialCity||discoveryCity&&discoveryCountry ? <HotelsDiscoveryPlacement currency={currency} showOffers={false} initialArea={discoveryCity?{city:discoveryCity,country:discoveryCountry}:undefined} /> : <p role="status" className="mx-auto max-w-7xl px-4 py-5 text-sm text-[var(--text-soft)]">Select a country to explore local stays.</p>)}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                   <div><p className={styles.sectionLabel}>A change of scenery</p>
@@ -493,7 +493,7 @@ function HotelsContent() {
                 <div><p className={styles.sectionLabel}>A little planning. A better stay.</p><h2 id="hotel-planning-title" className={styles.sectionTitle}>Check in with confidence.</h2><p className="mt-3 max-w-lg text-sm leading-7 text-[var(--text-soft)]">Keep these three things in mind when comparing rooms. The final details are on your booking provider&apos;s page.</p>
                   <Link href="/hotels/list-your-property" className={styles.textLink}>Own a property? List it for free <ChevronRight size={16} aria-hidden="true" /></Link>
                 </div>
-                <div className={styles.checklist}>
+                <div className={"gth-glass "+styles.checklist}>
                   <details><summary><MapPin size={18} aria-hidden="true" /> The right location</summary><p>Check the exact address, nearby transport and travel time to the places on your itinerary. A city name alone can cover a large area.</p></details>
                   <details><summary><ShieldCheck size={18} aria-hidden="true" /> The complete price</summary><p>Compare the total for your dates and guests, including taxes, mandatory fees, meals and room inclusions. Prices can change before confirmation.</p></details>
                   <details><summary><CalendarDays size={18} aria-hidden="true" /> The terms that fit your plans</summary><p>Review cancellation deadlines, payment timing, check-in rules and child or extra-bed policies before paying.</p></details>

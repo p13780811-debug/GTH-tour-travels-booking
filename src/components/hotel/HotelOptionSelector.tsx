@@ -4,10 +4,9 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import dynamic from "next/dynamic";
 import {useHotelSearchParams,replaceHotelSearchCurrency} from "./useHotelSearchParams";
 import HotelCurrencySelector from "./HotelCurrencySelector";
-import WorldwideStayWidget from "./WorldwideStayWidget";
+import WorldwideStayWidget,{WorldwideBookingLink} from "./WorldwideStayWidget";
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {HOTEL_DESTINATIONS,findHotelDestination} from "@/lib/travel/hotel-reviewed-destinations";
-import {hotelWhiteLabelSearchUrl} from "@/lib/travel/hotel-routing";
 const reviewedHotelPlaces=HOTEL_DESTINATIONS.map(([name,countryCode])=>({name,countryCode}));
 import {tripHotelComparisonHref} from "@/lib/travel/hotel-trip-comparison";
 import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
@@ -57,7 +56,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
   event.preventDefault();
   const action=(event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
   if(action!=="trip"&&profileMode){browseProfiles();return;}
-  if(action!=="trip"&&place&&!findHotelDestination(place.name,place.countryCode)){setWorldwideMode(true);setDirectFallback(true);setSelection({city:place.name,signature:""});return;}
+  if(action!=="trip"&&place&&!findHotelDestination(place.name,place.countryCode)){if(!sdkUnavailable)setWorldwideMode(true);setDirectFallback(true);setSelection({city:place.name,signature:""});return;}
   void runComparison(event.currentTarget,action==="trip"?"trip":"direct");
  }
  async function runComparison(form:HTMLFormElement,action:"direct"|"trip"){
@@ -103,7 +102,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
     // An unmapped native directory record has no supplier Place ID.
     // Never perform a second-click generic booking redirect.
     setDirectFallback(true);
-    setWorldwideMode(true);
+    if(!sdkUnavailable)setWorldwideMode(true);
    }
    setSelection({city:params.get("city")||"",signature});
   }catch{if(active.current===controller){setError(controller.signal.aborted?"Hotel search timed out. Please try again.":"Hotel search could not load. Please try again.");}}
@@ -122,9 +121,9 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
  return <section id="compare-hotel-options" data-gth-hotel-search-form="true" aria-labelledby={embedded?"hotel-booking-heading":"compare-hotel-heading"} className={embedded?"min-w-0 scroll-mt-24":"gth-glass my-5 scroll-mt-24 !overflow-visible rounded-2xl border border-[var(--border)] p-4 sm:p-6"}>
   {!embedded&&<h2 id="compare-hotel-heading" className="text-xl font-semibold">Find your next stay</h2>}
   <p className="sr-only">These are booking links, not live prices or room availability.</p>
-  <button type="button" aria-expanded={worldwideMode} className="mt-2 text-sm underline underline-offset-4" onClick={()=>{setSdkUnavailable(false);setWorldwideMode(v=>!v);}}>{worldwideMode?"Browse cached hotel profiles and compare stays":"Return to worldwide hotel search"}</button>
   {worldwideMode&&<WorldwideStayWidget initialMode="worldwide" initialCurrency={hotelCurrency(defaultCurrency)} onCurrencyChange={replaceHotelSearchCurrency} onUnavailable={handleSdkUnavailable} fallback={null}/>}
-  {sdkUnavailable&&!worldwideMode&&<p role="status" className="mt-2 text-sm text-[var(--text-soft)]">Worldwide search could not load. Saved destinations can still open exact results. <a href={hotelWhiteLabelSearchUrl(hotelCurrency(defaultCurrency))} className="underline" rel="sponsored noopener noreferrer">Open worldwide booking site</a>.</p>}
+  <button type="button" aria-expanded={worldwideMode} className="mt-2 text-sm underline underline-offset-4" onClick={()=>{setSdkUnavailable(false);setWorldwideMode(v=>!v);}}>{worldwideMode?"Browse hotels and compare stays":"Return to worldwide hotel search"}</button>
+  {!worldwideMode&&<div className="mt-2 space-y-2">{sdkUnavailable&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search could not load. Open the booking site to search any supported destination, or use the saved destinations below.</p>}<WorldwideBookingLink currency={hotelCurrency(defaultCurrency)} primary={sdkUnavailable}/></div>}
   <form ref={formRef} hidden={worldwideMode} onSubmit={compare} onChangeCapture={()=>{setProfileQuery("");active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
    <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
     <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} extraPlaces={reviewedHotelPlaces} onPlaceChange={changePlace}/></div>
@@ -151,6 +150,6 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
   {error&&<p role="alert" className="mt-3 text-sm">{error}</p>}
   {pending&&<p role="status" className="mt-2 text-xs text-[var(--text-soft)]">Checking your selected stay…</p>}
   {selection&&comparisonFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">An exact comparison is not verified for this destination or guest party. Use Find rooms without changing your dates or guests.</p>}
-  {selection&&directFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Select {selection.city} in the worldwide booking search above. The local directory does not contain its supplier Place ID.</p>}
+  {selection&&directFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Choose “Search stays worldwide” and select {selection.city} to see rooms.</p>}
  </section>;
 }

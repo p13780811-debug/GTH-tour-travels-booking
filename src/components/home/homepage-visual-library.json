@@ -100,39 +100,51 @@
     "cards": [
       {
         "title": "Mumbai",
-        "detail": "Maharashtra",
-        "href": "/hotels?city=Mumbai&country=IN",
+        "detail": "Walk the Colaba waterfront and explore Fort.",
+        "href": "/destinations/mumbai",
         "city": "Mumbai",
-        "country": "IN"
+        "country": "IN",
+        "exactEditorial": "/images/cities/mumbai.jpg"
       },
       {
         "title": "Kolkata",
-        "detail": "West Bengal",
-        "href": "/hotels?city=Kolkata&country=IN",
+        "detail": "Pair the Maidan with Victoria Memorial.",
+        "href": "/destinations/kolkata",
         "city": "Kolkata",
-        "country": "IN"
+        "country": "IN",
+        "exactEditorial": "/images/cities/kolkata.jpg"
       },
       {
         "title": "Jaipur",
-        "detail": "Rajasthan",
-        "href": "/hotels?city=Jaipur&country=IN",
+        "detail": "Plan a morning in the walled city.",
+        "href": "/destinations/jaipur",
         "city": "Jaipur",
-        "country": "IN"
+        "country": "IN",
+        "exactEditorial": "/images/app/jaipur.webp"
       },
       {
         "title": "Digha",
-        "detail": "West Bengal coast",
-        "href": "/hotels?city=Digha&country=IN",
+        "detail": "Explore the seafront and check tide conditions.",
+        "href": "/destinations/digha",
         "city": "Digha",
-        "country": "IN"
+        "country": "IN",
+        "exactEditorial": "/images/app/digha-420.webp"
       },
       {
         "title": "Agra",
-        "detail": "Uttar Pradesh",
-        "href": "/hotels?city=Agra&country=IN",
+        "detail": "Pair the Taj Mahal with Agra Fort.",
+        "href": "#guide-agra",
         "city": "Agra",
         "country": "IN",
         "exactEditorial": "/images/cities/agra.jpg"
+      },
+      {
+        "title": "Delhi",
+        "detail": "Explore Old Delhi around the Red Fort.",
+        "href": "#guide-delhi",
+        "city": "Delhi",
+        "country": "IN",
+        "exactEditorial": "/images/cities/delhi.jpg"
       }
     ]
   },
@@ -144,24 +156,51 @@
     "cards": [
       {
         "title": "Goa",
-        "detail": "India",
-        "href": "/hotels?city=Goa&country=IN",
+        "detail": "Choose a coastal base before picking an airport.",
+        "href": "/destinations/goa",
         "city": "Goa",
-        "country": "IN"
+        "country": "IN",
+        "exactEditorial": "/images/app/goa.webp"
       },
       {
         "title": "Maldives",
-        "detail": "Indian Ocean",
-        "href": "/hotels?city=Maldives&country=MV",
+        "detail": "Confirm the island transfer before booking flights.",
+        "href": "/destinations/maldives",
         "city": "Maldives",
-        "country": "MV"
+        "country": "MV",
+        "exactEditorial": "/images/app/maldives.webp"
       },
       {
         "title": "Cape Town",
-        "detail": "South Africa",
-        "href": "/hotels?city=Cape%20Town&country=ZA",
+        "detail": "Compare Camps Bay with the Atlantic seaboard.",
+        "href": "#guide-cape-town",
         "city": "Cape Town",
-        "country": "ZA"
+        "country": "ZA",
+        "exactEditorial": "/images/cities/cape-town.jpg"
+      },
+      {
+        "title": "Kovalam",
+        "detail": "Start at Lighthouse Beach on the Kerala coast.",
+        "href": "#guide-kovalam",
+        "city": "Kovalam",
+        "country": "IN",
+        "exactEditorial": "/images/cities/kovalam.jpg"
+      },
+      {
+        "title": "Chennai",
+        "detail": "Combine Marina Beach with a walk in Mylapore.",
+        "href": "#guide-chennai",
+        "city": "Chennai",
+        "country": "IN",
+        "exactEditorial": "/images/cities/chennai.jpg"
+      },
+      {
+        "title": "Barcelona",
+        "detail": "Explore Barceloneta and the waterfront.",
+        "href": "#guide-barcelona",
+        "city": "Barcelona",
+        "country": "ES",
+        "exactEditorial": "/images/cities/barcelona.jpg"
       }
     ]
   },
@@ -173,33 +212,51 @@
     "cards": [
       {
         "title": "Manali",
-        "detail": "Winter holidays in Himachal Pradesh",
-        "href": "/hotels?city=Manali&country=IN",
+        "detail": "Allow time for mountain roads in the Kullu Valley.",
+        "href": "#guide-manali",
+        "city": "Manali",
+        "country": "IN",
         "exactEditorial": "/manali.jpg"
       },
       {
         "title": "Shimla",
-        "detail": "Explore stays in India",
-        "href": "/hotels?city=Shimla&country=IN",
-        "editorial": "/images/cities/shimla.jpg"
+        "detail": "Explore the Ridge and the pedestrian Mall Road.",
+        "href": "#guide-shimla",
+        "city": "Shimla",
+        "country": "IN",
+        "exactEditorial": "/images/cities/shimla.jpg"
       },
       {
         "title": "Darjeeling",
-        "detail": "Explore stays in India",
-        "href": "/hotels?city=Darjeeling&country=IN",
-        "editorial": "/images/cities/darjeeling.jpg"
+        "detail": "Combine a tea estate visit with a Himalayan Railway excursion. Confirm train schedules before travelling.",
+        "href": "#guide-darjeeling",
+        "city": "Darjeeling",
+        "country": "IN",
+        "exactEditorial": "/images/app/darjeeling-420.webp"
       },
       {
         "title": "Munnar",
-        "detail": "Explore stays in India",
-        "href": "/hotels?city=Munnar&country=IN",
-        "editorial": "/images/cities/munnar.jpg"
+        "detail": "Explore tea gardens in the Western Ghats.",
+        "href": "#guide-munnar",
+        "city": "Munnar",
+        "country": "IN",
+        "exactEditorial": "/images/cities/munnar.jpg"
       },
       {
-        "title": "Gulmarg",
-        "detail": "Explore stays in India",
-        "href": "/hotels?city=Gulmarg&country=IN",
-        "editorial": "/images/cities/gulmarg.jpg"
+        "title": "Srinagar",
+        "detail": "Plan a Dal Lake outing in the Kashmir Valley.",
+        "href": "#guide-srinagar",
+        "city": "Srinagar",
+        "country": "IN",
+        "exactEditorial": "/images/cities/srinagar.jpg"
+      },
+      {
+        "title": "Ooty",
+        "detail": "Check Nilgiri Mountain Railway departures in advance.",
+        "href": "#guide-ooty",
+        "city": "Ooty",
+        "country": "IN",
+        "exactEditorial": "/images/cities/ooty.jpg"
       }
     ]
   },
@@ -211,35 +268,51 @@
     "cards": [
       {
         "title": "Bali",
-        "detail": "Tropical coast and resort stays in Indonesia",
-        "href": "/hotels?city=Bali&country=ID",
+        "detail": "Choose between the southern coast and inland Ubud.",
+        "href": "/destinations/bali",
         "city": "Bali",
         "country": "ID",
         "exactEditorial": "/images/hotels/bali-2.jpg"
       },
       {
         "title": "Phuket",
-        "detail": "Island beaches in Thailand",
-        "href": "/hotels?city=Phuket&country=TH",
+        "detail": "Plan time for the old town and west coast.",
+        "href": "#guide-phuket",
         "city": "Phuket",
         "country": "TH",
         "exactEditorial": "/images/cities/phuket.jpg"
       },
       {
         "title": "Singapore",
-        "detail": "Marina Bay and city stays",
-        "href": "/hotels?city=Singapore&country=SG",
+        "detail": "Connect Marina Bay with the Singapore River.",
+        "href": "/destinations/singapore",
         "city": "Singapore",
         "country": "SG",
-        "exactEditorial": "/images/cities/singapore.jpg"
+        "exactEditorial": "/images/cruises/singapore-river.jpg"
       },
       {
-        "title": "Andaman",
-        "detail": "Andaman Islands, India",
-        "href": "/hotels?city=Andaman&country=IN",
-        "city": "Andaman",
+        "title": "Andaman and Nicobar Islands",
+        "detail": "Confirm inter-island ferry schedules before booking.",
+        "href": "#guide-andaman",
+        "city": "Andaman and Nicobar Islands",
         "country": "IN",
         "exactEditorial": "/images/cities/andaman.jpg"
+      },
+      {
+        "title": "Lakshadweep",
+        "detail": "Check entry permits and island connections.",
+        "href": "#guide-lakshadweep",
+        "city": "Lakshadweep",
+        "country": "IN",
+        "exactEditorial": "/images/cities/lakshadweep.jpg"
+      },
+      {
+        "title": "Colombo",
+        "detail": "Explore the Sri Lankan coast from Galle Face Green.",
+        "href": "#guide-colombo",
+        "city": "Colombo",
+        "country": "LK",
+        "exactEditorial": "/images/cities/colombo.jpg"
       }
     ]
   },

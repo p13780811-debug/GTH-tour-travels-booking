@@ -9,8 +9,12 @@ export default function ThemeToggle({syncOnly=false}:{syncOnly?:boolean}={}) {
 
     useEffect(() => {
 
-        const saved =
-            localStorage.getItem("theme-mode")
+        let saved: string | null = null
+        try {
+            saved = localStorage.getItem("theme-mode")
+        } catch {
+            // A blocked storage getter must not abort hydration.
+        }
 
         const isDark =
             saved !== "day"
@@ -35,10 +39,11 @@ export default function ThemeToggle({syncOnly=false}:{syncOnly?:boolean}={}) {
             next
         )
 
-        localStorage.setItem(
-            "theme-mode",
-            next ? "night" : "day"
-        )
+        try {
+            localStorage.setItem("theme-mode", next ? "night" : "day")
+        } catch {
+            // Keep the selection in memory when persistence is unavailable.
+        }
     }
 
     // A route without a visible theme button can still use the existing saved mode.

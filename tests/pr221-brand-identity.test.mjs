@@ -16,9 +16,10 @@ test("GTH first-party metadata, structured identity, manifest and public README 
   const schema=read("src/components/seo/SiteIdentitySchema.tsx");
   const manifest=read("src/app/gth-ecosystem-manifest/page.tsx");
   for(const name of ["GTH Worldwide Stays","GTH Event Concierge","GTH Provider-Operated Handoffs"]){
-    assert.ok(schema.includes(name),name);
+    if(name!=="GTH Provider-Operated Handoffs")assert.ok(schema.includes(name),name);
     assert.ok(manifest.includes(name),name);
   }
+  assert.doesNotMatch(schema,/GTH Provider-Operated Handoffs/);
   assert.match(manifest,/href="\/affiliate-disclosure"/);
 });
 

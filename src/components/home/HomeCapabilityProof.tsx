@@ -27,7 +27,7 @@ const capabilityGroups = [
     eyebrow: "Search, compare and plan journeys",
     Icon: Plane,
     description:
-      "Discover flight, hotel, tour and destination options. Where a provider handles booking, it confirms the final price, availability and checkout.",
+      "Compare flights and stays, look for tours and airport transfers, and explore destination guides.",
     actions: [
       {label: "Search flights", href: "/flights"},
       {label: "Explore hotels", href: "/hotels"},
@@ -70,9 +70,8 @@ export default function HomeCapabilityProof() {
           <p className={styles.proofEyebrow}><ShieldCheck size={16} aria-hidden="true"/> Explore the GTH PRO platform</p>
           <h2 id="gth-public-capabilities">Four connected platforms. Real tools and searchable public pages.</h2>
           <p>
-            GTH PRO is more than a homepage: explore property records and buyer tools, travel
-            discovery and partner booking paths, public tender research and worldwide event ticket sources. Choose a service
-            below to open its own dedicated page.
+            Compare flights and stays, find tours and transport, research property, or explore public
+            tenders and events. Choose a service to get started.
           </p>
         </header>
 
@@ -91,8 +90,7 @@ export default function HomeCapabilityProof() {
         <div className={styles.proofFooter}>
           <p>
             <Globe2 size={17} aria-hidden="true"/>
-            Public pages explain available workflows; directory records do not by themselves
-            guarantee verified inventory, real-time pricing, or a supplier booking.
+            Check current prices and availability with the booking provider.
           </p>
           <Link href="/mega-aggregator" prefetch={false} className={styles.proofExplore}>
             Explore the full ecosystem <ArrowUpRight size={17} aria-hidden="true"/>

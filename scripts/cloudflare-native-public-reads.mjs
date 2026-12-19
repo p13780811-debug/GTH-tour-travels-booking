@@ -7,7 +7,7 @@ import {publicReadCacheKey,readPublicEdgeCache,storePublicEdgeCache} from "../sr
 import {MOBILITY_CITIES,mobilityCity,mobilityCityKey,mobilityText} from "../src/lib/mobility/city.ts";
 import {countryCodeForDestinationName} from "../src/lib/travel/osmCountryCodes.ts";
 import {reportsForZone,isTrafficCity} from "../src/lib/mobility/traffic.ts";
-import {parseRegistryFilters,REGISTRY_PAGE_SIZE} from "../src/lib/real-estate/registry-search.ts";
+import {parseRegistryFilters,registryProjectSearch,validMahaReraId,REGISTRY_PAGE_SIZE} from "../src/lib/real-estate/registry-search.ts";
 import {validPropertySlug} from "../src/lib/real-estate/property-seo.ts";
 import {findStadium} from "../src/lib/travel/stadiums.ts";
 import {haversineKm,venueLocations,safeHotelHandoff} from "../src/lib/travel/stadium-concierge.ts";
@@ -82,10 +82,11 @@ export async function nativePublicRead(request,env){
    const signal=registrySignal=AbortSignal.timeout(4500);
    operation="registry_native_query";
    const parsed=parseRegistryFilters({q:url.searchParams.get("q")||""});if(!parsed.ok)return null;
-   const q=parsed.filters.q;
-   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",rera_id:"not.is.null",or:"(title.ilike.%"+q+"%,rera_id.ilike.%"+q+"%,city.ilike.%"+q+"%,district.ilike.%"+q+"%)",order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal,onStatus});
+   const search=registryProjectSearch(parsed.filters.q);
+   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
+    rera_id:search.exactId?"eq."+search.exactId:"not.is.null",...(search.or?{or:"("+search.or+")"}:{}),order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal,onStatus});
    if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("registry_malformed_response");
-   const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&/^P[0-9]{11}$/.test(row.rera_id||"")&&row.status!=="archived").slice(0,6);
+   const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived").slice(0,6);
    const ids=[...new Set(selected.map(row=>Number(row.id)))].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b);
    const pulses={};let cacheable=true,outcome="ok";
    if(ids.length)try{

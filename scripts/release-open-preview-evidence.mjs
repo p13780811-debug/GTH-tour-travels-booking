@@ -3,6 +3,7 @@ import {execFileSync} from "node:child_process";
 import {appendFileSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import reviewedQaRecovery from "../docs/release-reviewed-qa-recovery.json" with {type:"json"};
 import {assertExactMerge, classifyRelease, verifyMergedEvidence, verifyPRChecks, assertOwnerMergedTree} from "./release-policy.mjs";
 const repo="p13780811-debug/GTH-tour-travels-booking";
 const sha=/^[a-f0-9]{40}$/;
@@ -143,7 +144,11 @@ function verifyRun(run,path,runId){
 function verifyJobs(jobs,names,runId){
  for(const name of names)if(jobs.filter(j=>j.name===name&&String(j.run_id)===runId&&j.status==="completed"&&j.conclusion==="success").length!==1)throw Error("Missing successful evidence job: "+name);
 }
-export function evaluate({env,mode,get,git,readReceipt}){
+// One owner-reviewed historical QA change, not permission for future direct pushes.
+// The immediately following owner-merged PR must replace the QA file, match
+// the reviewed tree exactly, and pass the normal full PR evidence below.
+const recoverableQaFile="scripts/qa-trip-affiliate-widgets.mjs";
+export function evaluate({env,mode,get,git,readReceipt,qaRecovery=reviewedQaRecovery}){
  assertInvocation(env,mode);
  const control=env.GITHUB_SHA,target=env.GTH_MANUAL_TARGET||control,exception=env.GTH_MANUAL_SUPABASE_EXCEPTION||"";
  if(get("git/ref/heads/main").object.sha!==control||git(["rev-parse","HEAD"]).trim()!==control)throw Error("Trusted main advanced or checkout mismatch");
@@ -184,15 +189,32 @@ export function evaluate({env,mode,get,git,readReceipt}){
  if(classifyRelease(changes(target,control))!=="none")throw Error("Application changes after pinned target");
  if(delta.some(schemaPath))throw Error("Manual release does not authorize schema or migration changes");
  let targetPr=0;
- for(const commitSha of [...runtimeChain,...controlChain]){
+ const releaseChain=[...runtimeChain,...controlChain];
+ let recoveredQa="";
+ for(const [index,commitSha] of releaseChain.entries()){
    const commit=get("git/commits/"+commitSha);
    const associated=get("commits/"+commitSha+"/pulls?per_page=100");
    if(!Array.isArray(associated)||associated.length>=100)throw Error("Incomplete associated PR inventory");
    const matches=associated.filter(p=>p.merged_at&&p.merge_commit_sha===commitSha);
+   if(matches.length===0&&commitSha===qaRecovery?.commit&&runtimeChain.includes(commitSha)&&
+      runtimeChain.includes(qaRecovery.reviewedMerge)&&releaseChain[index+1]===qaRecovery.reviewedMerge&&
+      commit?.sha===commitSha&&commit.parents?.length===1&&commit.parents[0].sha===qaRecovery.parent){
+     const changed=changes(qaRecovery.parent,commitSha);
+     if(changed.length!==1||changed[0]!==recoverableQaFile)throw Error("Historical QA recovery file scope mismatch");
+     const direct=get("commits/"+commitSha);
+     if(direct?.sha!==commitSha||direct.author?.login!==owner||direct.commit?.verification?.verified!==true)
+       throw Error("Historical QA recovery requires signed owner evidence");
+     recoveredQa=commitSha;
+     continue;
+   }
    if(matches.length!==1)throw Error("Expected one owner-merged PR: "+commitSha);
    const pr=get("pulls/"+matches[0].number);
-   assertOwnerMergedTree({commit,pr,headTree:get("git/commits/"+pr.head.sha).tree.sha,mainAncestors});
+   const headTree=get("git/commits/"+pr.head.sha).tree.sha;
+   assertOwnerMergedTree({commit,pr,headTree,mainAncestors});
    const changed=changes(commit.parents[0].sha,commitSha);
+   if(recoveredQa&&commitSha===qaRecovery.reviewedMerge&&
+      (commit.parents[0].sha!==recoveredQa||pr.base.sha!==recoveredQa||headTree!==commit.tree.sha||!changed.includes(recoverableQaFile)))
+     throw Error("Historical QA recovery requires the exact reviewed replacement");
    if(changed.some(schemaPath))throw Error("Migration changes in release history");
    if(controlChain.includes(commitSha)&&classifyRelease(changed)!=="none")throw Error("Runtime change in control history");
    const runs=latest(complete(get("actions/runs?head_sha="+pr.head.sha+"&event=pull_request&per_page=100"),"workflow_runs"));

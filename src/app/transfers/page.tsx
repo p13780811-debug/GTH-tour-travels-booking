@@ -1,3 +1,5 @@
+import {transferJourneyCategories,transferAirportSpotlights,transferSuppliers} from "@/lib/travel/transferHubCatalog";
+import {journeyGalleryPhotoPaths} from "@/lib/travel/journey-gallery-data";
 import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import PlannedAirportTransfer from "@/components/travel/PlannedAirportTransfer";
@@ -24,6 +26,10 @@ export const metadata: Metadata = {
 
 export default function TransfersPage() {
   const mediaSession=createMediaResolverSession();
+  const reservedPhotos=[
+    ...journeyGalleryPhotoPaths("transfers"),
+    ...[...transferJourneyCategories,...transferAirportSpotlights,...transferSuppliers].map(card=>card.image),
+  ];
   return (<>
     <TravelServicePage
       mediaSession={mediaSession}
@@ -54,9 +60,9 @@ export default function TransfersPage() {
           Airport Explorer <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
-      <TransportPromos mode="transfer" exclude={["/images/cities/barcelona.jpg","/images/cities/lisbon.jpg"]}/>
+      <TransportPromos mode="transfer" exclude={reservedPhotos}/>
       <JourneyGallery mode="transfers"/>
-      <TransportSights exclude={["/images/cities/rome.jpg"]}/>
+      <TransportSights exclude={reservedPhotos} mode="transfer"/>
       <TransferHubShowcase mediaSession={mediaSession} />
       <TransferAirportFinder />
       <PlannedAirportTransfer/>

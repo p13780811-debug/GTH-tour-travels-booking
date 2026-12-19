@@ -102,8 +102,10 @@ test("Local hotel discovery offers verified Kolkata category without changing pr
  assert.match(read("src/components/hotel/NearbyHotelDiscovery.tsx"),/localHotelAlternativeHref\(data.scope.city,data.scope.country\)/);
 });
 
-test("all 36 reviewed destinations preserve exact scoped identifiers and guest preferences",()=>{
- assert.equal(reviewed.HOTEL_DESTINATIONS.length,36);
+test("all 50 reviewed destinations preserve exact scoped identifiers and guest preferences",()=>{
+ assert.equal(reviewed.HOTEL_DESTINATIONS.length,50);
+ assert.equal(new Set(reviewed.HOTEL_DESTINATIONS.map(row=>row[2])).size,50);
+ assert.equal(new Set(reviewed.HOTEL_DESTINATIONS.map(([city,country])=>city+"|"+country)).size,50);
  const now=new Date("2027-01-01T12:00:00Z");
  for(const [city,country,id] of reviewed.HOTEL_DESTINATIONS){
   const result=reviewed.resolveReviewedHotelRoute({destination:city,countryCode:country,checkIn:"2027-02-01",checkOut:"2027-02-05",occupancies:[{adults:2,children:[5]},{adults:1,children:[]}],currency:"GBP"},now);

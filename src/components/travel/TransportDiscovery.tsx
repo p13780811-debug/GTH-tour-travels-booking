@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {ArrowUpRight} from "lucide-react";
 import MarketplaceRail from "./MarketplaceRail";
+import {journeyCityPhoto} from "@/lib/travel/journey-gallery-data";
 import {visualPartnerHref} from "@/lib/travel/partner-banners";
 import styles from "./TransportDiscovery.module.css";
 
@@ -16,7 +17,8 @@ const landmarks = [
   ["Mumbai","India","Gateway of India"],["Rome","Italy","Colosseum"],
   ["Delhi","India","Red Fort"],["London","United Kingdom","Palace of Westminster"],
   ["Agra","India","Taj Mahal"],["Athens","Greece","Acropolis"],
-  ["Budapest","Hungary","Fisherman’s Bastion"],["Amritsar","India","Golden Temple"]
+  ["Budapest","Hungary","Fisherman’s Bastion"],["Amritsar","India","Golden Temple"],
+  ["Hampi","India","Hampi heritage sites"]
 ] as const;
 const outbound={target:"_blank",rel:"sponsored noopener noreferrer"};
 
@@ -43,10 +45,11 @@ const alternatives = [
   ["Tokyo","Japan","Tokyo tours"],["Geneva","Switzerland","Lake cruises"],
   ["Copenhagen","Denmark","Canal tours"],["Oslo","Norway","Fjord cruises"],
   ["Stockholm","Sweden","Archipelago cruises"],["Vancouver","Canada","Harbour cruises"],
-  ["Goa","India","River cruises"],["Toronto","Canada","Harbour cruises"]
+  ["Goa","India","River cruises"],["Toronto","Canada","Harbour cruises"],
+  ["Helsinki","Finland","Harbour tours"]
 ] as const;
 type Place=readonly [string,string,string];
-const photo=(city:string)=>"/images/cities/"+city.toLowerCase().replaceAll(" ","-")+".jpg";
+const photo=(city:string)=>journeyCityPhoto(city.toLowerCase().replaceAll(" ","-"));
 function card([city,country,title]:Place,banner:boolean){
   const asian=["India","Singapore","China","Thailand","Japan","Hong Kong"].includes(country);
   return <a key={city} {...outbound} className={banner?styles.banner:styles.sight}
@@ -63,8 +66,11 @@ const connections = [
   ["cars","Car rentals","/cars"],["hotel","Stays","/hotels"]
 ] as const;
 
-export function TransportPromos({mode,exclude=[]}:{mode:Mode;exclude?:string[]}){
-  const [heading,query]=campaigns[mode];
+type DiscoveryProps={mode:Mode;exclude?:readonly string[]};
+
+/** Existing gallery artwork gets first claim; campaigns and sights then share one ledger. */
+export function selectTransportDiscovery(mode:Mode,exclude:readonly string[]=[]){
+  const [,query]=campaigns[mode];
   const water=mode==="ferry"||mode==="cruise";
   const blocked=new Set(exclude);
   const items:Place[]=[];
@@ -74,6 +80,13 @@ export function TransportPromos({mode,exclude=[]}:{mode:Mode;exclude?:string[]})
     items.push([city,country,water||mode==="train"?title:query]);
     if(items.length===10)break;
   }
+  const sights=landmarks.filter(([city])=>!blocked.has(photo(city))).slice(0,6);
+  return {items,sights};
+}
+
+export function TransportPromos({mode,exclude}:DiscoveryProps){
+  const [heading]=campaigns[mode];
+  const {items}=selectTransportDiscovery(mode,exclude);
   return <div className={styles.content}>
     <nav aria-label="Plan the next leg" className="flex max-w-full gap-2 overflow-x-auto py-2">
       {connections.filter(([id])=>id!==mode).map(([id,label,path])=>
@@ -85,8 +98,8 @@ export function TransportPromos({mode,exclude=[]}:{mode:Mode;exclude?:string[]})
   </div>;
 }
 
-export function TransportSights({exclude=[]}:{exclude?:string[]}){
-  const sights=landmarks.filter(([city])=>!exclude.includes(photo(city))).slice(0,6);
+export function TransportSights({mode,exclude}:DiscoveryProps){
+  const {sights}=selectTransportDiscovery(mode,exclude);
   return <div className={styles.content}>
     <MarketplaceRail title="Top sights to explore">{sights.map(item=>card(item,false))}</MarketplaceRail>
   </div>;

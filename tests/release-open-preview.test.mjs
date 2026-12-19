@@ -124,6 +124,43 @@ test("owner single-click release verifies cumulative app changes and baseline wi
  const readReceipt=(id,name)=>{assert.equal(id,"123");assert.equal(name,"gth-production-release-receipt");return {source:base,version};};
  const args={env:e,mode:"release",get,git,readReceipt};
  const result=evaluate(args);assert.equal(result.authorized,"true");assert.equal(result.target_sha,app);assert.equal(result.target_pr,10);
+ const recoveryCommit="6".repeat(40),qaFile="scripts/qa-trip-affiliate-widgets.mjs";
+ const direct=commit(recoveryCommit,"7".repeat(40),base);
+ const qaProof={sha:recoveryCommit,author:{login:owner},commit:{verification:{verified:true}}};
+ const recovery={commit:recoveryCommit,parent:base,reviewedMerge:app};
+ map.set("git/commits/"+recoveryCommit,direct);
+ map.set("commits/"+recoveryCommit+"/pulls?per_page=100",[]);
+ map.set("commits/"+recoveryCommit,qaProof);
+ const appCommit=commits.get(app);
+ appCommit.parents=[{sha:recoveryCommit},{sha:appHead}];
+ appPr.base.sha=recoveryCommit;
+ changes.set(base+recoveryCommit,[qaFile]);
+ changes.set(recoveryCommit+app,[qaFile,"src/app/page.tsx"]);
+ const recoveryArgs={...args,qaRecovery:recovery,git:argv=>{
+  if(argv[0]==="rev-list")return args.git(argv).replace(app+"\n",app+"\n"+recoveryCommit+"\n");
+  return args.git(argv);
+ }};
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:null}),/Expected one owner-merged PR/);
+ assert.equal(evaluate(recoveryArgs).authorized,"true");
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:{...recovery,reviewedMerge:control}}),/Expected one owner-merged PR/);
+ assert.throws(()=>evaluate({...recoveryArgs,qaRecovery:{...recovery,parent:control}}),/Expected one owner-merged PR/);
+ for(const badFiles of [["src/app/page.tsx"],[qaFile,".github/workflows/ci.yml"],["tests/other.test.mjs"],[]]){
+  changes.set(base+recoveryCommit,badFiles);
+  assert.throws(()=>evaluate(recoveryArgs),/file scope mismatch/);
+ }
+ changes.set(base+recoveryCommit,[qaFile]);
+ qaProof.author.login="other";assert.throws(()=>evaluate(recoveryArgs),/signed owner evidence/);qaProof.author.login=owner;
+ qaProof.commit.verification.verified=false;assert.throws(()=>evaluate(recoveryArgs),/signed owner evidence/);qaProof.commit.verification.verified=true;
+ changes.set(recoveryCommit+app,["src/app/page.tsx"]);assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);changes.set(recoveryCommit+app,[qaFile,"src/app/page.tsx"]);
+ appPr.base.sha=base;assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);appPr.base.sha=recoveryCommit;
+ appCommit.tree.sha="8".repeat(40);assert.throws(()=>evaluate(recoveryArgs),/exact reviewed replacement/);appCommit.tree.sha=appTree;
+ appPr.merged_by.login="other";assert.throws(()=>evaluate(recoveryArgs),/Unreviewed merge/);appPr.merged_by.login=owner;
+ const qaCi=map.get("commits/"+appHead+"/check-runs?per_page=100&filter=latest").check_runs[0];
+ qaCi.conclusion="failure";assert.throws(()=>evaluate(recoveryArgs),/failed PR check evidence/);qaCi.conclusion="success";
+ const qaPost=map.get("commits/"+app+"/check-runs?per_page=100&filter=latest").check_runs[0];
+ qaPost.conclusion="failure";assert.throws(()=>evaluate(recoveryArgs),/Post-merge check failed/);qaPost.conclusion="success";
+ // Restore the original ordinary cumulative release fixture.
+ appCommit.parents=[{sha:base}];appPr.base.sha=base;
  const appRuns=map.get("actions/runs?head_sha="+appHead+"&event=pull_request&per_page=100").workflow_runs;
  const openNextIndex=appRuns.findIndex(r=>r.name==="Cloudflare OpenNext compatibility build");
  appRuns.splice(openNextIndex,1);
@@ -211,4 +248,23 @@ test("10021 evidence prints only recognized reasons and bounded Worker frames",(
   " at handler.mjs:10:45"," at handler.mjs:10:45"," at index.js:123456789:1",
   " at worker.js:4:3?secret"," at worker.js:7:8"," at index.js:1:2"].join("\r\n");
  assert.equal(report(trace),"Cloudflare 10021: Uncaught TypeError; safe frames: cloudflare-worker.js:12:345, handler.mjs:10:45, worker.js:7:8");
+});
+
+test("protected preview runs the same bounded 10021 diagnostic without exposing raw Wrangler output",()=>{
+ const stage=readFileSync(new URL("../scripts/cloudflare-stage.mjs",import.meta.url),"utf8");
+ const release=readFileSync(new URL("../scripts/cloudflare-release-pr273.mjs",import.meta.url),"utf8");
+ const extract=source=>source.split("// BEGIN 10021 diagnostics\n")[1].split("// END 10021 diagnostics")[0];
+ assert.equal(extract(stage),extract(release));
+ const diagnostics=stage.split("  const diagnostics = ")[1].split("\n  };")[0]+"\n  }";
+ const lines=[];
+ const report=runInNewContext(extract(stage)+"\n("+diagnostics+")",{console:{log:line=>lines.push(line)}});
+ const result={status:1,stdout:"",stderr:"Uncaught TypeError: PRIVATE_SECRET\n at /private/worker.js:12:34\n[code: 10021]"};
+ report(result,"Wrangler private deployment");
+ assert.equal(lines[0],"Cloudflare 10021: Uncaught TypeError; safe frames: worker.js:12:34");
+ assert.match(lines[1],/exit=1;.*Cloudflare codes=10021$/);
+ assert.doesNotMatch(lines.join("\n"),/PRIVATE_SECRET|\/private\//);
+ lines.length=0;
+ report({...result,status:0},"Wrangler dry run");
+ assert.equal(lines.length,1);
+ assert.match(stage,/if \(deploy\.status !== 0 \|\| !exists\) stop\(/);
 });

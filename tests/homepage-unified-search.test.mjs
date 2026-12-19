@@ -10,7 +10,7 @@ const transport=loadTenderTs("src/lib/travel/transport-marketplace-context.ts",{
 const white=loadTenderTs("src/lib/travel/hotel-whitelabel.ts",{},{btoa,atob});
 const routing=loadTenderTs("src/lib/travel/hotel-routing.ts",{"./hotel-whitelabel":white},{btoa,atob});
 const reviewed=loadTenderTs("src/lib/travel/hotel-reviewed-destinations.ts",{"./hotel-routing":routing},{btoa,atob});
-const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:[{code:"IN"}]},"@/lib/travel/hotel-reviewed-destinations":reviewed});
+const {GET}=loadTenderTs("src/app/home-search/route.ts",{"@/lib/router/deepLinkFactory":{cleanLinkPlace,linkDate},"@/lib/flights/partner-comparison":flight,"@/lib/travel/transport-marketplace-context":transport,"@/lib/travel/hotel-audience":{HOTEL_COUNTRIES:reviewed.HOTEL_DESTINATIONS.map(([,code])=>({code}))},"@/lib/travel/hotel-reviewed-destinations":reviewed});
 const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const request=params=>GET(new Request("https://example.test/home-search?"+new URLSearchParams(params)));
 test("homepage sends validated searches to fixed existing routes",()=>{
@@ -72,4 +72,30 @@ test("worldwide booking keeps the official SDK direct navigation and the saved f
  assert.doesNotMatch(hotel,/if\(confirmedFallback\)|press Find rooms again/);
  const response=request({mode:"stays",city:"Varanasi",country:"IN",checkin:day(5),checkout:day(8),adults:"2",currency:"INR"});
  assert.equal(response.status,400);
+});
+
+test("home stay is country-bound and carries exact rooms, dates and party",()=>{
+ const base={mode:"stays",city:"Kolkata",country:"IN",checkin:day(5),checkout:day(8),adults:"3",rooms:"2",currency:"USD"};
+ const target=new URL(request(base).headers.get("location"));
+ assert.equal(target.origin,white.HOTEL_BOOKING_ORIGIN);
+ assert.equal(target.searchParams.get("placeId"),reviewed.findHotelDestination("Kolkata","IN")[2]);
+ for(const key of ["currency","adults","rooms","checkin","checkout"])assert.equal(target.searchParams.get(key),base[key]);
+ assert.deepEqual(JSON.parse(atob(target.searchParams.get("occupancies"))).map(r=>r.adults),[2,1]);
+ const hills=new URL(request({...base,city:"Darjeeling"}).headers.get("location"));
+ assert.equal(hills.origin,white.HOTEL_BOOKING_ORIGIN);
+ assert.equal(hills.searchParams.get("placeId"),"ChIJuwH1TGUu5DkRKnDUeVlVdUE");
+ for(const patch of [{city:"Kalimpong"},{city:"London",country:"CA"},{city:"Mumbai",country:"US"},{country:"US"},{rooms:"4"},{rooms:"0"},{rooms:"-1"},{checkin:day(-1)},{currency:"usd"},{placeId:"injected"}]){
+   assert.equal(request({...base,...patch}).status,400);
+ }
+});
+
+test("homepage stays preserve the reviewed destination and exact White Label ID",()=>{
+ for(const [city,country,placeId] of reviewed.HOTEL_DESTINATIONS){
+  const response=request({mode:"stays",city,country,checkin:day(4),checkout:day(6),adults:"2",rooms:"1",currency:"INR"});
+  const url=new URL(response.headers.get("location"));
+  assert.equal(url.origin+url.pathname,white.HOTEL_BOOKING_ORIGIN+"/hotels",city);
+  assert.equal(url.searchParams.get("placeId"),placeId,city);
+  assert.equal(url.searchParams.get("name"),city);
+  assert.equal(url.searchParams.get("currency"),"INR");
+ }
 });

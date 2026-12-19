@@ -1,3 +1,4 @@
+import {journeyGalleryPhotoPaths} from "@/lib/travel/journey-gallery-data";
 import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
@@ -45,6 +46,7 @@ const faqs = [
 ] as const;
 
 export default function CarsPage() {
+  const reservedPhotos=journeyGalleryPhotoPaths("cars");
   const photo=createMediaResolverSession().resolve({slug:"cars:hero",category:"cars",alt:"Representative rental car"});
   return <main className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
     <section className="relative isolate overflow-hidden border-b border-[var(--border)]" data-travel-hero="true">
@@ -71,9 +73,9 @@ export default function CarsPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-3 sm:py-6 sm:px-6">
       <GroundTravelNav/>
       <TravelpayoutsCarWidget />
-      <TransportPromos mode="cars" exclude={["/images/cities/barcelona.jpg"]}/>
+      <TransportPromos mode="cars" exclude={reservedPhotos}/>
       <JourneyGallery mode="cars"/>
-      <TransportSights exclude={["/images/cities/rome.jpg"]}/>
+      <TransportSights exclude={reservedPhotos} mode="cars"/>
       <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><summary className="cursor-pointer font-semibold">Plan rental details or explore another destination</summary><div className="mt-4 space-y-4"><CarRentalPlanner /><TravelPartnerSearch kind="cars" /></div></details>
 
       <section aria-labelledby="worldwide-search-heading">

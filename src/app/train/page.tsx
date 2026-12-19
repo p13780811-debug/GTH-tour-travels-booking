@@ -1,3 +1,4 @@
+import {journeyGalleryPhotoPaths} from "@/lib/travel/journey-gallery-data";
 import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import {RailDiscovery} from "./RailDiscovery";
 import styles from "@/components/travel/TransportDiscovery.module.css";
@@ -12,11 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default function TrainPage() {
+  const reservedPhotos=journeyGalleryPhotoPaths("train");
   return <>
     <div className={styles.stage}><FlagshipTransportPage mode="train" railOnly/></div>
-    <TransportPromos mode="train"/>
-    <RailDiscovery/>
+    <TransportPromos mode="train" exclude={reservedPhotos}/>
+    <RailDiscovery reservedPhotos={reservedPhotos}/>
     <JourneyGallery mode="train"/>
-    <TransportSights exclude={["/images/cities/agra.jpg"]}/>
+    <TransportSights exclude={reservedPhotos} mode="train"/>
   </>;
 }

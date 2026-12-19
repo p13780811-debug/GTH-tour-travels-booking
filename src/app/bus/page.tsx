@@ -1,3 +1,4 @@
+import {journeyGalleryPhotoPaths} from "@/lib/travel/journey-gallery-data";
 import styles from "@/components/travel/TransportDiscovery.module.css";
 import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
@@ -11,10 +12,11 @@ export const metadata: Metadata = {
 };
 
 export default function BusPage() {
+  const reservedPhotos=journeyGalleryPhotoPaths("bus");
   return <>
     <div className={styles.stage}><FlagshipTransportPage mode="bus"/></div>
-    <TransportPromos mode="bus" exclude={["/images/cities/bangkok.jpg"]}/>
+    <TransportPromos mode="bus" exclude={reservedPhotos}/>
     <JourneyGallery mode="bus"/>
-    <TransportSights/>
+    <TransportSights exclude={reservedPhotos} mode="bus"/>
   </>;
 }

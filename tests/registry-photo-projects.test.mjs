@@ -23,6 +23,8 @@ async function render(media, records) {
     return builder;
   }};
   const imports = {
+    "@/components/property/PropertyLeadActions": {default: () => null},
+    "@/components/property/MarketTools": {Skyline: () => null},
     react: {useState: () => [state, value => {state = value; settled();}], useEffect: callback => {effect = callback;}},
     "react/jsx-runtime": jsx,
     "next/link": {default: ({children, ...props}) => React.createElement("a", props, children)},
