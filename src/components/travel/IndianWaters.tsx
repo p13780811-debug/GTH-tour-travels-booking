@@ -1,3 +1,4 @@
+import photos from "@/data/indian-cruise-media.json";
 import {createMediaResolverSession,type MediaResolverSession} from "@/lib/media/mediaFactory";
 import {reviewedExperienceProductHref} from "@/lib/router/deepLinkFactory";
 import Image from "next/image";
@@ -5,22 +6,11 @@ import {ArrowUpRight,Check,MapPin,Waves} from "lucide-react";
 import {buildCruiseProviderSearch} from "@/lib/travel/cruise-provider-search";
 import type {CruiseType} from "@/lib/travel/cruises";
 
-type Photo={file:string;author:string;license:string;licenseUrl:string;caption:string;alt:string};
+type Photo=(typeof photos)[keyof typeof photos];
 export type IndianWaterOption={
  slug:string;city:string;region:string;title:string;description:string;type:CruiseType;
  highlights:readonly string[];label:string;photo:Photo;sourceUrl?:string;affiliateUrl?:string;
 };
-// Fixed editorial photograph sources from Wikimedia Commons. They represent the
-// destination/boat type; they do NOT certify the vessel in any supplier package.
-const photos={
- goa:{file:"Touristboat on mandovi.JPG",author:"KalervoK",license:"CC BY 3.0",licenseUrl:"https://creativecommons.org/licenses/by/3.0/",caption:"Tourist boat on the Mandovi River · representative vessel",alt:"Tourist boat on the Mandovi River in Goa"},
- kerala:{file:"Houseboat on Alleppey backwaters (Kerala, India 2023) (52704323376).jpg",author:"Paul Arps",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",caption:"Alleppey houseboat · representative vessel",alt:"Houseboat floating on Kerala's Alleppey backwaters"},
- mumbai:{file:"Boats in GOI.JPG",author:"Wikimedia Commons contributor",license:"See source",licenseUrl:"https://commons.wikimedia.org/wiki/File:Boats_in_GOI.JPG",caption:"Boats near Gateway of India · representative harbour view",alt:"Passenger boats near the Gateway of India, Mumbai"},
- lakshadweep:{file:"MV Kavaratti.jpg",author:"Aswin Krishna Poyil",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",caption:"MV Kavaratti · historical vessel image, not a current schedule",alt:"Passenger cruise vessel MV Kavaratti in Kochi"},
- kolkata:{file:"Ganges Voyger Cruise Ship at Utarpara 1.jpg",author:"Rangan Datta",license:"See Commons license",licenseUrl:"https://commons.wikimedia.org/wiki/File:Ganges_Voyger_Cruise_Ship_at_Utarpara_1.jpg",caption:"Ganges Voyager near Kolkata · editorial vessel image",alt:"Ganges Voyager river cruise ship near Uttarpara on the Hooghly River"},
- andaman:{file:"Havelock jetty Andaman vrvbaan042k24 (3).jpg",author:"Vinayaraj",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",caption:"Havelock jetty · representative island waterfront",alt:"Jetty on Havelock island in the Andaman Islands"}
-} as const satisfies Record<string,Photo>;
-
 export const indianWaterOptions:readonly IndianWaterOption[]=[
  {slug:"goa-mandovi-dinner",type:"dining",city:"Goa",region:"Mandovi River",title:"Goa Mandovi Dinner Cruise",description:"Explore the published Goa Lexicon dinner cruise, with onboard dining and entertainment. Select dates and packages using the GTH Cruises booking handoff.",highlights:["Mandovi river experience","Confirm meeting point and inclusions"],label:"Check dates & packages",sourceUrl:reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/185166-goa-lexicon-dinner-cruise/")??undefined,photo:photos.goa},
  {slug:"kerala-alleppey-houseboat",type:"sightseeing",city:"Kerala",region:"Alleppey / Kochi",title:"Alleppey Backwater Houseboat",description:"A connected booking provider lists a houseboat day excursion departing from Kochi with time on Kerala's backwaters and a traditional boat.",highlights:["Houseboat and backwater scenery","Review transfer and meal details"],label:"Check dates & packages",sourceUrl:reviewedExperienceProductHref("https://www.klook.com/en-IN/activity/6620-alleppey-backwater-cruise-by-houseboat-cochin/")??undefined,photo:photos.kerala},
@@ -74,12 +64,6 @@ export function filterIndianWaters(destination:string,type:string):IndianWaterOp
   return (!type||option.type===type)&&terms.every(term=>haystack.includes(term));
  });
 }
-function commonsPhotoUrl(file:string):string{
- // Mandovi's original is already 829px wide. Avoid the failing thumbnail
- // transformation while retaining the reviewed Commons file path and credit.
- return "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(file)+(file===photos.goa.file?"":"?width=800");
-}
-function commonsSourceUrl(file:string):string{return "https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(file).replace(/%20/g,"_");}
 export default function IndianWaters({options=indianWaterOptions,mediaSession=createMediaResolverSession()}:{options?:readonly IndianWaterOption[];mediaSession?:MediaResolverSession}){
  if(options.length===0)return null;
  return <section id="indian-waters" aria-labelledby="indian-waters-title" className="mt-10 scroll-mt-24">
@@ -90,7 +74,7 @@ export default function IndianWaters({options=indianWaterOptions,mediaSession=cr
    {options.map(option=>{
     const isGuide=Boolean(option.sourceUrl?.startsWith("https://www.getyourguide.com/"));
     const href=indianCruiseHref(option);
-    const image=mediaSession.claimExisting("cruise:india:"+option.slug,[commonsPhotoUrl(option.photo.file)]);
+    const image=mediaSession.claimExisting("cruise:india:"+option.slug,[option.photo.path]);
     return <article key={option.slug} data-india-cruise={option.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
      {image&&<div className="relative aspect-[16/9] overflow-hidden bg-[var(--bg)]">
       <Image src={image} alt={option.photo.alt} fill unoptimized sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover"/>
@@ -114,7 +98,7 @@ export default function IndianWaters({options=indianWaterOptions,mediaSession=cr
   <details className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-xs text-[var(--text-soft)]">
    <summary className="cursor-pointer font-semibold">Indian cruise photo credits</summary>
    <ul className="mt-3 space-y-2">
-    {options.map(option=><li key={option.slug}><a href={commonsSourceUrl(option.photo.file)} target="_blank" rel="noopener noreferrer" className="underline">{option.city} photograph — {option.photo.author}</a>{" · "}<a href={option.photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{option.photo.license}</a>{" · Resized for display; no image alteration."}</li>)}
+    {options.map(option=><li key={option.slug}><a href={option.photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{option.city} photograph — {option.photo.author}</a>{" · "}<a href={option.photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{option.photo.license}</a>{" · "+option.photo.modifications}</li>)}
    </ul>
   </details>
  </section>;

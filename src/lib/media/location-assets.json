@@ -764,7 +764,8 @@
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 4.0.",
       "reviewStatus": "approved",
       "reviewedAt": "2026-12-19",
-      "gitBlob": "7e70b05ae986882009429ef2eb13e82b5da0b368"
+      "gitBlob": "7e70b05ae986882009429ef2eb13e82b5da0b368",
+      "discoveryAlternate": true
     },
     {
       "source": "Wikimedia Commons",
@@ -792,7 +793,8 @@
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY 2.0.",
       "reviewStatus": "approved",
       "reviewedAt": "2026-12-19",
-      "gitBlob": "66560e372a6384fd37a3c5de5d9599a099a2c62d"
+      "gitBlob": "66560e372a6384fd37a3c5de5d9599a099a2c62d",
+      "discoveryAlternate": true
     },
     {
       "source": "Wikimedia Commons",
@@ -820,7 +822,8 @@
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 4.0.",
       "reviewStatus": "approved",
       "reviewedAt": "2026-12-19",
-      "gitBlob": "034bab72ae2028f131dfd0bcacb907fb7d22c015"
+      "gitBlob": "034bab72ae2028f131dfd0bcacb907fb7d22c015",
+      "discoveryAlternate": true
     },
     {
       "source": "Wikimedia Commons",
@@ -848,7 +851,8 @@
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY-SA 3.0.",
       "reviewStatus": "approved",
       "reviewedAt": "2026-12-19",
-      "gitBlob": "07890762357c10f215ad539941d0d744b979ae66"
+      "gitBlob": "07890762357c10f215ad539941d0d744b979ae66",
+      "discoveryAlternate": true
     },
     {
       "source": "Wikimedia Commons",
@@ -876,7 +880,8 @@
       "modifications": "Cropped to 16:9, resized and encoded as WebP; metadata removed. Adaptation licensed under CC BY 3.0.",
       "reviewStatus": "approved",
       "reviewedAt": "2026-12-19",
-      "gitBlob": "4d374068b293559c2ddd5bdb9ed36994be1a38ab"
+      "gitBlob": "4d374068b293559c2ddd5bdb9ed36994be1a38ab",
+      "discoveryAlternate": true
     },
     {
       "source": "Wikimedia Commons",
