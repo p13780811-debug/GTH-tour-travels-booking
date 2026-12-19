@@ -79,7 +79,7 @@ export function featuredHubPhotos(){
     city&&country&&featuredCities.has(city.toLowerCase())?locationPhotoCandidates({city,country}).slice(0,1).map(photo=>photo.path):[]);
 }
 export function marketplaceRows(page:Placement,reservedPhotos:readonly string[]=[]){
-  const bookedPhotos = page==="hotels"||page==="travel"
+  const bookedPhotos = page==="hotels"||page==="travel"||page==="train"||page==="cars"||page==="transfers"
     ?resolveBanners(page).map(({photo})=>photo.url)
     :page==="destinations"?featuredHubPhotos():[];
   // Same city, distinct reviewed original. Allocate from the server, rather

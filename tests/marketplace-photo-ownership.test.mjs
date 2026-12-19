@@ -65,3 +65,16 @@ test("Kolkata airport discovery can use Victoria Memorial without replacing Eden
  assert.deepEqual(Array.from(arrival.offers,photo=>photo?.url),["/images/locations/kolkata--1.webp","/images/locations/eden-gardens--1.webp"]);
  assert.equal(arrival.tour?.representative,true);
 });
+
+test("Cars keeps all airport cards without repeating the offer banner originals",()=>{
+ const shelf=cards("cars");
+ const offers=resolveBanners("cars",undefined,utc);
+ assert.ok(offers.length>0);
+ for(const iata of ["dxb","ccu","lhr","hnd"])assert.ok(shelf.some(card=>card.href==="/travel/airports/"+iata),iata);
+ const claimed=new Set();
+ for(const {photo} of [...offers,...shelf]){
+  const identity=imageIdentity(photo.url)?.identity;
+  assert.ok(identity&&!claimed.has(identity),photo.url);
+  claimed.add(identity);
+ }
+});
