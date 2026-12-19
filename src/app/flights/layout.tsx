@@ -1,4 +1,3 @@
-import VisualMarketplace from "@/components/marketplace/VisualMarketplace";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function FlightsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}<VisualMarketplace page="flights"/></>;
+  return children;
 }

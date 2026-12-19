@@ -3,7 +3,7 @@ import {imageIdentity,type MediaResolverSession,type MediaSelection} from "./med
 import {knownLocalAsset,staticAssetIdentity,type LicensedPhoto} from "./mediaRegistry";
 
 /** Exact-location metadata extends the existing reviewed static media registry.
-- A search result or a filename alone never establishes location or rights. */
+ * A search result or a filename alone never establishes location or rights. */
 export type LocationPhoto=LicensedPhoto&{
  entity:{kind:"city"|"venue";slug:string;city:string;country:string};
  path:string;gitBlob:string;sourceEntity:string;reviewedAt:string;discoveryAlternate?:true;
@@ -35,7 +35,7 @@ export function locationPhotoCandidates(subject:LocationSubject,includeDiscovery
   (subject.venue?p.entity.kind==="venue"&&p.entity.slug===subject.venue:p.entity.kind==="city"));
 }
 /** The established session reserves URLs and underlying asset identity per view.
-- No alternate city's photograph, generic stock or AI image is a fallback. */
+ * No alternate city's photograph, generic stock or AI image is a fallback. */
 export function resolveLocationPhoto(session:MediaResolverSession,slot:string,subject:LocationSubject,includeDiscoveryAlternates=false):MediaSelection|null{
  // Primary --1 first; reviewed alternates are independent of manifest order.
  const candidates=[...locationPhotoCandidates(subject,includeDiscoveryAlternates)].sort((a,b)=>a.path.localeCompare(b.path));
