@@ -56,3 +56,10 @@ test("Transport rails share the new-photo budget without repeating existing gall
   assert.match(source,/createMediaResolverSession\(reservedPhotos\)/);
   assert.match(source,/cover&&<Image src=\{cover\}/);
 });
+
+test("Train reserves reviewed partner-banner artwork before choosing rail-pass covers",()=>{
+  const train=readFileSync(new URL("../src/app/train/page.tsx",import.meta.url),"utf8");
+  assert.match(train,/resolveBanners\("train",bannerMedia\)\.map\(\(\{photo\}\)=>photo\.url\)/);
+  assert.match(train,/<RailDiscovery reservedPhotos=\{reservedPhotos\}\/>/);
+  assert.match(train,/<PartnerSpotlight placement="train" mediaSession=\{bannerMedia\}\/>/);
+});

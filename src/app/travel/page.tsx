@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import GlobalCategoryNavigation from "@/components/GlobalCategoryNavigation";
 import MediaCredits from "@/components/media/MediaCredits";
 import {TRAVEL_EDITORIAL} from "@/lib/media/mediaRegistry";
@@ -101,5 +102,6 @@ export default function TravelHomePage() {
       <div className="max-w-2xl"><h2 className="text-2xl font-bold md:text-3xl">One ecosystem. Independent experiences.</h2><p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">Explore travel and property research in one place. Confirm current room availability and final fares before booking.</p></div>
       <Link prefetch={false} href="/real-estate" className="gth-glass inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-6 text-sm font-bold">Real Estate <ArrowUpRight size={17}/></Link>
     </section>
+   <PartnerSpotlight placement="travel" mediaSession={media}/>
   </main>;
 }

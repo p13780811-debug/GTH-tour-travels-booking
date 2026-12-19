@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import PhotoCredits, {type PhotoCredit} from "@/components/media/PhotoCredits";
 import Image from "next/image";
 import Link from "next/link";
@@ -84,6 +85,7 @@ export default function FlagshipDiscovery({reserved}:{reserved:string[]}){
         </section></Fragment>;
       })}
       <PhotoCredits photos={credits}/>
+      <PartnerSpotlight placement="featured" mediaSession={media}/>
     </div>
   </div>;
 }
