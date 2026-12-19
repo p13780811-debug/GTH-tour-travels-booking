@@ -118,7 +118,9 @@ test('real estate header and footer provide direct routes to the three-pillar ec
  for(const Component of [Header,Footer]){const html=renderToStaticMarkup(React.createElement(Component));for(const href of ['/','/travel','/tender'])assert.ok(html.includes(`href="${href}"`),`Missing platform route ${href}`);}
  const header=renderToStaticMarkup(React.createElement(Header));assert.match(header,/aria-label="GTH PRO platforms"/);assert.match(header,/aria-current="location"/);
  for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);
- assert.match(header,/class="platformNav"/);
+ assert.match(header,/<div class="[^"]*hidden[^"]*min-\[1280px\]:block[^"]*"><nav aria-label="GTH PRO platforms" class="gth-glass /);
+ assert.match(header,/<button[^>]+aria-controls="estate-menu"/);
+ assert.doesNotMatch(header,/id="estate-menu"/);
  const footer=renderToStaticMarkup(React.createElement(Footer));
  for(const href of ['/privacy-policy','/privacy-policy#cookies','/privacy-policy#property-analytics','/terms-and-conditions','/refund-policy','/affiliate-disclosure','/verification','/contact']){
   assert.ok(footer.includes(`href="${href}"`),href);
