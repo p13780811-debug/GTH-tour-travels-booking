@@ -3,6 +3,22 @@ import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 const root='/tmp/gth-cruises-qa';await mkdir(root,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+function assertHttpsOrigin(value,hostname){
+ const url=new URL(value);
+ assert.equal(url.protocol,'https:');
+ assert.equal(url.host,hostname);
+ assert.equal(url.username,'');
+ assert.equal(url.password,'');
+ return url;
+}
+function assertExactHttps(value,hostname,pathname){
+ const url=assertHttpsOrigin(value,hostname);
+ assert.equal(url.pathname,pathname);
+ assert.equal(url.search,'');
+ assert.equal(url.hash,'');
+ assert.equal(String(value),url.origin+pathname);
+}
+
 try{
  for(const width of [360,390,1440]){
   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600});
@@ -18,7 +34,7 @@ try{
     const response=await route.fetch({maxRedirects:0});
     assert.ok([302,303,307,308].includes(response.status()),'Unlisted destination must redirect on first click');
     forwardedSearch=new URL(response.headers().location);
-    assert.equal(forwardedSearch.origin,url.searchParams.get('provider')==='klook'?'https://tp.media':'https://www.getyourguide.com');
+    assertHttpsOrigin(forwardedSearch,url.searchParams.get('provider')==='klook'?'tp.media':'www.getyourguide.com');
     return route.fulfill({status:200,contentType:'text/html',body:'<h1>QA partner search receiver</h1>'});
    }
    if(url.origin==='http://127.0.0.1:3000'&&url.pathname==='/cruises'&&['Mumbai Private Sailing Yacht Cruise','Hooghly River Sunset Cruise','Goa Mandovi Dinner Cruise','Disney Adventure · 3-night cruise'].includes(url.searchParams.get('destination'))&&route.request().isNavigationRequest()){
@@ -30,7 +46,7 @@ try{
    if(url.origin==='http://127.0.0.1:3000'&&url.pathname.startsWith('/go/cruises/')&&route.request().isNavigationRequest()){
     const response=await route.fetch({maxRedirects:0});assert.equal(response.status(),302);
     clickedAffiliate=new URL(response.headers().location);
-    assert.equal(clickedAffiliate.origin,'https://tp.media');
+    assertHttpsOrigin(clickedAffiliate,'tp.media');
     return route.fulfill({status:200,contentType:'text/html',body:'<h1>QA referral receiver</h1>'});
    }
    if(url.origin==='http://127.0.0.1:3000')return route.continue();
@@ -41,17 +57,33 @@ try{
   await page.getByRole('heading',{name:'A different way to see the world.'}).waitFor();
   assert.equal(await page.locator('[data-cruise]').count(),7);
   assert.equal(await page.locator('[data-india-cruise]').count(),6);
-  for(const img of await page.locator('[data-india-cruise] img').all()){
-   const src=await img.getAttribute('src');
-   assert.ok(src?.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/'),src);
-   assert.ok(await img.getAttribute('alt'));
+  const indiaPhotos={
+   'goa-mandovi-dinner':'goa',
+   'kerala-alleppey-houseboat':'kerala',
+   'mumbai-harbour':'mumbai',
+   'lakshadweep-cruises':'lakshadweep',
+   'kolkata-river-cruises':'kolkata',
+   'andaman-cruises':'andaman'
+  };
+  for(const [slug,place] of Object.entries(indiaPhotos)){
+   const img=page.locator(`[data-india-cruise="${slug}"] img`);
+   assert.equal(await img.count(),1,slug+' must have one photo');
+   const localPhoto=new URL(await img.getAttribute('src'),page.url());
+   assert.equal(localPhoto.origin,new URL(page.url()).origin);
+   assert.equal(localPhoto.pathname,`/images/cruises/india-${place}.webp`);
+   assert.equal(localPhoto.search,'');
+   assert.equal(localPhoto.hash,'');
+   assert.ok((await img.getAttribute('alt'))?.trim(),slug+' must have a photo description');
+   await img.scrollIntoViewIfNeeded();
+   await img.evaluate(element=>element.decode());
+   assert.ok(await img.evaluate(element=>element.naturalWidth>0),slug+' photo must load and decode');
   }
   const goaHref=await page.locator('[data-india-cruise="goa-mandovi-dinner"] a').first().getAttribute('href');
   const keralaHref=await page.locator('[data-india-cruise="kerala-alleppey-houseboat"] a').first().getAttribute('href');
   assert.equal(new URL(new URL(goaHref).searchParams.get('u')).pathname,'/en-IN/activity/185166-goa-lexicon-dinner-cruise/');
   assert.equal(new URL(new URL(keralaHref).searchParams.get('u')).pathname,'/en-IN/activity/6620-alleppey-backwater-cruise-by-houseboat-cochin/');
   const mumbaiHref=await page.locator('[data-india-cruise="mumbai-harbour"] a').first().getAttribute('href');
-  assert.equal(mumbaiHref,'https://gyg.me/ZzIrHzQ9');
+  assertExactHttps(mumbaiHref,'gyg.me','/ZzIrHzQ9');
   const kolkataHref=await page.locator('[data-india-cruise="kolkata-river-cruises"] a').first().getAttribute('href');
   const kolkataUrl=new URL(kolkataHref);
   assert.equal(kolkataUrl.hostname,'www.getyourguide.com');
@@ -63,7 +95,7 @@ try{
    const card=page.locator('[data-india-cruise="'+slug+'"]');
    const href=await card.locator('a').first().getAttribute('href');
    const url=new URL(href);
-   assert.equal(url.origin,'https://www.getyourguide.com');
+   assertHttpsOrigin(url,'www.getyourguide.com');
    assert.equal(url.pathname,'/s/');
    assert.equal(url.searchParams.get('q'),query);
    assert.equal(url.searchParams.get('partner_id'),'DF3NBKA');
@@ -82,7 +114,7 @@ try{
   const links=await page.locator('[data-cruise] a').evaluateAll(elements=>elements.map(e=>e.getAttribute('href')));
   for(const link of links){
    const res=await context.request.get('http://127.0.0.1:3000'+link,{maxRedirects:0});assert.equal(res.status(),302);
-   const target=new URL(res.headers().location);assert.equal(target.origin,'https://tp.media');assert.match(new URL(target.searchParams.get('u')).pathname,/\/activity\/\d+-/);
+   const target=new URL(res.headers().location);assertHttpsOrigin(target,'tp.media');assert.match(new URL(target.searchParams.get('u')).pathname,/\/activity\/\d+-/);
   }
   for(const img of await page.locator('[data-cruise] img').all()){
    await img.scrollIntoViewIfNeeded();await img.evaluate(element=>element.decode());
@@ -98,7 +130,7 @@ try{
   await page.locator('[data-cruise] a').first().click();
   const popup=await opened;await popup.getByRole('heading',{name:'QA referral receiver'}).waitFor();
   assert.equal(new URL(popup.url()).pathname,'/go/cruises/disney-adventure-3-nights');
-  assert.equal(clickedAffiliate?.searchParams.get('u'),'https://www.klook.com/en-IN/activity/142451-3-night-disney-adventure-cruise-from-singapore/');
+  assertExactHttps(clickedAffiliate?.searchParams.get('u'),'www.klook.com','/en-IN/activity/142451-3-night-disney-adventure-cruise-from-singapore/');
   await popup.close();
   await page.getByRole('searchbox',{name:'Destination or cruise name'}).fill('Singapore');
   await page.getByLabel('Cruise type',{exact:true}).selectOption('holiday');
@@ -117,13 +149,13 @@ try{
   await page.waitForURL(/destination=Mumbai/);
   assert.equal(await page.locator('[data-cruise]').count(),0);
   assert.equal(await page.locator('[data-india-cruise]').count(),1);
-  assert.equal(await page.locator('[data-india-cruise="mumbai-harbour"] h3 a').getAttribute('href'),'https://gyg.me/ZzIrHzQ9');
+  assertExactHttps(await page.locator('[data-india-cruise="mumbai-harbour"] h3 a').getAttribute('href'),'gyg.me','/ZzIrHzQ9');
   assert.ok(await page.locator('html').evaluate(e=>e.scrollWidth)<=width+1,'Mumbai mobile search overflow');
   // The exact title uses the same tracked product as its card, never generic results.
   await page.getByRole('searchbox',{name:'Destination or cruise name'}).fill('Mumbai Private Sailing Yacht Cruise');
   await page.getByRole('button',{name:'Show cruises',exact:true}).click();
   await page.getByRole('heading',{name:'QA exact cruise product'}).waitFor();
-  assert.equal(exactProductSearch,'https://gyg.me/ZzIrHzQ9');
+  assertExactHttps(exactProductSearch,'gyg.me','/ZzIrHzQ9');
   await page.goto('http://127.0.0.1:3000/cruises',{waitUntil:'domcontentloaded'});
   await page.getByRole('searchbox',{name:'Destination or cruise name'}).fill('Hooghly River Sunset Cruise');
   await page.getByRole('button',{name:'Show cruises',exact:true}).click();
@@ -154,7 +186,7 @@ try{
   await page.getByRole('combobox',{name:'Search provider'}).selectOption('klook');
   await page.getByRole('button',{name:'Show cruises',exact:true}).click();
   await page.getByRole('heading',{name:'QA partner search receiver'}).waitFor();
-  assert.equal(forwardedSearch.origin,'https://tp.media');
+  assertHttpsOrigin(forwardedSearch,'tp.media');
   assert.equal(new URL(forwardedSearch.searchParams.get('u')).searchParams.get('query'),'Andaman cruise');
   // The directory is server-rendered before React attaches the filter handlers.
   await page.goto('http://127.0.0.1:3000/mega-aggregator', { waitUntil: 'networkidle' });
@@ -169,6 +201,18 @@ try{
   await cruisesTile.click();
   await page.waitForURL('**/cruises');
   await page.locator('[data-cruise]').first().waitFor();
+  // Test one real failed photo request without changing the checkout destination.
+  if(width===390){
+   await page.route('**/images/cruises/india-goa.webp',route=>route.abort());
+   await page.goto('http://127.0.0.1:3000/cruises',{waitUntil:'domcontentloaded'});
+   const card=page.locator('[data-india-cruise="goa-mandovi-dinner"]');
+   await card.scrollIntoViewIfNeeded();
+   await card.getByText('AI-generated illustration, not the booked vessel.',{exact:true}).waitFor();
+   const art=card.getByRole('img');
+   await art.evaluate(element=>element.decode());
+   assert.ok(await art.evaluate(element=>element.naturalWidth>0));
+   assert.deepEqual(await card.locator('a[href]').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),[goaHref,goaHref,goaHref]);
+  }
   await context.close();
  }
  console.log('PASS: seven international plus six Indian cards, exact title handoffs, shared image/title/CTA links, GYG and Klook search, mobile/desktop filters');

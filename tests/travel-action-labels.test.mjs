@@ -43,6 +43,21 @@ test("owner-requested neutral action labels preserve all supplier URLs, routing 
    assert.deepEqual(urls,[],file+" must not retain hardcoded partner URLs");
    assert.match(updated,/experienceProgramHref/);
    assert.equal(hash(JSON.stringify(keys.map(key=>experienceProgramHref(key,"",null).href))),hashes[file].urls,file+" preserves original approved tracking");
+  }else if(file==="src/components/travel/IndianWaters.tsx"){
+   // Only photo attribution and Wikimedia delivery moved out of the component.
+   // Reconstruct those historical, non-booking literals around the live links
+   // so the original hash still protects every provider URL and its order.
+   const originalCredits=[
+    "https://creativecommons.org/licenses/by/3.0/",
+    "https://creativecommons.org/licenses/by/2.0/",
+    "https://commons.wikimedia.org/wiki/File:Boats_in_GOI.JPG",
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+    "https://commons.wikimedia.org/wiki/File:Ganges_Voyger_Cruise_Ship_at_Utarpara_1.jpg",
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+   ];
+   const originalDelivery=["https://commons.wikimedia.org/wiki/Special:FilePath/","https://commons.wikimedia.org/wiki/File:"];
+   assert.doesNotMatch(updated,/Special:FilePath|https:\/\/commons\.wikimedia\.org/);
+   assert.equal(hash(JSON.stringify([...originalCredits,...urls.slice(0,-1),...originalDelivery,...urls.slice(-1)])),hashes[file].urls,file+" keeps every exact provider URL");
   }else assert.equal(hash(JSON.stringify(urls)),hashes[file].urls,file+" retains exact provider destinations and tracking");
  }
 });

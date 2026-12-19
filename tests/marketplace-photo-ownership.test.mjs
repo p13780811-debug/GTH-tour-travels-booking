@@ -66,15 +66,18 @@ test("Kolkata airport discovery can use Victoria Memorial without replacing Eden
  assert.equal(arrival.tour?.representative,true);
 });
 
-test("Cars keeps all airport cards without repeating the offer banner originals",()=>{
- const shelf=cards("cars");
- const offers=resolveBanners("cars",undefined,utc);
- assert.ok(offers.length>0);
- for(const iata of ["dxb","ccu","lhr","hnd"])assert.ok(shelf.some(card=>card.href==="/travel/airports/"+iata),iata);
- const claimed=new Set();
- for(const {photo} of [...offers,...shelf]){
-  const identity=imageIdentity(photo.url)?.identity;
-  assert.ok(identity&&!claimed.has(identity),photo.url);
-  claimed.add(identity);
+test("Train's server-rendered shelf keeps the Paris card without reusing the offer banner photo",()=>{
+ const offers=resolveBanners("train",undefined,utc);
+ const guide=cards("train").find(card=>card.city==="Paris");
+ assert.equal(guide.photo.credit.subject,"Louvre, Paris");
+ verifyNoDuplicates([...offers.map(offer=>offer.photo.url),...cards("train").map(card=>card.photo.url)]);
+});
+
+test("Cars and Transfers keep all airport cards with reviewed images distinct from the offers",()=>{
+ for(const page of ["cars","transfers"]){
+  const shelf=cards(page);
+  const offers=resolveBanners(page,undefined,utc);
+  for(const iata of ["dxb","ccu","lhr","hnd"])assert.ok(shelf.some(card=>card.href==="/travel/airports/"+iata),iata);
+  verifyNoDuplicates([...offers.map(offer=>offer.photo.url),...shelf.map(card=>card.photo.url)]);
  }
 });

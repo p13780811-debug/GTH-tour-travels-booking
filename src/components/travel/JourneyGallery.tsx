@@ -2,52 +2,14 @@
 
 import {useEffect,useRef,useState} from "react";
 import {ArrowUpRight,ChevronLeft,ChevronRight} from "lucide-react";
-import {readTransportMarketplace,transportBookingHref,type TransportBookingService} from "@/lib/travel/transport-marketplace-context";
+import {readTransportMarketplace,transportBookingHref} from "@/lib/travel/transport-marketplace-context";
+import {journeyCityPhoto,journeyGalleryCollections,type JourneyGalleryMode,type JourneyGalleryStop} from "@/lib/travel/journey-gallery-data";
 import styles from "./DestinationSightCarousel.module.css";
 
-type Mode = "train" | "bus" | "ferry" | "cars" | "transfers";
-type Stop = [photo:string, label:string, to:string, from?:string, service?:TransportBookingService];
-const collections:Record<Mode,[string,...Stop[]]> = {
-  train:["By rail",
-    ["tokyo","Tokyo → Kyoto","Kyoto, JP","Tokyo, JP"],
-    ["pune","Mumbai → Pune","Pune, IN","Mumbai, IN"],
-    ["edinburgh","London → Edinburgh","Edinburgh, GB","London, GB"],
-    ["seoul","Seoul → Busan","Busan, KR","Seoul, KR"],
-    ["jaipur","Delhi → Jaipur","Jaipur, IN","Delhi, IN"],
-    ["agra","Delhi → Agra","Agra, IN","Delhi, IN"]],
-  bus:["City to city",
-    ["bangkok","Bangkok → Chiang Mai","Chiang Mai, TH","Bangkok, TH"],
-    ["mysore","Bengaluru → Mysuru","Mysuru, IN","Bengaluru, IN"],
-    ["jaipur","Delhi → Jaipur","Jaipur, IN","Delhi, IN"],
-    ["kuala-lumpur","Singapore → Kuala Lumpur","Kuala Lumpur, MY","Singapore, SG"],
-    ["pune","Mumbai → Pune","Pune, IN","Mumbai, IN"],
-    ["chennai","Chennai → Puducherry","Puducherry, IN","Chennai, IN"]],
-  ferry:["Island crossings",
-    ["phuket","Phuket → Koh Phi Phi","Koh Phi Phi, TH","Phuket, TH"],
-    ["andaman","Andaman Islands","Andaman, IN"],
-    ["athens","Athens & the Greek islands","Athens, GR"],
-    ["hong-kong","Hong Kong harbour","Hong Kong, HK"],
-    ["bali","Bali island connections","Bali, ID"],
-    ["kochi","Kochi waterfront","Kochi, IN"]],
-  cars:["Pick your drive",
-    ["dubai","Dubai · Airport pickup","Dubai DXB, AE"],
-    ["barcelona","Barcelona · City rentals","Barcelona, ES"],
-    ["goa","Goa · Compare flexible terms","Goa, IN"],
-    ["bali","Bali · Coastal drives","Bali, ID",undefined,"localrent"],
-    ["rome","Rome · Family cars","Rome, IT"],
-    ["amsterdam","Amsterdam · One-way options","Amsterdam, NL"]],
-  transfers:["Airport pickups",
-    ["rome","Rome · FCO","Rome FCO, IT",undefined,"kiwitaxi"],
-    ["amsterdam","Amsterdam · AMS","Amsterdam AMS, NL",undefined,"intui"],
-    ["barcelona","Barcelona · BCN","Barcelona BCN, ES",undefined,"quick-transfer"],
-    ["lisbon","Lisbon · LIS","Lisbon LIS, PT"],
-    ["zurich","Zurich · ZRH","Zurich ZRH, CH"],
-    ["tokyo","Tokyo · HND","Tokyo HND, JP"]]
-};
 const primary = {train:"train",bus:"bus",ferry:"ferry",cars:"qeeq",transfers:"transfer"} as const;
 
-export default function JourneyGallery({mode}:{mode:Mode}) {
-  const [title,feature,...cards]=collections[mode];
+export default function JourneyGallery({mode}:{mode:JourneyGalleryMode}) {
+  const [title,feature,...cards]=journeyGalleryCollections[mode];
   const [trip,setTrip]=useState(()=>readTransportMarketplace({}).journey);
   const rail=useRef<HTMLDivElement>(null);
   const [edges,setEdges]=useState([false,true]);
@@ -73,12 +35,12 @@ export default function JourneyGallery({mode}:{mode:Mode}) {
     el.scrollBy({left:direction*el.clientWidth*.85*(getComputedStyle(el).direction==="rtl"?-1:1),
       behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
-  function tile([photo,label,to,from="",service=primary[mode]]:Stop,banner=false){
+  function tile([photo,label,to,from="",service=primary[mode]]:JourneyGalleryStop,banner=false){
     const region=mode==="train"&&!to.endsWith(", IN")?"worldwide":undefined;
     const href=transportBookingHref(service,{...trip,from,to},region);
     return <a key={photo} href={href} target="_blank" rel="noopener noreferrer"
       className={styles.card+" "+styles.link+(banner?" !aspect-auto min-h-52 sm:min-h-64":"")}>
-      <img src={"/images/cities/"+photo+".jpg"} alt="" loading="lazy" decoding="async"
+      <img src={journeyCityPhoto(photo)} alt="" loading="lazy" decoding="async"
         className={styles.photo+(banner?" absolute inset-0":"")}/>
       {banner&&<span className={styles.badge}>{title}</span>}
       <span className={styles.caption}><strong>{label}</strong>

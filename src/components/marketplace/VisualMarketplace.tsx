@@ -5,8 +5,8 @@ import {marketplaceRows,type Placement} from "./catalog";
 import PublicShelf,{UniqueRail} from "./PublicShelf";
 import styles from "./marketplace.module.css";
 
-export default function VisualMarketplace({page}:{page:Placement}){
-  const rows=marketplaceRows(page);
+export default function VisualMarketplace({page,reservedPhotos}:{page:Placement;reservedPhotos?:readonly string[]}){
+  const rows=marketplaceRows(page,reservedPhotos);
   if(!rows.length)return null;
   return <PublicShelf page={page}>
     <aside className={styles.market} aria-label="Explore GTH PRO" data-visual-marketplace={page}>

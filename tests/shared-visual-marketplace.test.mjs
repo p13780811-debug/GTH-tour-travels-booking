@@ -9,10 +9,14 @@ for(const page of Object.keys(placements)){
   test(page+" shares the photo marketplace with unique destinations and real local assets",()=>{
     const entry=page==="destinations"||page==="real-estate"?"template":"layout";
     const source=readFileSync("src/app/"+page+"/"+entry+".tsx","utf8");
-    assert.ok(source.includes('<VisualMarketplace page="'+page+'"/>'));
-    const rows=marketplaceRows(page);
+    const reserved=page==="transport"?["/images/locations/paris--1.webp"]:[];
+    if(page==="transport"){
+      assert.match(source,/resolveBanners\("transport"\)\.map\(\(\{photo\}\)=>photo\.url\)/);
+      assert.match(source,/<VisualMarketplace page="transport" reservedPhotos=\{reservedPhotos\}\/>/);
+    } else assert.ok(source.includes('<VisualMarketplace page="'+page+'"/>'));
+    const rows=marketplaceRows(page,reserved);
     assert.equal(rows.length,placements[page].length);
-    const hashes=new Set(),links=new Set();
+    const hashes=new Set(reserved.map(url=>createHash("sha256").update(readFileSync("public"+url)).digest("hex"))),links=new Set();
     for(const row of rows){
       assert.ok(row.cards.length>=6,row.id);
       for(const {photo,href} of row.cards){

@@ -1,0 +1,80 @@
+{
+  "goa": {
+    "path": "/images/cruises/india-goa.webp",
+    "alt": "Tourist boat on the Mandovi River in Goa",
+    "author": "KalervoK",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Touristboat_on_mandovi.JPG",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/Touristboat_on_mandovi.JPG",
+    "caption": "Tourist boat on the Mandovi River · representative vessel",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY 3.0.",
+    "sha256": "4d6701f3d04b5e97b6780cb3276e35da31fa5c4061f0e468213ffd3db8a17d86",
+    "reviewedOn": "2026-12-19"
+  },
+  "kerala": {
+    "path": "/images/cruises/india-kerala.webp",
+    "alt": "Houseboat floating on Kerala’s Alleppey backwaters",
+    "author": "Paul Arps",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Houseboat_on_Alleppey_backwaters_%28Kerala%2C_India_2023%29_%2852704323376%29.jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/3/31/Houseboat_on_Alleppey_backwaters_%28Kerala%2C_India_2023%29_%2852704323376%29.jpg",
+    "caption": "Alleppey houseboat · representative vessel",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY 2.0.",
+    "sha256": "b9dac786b9c92b9942fc57cfa2be8d70df05b7bd8f99484f648ae4da883c087c",
+    "reviewedOn": "2026-12-19"
+  },
+  "mumbai": {
+    "path": "/images/cruises/india-mumbai.webp",
+    "alt": "Ferry boats beside the Gateway of India, Mumbai",
+    "author": "Apurba003",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gateway_of_India_and_Arabian_Sea_with_Ferry_Boats%2C_Mumbai.jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Gateway_of_India_and_Arabian_Sea_with_Ferry_Boats%2C_Mumbai.jpg",
+    "caption": "Gateway of India and ferry boats · representative harbour view",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY-SA 4.0.",
+    "sha256": "dd9f594a855113f338a6ec4a5157a50a39c086338cb706af7d352c8902ef02b2",
+    "reviewedOn": "2026-12-19"
+  },
+  "lakshadweep": {
+    "path": "/images/cruises/india-lakshadweep.webp",
+    "alt": "Passenger cruise vessel MV Kavaratti in Kochi",
+    "author": "Aswin Krishna Poyil",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:MV_Kavaratti.jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/da/MV_Kavaratti.jpg",
+    "caption": "MV Kavaratti · historical vessel image, not a current schedule",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY-SA 4.0.",
+    "sha256": "542965e3dcb583c0e79eb9581a64736e64d4205bb28d92166a2de03c4e228998",
+    "reviewedOn": "2026-12-19"
+  },
+  "kolkata": {
+    "path": "/images/cruises/india-kolkata.webp",
+    "alt": "Ganges Voyager river cruise ship near Uttarpara on the Hooghly River",
+    "author": "Rangan Datta",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ganges_Voyger_Cruise_Ship_at_Utarpara_1.jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/5/52/Ganges_Voyger_Cruise_Ship_at_Utarpara_1.jpg",
+    "caption": "Ganges Voyager near Kolkata · editorial vessel image",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY-SA 4.0.",
+    "sha256": "efbb83b3dfa2e5bc595c619678352c29ff4d3dda32d5d2af0b3340a171761581",
+    "reviewedOn": "2026-12-19"
+  },
+  "andaman": {
+    "path": "/images/cruises/india-andaman.webp",
+    "alt": "Jetty on Havelock Island in the Andaman Islands",
+    "author": "Vinayaraj",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Havelock_jetty_Andaman_vrvbaan042k24_%283%29.jpg",
+    "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Havelock_jetty_Andaman_vrvbaan042k24_%283%29.jpg",
+    "caption": "Havelock jetty · representative island waterfront",
+    "modifications": "Cropped to 16:9 and converted to WebP. Adaptation licensed under CC BY-SA 4.0.",
+    "sha256": "9400ff34d4da333aeb9e99ae66867853774047235c843779a58830d0c9579f96",
+    "reviewedOn": "2026-12-19"
+  }
+}
