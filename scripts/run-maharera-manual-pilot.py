@@ -1,53 +1,45 @@
-"""Manual GitHub Actions adapter for the existing MahaRERA CSV importer."""
+"""Manual REST adapter for tracked MahaRERA snapshots; no writes by default."""
 
 import argparse
-import hashlib
+import csv
 import json
 import os
 from pathlib import Path
 import re
-import signal
 import subprocess
 import sys
-from urllib.parse import urlencode, urlsplit
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/app/real-estate/services"))
-from rera_csv_import import UNIQUE_RERA_SQL, load_registry_csv, plan_snapshot_pilot  # noqa: E402
-from rera_import import insert_registry_batch  # noqa: E402
+from rera_csv_import import load_registry_csv  # noqa: E402
+from rera_import import registry_payload  # noqa: E402
 
-PROJECT = "dqprqjmhxjnrllczqyhz"
-ORIGIN = f"https://{PROJECT}.supabase.co"
+ORIGIN = "https://dqprqjmhxjnrllczqyhz.supabase.co"
 PILOT_PATH = "data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv"
-PILOT_SHA = "61b3e383bdec55537daa0aeacdeca3330f553f9b2da99e768a080167076b2c41"
 READ_SIZE = 100
-WRITE_SECONDS = 5
+BATCH_SIZE = 500
+TIMEOUT = 5
+RETRYABLE = {408, 429, 500, 502, 503, 504}
+# Preserve these on existing records instead of replacing them with insert defaults.
+PRESERVE = ("slug", "verified", "source_type", "ingestion_source", "official_source_reference")
+OPTIONAL = ("developer", "location", "city", "district", "taluka", "pin_code")
 
 
 def reviewed_csv(value):
-    if not re.fullmatch(r"data/maharera/[A-Za-z0-9_/-]+[.]csv", value):
-        raise ValueError("Choose a tracked .csv under data/maharera; external URLs are not accepted")
+    if not re.fullmatch(r"data/maharera/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.]csv", value):
+        raise ValueError("Choose a Git-tracked .csv under data/maharera; no external URLs")
     path = ROOT / value
     if not path.is_file() or path.resolve() != path:
         raise ValueError("CSV must be a regular repository file, not a symlink")
-    subprocess.run(["git", "ls-files", "--error-unmatch", "--", value], cwd=ROOT,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", value], cwd=ROOT,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if tracked.returncode:
+        raise ValueError("CSV must be tracked in Git")
     return path
-
-
-def approved_input(value, *, write):
-    path = reviewed_csv(value)
-    pinned = value == PILOT_PATH
-    if write and not pinned:
-        raise ValueError("Write mode is restricted to the approved 25-row file")
-    records, rejects, _ = load_registry_csv(path, "", expected_sha256=PILOT_SHA if pinned else None)
-    if rejects or not records or not all(row.get("snapshot_date") for row in records):
-        raise ValueError("CSV must be a snapshot with zero rejected rows")
-    if pinned and (len(records) != 25 or not all(row.get("snapshot_status") in
-            {"ongoing", "ongoing_extended"} for row in records)):
-        raise ValueError("The approved pilot must contain exactly 25 ongoing rows")
-    return records
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -55,114 +47,135 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def existing_ids(rows, key, *, request=None):
-    # Only GET, only the allowlisted primary endpoint, no redirect or retries.
-    request = request or build_opener(NoRedirect()).open
-    requested = [row["rera_id"] for row in rows]
-    existing = set()
-    for start in range(0, len(requested), READ_SIZE):
-        ids = requested[start:start + READ_SIZE]
-        query = urlencode({"select": "rera_id", "rera_id": "in.(" + ",".join(ids) + ")", "limit": len(ids) + 1})
-        req = Request(f"{ORIGIN}/rest/v1/properties?{query}", method="GET",
-                      headers={"apikey": key, "Authorization": "Bearer " + key, "Accept-Profile": "public"})
-        try:
-            with request(req, timeout=5) as response:
-                payload = json.load(response)
-            values = [record["rera_id"] for record in payload] if isinstance(payload, list) else []
-            if not isinstance(payload, list) or len(values) != len(set(values)) or not set(values) <= set(ids):
-                raise ValueError("Unexpected result")
-        except Exception:
-            raise RuntimeError("Read-only properties.rera_id check failed; no blind retry") from None
-        existing.update(values)
-    return existing
+class Registry:
+    def __init__(self, origin, key, *, open_request=None):
+        if origin.rstrip("/") != ORIGIN or not key:
+            raise ValueError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must target the primary project")
+        self.headers = {"apikey": key, "Authorization": "Bearer " + key, "Accept-Profile": "public"}
+        self.open = open_request or build_opener(NoRedirect()).open
+
+    def request(self, query, rows=None):
+        headers = dict(self.headers)
+        if rows is not None:
+            headers.update({"Content-Type": "application/json", "Content-Profile": "public",
+                            "Prefer": "resolution=merge-duplicates,return=representation,missing=default"})
+        req = Request(f"{ORIGIN}/rest/v1/properties?{urlencode(query)}",
+                      data=None if rows is None else json.dumps(rows).encode(), headers=headers)
+        retries = (1, 2) if rows is not None else ()
+        for delay in (*retries, None):
+            try:
+                with self.open(req, timeout=TIMEOUT) as response:
+                    return json.load(response)
+            except HTTPError as exc:
+                status = exc.code
+                exc.close()
+                if status not in RETRYABLE or delay is None:
+                    raise RuntimeError(f"Registry REST returned HTTP {status}") from None
+            except (TimeoutError, ConnectionError, URLError):
+                if delay is None:
+                    raise RuntimeError("Registry REST connection failed or timed out") from None
+            except (ValueError, OSError):
+                raise RuntimeError("Registry REST response could not be confirmed") from None
+            time.sleep(delay)
+
+    def existing(self, rows, *, for_write=False):
+        fields = ("rera_id", *PRESERVE, *OPTIONAL) if for_write else ("rera_id",)
+        existing = {}
+        for batch in batches(rows, READ_SIZE):
+            ids = [row["rera_id"] for row in batch]
+            result = self.request({"select": ",".join(fields), "rera_id": "in.(" + ",".join(ids) + ")",
+                                   "limit": len(ids) + 1})
+            existing.update(checked_rows(result, ids, fields))
+        return existing
+
+    def upsert(self, rows):
+        ids = [row["rera_id"] for row in rows]
+        result = self.request({"on_conflict": "rera_id", "select": "rera_id"}, rows)
+        if len(checked_rows(result, ids, ("rera_id",))) != len(ids):
+            raise RuntimeError("Registry REST did not confirm every RERA ID in the batch")
 
 
-def verify_unique_index(dsn):
-    """An HTTPS service key cannot inspect pg_catalog; verify exact index before any write."""
-    if not dsn:
-        raise RuntimeError("Commit requires MAHARERA_PILOT_READONLY_DATABASE_URL for the exact unique-index check")
-    try:
-        import psycopg
-        from psycopg.conninfo import conninfo_to_dict
-        parsed = urlsplit(dsn)
-        cfg = conninfo_to_dict(dsn)
-        host = cfg.get("host", "")
-        user = cfg.get("user", "")
-        expected_host = host == f"db.{PROJECT}.supabase.co"
-        pooler_host = re.fullmatch(r"aws-[0-9]+-[a-z0-9-]+[.]pooler[.]supabase[.]com", host)
-        if (parsed.scheme not in {"postgres", "postgresql"} or parsed.query or parsed.fragment or
-                set(cfg) - {"user", "password", "dbname", "host", "port"} or
-                cfg.get("port", "5432") != "5432" or cfg.get("dbname") != "postgres" or
-                not cfg.get("password") or not user or user == "postgres" or user == f"postgres.{PROJECT}" or
-                not (expected_host or (pooler_host and user.endswith("." + PROJECT)))):
-            raise ValueError("Unknown DB endpoint or role")
-        with psycopg.connect(**cfg, autocommit=True, connect_timeout=5, sslmode="verify-full",
-                             sslrootcert="/etc/ssl/certs/ca-certificates.crt") as db:
-            db.execute("BEGIN READ ONLY")
-            db.execute("SET LOCAL statement_timeout = '5s'")
-            if db.execute(UNIQUE_RERA_SQL).fetchone() != (True,):
-                raise ValueError("Missing unique index")
-            if db.execute("""SELECT NOT (rolsuper OR rolbypassrls) AND
-                NOT has_table_privilege(current_user, 'public.properties', 'INSERT,UPDATE,DELETE,TRUNCATE')
-                FROM pg_catalog.pg_roles WHERE rolname=current_user""").fetchone() != (True,):
-                raise ValueError("Role is not read-only")
-            db.execute("ROLLBACK")
-    except Exception:
-        raise RuntimeError("Primary read-only PostgreSQL unique-index preflight failed") from None
+def batches(rows, size):
+    for start in range(0, len(rows), size):
+        yield rows[start:start + size]
 
 
-def once(client, pending):
-    def deadline(_signum, _frame):
-        raise TimeoutError("Pilot write exceeded its five-second deadline")
+def checked_rows(result, ids, fields):
+    allowed = set(ids)
+    if not isinstance(result, list):
+        raise RuntimeError("Unexpected registry response")
+    mapped = {}
+    for row in result:
+        if not isinstance(row, dict) or not all(field in row for field in fields):
+            raise RuntimeError("Unexpected registry fields")
+        rera_id = row["rera_id"]
+        if not isinstance(rera_id, str) or rera_id not in allowed or rera_id in mapped:
+            raise RuntimeError("Unexpected or duplicate RERA ID from registry")
+        mapped[rera_id] = row
+    return mapped
 
-    if signal.getitimer(signal.ITIMER_REAL) != (0.0, 0.0):
-        raise RuntimeError("Active process timer: pilot did not send a request")
-    original = signal.signal(signal.SIGALRM, deadline)
-    try:
-        signal.setitimer(signal.ITIMER_REAL, WRITE_SECONDS)
-        return insert_registry_batch(client, pending, approved_snapshot_pilot=True)
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, original)
+
+def write_payload(row, existing):
+    payload = registry_payload(row)
+    # Snapshot dates, official URLs, owner fields and check dates are never written.
+    for field in OPTIONAL:
+        payload.setdefault(field, existing.get(field) if existing else None)
+    if existing:
+        for field in PRESERVE:
+            payload[field] = existing[field]
+    return payload
 
 
-def main():
+def publish_summary(stats, error):
+    print(json.dumps(stats), flush=True)
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(path, "a", encoding="utf-8") as summary:
+            summary.write("### MahaRERA snapshot import\n\n")
+            summary.writelines(f"- {name.replace('_', ' ').capitalize()}: {value}\n" for name, value in stats.items())
+            if error:
+                summary.write(f"\nStopped: {error}. Failed rows are unconfirmed; check with a dry run before rerunning.\n")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("csv")
     parser.add_argument("--commit", action="store_true")
-    args = parser.parse_args()
-    rows = approved_input(args.csv, write=args.commit)
-    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
-    if os.getenv("SUPABASE_URL", "").rstrip("/") != ORIGIN or not key:
-        raise RuntimeError("Existing SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must point to primary")
-    before = existing_ids(rows, key)
-    pending, skipped = plan_snapshot_pilot(rows, before)
-    print(json.dumps({"accepted": len(rows), "rejected": 0, "existing": skipped, "missing": len(pending),
-                      "schema": "public.properties.rera_id", "mode": "commit" if args.commit else "read-only"}), flush=True)
-    if not args.commit or not pending:
-        return
-    if os.getenv("GTH_MAHARERA_OWNER_WRITE") != "true":
-        raise RuntimeError("Owner write gate not present")
-    verify_unique_index(os.getenv("MAHARERA_PILOT_READONLY_DATABASE_URL"))
-    from supabase import create_client
-
-    failed = False
-    inserted = None
+    args = parser.parse_args(argv)
+    stats = dict(mode="upsert" if args.commit else "dry-run", total=0, valid=0, quarantined=0,
+                 upserted=0, failed=0)
+    error = None
     try:
-        inserted = once(create_client(ORIGIN, key), pending)
-    except Exception:
-        failed = True
-        print("Write outcome uncertain; verifying exact IDs read-only. No retry.", flush=True)
-    after = existing_ids(rows, key)
-    missing = len(rows) - len(after)
-    print(json.dumps({"inserted_reported": inserted, "increase_in_present": len(after - before),
-                      "already_present_before": skipped, "missing": missing}), flush=True)
-    if failed or missing:
-        raise RuntimeError("Pilot did not return a clean verified result; do not retry blindly")
+        path = reviewed_csv(args.csv)
+        try:
+            rows, rejects, _ = load_registry_csv(path, "")
+        except ValueError as exc:
+            if str(exc) == "CSV contains no importable registry rows":
+                with path.open(encoding="utf-8-sig", newline="") as source:
+                    stats["total"] = stats["quarantined"] = max(0, sum(1 for _ in csv.reader(source)) - 1)
+            if isinstance(exc, UnicodeError):
+                raise ValueError("CSV is not valid UTF-8") from None
+            raise
+        stats.update(total=len(rows) + len(rejects), valid=len(rows), quarantined=len(rejects))
+        if not all(row.get("snapshot_date") for row in rows):
+            raise ValueError("CSV must be a MahaRERA snapshot with an as_of column")
+        if rejects:
+            print("Quarantined CSV records (first 20):", ", ".join(str(row["line"]) for row in rejects[:20]))
+        registry = Registry(os.getenv("SUPABASE_URL", ""), os.getenv("SUPABASE_SERVICE_ROLE_KEY"))
+        existing = registry.existing(rows, for_write=args.commit)
+        stats.update(existing=len(existing), missing=len(rows) - len(existing))
+        if args.commit:
+            for batch in batches(rows, BATCH_SIZE):
+                registry.upsert([write_payload(row, existing.get(row["rera_id"])) for row in batch])
+                stats["upserted"] += len(batch)
+    except (ValueError, RuntimeError, OSError, csv.Error) as exc:
+        error = str(exc) if isinstance(exc, (ValueError, RuntimeError)) else "Could not read the CSV"
+        if args.commit:
+            stats["failed"] = stats["valid"] - stats["upserted"]
+        print(error, file=sys.stderr)
+    finally:
+        publish_summary(stats, error)
+    return 1 if error else 0
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-        sys.exit(str(exc))
+    sys.exit(main())
