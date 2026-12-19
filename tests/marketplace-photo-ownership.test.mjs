@@ -81,3 +81,14 @@ test("Cars and Transfers keep all airport cards with reviewed images distinct fr
   verifyNoDuplicates([...offers.map(offer=>offer.photo.url),...shelf.map(card=>card.photo.url)]);
  }
 });
+
+test("Flights airport shelf reserves offer imagery before client hydration",()=>{
+ const offers=resolveBanners("flights",undefined,utc);
+ const reservedPhotos=offers.map(({photo})=>photo.url);
+ const shelf=marketplaceRows("flights",reservedPhotos).flatMap(row=>row.cards);
+ for(const iata of ["sin","ccu","lhr","hnd"])assert.ok(shelf.some(card=>card.href==="/travel/airports/"+iata),iata);
+ verifyNoDuplicates([...reservedPhotos,...shelf.map(card=>card.photo.url)]);
+ const layout=readFileSync("src/app/flights/layout.tsx","utf8");
+ assert.match(layout,/resolveBanners\("flights"\)\.map\(\(\{photo\}\)=>photo\.url\)/);
+ assert.match(layout,/<VisualMarketplace page="flights" reservedPhotos=\{reservedPhotos\}\s*\/>/);
+});

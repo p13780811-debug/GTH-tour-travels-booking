@@ -1,5 +1,6 @@
 import VisualMarketplace from "@/components/marketplace/VisualMarketplace";
 import type { Metadata } from "next";
+import { resolveBanners } from "@/lib/partners/resolve-banners";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/flights" },
@@ -14,5 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default function FlightsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}<VisualMarketplace page="flights"/></>;
+  // Allocate distinct airport photos on the server, before the shelf hydrates.
+  const reservedPhotos=resolveBanners("flights").map(({photo})=>photo.url);
+  return <>{children}<VisualMarketplace page="flights" reservedPhotos={reservedPhotos}/></>;
 }
