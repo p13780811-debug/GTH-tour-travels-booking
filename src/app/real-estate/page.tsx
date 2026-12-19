@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import type { User } from "@supabase/supabase-js"
-import { ArrowUpRight, Check, Compass, GitCompareArrows, Heart, Info, LayoutGrid, LockKeyhole, Map, SlidersHorizontal, Sparkles, X } from "lucide-react"
+import { ArrowUpRight, Check, Compass, GitCompareArrows, Heart, Info, ShieldCheck, LayoutGrid, LockKeyhole, Map, SlidersHorizontal, Sparkles, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { clearPropertyCache } from "@/lib/real-estate/propertyService"
 import RegionSearch from "@/components/real-estate/RegionSearch"
@@ -27,7 +27,7 @@ import HomeLoanCalculator from "@/components/property/HomeLoanCalculator"
 import AreaConverter from "@/components/real-estate/AreaConverter"
 import { isPropertyVisualCard } from "@/app/real-estate/registry/explorer-presentation"
 import TrustStandard from "@/components/real-estate/TrustStandard"
-import { parseRegistryFilters } from "@/lib/real-estate/registry-search"
+import { parseRegistryFilters, REGISTRY_LOCALITY_CHIPS } from "@/lib/real-estate/registry-search"
 import CampaignPromotions from "@/components/real-estate/CampaignPromotions"
 import EcosystemPromotions from "@/components/real-estate/EcosystemPromotions"
 import RegistryDiscovery from "@/components/real-estate/RegistryDiscovery"
@@ -40,6 +40,10 @@ import BottomNav from "@/components/mobile/BottomNav"
 import styles from "@/components/real-estate/Explorer.module.css"
 
 const MapWrapper = dynamic(() => import("@/components/MapWrapper"), { ssr: false, loading: () => <p role="status">Loading map…</p> })
+
+const MICRO_MARKET_SHORTCUTS = ["Andheri", "Borivali", "Kurla", "Thane West", "Dombivli", "Palava", "Panvel", "Kharghar"] as const
+const resultsLocalities = [...REGISTRY_LOCALITY_CHIPS, ...MICRO_MARKET_SHORTCUTS]
+const workspaceAction = "inline-flex min-h-11 items-center gap-1.5 text-[var(--text)]"
 
 export default function RealEstatePage() {
     const registryProjects=useRegistryPhotoProjects()
@@ -223,17 +227,58 @@ export default function RealEstatePage() {
         url.searchParams.delete("page"); window.history.replaceState(null, "", url)
         window.dispatchEvent(new Event("gth-discovery-filters")); load(1)
     }
+    const registryLocality = resultsLocalities.find(city => city.toLowerCase() === registryQuery.toLowerCase())
+    const buyerRequirement = <Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link>
     return <main className={`gth-container ${styles.page}`}>
       <PublicWebVitals/>
-        <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} onInfo={showInfo} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
-        <MarketBar registry={discovery==="registry"} search={discovery==="registry"?registryQuery:query} filters={discovery==="registry"?{}:Object.fromEntries(activeFilters)}
-          choose={term=>{setRegistryDraft(term);updateSearch(term)}}
-          refine={values=>refine(discovery==="registry"?{query:registryQuery,...values}:values)}
-          checked={discovery==="registry" && checkedOnly}
-          toggle={()=>{setDiscovery("registry");setFiltersOpen(false);setCheckedOnly(discovery!=="registry" || !checkedOnly)}}/>
-        <div className="gth-glass mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4"><p className="text-sm"><Link className="underline" href="/real-estate/post-property">List your property / Developer partner</Link></p><Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link></div>
-        <nav className="scrollbar-hide mt-2 flex items-center gap-4 overflow-x-auto border-b pb-2 text-sm" aria-label="Property workspace"><button type="button" className="gth-badge min-h-11 shrink-0 aria-pressed:font-semibold aria-pressed:underline" aria-pressed={discovery === "registry"} onClick={() => {setDiscovery("registry");setFiltersOpen(false)}}>Registered projects</button><button type="button" className="gth-badge min-h-11 shrink-0 aria-pressed:font-semibold aria-pressed:underline" aria-pressed={discovery === "offers"} onClick={() => {setDiscovery("offers");load(1)}}>Sale & rental offers</button><Link className="inline-flex min-h-11 shrink-0 items-center gap-1" href="/real-estate/saved"><Heart size={14}/>Saved {savedCount}</Link><button className="inline-flex min-h-11 shrink-0 items-center gap-1" onClick={() => setDialog({kind:"compare",properties:compared})}><GitCompareArrows size={14}/>Compare {compared.length}</button><Link className="inline-flex min-h-11 shrink-0 items-center" href="/real-estate/markets">Micro-markets</Link><a className="inline-flex min-h-11 shrink-0 items-center" href="#buyer-tools">Buyer tools</a></nav>
-        {discovery === "registry" && <>{registryValidation && <p role="alert" className="mt-3 text-sm">{registryValidation}</p>}{!registryQuery && !checkedOnly && <RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>}<RegistryDiscovery query={registryQuery} checkedOnly={checkedOnly} photos={registryQuery || checkedOnly ? registryProjects.map(row=>({id:row.id,url:registryMedia[String(row.id)],attribution:row.attribution})):[]} attempt={registryAttempt} currency={investorCurrency}/><p className="mt-2 text-xs text-[var(--text-soft)]">District snapshot records: <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered to Thane and Raigad; snapshot data is not live official verification.</p></>}
+        <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
+        <section aria-label="Property search workspace" className="gth-glass mt-3 rounded-2xl border border-[var(--border)] px-3 py-2.5 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--border)] pb-2">
+            <div role="group" aria-label="Property result type" className="flex flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-1">
+              <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[var(--text)] aria-pressed:[background:var(--btn-bg)] aria-pressed:text-[var(--btn-text)]" aria-pressed={discovery === "registry"} onClick={() => {setDiscovery("registry");setFiltersOpen(false)}}>Registered projects</button>
+              <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[var(--text)] aria-pressed:[background:var(--btn-bg)] aria-pressed:text-[var(--btn-text)]" aria-pressed={discovery === "offers"} onClick={() => {setDiscovery("offers");load(1)}}>Sale & rental offers</button>
+            </div>
+            <div role="group" aria-label="Property workspace" className="flex flex-wrap items-center gap-x-4 text-sm">
+              <Link className={workspaceAction} href="/real-estate/saved"><Heart size={15} aria-hidden="true"/>Saved {savedCount}</Link>
+              <button type="button" className={workspaceAction} onClick={() => setDialog({kind:"compare",properties:compared})}><GitCompareArrows size={15} aria-hidden="true"/>Compare {compared.length}</button>
+              <a className={workspaceAction} href="#buyer-tools">Buyer tools</a>
+            </div>
+          </div>
+          <div className="pt-2">
+            <MarketBar embedded registry={discovery==="registry"} search={discovery==="registry"?registryQuery:query} filters={discovery==="registry"?{}:Object.fromEntries(activeFilters)}
+              choose={term=>{setRegistryDraft(term);updateSearch(term)}}
+              refine={values=>refine(discovery==="registry"?{query:registryQuery,...values}:values)}
+              checked={discovery==="registry" && checkedOnly}
+              toggle={()=>{setDiscovery("registry");setFiltersOpen(false);setCheckedOnly(discovery!=="registry" || !checkedOnly)}}/>
+          </div>
+          <div className="mt-1 flex flex-wrap items-start gap-x-3 text-xs sm:gap-x-5 text-[var(--text-soft)]">
+            <details className="min-w-0">
+              <summary className="min-h-11 cursor-pointer py-3.5 font-semibold"><span className="hidden sm:inline">Explore </span>Micro-markets</summary>
+              <div className="mb-2 flex flex-wrap gap-2" aria-label="Micro-market shortcuts">
+                {MICRO_MARKET_SHORTCUTS.map(place => <button key={place} type="button" className="gth-badge min-h-11" onClick={() => {setRegistryDraft(place);updateSearch(place)}}>{place}</button>)}
+                <Link href="/real-estate/markets" className="inline-flex min-h-11 items-center underline">View market guides</Link>
+              </div>
+            </details>
+            <details className="min-w-0">
+              <summary className="min-h-11 cursor-pointer py-3.5 font-semibold"><span className="sm:hidden">About this data</span><span className="hidden sm:inline">How listings and registry records differ</span></summary>
+              <p className="max-w-xl leading-6">Sale and rental offers need approved photographs. Registry records describe registered projects; they do not confirm availability.</p>
+              <div className="flex flex-wrap gap-x-4">
+                <button type="button" className={workspaceAction} onClick={() => showInfo("ranking")}><Sparkles size={14} aria-hidden="true"/>Ranking explained</button>
+                <button type="button" className={workspaceAction} onClick={() => showInfo("verification")}><ShieldCheck size={14} aria-hidden="true"/>Source &amp; review status</button>
+              </div>
+            </details>
+            <Link className="inline-flex min-h-11 items-center underline underline-offset-2 sm:ml-auto" href="/real-estate/post-property" aria-label="List your property / Developer partner"><span className="sm:hidden">List property</span><span className="hidden sm:inline">List your property / Developer partner</span></Link>
+          </div>
+        </section>
+        {discovery === "registry" && <>
+          {registryValidation && <p role="alert" className="mt-3 text-sm">{registryValidation}</p>}
+          <RegistryDiscovery query={registryQuery} locality={registryLocality} checkedOnly={checkedOnly}
+            primaryAction={buyerRequirement}
+            featured={!registryQuery && !checkedOnly && <RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>}
+            photos={registryQuery || checkedOnly ? registryProjects.map(row=>({id:row.id,url:registryMedia[String(row.id)],attribution:row.attribution})):[]}
+            attempt={registryAttempt} currency={investorCurrency}/>
+          <p className="mt-2 text-xs text-[var(--text-soft)]">District snapshot records: <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered to Thane and Raigad; snapshot data is not live official verification.</p>
+        </>}
         <div hidden={discovery !== "offers"}>
         <button ref={filterToggle} className={styles.filterToggle} onClick={openFilters} aria-controls="explorer-filter-panel" aria-expanded={filtersOpen}><SlidersHorizontal size={14} />{filtersOpen ? "Hide filters" : "Filters"}</button>
         <button type="button" aria-label="Close property filters" tabIndex={filtersOpen ? 0 : -1} className={styles.scrim} data-open={filtersOpen} onClick={() => { setFiltersOpen(false); filterToggle.current?.focus() }} />
@@ -248,7 +293,7 @@ export default function RealEstatePage() {
             </aside>
             <section id="listing-results" className={styles.results} aria-busy={loading}>
                 <header className={styles.resultsHeader}><div><p className={styles.eyebrow}>PROPERTY DISCOVERY</p><h2>Properties with approved photographs</h2><p role="status">{loading ? "Finding reviewed property listings…" : error ? "Inventory temporarily unavailable" : `${properties.length} results on page ${page}`}</p></div>
-                    <div className={styles.resultActions}><label><span className="sr-only">Sort properties</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Recently added</option><option value="ai">Smart Ranked</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label><button className={styles.iconButton} aria-pressed={view === "list"} aria-label="Property grid" onClick={() => setView("list")}><LayoutGrid size={16} />{view === "list" && <Check size={12} aria-hidden="true" />}</button><button className={styles.iconButton} aria-pressed={view === "map"} aria-label="Map view" onClick={() => setView("map")}><Map size={16} />{view === "map" && <Check size={12} aria-hidden="true" />}</button></div>
+                    <div className={styles.resultActions}>{buyerRequirement}<label><span className="sr-only">Sort properties</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Recently added</option><option value="ai">Smart Ranked</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label><button className={styles.iconButton} aria-pressed={view === "list"} aria-label="Property grid" onClick={() => setView("list")}><LayoutGrid size={16} />{view === "list" && <Check size={12} aria-hidden="true" />}</button><button className={styles.iconButton} aria-pressed={view === "map"} aria-label="Map view" onClick={() => setView("map")}><Map size={16} />{view === "map" && <Check size={12} aria-hidden="true" />}</button></div>
                 </header>
                 <RegionSearch />
                 <HiddenProperties items={hiddenHomes} onChanged={syncHidden} />

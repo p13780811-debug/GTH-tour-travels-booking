@@ -1,15 +1,15 @@
 "use client"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight, Search, ShieldCheck, Sparkles } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react"
 import HeroMedia from "./HeroMedia"
 import styles from "./Explorer.module.css"
 
 type Props = { query: string; onQuery: (value: string) => void; onSearch: (value: string) => void;
   loading: boolean; intent: string; onIntent: (value: string) => void;
   filters?: Record<string,string>; onRefine?: (values:Record<string,string>) => void; onFilters?: () => void;
-  onInfo: (kind: "ranking" | "verification") => void; heroMediaUrls?:Readonly<Record<string,string|null>> }
+  heroMediaUrls?:Readonly<Record<string,string|null>> }
 
-export default function ExplorerHero({ query, onQuery, onSearch, loading, intent, onIntent, onInfo, filters = {}, onRefine, onFilters,heroMediaUrls }: Props) {
+export default function ExplorerHero({ query, onQuery, onSearch, loading, intent, onIntent, filters = {}, onRefine, onFilters,heroMediaUrls }: Props) {
   return <>
     <section aria-labelledby="explorer-title" className="pt-4 sm:pt-6">
       <div className="flex items-center justify-between gap-3"><div><p className="gold-text text-xs font-semibold">GTH PRO · Real Estate</p><h1 id="explorer-title" className="mt-1 text-[clamp(1.65rem,6.4vw,3.25rem)] font-bold leading-[1.12] tracking-tight">Your next property starts here.</h1></div><span className="relative mt-3 inline-flex shrink-0"><Link href="/real-estate/post-property" aria-label="List your property for free" className="gth-btn gth-btn-gold inline-flex min-h-11 shrink-0 items-center gap-1 px-3 text-xs">List property<ArrowUpRight size={14}/></Link><span aria-hidden="true" className="gth-btn !min-h-0 !text-xs pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap !px-3 !py-1">FREE</span></span></div>
@@ -26,7 +26,5 @@ export default function ExplorerHero({ query, onQuery, onSearch, loading, intent
       <label className="text-xs">Possession<select aria-label="Quick possession" className="mt-1 block min-h-11 max-w-full" value={filters.possession || ""} onChange={event => onRefine?.({possession:event.target.value})}><option value="">Any status</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="off_plan">Off plan</option></select></label>
       <button type="button" className="gth-badge min-h-11" onClick={onFilters}>Budget & all filters</button>
     </div>}
-    <nav className="scrollbar-hide mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Micro-market shortcuts">{["Andheri", "Borivali", "Kurla", "Thane West", "Dombivli", "Palava", "Panvel", "Kharghar"].map(place => <button key={place} type="button" className="gth-badge min-h-11 shrink-0" onClick={() => { onQuery(place); onSearch(place) }}>{place}</button>)}</nav>
-    <details className="mt-3 text-xs"><summary className="min-h-8 cursor-pointer">How listings and registry records differ</summary><p className="mt-2 leading-6">Sale and rental offers need approved photographs. Registry records describe registered projects; they do not confirm availability.</p><div className="mt-2 flex flex-wrap gap-3"><button type="button" onClick={() => onInfo("ranking")}><Sparkles size={14}/>Ranking explained</button><button type="button" onClick={() => onInfo("verification")}><ShieldCheck size={14}/>Source & review status</button><button type="button" onClick={() => onInfo("verification")}>About this data</button></div></details>
   </>
 }
