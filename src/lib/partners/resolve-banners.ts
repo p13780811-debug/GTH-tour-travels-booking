@@ -1,4 +1,4 @@
-import {resolveLocationPhoto} from "@/lib/media/locationMedia";
+import {locationPhotoCandidates} from "@/lib/media/locationMedia";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {resolveHomepageDiscoveryPhoto} from "@/components/home/homepageDiscoveryMedia";
 import {bannerCampaigns,campaignActive,promotionDestination,safeBannerTarget,promotionEntry,type Placement} from "./spotlight";
@@ -11,7 +11,10 @@ export function resolveBanners(placement:Placement,session=createMediaResolverSe
     const card={title:campaign.headline,detail:campaign.vertical,href:promotionEntry(campaign.id,placement)};
     // The directory already displays primary city photos. Prefer a different
     // reviewed photo of that city, then a clearly labelled service image.
-    if(placement==="destinations")resolveLocationPhoto(session,slot+":directory",{city,country});
+    if(placement==="destinations"){
+      const primary=locationPhotoCandidates({city,country})[0];
+      if(primary)session.claimExisting(slot+":directory",[primary.path]);
+    }
     const category=campaign.vertical==="Flights"?"flights":campaign.vertical==="Hotels"?"hotel":"transfers";
     const photo=resolveHomepageDiscoveryPhoto(session,slot,{...card,city,country})
       ?? (placement==="destinations"?resolveHomepageDiscoveryPhoto(session,slot+":service",{...card,title:campaign.vertical,category}):null);

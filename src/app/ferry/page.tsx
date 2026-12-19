@@ -1,3 +1,6 @@
+import {journeyGalleryPhotoPaths} from "@/lib/travel/journey-gallery-data";
+import styles from "@/components/travel/TransportDiscovery.module.css";
+import {TransportPromos,TransportSights} from "@/components/travel/TransportDiscovery";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import type { Metadata } from "next";
 import FlagshipTransportPage from "@/components/travel/FlagshipTransportPage";
@@ -9,8 +12,11 @@ export const metadata: Metadata = {
 };
 
 export default function FerryPage() {
+  const reservedPhotos=journeyGalleryPhotoPaths("ferry");
   return <>
-    <FlagshipTransportPage mode="ferry"/>
+    <div className={styles.stage}><FlagshipTransportPage mode="ferry"/></div>
+    <TransportPromos mode="ferry" exclude={reservedPhotos}/>
     <JourneyGallery mode="ferry"/>
+    <TransportSights exclude={reservedPhotos} mode="ferry"/>
   </>;
 }

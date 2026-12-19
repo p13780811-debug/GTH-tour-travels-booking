@@ -1,4 +1,5 @@
 "use client";
+import {TransportPromos,TransportSights} from "./TransportDiscovery";
 import {useRef,useState} from "react";
 import {ArrowRight,BusFront,CarFront,ChevronLeft,ChevronRight,Globe2,Plane,Route,Ship,Ticket,TrainFront} from "lucide-react";
 import dynamic from "next/dynamic";
@@ -93,7 +94,9 @@ export default function TransportMarketplaceLanding({initialJourney,initialMode,
  :<div className="space-y-3"><h3 className="font-semibold">Airport connections</h3><p className="text-sm text-[var(--text-soft)]">Explore airport services or select the exact rail station or bus terminal for your journey.</p><div className="flex flex-wrap gap-2"><a className={action} href={transportBookingHref("airport-train",journey,"worldwide")}>Airport rail search</a><a className="gth-btn min-h-12 inline-flex items-center px-4" href={transportBookingHref("airport-bus",journey)}>Airport bus search</a><a className="gth-btn min-h-12 inline-flex items-center px-4" href="/travel/airports">Airport explorer</a></div></div>}
  {ground&&<div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--text-soft)]"><label>Currency <select aria-label="Currency preference" className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-2" value={journey.currency} onChange={e=>change("currency",e.target.value)}><option value="">Provider default</option>{CURRENCIES.map(code=><option key={code}>{code}</option>)}</select></label><span>Search once. Reviewed routes open their booking site; live seats and fares remain supplier-owned.</span><button type="button" className="underline" onClick={()=>{setJourney(initialJourney);setResetVersion(v=>v+1);}}>Reset journey</button></div>}
  </div></section>
+ <TransportPromos mode={active.id} exclude={Array.from(used)}/>
  <div className="grid w-full min-w-0 grid-cols-1 gap-5"><Rail title={active.label+" · Popular journeys (inspiration)"} cards={popular} href={href}/><Rail title="Featured booking options" cards={bookingOptions} href={href}/><Rail title="Other transport services (inspiration)" cards={relatedUnique} href={href}/></div>
+ <TransportSights exclude={Array.from(used)} mode={active.id}/>
  <Rail title="Explore other transport options" cards={other} href={href}/>
  <p className="text-xs text-[var(--text-soft)]"><span data-nosnippet="">Photographs are representative editorial imagery, not supplier inventory. Verify availability and final fares with the booking provider. <a href="/affiliate-disclosure" className="underline">Affiliate disclosure</a>.</span></p>
  </div></>;

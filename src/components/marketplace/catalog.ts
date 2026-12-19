@@ -1,3 +1,7 @@
+import {withDestinationPhotoOriginals} from "@/lib/media/destinationPhotoPool";
+import {featuredDestinationSlugs} from "@/lib/destinations/featured-order";
+import {locationPhotoCandidates} from "@/lib/media/locationMedia";
+import {resolveBanners} from "@/lib/partners/resolve-banners";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import {resolveHomepageDiscoveryPhoto,type HomepageDiscoveryCard} from "@/components/home/homepageDiscoveryMedia";
 import library from "@/components/home/homepage-visual-library.json";
@@ -68,17 +72,39 @@ export const placements = {
   stadiums:match,sports:match,predictions:match,tickets:match,"real-estate":["property"],tender:["tender"],
 } as const;
 export type Placement=keyof typeof placements;
-export function marketplaceRows(page:Placement){
-  const media=createMediaResolverSession();
+const featuredCities = new Set<string>(featuredDestinationSlugs);
+// These city originals already appear in the default destination landing grid.
+export function featuredHubPhotos(){
+  return hubs.flatMap(({city,country})=>
+    city&&country&&featuredCities.has(city.toLowerCase())?locationPhotoCandidates({city,country}).slice(0,1).map(photo=>photo.path):[]);
+}
+export function marketplaceRows(page:Placement,reservedPhotos:readonly string[]=[]){
+  const bookedPhotos = page==="hotels"||page==="travel"||page==="train"||page==="cars"||page==="transfers"
+    ?resolveBanners(page).map(({photo})=>photo.url)
+    :page==="destinations"?featuredHubPhotos():[];
+  // Same city, distinct reviewed original. Allocate from the server, rather
+  // than waiting for browser hydration to hide a duplicate card.
+  const media=withDestinationPhotoOriginals(createMediaResolverSession([...reservedPhotos,...bookedPhotos]));
   return placements[page].map(id=>{
     const [title,items]=shelves[id];
     const cards: (Card & {photo:NonNullable<ReturnType<typeof resolveHomepageDiscoveryPhoto>>})[]=items.flatMap((item,index)=>{
       if(item.href==="/"+page)return [];
       // The intercity workspace already features Paris before hydration.
       if(page==="bus"&&item.city==="Paris")return [];
-      const photo=resolveHomepageDiscoveryPhoto(media,"market-"+id+"-"+index,item);
+      // Supplemental shelf photographs must not reorder legacy curated galleries.
+      const photo=resolveHomepageDiscoveryPhoto(media,"market-"+id+"-"+index,item,true);
       return photo?[{...item,photo}]:[];
     });
     return {id,title,cards};
   }).filter(row=>row.cards.length>0);
+}
+
+/** The landing grid owns its hero photos; the shelf and partner strip each
+ * claim a distinct original before the directory fills the remaining slots. */
+export function destinationMarketplaceMedia(){
+  const shelf=marketplaceRows("destinations").flatMap(row=>row.cards.map(({photo})=>photo.url));
+  const reserved=[...featuredHubPhotos(),...shelf];
+  const spotlightSession=withDestinationPhotoOriginals(createMediaResolverSession(reserved));
+  const spotlightPhotos=resolveBanners("destinations",spotlightSession).map(({photo})=>photo.url);
+  return {spotlightSession,directoryReservedPhotos:[...shelf,...spotlightPhotos]};
 }

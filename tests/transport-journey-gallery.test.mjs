@@ -24,6 +24,7 @@ const routing=load("src/lib/travel/transport-marketplace-context.ts",{
 });
 const Gallery=load("src/components/travel/JourneyGallery.tsx",{
   "@/lib/travel/transport-marketplace-context":routing,
+  "@/lib/travel/journey-gallery-data":load("src/lib/travel/journey-gallery-data.ts"),
   "./DestinationSightCarousel.module.css":{}
 }).default;
 const index=JSON.parse(read("src/lib/media/local-asset-index.json"));

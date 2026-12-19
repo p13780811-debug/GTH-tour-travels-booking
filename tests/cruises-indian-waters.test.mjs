@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const ui=readFileSync('src/components/travel/IndianWaters.tsx','utf8');
 const page=readFileSync('src/app/cruises/page.tsx','utf8');
@@ -25,10 +26,14 @@ test('six Indian photo cards with exact matched cruise products and no generic K
 });
 test('no pricing, fake images or unapproved new affiliate provider',()=>{
  assert.ok(!ui.includes('₹'));
- assert.ok(ui.includes('<Image'));
- assert.match(ui,/Special:FilePath/);
+ assert.match(ui,/<IndianCruiseArtwork source=\{image\}/);
+ const artwork=readFileSync('src/components/travel/IndianCruiseArtwork.tsx','utf8');
+ assert.match(artwork,/<Image/);
+ assert.match(artwork,/usingBackup\?backup\.path:source/);
+ assert.doesNotMatch(ui,/Special:FilePath/);
+ assert.match(ui,/claimExisting\("cruise:india:"\+option.slug,\[option.photo.path\]\)/);
  assert.match(ui,/Indian cruise photo credits/);
- assert.match(ui,/CC BY/);
+
  assert.ok(ui.includes("www.getyourguide.com"));
  assert.match(ui,/https:\/\/gyg\.me\/ZzIrHzQ9/);
  assert.match(ui,/partner_id=DF3NBKA&utm_medium=online_publisher&cmp=gthpro_cruises_kolkata/);
@@ -71,4 +76,38 @@ test('one unified search filters India cards, links exact products and keeps mob
  assert.match(page,/13 matching cruise options|selected.length\+selectedIndia.length/);
  assert.match(ui,/View \$\{option.title\} on the provider/);
  assert.match(page,/View booking options for \$\{item.title\}/);
+});
+
+test('six local Indian cruise photos are distinct and include exact source and adaptation credits',()=>{
+ const media=Object.values(JSON.parse(readFileSync('src/data/indian-cruise-media.json','utf8')));
+ const index=JSON.parse(readFileSync('src/lib/media/local-asset-index.json','utf8'));
+ assert.equal(media.length,6);
+ assert.equal(new Set(media.map(photo=>photo.sha256)).size,6);
+ assert.equal(new Set(media.map(photo=>photo.sourceUrl)).size,6);
+ for(const photo of media){
+  assert.match(photo.path,/^\/images\/cruises\/india-[a-z]+\.webp$/);
+  const bytes=readFileSync("public"+photo.path);
+  assert.equal(bytes.toString("ascii",8,12),"WEBP");
+  assert.ok(bytes.length>0&&bytes.length<=175000);
+  assert.equal(photo.sha256,createHash("sha256").update(bytes).digest("hex"));
+  assert.equal(index[photo.path],createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"));
+  assert.match(photo.sourceUrl,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+  assert.match(photo.licenseUrl,/^https:\/\/creativecommons\.org\/licenses\/by(?:-sa)?\//);
+  assert.ok(photo.author&&photo.alt&&photo.modifications.includes(photo.license));
+ }
+});
+
+test('cruise fallback is a separate, local, explicitly generated editorial illustration',()=>{
+ const fallback=JSON.parse(readFileSync('src/data/indian-cruise-illustration.json','utf8'));
+ const photos=Object.values(JSON.parse(readFileSync('src/data/indian-cruise-media.json','utf8')));
+ const index=JSON.parse(readFileSync('src/lib/media/local-asset-index.json','utf8'));
+ const art=readFileSync('public'+fallback.path);
+ assert.equal(fallback.kind,'ai-generated-editorial-fallback');
+ assert.match(fallback.label,/AI-generated illustration, not the booked vessel/);
+ assert.ok(photos.every(photo=>photo.path!==fallback.path&&photo.sha256!==fallback.sha256));
+ assert.equal(art.toString('ascii',8,12),'WEBP');
+ assert.equal(art.length,fallback.bytes);
+ assert.ok(art.length>0&&art.length<30000);
+ assert.equal(createHash('sha256').update(art).digest('hex'),fallback.sha256);
+ assert.equal(index[fallback.path],createHash('sha1').update('blob '+art.length+'\0').update(art).digest('hex'));
 });
