@@ -1,0 +1,56 @@
+name: GTH MahaRERA Snapshot Import
+
+on:
+  workflow_dispatch:
+    inputs:
+      csv_path:
+        description: Git-tracked CSV under data/maharera (pilot or full snapshot)
+        type: string
+        required: true
+        # Source: https://askrera.com/data/maharera-registered-projects/ (CC BY 4.0)
+        default: data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv
+      dry_run:
+        description: Check the CSV and registry with GET only (uncheck to upsert)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maharera-authorized-daily
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Verify or import MahaRERA snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Authorize owner on main
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_ACTOR" != "$OWNER" || "$TRIGGERING_ACTOR" != "$OWNER" ]]; then
+            echo "::error::Only the repository owner may run the importer from main."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check or upsert tracked CSV
+        env:
+          CSV_PATH: ${{ inputs.csv_path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          case "$DRY_RUN" in
+            true) python scripts/run-maharera-manual-pilot.py "$CSV_PATH" ;;
+            false) python scripts/run-maharera-manual-pilot.py "$CSV_PATH" --commit ;;
+            *) echo "::error::Invalid dry_run input."; exit 1 ;;
+          esac
