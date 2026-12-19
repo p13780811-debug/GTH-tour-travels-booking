@@ -6,6 +6,37 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {TRAVEL_DB_ENV_NAMES,validateTravelDeployment} from "./travel-db-deployment-env.mjs";
 
+// BEGIN 10021 diagnostics
+// Only fixed labels and bounded source coordinates may leave the operator.
+// A CPU-limit rejection may have no JS frame. Never infer CPU from the code alone.
+function validationEvidence(raw) {
+  const text = raw.replace(/\x1b\[[0-9;]*m/g, "");
+  if (!/\[code:\s*10021\]/i.test(text)) return "";
+  const reasons = [
+    "Script startup exceeded CPU time limit",
+    "Script startup exceeded memory limit",
+    "Script startup exceeded time limit",
+    "Disallowed operation called within global scope",
+    "Cannot perform I/O on behalf of a different request",
+    "Uncaught WebAssembly.CompileError",
+    "Uncaught WebAssembly.RuntimeError",
+    "Uncaught ReferenceError", "Uncaught TypeError", "Uncaught SyntaxError",
+    "Uncaught RangeError", "Uncaught Error",
+    "Your Worker failed validation because it exceeded startup limits",
+  ];
+  const reason = reasons.find(message => text.includes(message)) ?? "unclassified validation failure";
+  const frames = new Set();
+  for (const line of text.split("\n")) {
+    if (!/^\s*(?:[-│]\s*)?at\s/.test(line)) continue;
+    const match = /(?:^|[\s(/\\])(cloudflare-worker\.js|worker\.m?js|handler\.mjs|index\.m?js):([1-9]\d{0,7}):([1-9]\d{0,7})\)?\s*$/.exec(line);
+    if (match) frames.add(match.slice(1).join(":"));
+    if (frames.size === 3) break;
+  }
+  return "Cloudflare 10021: " + reason + "; safe frames: " +
+    ([...frames].join(", ") || "none available");
+}
+// END 10021 diagnostics
+
 const stop = message => { console.error(message); process.exitCode = 1; throw new Error("Staging gate failed."); };
 const required = [
   "NEXT_PUBLIC_HOPEGOO_AFFILIATE_URL", "ENABLE_UNIFIED_CITY_ROUTER",
@@ -342,6 +373,10 @@ async function main() {
   // Never echo Wrangler output, because it can contain runtime binding data.
   const diagnostics = (result, label) => {
     const output = String(result.stdout || "") + "\n" + String(result.stderr || "");
+    if (result.status !== 0) {
+      const evidence = validationEvidence(output);
+      if (evidence) console.log(evidence);
+    }
     const checks = [
       [/unknown argument|unknown option|unrecognized option/i, "unsupported CLI option"],
       [/authentication error|invalid access token|not authorized|unauthorized|permission denied|insufficient permission|forbidden/i, "authentication or permission"],

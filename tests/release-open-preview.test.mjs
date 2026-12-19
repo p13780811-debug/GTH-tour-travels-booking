@@ -249,3 +249,22 @@ test("10021 evidence prints only recognized reasons and bounded Worker frames",(
   " at worker.js:4:3?secret"," at worker.js:7:8"," at index.js:1:2"].join("\r\n");
  assert.equal(report(trace),"Cloudflare 10021: Uncaught TypeError; safe frames: cloudflare-worker.js:12:345, handler.mjs:10:45, worker.js:7:8");
 });
+
+test("protected preview runs the same bounded 10021 diagnostic without exposing raw Wrangler output",()=>{
+ const stage=readFileSync(new URL("../scripts/cloudflare-stage.mjs",import.meta.url),"utf8");
+ const release=readFileSync(new URL("../scripts/cloudflare-release-pr273.mjs",import.meta.url),"utf8");
+ const extract=source=>source.split("// BEGIN 10021 diagnostics\n")[1].split("// END 10021 diagnostics")[0];
+ assert.equal(extract(stage),extract(release));
+ const diagnostics=stage.split("  const diagnostics = ")[1].split("\n  };")[0]+"\n  }";
+ const lines=[];
+ const report=runInNewContext(extract(stage)+"\n("+diagnostics+")",{console:{log:line=>lines.push(line)}});
+ const result={status:1,stdout:"",stderr:"Uncaught TypeError: PRIVATE_SECRET\n at /private/worker.js:12:34\n[code: 10021]"};
+ report(result,"Wrangler private deployment");
+ assert.equal(lines[0],"Cloudflare 10021: Uncaught TypeError; safe frames: worker.js:12:34");
+ assert.match(lines[1],/exit=1;.*Cloudflare codes=10021$/);
+ assert.doesNotMatch(lines.join("\n"),/PRIVATE_SECRET|\/private\//);
+ lines.length=0;
+ report({...result,status:0},"Wrangler dry run");
+ assert.equal(lines.length,1);
+ assert.match(stage,/if \(deploy\.status !== 0 \|\| !exists\) stop\(/);
+});
