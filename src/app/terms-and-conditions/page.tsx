@@ -79,6 +79,7 @@ const sections = [
         title: "AI Disclaimer",
         icon: ShieldCheck,
     },
+    { id: "property-information", title: "Real Estate terms", icon: Building2 },
     {
         id: "governing-law",
         title: "Governing Law",
@@ -721,6 +722,16 @@ export default function Terms() {
 
                         </section>
 
+                        <section id="property-information" className="gth-glass scroll-mt-28 rounded-[28px] border border-[var(--border)] p-6 md:p-8" aria-labelledby="property-information-title">
+                            <h2 id="property-information-title" className="text-3xl font-black">Real Estate research, listings and enquiries</h2>
+                            <div className="mt-5 space-y-4 text-sm leading-7 text-[var(--text-soft)]">
+                                <p>GTH PRO Global Real Estate displays registry records and, separately, marketplace listings. A registry record does not confirm title, ownership, legal approvals beyond what the source records, current prices, availability or GTH verification. A GTH review applies only to the checks stated on the page.</p>
+                                <p>Check the current registry entry and relevant documents independently before committing money or signing an agreement. Seller-supplied details and indicative market information are not legal, financial or technical advice.</p>
+                                <p>Submitting an enquiry or site-visit request does not reserve a property, confirm an appointment, bind you to a purchase or set a price. Follow-up and any later agreement are separate. See our <Link href="/privacy-policy#property-enquiries" className="underline">property enquiry privacy notice</Link> for how contact details are handled.</p>
+                                <p>You may <Link href="/contact" className="underline">report an inaccurate listing or registry entry</Link> with its URL and project reference. Do not send identity documents or payment details through the general contact form.</p>
+                            </div>
+                        </section>
+
                         {/* Governing Law */}
                         <section
                             id="governing-law"
@@ -753,7 +764,7 @@ export default function Terms() {
                             </div>
 
                             <p className="mt-5 text-base leading-[1.9] tracking-[0.01em] text-[var(--text-soft)]">
-                                Governing law shall be applicable according to the operational jurisdiction of GTH PRO and applicable international digital commerce standards.
+                                Nothing in these terms limits rights or remedies that cannot be excluded under applicable law. Property-specific requirements are determined by the laws and authorities applicable to the property and transaction. You may raise a complaint with a court, tribunal, consumer body or regulator that has jurisdiction under applicable law.
                             </p>
 
                         </section>

@@ -22,13 +22,13 @@ export function ProjectTools({title, location, reference}: {title:string; locati
 }
 
 type Filters = Record<string,string>
-export function MarketBar({search, choose, refine, filters, checked, toggle, registry}:{
+export function MarketBar({search, choose, refine, filters, checked, toggle, registry, embedded=false}:{
   search:string; choose:(term:string)=>void; refine:(f:Filters)=>void; filters:Filters
-  checked:boolean; toggle:()=>void; registry?:boolean
+  checked:boolean; toggle:()=>void; registry?:boolean; embedded?:boolean
 }) {
   const field="min-h-11 max-w-full shrink-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--text)]"
   const budget = filters.currency==="INR" ? [filters.minPrice,filters.maxPrice].join("-") : "-"
-  return <div role="group" aria-label="Quick property filters" className="gth-glass my-3 flex max-w-full flex-wrap items-center gap-2 rounded-2xl p-2">
+  return <div role="group" aria-label="Quick property filters" className={`flex min-w-0 max-w-full flex-wrap items-center gap-2 ${embedded ? "" : "gth-glass my-3 rounded-2xl p-2"}`}>
     {REGISTRY_LOCALITY_CHIPS.map(city=>
       <button type="button" key={city} aria-pressed={search===city}
         className={field+" whitespace-nowrap aria-pressed:[background:var(--btn-bg)] aria-pressed:text-[var(--btn-text)]"}

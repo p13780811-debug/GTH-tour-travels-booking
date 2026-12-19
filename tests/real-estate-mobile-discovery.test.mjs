@@ -25,9 +25,11 @@ test('homepage projection limits records, excludes private data and preserves ou
 });
 test('compact command search keeps all intents, routes submitted query once and binds quick filters',()=>{
  const icons=new Proxy({},{get:()=> 'icon'}),styles=new Proxy({},{get:(_,k)=>k});const events=[];
- const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'react/jsx-runtime':jsx,'next/link':{default:'a'},'lucide-react':icons,'./HeroMedia':{default:'hero-media'},'./Explorer.module.css':{default:styles}});
+ const row={scrollLeft:0,getBoundingClientRect:()=>({left:0,right:320}),querySelector:()=>({getBoundingClientRect:()=>({left:320,right:420})})};
+ const react={useRef:()=>({current:row}),useEffect:run=>run()};
+ const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{react,'react/jsx-runtime':jsx,'next/link':{default:'a'},'lucide-react':icons,'./HeroMedia':{default:'hero-media'},'./Explorer.module.css':{default:styles}});
  const props={query:'  Thane  ',intent:'buy',loading:false,onQuery(){},onIntent:v=>events.push(['intent',v]),onSearch:v=>events.push(['search',v]),onRefine:v=>events.push(['filter',v]),onFilters:()=>events.push(['open']),onInfo(){}};
- let tree=Hero(props);assert.equal(find(tree,n=>n.type==='img').length,0);assert.equal(find(tree,n=>n.type==='h1').length,1);
+ let tree=Hero(props);assert.equal(row.scrollLeft,100,"the selected intent is revealed horizontally");assert.equal(find(tree,n=>n.type==='img').length,0);assert.equal(find(tree,n=>n.type==='h1').length,1);
  const buttons=find(tree,n=>n.type==='button');for(const value of ['buy','rent','new_launch','commercial','plots','registry']){const button=buttons.find(n=>n.key===value);assert.ok(button);button.props.onClick();}
  const form=find(tree,n=>n.type==='form')[0];form.props.onSubmit({preventDefault(){}});assert.equal(events.filter(e=>e[0]==='search').length,1);assert.deepEqual(events.at(-1),['search','Thane']);
  find(tree,n=>n.props['aria-label']==='Quick bedrooms')[0].props.onChange({target:{value:'4+'}});assert.equal(events.at(-1)[1].bedrooms,'4+');

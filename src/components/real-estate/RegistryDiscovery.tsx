@@ -6,7 +6,7 @@ import Image from "next/image"
 import InfraPulsePanel from "@/components/intelligence/InfraPulsePanel"
 import type {InvestorCurrency} from "@/lib/real-estate/investor-currency"
 import type {InfraPulse} from "@/lib/intelligence/contracts"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowUpRight, Building2 } from "lucide-react"
 import SavePropertyButton from "./SavePropertyButton"
@@ -31,7 +31,7 @@ function RecordCover({photo,title}:{photo?:{url?:string|null;attribution:string|
 }
 
 /** Never represent registration as an available offer. */
-export default function RegistryDiscovery({query:applied = "", photos=[],attempt = 0,checkedOnly=false,currency="INR"}:{query?:string;photos?:{id:number;url?:string|null;attribution:string|null}[];attempt?:number;checkedOnly?:boolean;currency?:InvestorCurrency}) {
+export default function RegistryDiscovery({query:applied = "", photos=[],attempt = 0,checkedOnly=false,currency="INR",locality,primaryAction,featured}:{query?:string;photos?:{id:number;url?:string|null;attribution:string|null}[];attempt?:number;checkedOnly?:boolean;currency?:InvestorCurrency;locality?:string;primaryAction?:ReactNode;featured?:ReactNode}) {
   const [selected,setSelected]=useState<Record[]>([])
   const [retry,setRetry] = useState(0)
   const [items,setItems] = useState<Record[]>([])
@@ -50,8 +50,18 @@ export default function RegistryDiscovery({query:applied = "", photos=[],attempt
   const results=checkedOnly?items.filter(hasCheck):items
   const href = `/real-estate/registry${applied ? `?q=${encodeURIComponent(applied)}` : ""}`
   return <section id="registry-discovery" aria-labelledby="registry-discovery-title" className="mt-3 scroll-mt-24">
-    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="gold-text text-xs font-semibold">PROJECT RESEARCH</p><h2 id="registry-discovery-title" className="mt-1 text-xl font-semibold">Explore registered projects</h2></div><Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm underline">Full directory<ArrowUpRight size={14}/></Link></div>
-    <p className="mt-2 text-sm leading-6">MahaRERA records · Registration is separate from sale availability, pricing and GTH verification.</p>
+    <header className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+      <div className="min-w-0">
+        <p className="gold-text text-xs font-semibold">PROJECT RESEARCH</p>
+        <h2 id="registry-discovery-title" className="mt-1 text-xl font-semibold sm:text-2xl">{locality ? `Registered projects in ${locality}` : "Explore registered projects"}</h2>
+        <p className="mt-1 text-sm leading-6 text-[var(--text-soft)]">MahaRERA records are not confirmation of availability, pricing or GTH verification.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {primaryAction}
+        <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm underline">Full directory<ArrowUpRight size={14}/></Link>
+      </div>
+    </header>
+    {featured}
     <div aria-live="polite" aria-busy={state==="loading"}>
       {state==="loading" && <p role="status" className="gth-glass mt-3 rounded-xl p-5 text-sm">Loading registered projects…</p>}
       {state==="error" && <div role="status" className="gth-glass mt-3 rounded-xl p-5"><h3 className="font-semibold">Registry connection is temporarily unavailable</h3><p className="mt-2 text-sm">Project records could not be retrieved. You can retry or open the directory.</p><div className="mt-3 flex flex-wrap gap-3"><button type="button" className="gth-btn" onClick={()=>setRetry(value=>value+1)}>Retry registry</button><Link href={href} className="gth-btn">Open registry directory</Link></div></div>}

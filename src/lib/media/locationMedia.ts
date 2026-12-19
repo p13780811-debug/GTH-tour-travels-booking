@@ -26,9 +26,12 @@ function reviewed(p:LocationPhoto):boolean{
 }
 export const approvedLocationPhotos:readonly LocationPhoto[]=(manifest.assets as LocationPhoto[]).filter(reviewed);
 
+/** Property editorial scenes are opt-in; they do not alter travel or venue discovery. */
+export const approvedPropertyHeroPhotos=approvedLocationPhotos.filter(photo=>photo.category==="property");
+
 export function locationPhotoCandidates(subject:LocationSubject,includeDiscoveryAlternates=false):readonly LocationPhoto[]{
  if(!subject.city||!subject.country)return [];
- return approvedLocationPhotos.filter(p=>(includeDiscoveryAlternates||!p.discoveryAlternate)&&p.entity.country===subject.country&&key(p.entity.city)===key(subject.city)&&
+ return approvedLocationPhotos.filter(p=>p.category!=="property"&&(includeDiscoveryAlternates||!p.discoveryAlternate)&&p.entity.country===subject.country&&key(p.entity.city)===key(subject.city)&&
   (subject.venue?p.entity.kind==="venue"&&p.entity.slug===subject.venue:p.entity.kind==="city"));
 }
 /** The established session reserves URLs and underlying asset identity per view.

@@ -123,3 +123,10 @@ test('The app planner uses source-matched photos without changing its booking pl
  const source=readFileSync('src/components/travel/TravelPackagePlanner.tsx','utf8');
  assert.match(source,/appMode=false/);assert.match(source,/buildPackagePlan\(draft\)/);assert.match(source,/href=\{leg.href\}/);
 });
+
+test('Three approved property hero photos remain isolated from travel discovery',()=>{
+ assert.equal(locations.approvedPropertyHeroPhotos.length,3);
+ for(const photo of locations.approvedPropertyHeroPhotos){
+  assert.equal(locations.locationPhotoCandidates({city:photo.entity.city,country:photo.entity.country}).some(item=>item.path===photo.path),false);
+ }
+});

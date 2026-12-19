@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import React from 'react';
@@ -46,14 +46,31 @@ test('all marketplace categories remain visible as neutral filter selections, no
  assert.match(html,/aria-pressed="true"/);
 });
 
-test('hero purpose tabs and info links stay neutral; Explore properties is the branded CTA',()=>{
- const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'next/link':link,'./HeroMedia':{default:()=>null}});
- const html=renderToStaticMarkup(React.createElement(Hero,{query:'',onQuery(){},onSearch(){},loading:false,intent:'',onIntent(){},onInfo(){}}));
+test('hero purpose tabs stay neutral; the floating search keeps its branded CTA',()=>{
+ const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'next/link':link,'./HeroMedia':{default:()=>null,HeroPhotoCredits:()=>null}});
+ const html=renderToStaticMarkup(React.createElement(Hero,{query:'',onQuery(){},onSearch(){},loading:false,intent:'',onIntent(){}}));
  const tags=buttons(html);
- assert.equal(tags.length,19); // Adds one quick budget/filter control.
- for(const label of ['Ranking explained','Source &amp; review status','Buy','Rent','New Launches','Commercial','Plots','Registry Lookup','About this data'])neutralControl(findButton(tags,label));
+ assert.equal(tags.length,8); // Six purpose tabs, the floating search CTA and the existing budget/filter control.
+ for(const label of ['Buy','Rent','New Launches','Commercial','Plots','Registry Lookup','Budget &amp; all filters'])neutralControl(findButton(tags,label));
  globalCta(findButton(tags,'Explore properties'));
  assert.match(html,/aria-label="Property search purpose"/);
+});
+
+test('the compact property workspace retains neutral controls and both source dialogs',()=>{
+ const page=readFileSync('src/app/real-estate/page.tsx','utf8');
+ const work=page.split('<section aria-label="Property search workspace"')[1].split('</section>')[0];
+ assert.match(work,/^ className="gth-glass /);
+ assert.match(work,/<MarketBar embedded/);
+ for(const label of ['Registered projects','Sale & rental offers','Ranking explained','Source &amp; review status']){
+  neutralControl(findButton(buttons(work),label));
+ }
+ assert.match(work,/showInfo\("ranking"\)/);
+ assert.match(work,/showInfo\("verification"\)/);
+ assert.match(work,/<details className="min-w-0">\s*<summary[^>]*>[\s\S]*?Micro-markets<\/summary>/);
+ assert.doesNotMatch(work,/Share buyer requirement|aria-label="Quick property filters".*overflow-x-auto/);
+ assert.match(page,/Share buyer requirement<\/Link>/);
+ assert.match(page,/primaryAction=\{buyerRequirement\}/);
+ assert.match(page,/href="\/real-estate\/post-property" aria-label="List your property \/ Developer partner"/);
 });
 
 test('buyer enquiry modes are tabs, submit is the real CTA, and consent stays required',()=>{
@@ -95,9 +112,37 @@ test('scoped Real Estate control styling uses existing global theme tokens and p
 
 test('real estate header and footer provide direct routes to the three-pillar ecosystem',()=>{
  const {default:Header}=load('src/components/real-estate/EstateHeader.tsx',{'next/link':link,'next/navigation':{usePathname:()=>'/real-estate'},'@/components/brand/BrandVideo':{default:()=>null},'@/components/ThemeToggle':{default:()=>null}});
- const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'next/link':link});
+ const official=load('src/lib/social-links.ts');
+ const socials=load('src/components/sections/OfficialSocialLinks.tsx',{'@/lib/social-links':official});
+ const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'@/components/sections/OfficialSocialLinks':socials,'next/link':link});
  for(const Component of [Header,Footer]){const html=renderToStaticMarkup(React.createElement(Component));for(const href of ['/','/travel','/tender'])assert.ok(html.includes(`href="${href}"`),`Missing platform route ${href}`);}
  const header=renderToStaticMarkup(React.createElement(Header));assert.match(header,/aria-label="GTH PRO platforms"/);assert.match(header,/aria-current="location"/);
+ for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);
+ assert.match(header,/<div class="[^"]*hidden[^"]*min-\[1280px\]:block[^"]*"><nav aria-label="GTH PRO platforms" class="gth-glass /);
+ assert.match(header,/<button[^>]+aria-controls="estate-menu"/);
+ assert.doesNotMatch(header,/id="estate-menu"/);
+ const footer=renderToStaticMarkup(React.createElement(Footer));
+ for(const href of ['/privacy-policy','/privacy-policy#cookies','/privacy-policy#property-analytics','/terms-and-conditions','/refund-policy','/affiliate-disclosure','/verification','/contact']){
+  assert.ok(footer.includes(`href="${href}"`),href);
+  assert.ok(existsSync(`src/app${href.split('#')[0]}/page.tsx`),`Missing policy route ${href}`);
+ }
+ assert.match(readFileSync('src/app/privacy-policy/page.tsx','utf8'),/id="cookies"/);
+ assert.doesNotMatch(footer,/Optional property view measurement|estate-footer-data/);
+ const privacy=readFileSync('src/app/privacy-policy/page.tsx','utf8');
+ const terms=readFileSync('src/app/terms-and-conditions/page.tsx','utf8');
+ assert.match(privacy,/id="property-enquiries"/);
+ assert.match(privacy,/id="property-analytics"[\s\S]*?<EstateAnalyticsConsent \/>/);
+ assert.match(privacy,/do not automatically forward your contact details/);
+ assert.match(terms,/id="property-information"/);
+ assert.match(terms,/does not confirm title, ownership/);
+ assert.match(terms,/cannot be excluded under applicable law/);
+ for(const {href,id,title} of official.GTH_OFFICIAL_SOCIAL_LINKS){
+  assert.ok(footer.includes(`href="${href.replaceAll('&','&amp;')}"`),href);
+  assert.ok(footer.includes(`aria-label="${title}"`),title);
+  assert.ok(footer.includes(`/images/footer-social-brands.svg#${id}`),id);
+ }
+ assert.equal((footer.match(/rel="noopener noreferrer me"/g)||[]).length,4);
+
 });
 
 test('cross-pillar promotions are labelled in-house and link to real platform routes',()=>{

@@ -2,6 +2,7 @@
 import { SITE_CONFIG } from "@/lib/site-config";
 
 import Link from "next/link"
+import EstateAnalyticsConsent from "@/components/real-estate/EstateAnalyticsConsent"
 import RealEstateFooter from "@/components/real-estate/RealEstateFooter"
 
 import {
@@ -34,6 +35,8 @@ const sections = [
         title: "How We Use Data",
         icon: Eye,
     },
+    { id: "property-enquiries", title: "Property enquiries", icon: Database },
+    { id: "property-analytics", title: "Property privacy choices", icon: Eye },
     {
         id: "security",
         title: "Security & Protection",
@@ -347,6 +350,22 @@ export default function PrivacyPolicy() {
                                 We do not sell personal information to third parties.
                             </p>
 
+                        </section>
+
+                        <section id="property-enquiries" className="gth-glass scroll-mt-28 rounded-[32px] border border-[var(--border)] p-6 sm:p-8" aria-labelledby="property-enquiries-title">
+                            <h2 id="property-enquiries-title" className="text-3xl font-black">Property enquiries</h2>
+                            <div className="mt-5 space-y-4 text-sm leading-7 text-[var(--text-soft)]">
+                                <p>GTH PRO Global Real Estate is part of GTH PRO, a digital initiative of Etios Profession. When you send a property enquiry, we record the contact details you provide, your project or listing reference, and what you are asking for. Depending on the form, this may include your name, phone, email, preferred unit, budget, preferred market or currency, and your contact consent.</p>
+                                <p>We use this information to record, review and follow up on your request, such as a brochure, price enquiry or site visit. Submissions are not published. They are stored through Supabase in systems with restricted access for authorised review. Project enquiry forms do not automatically forward your contact details to a developer or seller. Where a listing enquiry tells you your phone number will be shared with the listing team, that is for responding to that enquiry. Offers and messages you send from the signed-in workspace are visible to the participants in that thread. Contact permission for a property enquiry is for that request, not a general marketing opt-in.</p>
+                                <p>When you submit a property or claim a project, we collect the listing or registry details, your role, and any authority, photos or rights evidence you provide. These submissions go through review before anything is published.</p>
+                                <p>To ask how long a particular enquiry is retained or whether it has been shared, request access, correction or deletion, or withdraw permission for further contact, use the <a href="#contact" className="underline">privacy contact below</a>. Include your enquiry reference if you have one. Requests are subject to applicable law and any record-keeping obligations.</p>
+                            </div>
+                        </section>
+
+                        <section id="property-analytics" className="gth-glass scroll-mt-28 rounded-[32px] border border-[var(--border)] p-6 sm:p-8" aria-labelledby="property-analytics-title">
+                            <h2 id="property-analytics-title" className="text-3xl font-black">Property privacy choices</h2>
+                            <p className="mt-5 text-sm leading-7 text-[var(--text-soft)]">The control below applies to optional property view measurement only. It saves your choice in this browser. It does not change your enquiry or account preferences.</p>
+                            <EstateAnalyticsConsent />
                         </section>
 
                         {/* SECURITY */}
