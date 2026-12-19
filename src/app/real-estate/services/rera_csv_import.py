@@ -9,6 +9,7 @@ import hashlib
 import io
 import os
 import re
+import signal
 import subprocess
 import time
 import sys
@@ -25,6 +26,7 @@ MAX_REJECTION_DETAILS = 50
 MAX_RERA_SAMPLE = 20
 DAILY_LIMIT = 100
 SNAPSHOT_PILOT_LIMIT = 25
+SNAPSHOT_PILOT_WRITE_SECONDS = 5
 MIN_BATCH_DELAY_SECONDS = 10
 IST = ZoneInfo('Asia/Kolkata')
 DAILY_DISTRICTS = ("Mumbai Suburban", "Mumbai City", "Thane", "Pune")
@@ -158,7 +160,17 @@ SELECT EXISTS (
 """
 
 
-def preflight_registry_target(api_url, expected_ref, *, run=subprocess.run):
+def _pilot_preflight_from_checkout(expected_ref, *, records=None):
+    # The stand-alone preflight runs before the write path imports backend/config.py.
+    # Read the same operator-managed checkout config without overriding injected env.
+    from dotenv import load_dotenv
+
+    repo_root = Path(__file__).resolve().parents[4]
+    load_dotenv(repo_root / ".env.local", override=False)
+    return preflight_registry_target(os.environ.get("NEXT_PUBLIC_SUPABASE_URL"), expected_ref, records=records)
+
+
+def preflight_registry_target(api_url, expected_ref, *, records=None, run=subprocess.run):
     if not isinstance(expected_ref, str) or not re.fullmatch(r"[a-z0-9]{20}", expected_ref):
         raise RuntimeError("Provide the approved Supabase project ref")
     api = urlparse(api_url or "")
@@ -169,21 +181,55 @@ def preflight_registry_target(api_url, expected_ref, *, run=subprocess.run):
             "https", expected_ref + ".supabase.co", "/", "", ""
         ):
             raise RuntimeError("Cloudflare API URL does not match the approved project ref")
-    host = "db." + expected_ref + ".supabase.co"
-    if os.environ.get("PGHOST") != host:
+    direct_host = "db." + expected_ref + ".supabase.co"
+    host = os.environ.get("PGHOST", "")
+    role = os.environ.get("PGUSER", "")
+    pooler = records is not None
+    pooler = pooler and bool(re.fullmatch(r"aws-[0-9]+-[a-z0-9-]+[.]pooler[.]supabase[.]com", host))
+    if host != direct_host and not (pooler and role.endswith("." + expected_ref)):
         raise RuntimeError("Read-only PostgreSQL host does not match the approved project ref")
+    sql = UNIQUE_RERA_SQL
+    if records is not None:
+        ids = [row["rera_id"] for row in records]
+        if len(ids) != len(set(ids)) or not 1 <= len(ids) <= SNAPSHOT_PILOT_LIMIT or not all(
+            valid_maharera_id(value) for value in ids
+        ):
+            raise ValueError("Invalid snapshot pilot IDs")
+        id_list = ",".join("'" + value + "'" for value in ids)
+        sql += """
+SELECT NOT (rolsuper OR rolbypassrls) AND
+       NOT has_table_privilege(current_user, 'public.properties', 'INSERT,UPDATE,DELETE,TRUNCATE')
+FROM pg_catalog.pg_roles WHERE rolname=current_user;
+"""
+        sql += f"SELECT count(*) FROM public.properties WHERE rera_id IN ({id_list});"
     env = {key: os.environ[key] for key in ("PATH","HOME","PGUSER","PGPASSFILE","PGSSLROOTCERT") if key in os.environ}
     env.update(PGHOST=host, PGPORT="5432", PGDATABASE="postgres", PGSSLMODE="verify-full",
                PGCONNECT_TIMEOUT="5", PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=5000")
+    args = ["psql","-XAtw","-v","ON_ERROR_STOP=1"]
+    if pooler or records is not None:
+        # Supavisor may not forward arbitrary startup options. Set them in the transaction.
+        env.pop("PGOPTIONS", None)
+        args += ["-q", "-c", "BEGIN READ ONLY; SET LOCAL statement_timeout='5s';"]
+    args += ["-c", sql]
+    if pooler or records is not None:
+        args += ["-c", "COMMIT;"]
     try:
-        output = run(["psql","-XAtw","-v","ON_ERROR_STOP=1","-c",UNIQUE_RERA_SQL],
-                     env=env,capture_output=True,text=True,timeout=12,check=True).stdout
+        output = run(args, env=env,capture_output=True,text=True,timeout=12,check=True).stdout
     except (OSError, subprocess.SubprocessError):
         raise RuntimeError("Could not verify the unique index with the read-only PostgreSQL login") from None
-    if output.strip() != "t":
+    results = output.strip().splitlines()
+    if not results or results[0] != "t":
         raise RuntimeError("No usable non-partial UNIQUE index on properties.rera_id; blocked")
-    return {"project_ref":expected_ref, "masked_db_host":"db."+expected_ref[:4]+"…"+expected_ref[-4:]+".supabase.co",
-            "binding":"NEXT_PUBLIC_SUPABASE_URL","unique_rera_id":True,"mode":"read-only"}
+    summary = {"project_ref":expected_ref, "masked_db_host":"db."+expected_ref[:4]+"…"+expected_ref[-4:]+".supabase.co",
+               "binding":"NEXT_PUBLIC_SUPABASE_URL","unique_rera_id":True,"mode":"read-only"}
+    if records is not None:
+        if len(results) != 3 or results[1] != "t" or not results[2].isdigit():
+            raise RuntimeError("Pilot requires a non-writing PostgreSQL role and successful ID check")
+        present = int(results[2])
+        if not 0 <= present <= len(records):
+            raise RuntimeError("Pilot ID count is invalid")
+        summary.update(accepted=len(records), rejected=0, present=present, missing=len(records)-present)
+    return summary
 
 
 def plan_snapshot_pilot(records, existing_ids):
@@ -192,6 +238,32 @@ def plan_snapshot_pilot(records, existing_ids):
     existing = set(existing_ids)
     pending = [row for row in records if row["rera_id"] not in existing]
     return pending, len(records)-len(pending)
+
+
+def _write_snapshot_pilot(client, records):
+    # Bound the whole write attempt, not just individual socket operations.
+    # A client timeout cannot tell us whether the transaction already committed.
+    timer = getattr(signal, "ITIMER_REAL", None)
+    alarm = getattr(signal, "SIGALRM", None)
+    if timer is None or alarm is None or not hasattr(signal, "setitimer"):
+        raise RuntimeError("Pilot requires a POSIX wall-clock timer; no write attempted")
+    if signal.getitimer(timer) != (0.0, 0.0):
+        raise RuntimeError("Existing process timer prevents pilot deadline; no write attempted")
+
+    def timed_out(_signum, _frame):
+        raise TimeoutError("Pilot write exceeded the 5-second deadline")
+
+    handler = signal.signal(alarm, timed_out)
+    try:
+        signal.setitimer(timer, SNAPSHOT_PILOT_WRITE_SECONDS)
+        return insert_registry_batch(client, records, approved_snapshot_pilot=True)
+    except Exception:
+        raise RuntimeError(
+            "Pilot write outcome unknown; verify these IDs read-only and do not retry"
+        ) from None
+    finally:
+        signal.setitimer(timer, 0)
+        signal.signal(alarm, handler)
 
 
 def commit_batches(records, batch_size, expected_project_ref, *, snapshot_pilot=False):
@@ -206,6 +278,9 @@ def commit_batches(records, batch_size, expected_project_ref, *, snapshot_pilot=
             for row in records
         ):
             raise RuntimeError("Pilot requires a curated snapshot of up to 25 ongoing records")
+
+    if snapshot_pilot and len(records) > batch_size:
+        raise ValueError("Snapshot pilot must fit in one write batch")
 
     repo_root = Path(__file__).resolve().parents[4]
     backend_dir = repo_root / "backend"
@@ -222,9 +297,12 @@ def commit_batches(records, batch_size, expected_project_ref, *, snapshot_pilot=
         raise RuntimeError("Supabase project reference does not match the explicitly approved target")
 
     if snapshot_pilot:
-        print(json.dumps(preflight_registry_target(url, expected_project_ref)))
+        print(json.dumps(preflight_registry_target(url, expected_project_ref, records=records)))
 
     client = create_client(url, key)
+    if snapshot_pilot:
+        return _write_snapshot_pilot(client, records)
+
     inserted = 0
 
     for start in range(0, len(records), batch_size):
@@ -232,7 +310,7 @@ def commit_batches(records, batch_size, expected_project_ref, *, snapshot_pilot=
             # Fixed conservative pacing, not a bot-disguise mechanism.
             time.sleep(MIN_BATCH_DELAY_SECONDS)
         try:
-            inserted += insert_registry_batch(client, records[start:start + batch_size], approved_snapshot_pilot=snapshot_pilot)
+            inserted += insert_registry_batch(client, records[start:start + batch_size])
         except Exception as exc:
             # Fail closed: never retry writes blindly or continue after rate limiting.
             raise RuntimeError("Supabase batch failed; ingestion stopped safely") from exc
@@ -299,9 +377,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.pilot_preflight:
-        if any((args.csv_path,args.daily_dir,args.commit,args.snapshot_dry_run,args.snapshot_pilot,args.existing_rera_ids)):
+        if any((args.daily_dir,args.commit,args.snapshot_dry_run,args.snapshot_pilot,args.existing_rera_ids)):
             parser.error("--pilot-preflight is a standalone read-only check")
-        print(json.dumps(preflight_registry_target(os.environ.get("NEXT_PUBLIC_SUPABASE_URL"),args.expected_project_ref)))
+        records = None
+        if args.csv_path:
+            if not re.fullmatch(r"[a-f0-9]{64}", args.expected_snapshot_sha256 or ""):
+                parser.error("Snapshot preflight requires the approved CSV SHA-256")
+            records, rejected, _ = load_registry_csv(args.csv_path, args.expected_city, expected_sha256=args.expected_snapshot_sha256)
+            if rejected or not 1 <= len(records) <= SNAPSHOT_PILOT_LIMIT or not all(
+                row.get("snapshot_date") and row.get("snapshot_status") in {"ongoing", "ongoing_extended"} for row in records
+            ):
+                parser.error("Snapshot preflight requires up to 25 curated ongoing records and zero rejects")
+        print(json.dumps(_pilot_preflight_from_checkout(args.expected_project_ref, records=records)))
         return 0
     if args.snapshot_pilot and (args.daily_dir or args.snapshot_dry_run):
         parser.error("--snapshot-pilot is separate from daily and snapshot dry-run modes")
