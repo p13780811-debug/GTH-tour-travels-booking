@@ -23,9 +23,12 @@ export const TRAVEL_EDITORIAL={paris:"/images/cities/paris.jpg",flights:"/images
 
 export const LEGACY_EDITORIAL={travelSocial:"/brand/travel-story.jpg",earthPoster:"/images/global-earth.jpg"} as const;
 
-/** Property-only editorial brand imagery; never a tourism or generic city fallback. */
+/** Reviewed area photography comes first. Legacy illustrations remain explicitly labeled. */
 export const PROPERTY_HERO_SCENES=[
- {id:"architecture",label:"Architecture inspiration",src:"/images/real-estate.jpg"},
- {id:"property-story",label:"Property perspectives",src:"/brand/property-story.jpg"},
- {id:"architecture-study",label:"Architecture study",src:"/images/luxury/property.webp"},
+ {id:"vashi-day",label:"Vashi, Navi Mumbai · Day",src:"/images/locations/navi-mumbai--1.webp",locality:true},
+ {id:"thane-day",label:"Yeoor Hills, Thane · Day",src:"/images/locations/thane--1.webp",locality:true},
+ {id:"mumbai-night",label:"Marine Drive, Mumbai · Night",src:"/images/locations/mumbai--2.webp",locality:true},
+ {id:"architecture",label:"Architecture inspiration (illustration)",src:"/images/real-estate.jpg",locality:false},
+ {id:"property-story",label:"Property perspectives (illustration)",src:"/brand/property-story.jpg",locality:false},
+ {id:"architecture-study",label:"Architecture study (illustration)",src:"/images/luxury/property.webp",locality:false},
 ] as const;

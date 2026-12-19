@@ -42,12 +42,11 @@ test("ecosystem follows buyer tools and retains Travel and Tender controls in sp
  assert.match(page,/<BottomNav user=\{user\} \/>/);
 });
 
-test("FREE badge uses existing theme classes without fixed palette overrides",()=>{
- const badge=hero.match(/<span aria-hidden="true" className="([^"]+)"[^>]*>FREE<\/span>/);
- assert.ok(badge);
- assert.equal(badge[1],"gth-btn !min-h-0 !text-xs pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap !px-3 !py-1");
- assert.doesNotMatch(badge[1],/bg-blue|text-white|gth-badge-gold/);
- assert.match(hero,/aria-label="List your property for free"/);
+test("Hero CTA keeps the same listing route and communicates that it is free without an overlapping badge",()=>{
+ assert.match(hero,/href="\/real-estate\/post-property" aria-label="List your property for free"/);
+ assert.match(hero,/List property for free<ArrowUpRight/);
+ assert.doesNotMatch(hero,/text-white|bg-blue|>FREE<\/span>/);
+ assert.match(hero,/aria-pressed=\{intent === item.value\}/);
 });
 test("Real Estate portal keeps distinct registry, offers, filtering, compare, pagination and responsive navigation",()=>{
  for(const marker of ['<RegistryDiscovery query={registryQuery}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery" textOnly/>', '<CampaignPromotions slot="planning" textOnly/>'])
@@ -58,14 +57,33 @@ test("Real Estate portal keeps distinct registry, offers, filtering, compare, pa
  assert.ok(page.includes('const updateSearch = (term: string) =>'));
 });
 
-test("hero remains a three-image swipe/autoplay gallery with no visible arrows or brand label",()=>{
+test("hero prioritizes reviewed local imagery and preserves swipe, autoplay, pause and labeled legacy illustrations",()=>{
  const media=read("src/components/real-estate/HeroMedia.tsx");
- assert.match(media,/label="Property inspiration" showControls=\{false\}/);
+ assert.match(media,/label="Property area photos" overlayControls/);
  assert.match(media,/const scenes=PROPERTY_HERO_SCENES\.flatMap/);
- const registry=read("src/lib/media/mediaRegistry.ts"); assert.equal((registry.match(/id:"(architecture|property-story|architecture-study)"/g)||[]).length,3); assert.match(page,/heroMediaUrls=\{heroMedia\}/); assert.match(campaign,/!textOnly&&<Image/); assert.match(ecosystem,/!textOnly&&<div/);
- assert.match(media,/<p className="sr-only">Brand imagery · Not listed properties<\/p>/);
- assert.doesNotMatch(media,/overlayControls/);
+ assert.match(media,/approvedPropertyHeroPhotos\.some/);
+ assert.match(media,/Area photography, not photos of listed projects/);
+ assert.match(media,/href=\{credit.sourcePage\}/);
+ assert.match(media,/href=\{credit.licenseUrl\}/);
+ const registry=read("src/lib/media/mediaRegistry.ts");
+ const assets=JSON.parse(read("src/lib/media/location-assets.json")).assets;
+ const photos=[...registry.matchAll(/id:"([^"]+)",label:"([^"]+)",src:"([^"]+)",locality:true/g)];
+ assert.deepEqual(photos.map(([,id])=>id),["vashi-day","thane-day","mumbai-night"]);
+ for(const [,id,,path] of photos){
+   const record=assets.find(asset=>asset.path===path);
+   assert.equal(record?.reviewStatus,"approved",id);
+   assert.equal(record?.entity.country,"IN");
+   const bytes=readFileSync("public"+path);
+   assert.equal(bytes.length,record.bytes);
+   assert.ok(bytes.length<150_000);
+   assert.equal(bytes.toString("ascii",8,12),"WEBP");
+ }
+ assert.equal((registry.match(/locality:false/g)||[]).length,3);
+ assert.match(page,/heroMediaUrls=\{heroMedia\}/);
+ assert.match(campaign,/!textOnly&&<Image/);
+ assert.match(ecosystem,/!textOnly&&<div/);
  assert.match(carousel,/setInterval/);
  assert.match(carousel,/onScroll=/);
+ assert.match(carousel,/prefers-reduced-motion/);
+ assert.match(carousel,/Pause \$/);
 });
-

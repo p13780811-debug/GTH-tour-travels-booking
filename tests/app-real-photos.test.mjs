@@ -78,7 +78,11 @@ test('All current venues have one reviewed exact venue photo and no city substit
 });
 test('Licensed location files match their reviewed bytes, source identity and attribution',async()=>{
  const {createHash}=await import('node:crypto');
- assert.equal(locations.approvedLocationPhotos.length,29);
+ assert.equal(locations.approvedLocationPhotos.length,32);
+ assert.equal(locations.approvedPropertyHeroPhotos.length,3);
+ for(const photo of locations.approvedPropertyHeroPhotos){
+  assert.equal(locations.locationPhotoCandidates({city:photo.entity.city,country:photo.entity.country}).some(item=>item.path===photo.path),false);
+ }
  const used=new Set();
  for(const photo of locations.approvedLocationPhotos){
   const bytes=readFileSync('public'+photo.path);

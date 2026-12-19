@@ -1,3 +1,4 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import JourneyGallery from "@/components/travel/JourneyGallery";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
 import MediaCredits from "@/components/media/MediaCredits";
@@ -134,5 +135,6 @@ export default function CarsPage() {
       </p>
     </div>
     <div className="mx-auto max-w-7xl px-4 sm:px-6"><MediaCredits selections={[photo]}/></div>
+   <PartnerSpotlight placement="cars"/>
   </main>;
 }

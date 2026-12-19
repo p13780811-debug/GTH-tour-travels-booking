@@ -19,6 +19,8 @@ function send(card: HTMLElement, placement: Placement, event: "select_promotion"
 export default function PromotionControls({ placement }: { placement: Placement }) {
   const controls = useRef<HTMLDivElement>(null);
   const move = useRef<(direction: number) => void>(() => {});
+  const [paused,setPaused]=useState(false);
+  const pause=useRef(false);
   const [bounds, setBounds] = useState({ start: true, end: true });
   useEffect(() => {
     const section = controls.current?.closest<HTMLElement>("[data-partner-spotlight]");
@@ -33,12 +35,13 @@ export default function PromotionControls({ placement }: { placement: Placement 
     }
     let timer = 0;
     function syncSchedule() {
+      clearTimeout(timer);
       const now = Date.now();
       let next = Infinity;
       for (const card of cards) {
         const start = Date.parse(card.dataset.start!);
         const end = card.dataset.end ? Date.parse(card.dataset.end) : Infinity;
-        card.hidden = now < start || now >= end;
+        card.hidden = card.dataset.failed==="true" || !Number.isFinite(start) || Number.isNaN(end) || now < start || now >= end;
         if (start > now) next = Math.min(next, start);
         if (end > now) next = Math.min(next, end);
       }
@@ -68,6 +71,29 @@ export default function PromotionControls({ placement }: { placement: Placement 
       const card = anchor && anchor.closest<HTMLElement>("[data-promotion]");
       if (card && !card.hidden) send(card, placement, "select_promotion");
     }
+    function failed(event:Event){
+      if(!(event.target instanceof HTMLImageElement))return;
+      const card=event.target.closest<HTMLElement>("[data-promotion]");
+      if(card){card.dataset.failed="true";syncSchedule();}
+    }
+    rail.addEventListener("error",failed,true);
+    for(const card of cards){
+      const img=card.querySelector("img");
+      if(img?.complete && !img.naturalWidth)card.dataset.failed="true";
+    }
+    let glide=0;
+    const visibility=new IntersectionObserver(([entry])=>{
+      clearInterval(glide);
+      if(!entry.isIntersecting)return;
+      glide=window.setInterval(()=>{
+        if(document.hidden||motion.matches||pause.current||rail.matches(":focus-within, :active")||
+          (window.matchMedia("(hover: hover)").matches&&section.matches(":hover")))return;
+        if(rail.scrollWidth<=rail.clientWidth+2)return;
+        if(rail.scrollWidth-rail.clientWidth-rail.scrollLeft<=3)rail.scrollTo({left:0,behavior:"smooth"});
+        else seek(1);
+      },7000);
+    });
+    visibility.observe(rail);
     const seen = new Set<Element>();
     const impressions = new IntersectionObserver(entries => {
       for (const entry of entries) {
@@ -86,6 +112,7 @@ export default function PromotionControls({ placement }: { placement: Placement 
     rail.addEventListener("click", clicked);
     rail.addEventListener("auxclick", clicked);
     return () => {
+      clearInterval(glide); visibility.disconnect(); rail.removeEventListener("error",failed,true);
       clearTimeout(timer); impressions.disconnect(); resize.disconnect();
       rail.removeEventListener("scroll", syncBounds); rail.removeEventListener("keydown", keyboard);
       rail.removeEventListener("click", clicked); rail.removeEventListener("auxclick", clicked);
@@ -94,6 +121,9 @@ export default function PromotionControls({ placement }: { placement: Placement 
   return <div ref={controls} className={styles.controls}>
     <button type="button" aria-label="Previous offer" aria-controls={"offers-" + placement}
       disabled={bounds.start} onClick={() => move.current(-1)}>←</button>
+    <button type="button" className={styles.pause} aria-label={paused?"Resume offers":"Pause offers"}
+      aria-controls={"offers-" + placement} disabled={bounds.start&&bounds.end}
+      onClick={()=>{pause.current=!pause.current;setPaused(pause.current)}}>{paused?"▶":"Ⅱ"}</button>
     <button type="button" aria-label="Next offer" aria-controls={"offers-" + placement}
       disabled={bounds.end} onClick={() => move.current(1)}>→</button>
   </div>;

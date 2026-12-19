@@ -47,7 +47,7 @@ test('all marketplace categories remain visible as neutral filter selections, no
 });
 
 test('hero purpose tabs stay neutral; the floating search keeps its branded CTA',()=>{
- const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'next/link':link,'./HeroMedia':{default:()=>null}});
+ const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'next/link':link,'./HeroMedia':{default:()=>null,HeroPhotoCredits:()=>null}});
  const html=renderToStaticMarkup(React.createElement(Hero,{query:'',onQuery(){},onSearch(){},loading:false,intent:'',onIntent(){}}));
  const tags=buttons(html);
  assert.equal(tags.length,8); // Six purpose tabs, the floating search CTA and the existing budget/filter control.

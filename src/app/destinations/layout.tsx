@@ -1,6 +1,7 @@
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import type {ReactNode} from "react";
 
 /** Preserve each page's existing metadata and content, while enabling cross-category discovery. */
 export default function TravelCategoryLayout({children}:{children:ReactNode}){
- return <>{children}</>;
+ return <>{children}<PartnerSpotlight placement="destinations"/></>;
 }

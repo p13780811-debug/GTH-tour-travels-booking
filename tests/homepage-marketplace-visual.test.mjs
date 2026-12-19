@@ -25,7 +25,7 @@ test("one cinematic hero precedes the integrated marketplace and uses distinct e
  for(const p of paths)assert.ok(existsSync("public"+p),p);
  const pickSource=read("src/components/home/FlagshipDiscovery.tsx").split("const picks = [")[1].split("];")[0];
  const manifest=JSON.parse(read("src/lib/media/location-assets.json"));
- const originalPicks=manifest.assets.filter(p=>p.reviewStatus==="approved"&&["dubai","mumbai","wankhede-stadium","kolkata","bangkok","tokyo","london","singapore"].includes(p.entity.slug));
+ const originalPicks=manifest.assets.filter(p=>p.reviewStatus==="approved"&&p.category!=="property"&&["dubai","mumbai","wankhede-stadium","kolkata","bangkok","tokyo","london","singapore"].includes(p.entity.slug));
  assert.equal(originalPicks.length,8);
  assert.equal((pickSource.match(/href:/g)||[]).length,8);
  for(const p of originalPicks)assert.ok(!paths.includes(p.path),"Discovery image reserved by new zone: "+p.path);
