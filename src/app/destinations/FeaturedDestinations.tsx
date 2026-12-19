@@ -11,14 +11,11 @@ import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import {destinationGeography} from "@/lib/destinations/geography";
 import {resolveLocationPhoto} from "@/lib/media/locationMedia";
 import {createMediaResolverSession} from "@/lib/media/mediaFactory";
-
-// Explicit editorial order, not an availability or popularity claim. No
-// catalogue queries or remote image lookups are needed to display these cards.
-const preferred=["london","tokyo","new-york","paris","dubai","singapore","mumbai","bali","maldives","kolkata","goa"] as const;
+import {featuredDestinationSlugs} from "@/lib/destinations/featured-order";
 
 export function reviewedFeaturedDestinations() {
  const session=createMediaResolverSession();
- return preferred.flatMap(slug=>{
+ return featuredDestinationSlugs.flatMap(slug=>{
   const item=curatedDestinations.find(entry=>entry.slug===slug);
   if(!item)return [];
   const geography=destinationGeography(item.slug);

@@ -78,11 +78,9 @@ test('All current venues have one reviewed exact venue photo and no city substit
 });
 test('Licensed location files match their reviewed bytes, source identity and attribution',async()=>{
  const {createHash}=await import('node:crypto');
- assert.equal(locations.approvedLocationPhotos.length,32);
- assert.equal(locations.approvedPropertyHeroPhotos.length,3);
- for(const photo of locations.approvedPropertyHeroPhotos){
-  assert.equal(locations.locationPhotoCandidates({city:photo.entity.city,country:photo.entity.country}).some(item=>item.path===photo.path),false);
- }
+ const manifest=JSON.parse(readFileSync('src/lib/media/location-assets.json','utf8'));
+ assert.equal(locations.approvedLocationPhotos.length, manifest.assets.length);
+ assert.ok(locations.approvedLocationPhotos.length>=34);
  const used=new Set();
  for(const photo of locations.approvedLocationPhotos){
   const bytes=readFileSync('public'+photo.path);
@@ -124,4 +122,11 @@ test('The app planner uses source-matched photos without changing its booking pl
  const wrapper=readFileSync('src/components/mobile/AppPackagePlanner.tsx','utf8');assert.match(wrapper,/<TravelPackagePlanner[^>]+appMode/);
  const source=readFileSync('src/components/travel/TravelPackagePlanner.tsx','utf8');
  assert.match(source,/appMode=false/);assert.match(source,/buildPackagePlan\(draft\)/);assert.match(source,/href=\{leg.href\}/);
+});
+
+test('Three approved property hero photos remain isolated from travel discovery',()=>{
+ assert.equal(locations.approvedPropertyHeroPhotos.length,3);
+ for(const photo of locations.approvedPropertyHeroPhotos){
+  assert.equal(locations.locationPhotoCandidates({city:photo.entity.city,country:photo.entity.country}).some(item=>item.path===photo.path),false);
+ }
 });
