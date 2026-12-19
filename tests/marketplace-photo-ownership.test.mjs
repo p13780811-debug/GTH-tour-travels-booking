@@ -81,17 +81,3 @@ test("Cars and Transfers keep all airport cards with reviewed images distinct fr
   verifyNoDuplicates([...offers.map(offer=>offer.photo.url),...shelf.map(card=>card.photo.url)]);
  }
 });
-
-test("Flights keeps airport cards without reusing the page's offer-banner photos",()=>{
- const session=withDestinationPhotoOriginals(createMediaResolverSession());
- const offers=resolveBanners("flights",session,utc);
- assert.equal(offers.length,5,"The offers must remain available");
- const shelf=marketplaceRows("flights",[...session.usedUrls()]).flatMap(row=>row.cards);
- for(const iata of ["sin","ccu","lhr","hnd"])assert.ok(shelf.some(card=>card.href==="/travel/airports/"+iata),iata);
- verifyNoDuplicates([...offers.map(offer=>offer.photo.url),...shelf.map(card=>card.photo.url)]);
- const flightPage=readFileSync("src/app/flights/page.tsx","utf8");
- assert.match(flightPage,/resolveBanners\("flights",media\.session\)/);
- assert.match(flightPage,/<ContextualPromoBannerStrip placement="flights" cards=\{offerBanners\}/);
- assert.match(flightPage,/<VisualMarketplace page="flights" reservedPhotos=\{reservedPhotos\}/);
- assert.doesNotMatch(readFileSync("src/app/flights/layout.tsx","utf8"),/<VisualMarketplace/);
-});

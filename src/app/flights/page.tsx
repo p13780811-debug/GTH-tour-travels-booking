@@ -1,7 +1,4 @@
-import ContextualPromoBannerStrip from "@/components/partners/ContextualPromoBannerStrip";
-import VisualMarketplace from "@/components/marketplace/VisualMarketplace";
-import {resolveBanners} from "@/lib/partners/resolve-banners";
-import {flightDestinations} from "@/data/flight/destinations";
+import PartnerSpotlight from "@/components/partners/PartnerSpotlight";
 import {flightMedia} from "@/components/flights/FlightMedia";
 import DestinationVisualModules from "@/components/travel/DestinationVisualModules";
 import {Suspense as VisualSuspense} from "react";
@@ -38,15 +35,12 @@ export default async function FlightsPage({searchParams}:Props){
  const stickyContext=arrivalAirport&&originAirport?arrivalContext:null;
  const hasArrival=Boolean(stickyContext);
  const media=flightMedia(MODULE_HEROES.flights.image,arrivalAirport);
- const offerBanners=resolveBanners("flights",media.session);
- // Primary arrival, offer and popular-destination imagery own their originals before discovery renders.
- const reservedPhotos=[...media.session.usedUrls(),...flightDestinations.map(({image})=>image)];
  const destinationCity=typeof query.destinationCity==="string"&&/^[\p{L}\p{M}\p{N} .'-]{2,80}$/u.test(query.destinationCity.trim())?query.destinationCity.trim():"";
  const selectedRoute=flightContextFromWhiteLabel(query.flightSearch)??view.context;
  const {origin,destination}=selectedRoute;
  const validRoute=Boolean(origin&&destination&&origin!==destination);
  const routePath="/flights"+(validRoute?"?"+new URLSearchParams({origin,destination}).toString():destinationCity?"?"+new URLSearchParams({destinationCity}).toString():"");
- return <><main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-flight-page="true">
+ return <main className="min-h-screen min-w-0 bg-[var(--bg)] text-[var(--text)]" data-gth-flight-page="true">
   {!isResultsView&&<section className="relative isolate overflow-hidden border-b border-[var(--border)] bg-[var(--card)]" data-travel-hero="true">
    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] overflow-hidden opacity-45 [mask-image:linear-gradient(to_right,transparent,black_18%)] sm:block"><Image src={MODULE_HEROES.flights.image} alt="" fill priority unoptimized sizes="(max-width: 1024px) 35vw, 580px" className="object-cover object-center"/></div>
    <div className="relative mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
@@ -66,7 +60,7 @@ export default async function FlightsPage({searchParams}:Props){
    <FlightArrivalMarketplace context={arrivalContext} banners={media.banners} surface="web">
     {hasArrival&&arrivalAirport?.city&&<VisualSuspense fallback={null}><DestinationVisualModules flight art={media.art} city={arrivalAirport.city} countryCode={arrivalAirport.countryCode}/></VisualSuspense>}
    </FlightArrivalMarketplace>
-   <ContextualPromoBannerStrip placement="flights" cards={offerBanners}/>
+   <PartnerSpotlight placement="flights" mediaSession={media.session}/>
    <PopularDestinations session={media.session} surface="web" origin={originAirport?.code||view.context.origin} exclude={arrivalAirport?.code}/>
    {view.prefill&&<p className="mt-4 text-sm"><Link href="/flights#flight-search" className="underline">Open full flight search</Link> for advanced passenger and cabin options.</p>}
    <details className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
@@ -77,5 +71,5 @@ export default async function FlightsPage({searchParams}:Props){
    </details>
    <p className="mt-5 text-xs leading-6 text-[var(--text-soft)]">Partner bookings may earn us a commission. <Link href="/terms-and-conditions" className="underline">Booking terms</Link>.</p>
   </div>
- </main><VisualMarketplace page="flights" reservedPhotos={reservedPhotos}/></>;
+ </main>;
 }
