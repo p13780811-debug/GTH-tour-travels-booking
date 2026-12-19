@@ -47,6 +47,8 @@ test("Hero CTA keeps the same listing route and communicates that it is free wit
  assert.match(hero,/List property for free<ArrowUpRight/);
  assert.doesNotMatch(hero,/text-white|bg-blue|>FREE<\/span>/);
  assert.match(hero,/aria-pressed=\{intent === item.value\}/);
+ assert.match(hero,/flex-nowrap gap-1 overflow-x-auto/);
+ assert.match(hero,/row.scrollLeft \+=/);
 });
 test("Real Estate portal keeps distinct registry, offers, filtering, compare, pagination and responsive navigation",()=>{
  for(const marker of ['<RegistryDiscovery query={registryQuery}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery" textOnly/>', '<CampaignPromotions slot="planning" textOnly/>'])
@@ -60,11 +62,11 @@ test("Real Estate portal keeps distinct registry, offers, filtering, compare, pa
 test("hero prioritizes reviewed local imagery and keeps swipe, autoplay and keyboard pause without a photo overlay bar",()=>{
  const media=read("src/components/real-estate/HeroMedia.tsx");
  assert.match(media,/label="Property area photos" showControls=\{false\}/);
- assert.doesNotMatch(media,/overlayControls/);
+ assert.doesNotMatch(media,/overlayControls|<span[^>]+absolute/);
  assert.match(carousel,/!showControls.*focus:not-sr-only/);
  assert.match(media,/const scenes=PROPERTY_HERO_SCENES\.flatMap/);
  assert.match(media,/approvedPropertyHeroPhotos\.some/);
- assert.match(media,/Area photography, not photos of listed projects/);
+ assert.match(media,/Area photography and editorial illustrations, not photos of listed projects/);
  assert.match(media,/href=\{credit.sourcePage\}/);
  assert.match(media,/href=\{credit.licenseUrl\}/);
  const registry=read("src/lib/media/mediaRegistry.ts");

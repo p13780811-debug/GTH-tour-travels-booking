@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link"
+import { useEffect, useRef } from "react"
 import { ArrowRight, ArrowUpRight, Search } from "lucide-react"
 import HeroMedia, { HeroPhotoCredits } from "./HeroMedia"
 import styles from "./Explorer.module.css"
@@ -10,6 +11,25 @@ type Props = { query: string; onQuery: (value: string) => void; onSearch: (value
   heroMediaUrls?:Readonly<Record<string,string|null>> }
 
 export default function ExplorerHero({ query, onQuery, onSearch, loading, intent, onIntent, filters = {}, onRefine, onFilters,heroMediaUrls }: Props) {
+  const purposeRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = purposeRow.current
+    const active = row?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+    if (!row || !active) return
+    const reveal = () => {
+      const rowBounds = row.getBoundingClientRect()
+      const activeBounds = active.getBoundingClientRect()
+      if (activeBounds.left < rowBounds.left) row.scrollLeft += Math.floor(activeBounds.left - rowBounds.left)
+      else if (activeBounds.right > rowBounds.right) row.scrollLeft += Math.ceil(activeBounds.right - rowBounds.right)
+    }
+    reveal()
+    let mounted = true
+    if (typeof document !== "undefined") void document.fonts?.ready.then(() => { if (mounted) reveal() })
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reveal)
+    observer?.observe(row)
+    observer?.observe(active)
+    return () => { mounted = false; observer?.disconnect() }
+  }, [intent])
   return <>
     <section aria-labelledby="explorer-title" className="gth-glass mt-3 rounded-2xl border border-[var(--border)] px-3 py-3 sm:px-5 sm:py-4">
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
@@ -22,10 +42,10 @@ export default function ExplorerHero({ query, onQuery, onSearch, loading, intent
           List property for free<ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1 border-t border-[var(--border)] pt-2 sm:flex sm:flex-wrap" role="group" aria-label="Property search purpose">
+      <div ref={purposeRow} className="mt-3 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-t border-[var(--border)] pt-2 pb-1 [scrollbar-width:thin]" role="group" aria-label="Property search purpose">
         {[{label:"Buy",value:"buy"},{label:"Rent",value:"rent"},{label:"New Launches",value:"new_launch"},{label:"Commercial",value:"commercial"},{label:"Plots",value:"plots"},{label:"Registry Lookup",value:"registry"}].map(item =>
           <button type="button" key={item.value} aria-pressed={intent === item.value}
-            className="min-h-11 min-w-0 rounded-lg border border-transparent px-1.5 text-center text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--card)] hover:text-[var(--text)] aria-pressed:border-[var(--gold)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--text)] sm:px-3"
+            className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-transparent px-2.5 text-center text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--card)] hover:text-[var(--text)] aria-pressed:border-[var(--gold)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--text)] sm:px-3"
             onClick={() => onIntent(item.value)}>{item.label}</button>)}
       </div>
     </section>

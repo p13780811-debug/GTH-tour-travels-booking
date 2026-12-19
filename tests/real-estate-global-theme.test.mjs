@@ -120,13 +120,20 @@ test('real estate header and footer provide direct routes to the three-pillar ec
  for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);
  assert.match(header,/class="platformNav"/);
  const footer=renderToStaticMarkup(React.createElement(Footer));
- for(const href of ['/privacy-policy','/privacy-policy#cookies','/terms-and-conditions','/refund-policy','/affiliate-disclosure','/verification','/contact']){
+ for(const href of ['/privacy-policy','/privacy-policy#cookies','/privacy-policy#property-analytics','/terms-and-conditions','/refund-policy','/affiliate-disclosure','/verification','/contact']){
   assert.ok(footer.includes(`href="${href}"`),href);
   assert.ok(existsSync(`src/app${href.split('#')[0]}/page.tsx`),`Missing policy route ${href}`);
  }
  assert.match(readFileSync('src/app/privacy-policy/page.tsx','utf8'),/id="cookies"/);
- assert.match(footer,/Optional property view measurement/);
- assert.match(footer,/does not confirm title, ownership, current pricing or availability/);
+ assert.doesNotMatch(footer,/Optional property view measurement|estate-footer-data/);
+ const privacy=readFileSync('src/app/privacy-policy/page.tsx','utf8');
+ const terms=readFileSync('src/app/terms-and-conditions/page.tsx','utf8');
+ assert.match(privacy,/id="property-enquiries"/);
+ assert.match(privacy,/id="property-analytics"[\s\S]*?<EstateAnalyticsConsent \/>/);
+ assert.match(privacy,/do not automatically forward your contact details/);
+ assert.match(terms,/id="property-information"/);
+ assert.match(terms,/does not confirm title, ownership/);
+ assert.match(terms,/cannot be excluded under applicable law/);
  for(const {href,id,title} of official.GTH_OFFICIAL_SOCIAL_LINKS){
   assert.ok(footer.includes(`href="${href.replaceAll('&','&amp;')}"`),href);
   assert.ok(footer.includes(`aria-label="${title}"`),title);

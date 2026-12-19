@@ -1,4 +1,3 @@
-import EstateAnalyticsConsent from "./EstateAnalyticsConsent"
 import Link from "next/link"
 import OfficialSocialLinks from "@/components/sections/OfficialSocialLinks"
 import styles from "./Listing.module.css"
@@ -35,6 +34,7 @@ export default function RealEstateFooter() {
           <ul className="grid gap-1 text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:underline">
             <li><Link href="/privacy-policy">Privacy policy</Link></li>
             <li><Link href="/privacy-policy#cookies">Cookies policy</Link></li>
+            <li><Link href="/privacy-policy#property-analytics">Property privacy choices</Link></li>
             <li><Link href="/terms-and-conditions">Terms & conditions</Link></li>
             <li><Link href="/refund-policy">Booking refunds & cancellations</Link></li>
             <li><Link href="/affiliate-disclosure">Affiliate disclosure</Link></li>
@@ -43,18 +43,12 @@ export default function RealEstateFooter() {
           </ul>
         </nav>
       </div>
-      <section aria-labelledby="estate-footer-data" className="gth-glass mt-8 rounded-2xl border border-[var(--border)] px-4 py-3">
-        <h2 id="estate-footer-data" className="font-semibold">Property data & privacy choices</h2>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">A registry record does not confirm title, ownership, current pricing or availability. GTH review and registry registration are separate. Check documents and current details independently before making a decision.</p>
-        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Property enquiry forms ask for contact details so GTH PRO can respond to your request. See the <Link href="/privacy-policy" className="underline">privacy policy</Link> for information on data handling.</p>
-        <EstateAnalyticsConsent />
-      </section>
       <nav aria-label="GTH PRO ecosystem footer" className="mt-6 flex flex-wrap gap-4 text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center">GTH PRO home</Link>
         <Link href="/travel" className="inline-flex min-h-11 items-center">Tours & travels</Link>
         <Link href="/tender" className="inline-flex min-h-11 items-center">Tender opportunities</Link>
       </nav>
-      <p className="text-xs opacity-70 mt-8 pt-6 border-t border-[var(--border)]">Property information does not replace legal, financial or technical due diligence. Market coverage varies with available sources and inventory.</p>
+      <p className="text-xs opacity-70 mt-8 pt-6 border-t border-[var(--border)]">Property information is for research. <Link href="/terms-and-conditions#property-information" className="underline">Real Estate terms and registry limitations</Link>.</p>
     </div>
   </footer>
 }
