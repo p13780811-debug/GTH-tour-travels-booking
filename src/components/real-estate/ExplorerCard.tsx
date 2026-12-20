@@ -41,8 +41,8 @@ export default function ExplorerCard({ property: p, selected, compareFull, onCom
       {p.is_featured_gold === true && p.verified === true && <span className="gth-badge-gold text-xs">GTH Verified Gold · Independently reviewed</span>}
       {!p.is_featured_gold && <div className="mt-2 text-xs">
         <Link className="font-semibold text-[var(--gold)] underline underline-offset-2"
-          href={p.rera_id&&/^P[0-9]{11}$/.test(p.rera_id)?"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id):"/real-estate/post-property"}>
-          Apply for Gold placement · ₹999/mo | $29/mo
+          href={p.rera_id&&/^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(p.rera_id)?"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id):"/real-estate/post-property"}>
+          {p.rera_id && !p.verified ? "Manage this project? Claim & verify" : "Apply for Gold placement · ₹999/mo | $29/mo"}
         </Link>
         <p className="mt-1 text-[var(--text-soft)]">Pricing proposal, not checkout. Claim or submit your project for independent review first.</p>
       </div>}

@@ -20,12 +20,14 @@ export async function POST(req: Request) {
   try {
     const { client, user } = await authenticatedStorage(req);
     const body = await readJson(req, 4096);
-    const rera = cleanString(body.rera_reference, { min: 12, max: 12, pattern: /^P[0-9]{11}$/i })?.toUpperCase();
+    const rera = cleanString(body.rera_reference, { min: 12, max: 15, pattern: /^P(?:[0-9]{11}|[RMCP][0-9]{13})$/i })?.toUpperCase();
     const role = cleanString(body.claimant_role, { min: 3, max: 20 });
     const legalName = cleanString(body.legal_name, { min: 3, max: 150 });
     const organization = body.organization_name ? cleanString(body.organization_name, { min: 2, max: 160 }) : null;
     const authority = cleanString(body.authority_reference, { min: 12, max: 500 });
-    if (!rera || !role || !ROLES.has(role) || !legalName || !authority ||
+    const plan = body.plan_tier === undefined ? "free_claim" : body.plan_tier;
+    if (typeof plan !== "string" || !["free_claim","verified_project","micro_market_spotlight","broker_lead_pack"].includes(plan) ||
+      [legalName,organization,authority].some(value=>value && /[<>\p{Cc}]/u.test(value)) || !rera || !role || !ROLES.has(role) || !legalName || !authority ||
       (body.organization_name && !organization) ||
       body.authority_attested !== true || body.rights_attested !== true) {
       throw new RequestError("Exact project details and authorization attestations are required", 400);
@@ -38,7 +40,7 @@ export async function POST(req: Request) {
 
     await enforceRateLimit(req, "submissions", user.id);
     const { data, error } = await client.from("property_project_claims").insert({
-      project_id: projects[0].id, rera_reference: rera, claimant_role: role,
+      plan_tier: plan, project_id: projects[0].id, rera_reference: rera, claimant_role: role,
       legal_name: legalName, organization_name: organization, authority_reference: authority,
       authority_attested: true, rights_attested: true,
     }).select("id,project_id,rera_reference,status").single();

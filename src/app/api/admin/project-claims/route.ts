@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   try {
     const client = await admin(req);
     const [claims, media] = await Promise.all([
-      client.from("property_project_claims").select("id,claimant_id,project_id,rera_reference,claimant_role,legal_name,organization_name,authority_reference,created_at,status")
+      client.from("property_project_claims").select("id,claimant_id,project_id,rera_reference,claimant_role,legal_name,organization_name,authority_reference,created_at,status,plan_tier")
         .eq("status", "pending").order("created_at", { ascending: true }).limit(50),
       client.from("property_claim_media").select("id,claim_id,project_id,uploader_id,object_key,media_type,supplier,original_url,attribution,license_basis,permission_reference,created_at,status")
         .eq("status", "pending").order("created_at", { ascending: true }).limit(50),

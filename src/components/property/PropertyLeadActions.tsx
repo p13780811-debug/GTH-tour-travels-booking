@@ -10,12 +10,12 @@ export default function PropertyLeadActions({ property, compact = false }: { pro
   return <>
     <div className={`my-4 flex flex-wrap gap-2 ${compact ? "mt-2" : ""}`}>
       <button type="button" className={`gth-btn gth-btn-gold ${button} ${compact ? "w-full" : ""}`}
-        aria-label={`Request Brochure & Price Sheet for ${property.title}`}
-        onClick={() => setIntent("brochure_download")}>
-        <MessageSquare size={14} />Request Brochure &amp; Price Sheet
+        aria-label={`Request Price Sheet & Site Visit for ${property.title}`}
+        onClick={() => setIntent("site_visit")}>
+        <MessageSquare size={14} />Request Price Sheet &amp; Site Visit
         {compact && <ArrowUpRight size={13} />}
       </button>
-      <><button type="button" className={`gth-btn ${button}`} onClick={() => setIntent("site_visit")}><CalendarDays size={14} />Book Site Visit</button></>
+      <><button type="button" className={`gth-btn ${button}`} onClick={() => setIntent("brochure_download")}><CalendarDays size={14} />Request brochure</button></>
       {!compact && <>
         <button type="button" className={`gth-btn ${button}`} onClick={() => setIntent("pricing_enquiry")}><FileText size={14} />Request price breakup</button>
       </>}

@@ -1,4 +1,5 @@
 "use client";
+import ProjectCallbacks from "@/components/real-estate/ProjectCallbacks";
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default function ClaimProjectPage() {
   // project identity, proof of authority and rights acknowledgements.
   useEffect(() => {
     const requested = new URL(window.location.href).searchParams.get("rera") || "";
-    if (/^P[0-9]{11}$/i.test(requested)) setReraReference(requested.toUpperCase());
+    if (/^P(?:[0-9]{11}|[RMCP][0-9]{13})$/i.test(requested)) setReraReference(requested.toUpperCase());
   }, []);
 
   useEffect(() => {
@@ -102,7 +103,16 @@ export default function ClaimProjectPage() {
       <form onSubmit={submitClaim} className="gth-glass rounded-3xl p-5 sm:p-8 mt-8 grid gap-5">
         <h2 className="text-xl font-bold">1. Request project authorization review</h2>
         <label className="grid gap-2">MahaRERA registration number
-          <input required name="rera_reference" pattern="[Pp][0-9]{11}" maxLength={12} value={reraReference} onChange={event => setReraReference(event.target.value.toUpperCase())} placeholder="P51800000000" className="gth-glass rounded-xl p-3 w-full uppercase" />
+          <input required name="rera_reference" pattern="P([0-9]{11}|[RMCP][0-9]{13})" maxLength={15} value={reraReference} onChange={event => setReraReference(event.target.value.toUpperCase())} placeholder="P51800000000" className="gth-glass rounded-xl p-3 w-full uppercase" />
+        </label>
+        <label className="grid gap-2">Choose a project plan
+          <select name="plan_tier" className="gth-glass rounded-xl p-3 w-full bg-[var(--card)]">
+            <option value="free_claim">Free claim</option>
+            <option value="verified_project">Verified project · photos and callbacks</option>
+            <option value="micro_market_spotlight">Micro-market spotlight · featured placement</option>
+            <option value="broker_lead_pack">Broker lead pack</option>
+          </select>
+          <span className="text-sm">Request a quote for a paid plan. No charge today.</span>
         </label>
         <label className="grid gap-2">Your relationship
           <select required name="claimant_role" defaultValue="developer" className="gth-glass rounded-xl p-3 w-full bg-[var(--card)]">
@@ -130,6 +140,7 @@ export default function ClaimProjectPage() {
           <span className="font-semibold">{claim.rera_reference}</span> · {claim.status} · Project #{claim.project_id}
         </button>)}</div>
       </section>}
+      {current?.status==="approved" && <ProjectCallbacks key={current.id} claim={current.id}/>}
       {current && ["pending","approved"].includes(current.status) && <form onSubmit={submitMedia} className="gth-glass rounded-3xl p-5 sm:p-8 mt-6 grid gap-5">
         <h2 className="font-bold text-xl">2. Submit private image evidence</h2>
         <p className="text-sm opacity-75">Project {current.rera_reference}. JPEG, PNG or WebP, max 8 MB each and eight images per claim. Images are re-encoded and kept private until independent authorization and media review. No automatic public publishing.</p>

@@ -9,7 +9,7 @@ import {supabase} from "@/lib/supabase";
 import {publishedMediaUrl} from "@/lib/property-media/published-media";
 import {validPropertySlug} from "@/lib/real-estate/property-seo";
 
-type Project = {id: number; slug: string; title: string; city: string | null; rera_id: string; mediaId: string; attribution: string | null};
+type Project = {project_verified?:boolean; id: number; slug: string; title: string; city: string | null; rera_id: string; mediaId: string; attribution: string | null};
 
 /** Public approved photos only. Registry projects never become sale/rent offers. */
 export function useRegistryPhotoProjects() {
@@ -26,10 +26,14 @@ export function useRegistryPhotoProjects() {
         if (media.error || !media.data?.length) return;
         const ids = [...new Set(media.data.map(row => Number(row.project_id)))].filter(id => Number.isSafeInteger(id) && id > 0);
         if (!ids.length) return;
-        const records = await supabase.from("properties")
+        const approved = await supabase.from("gth_registry_projects")
+          .select("id,slug,title,city,rera_id,status,project_verified").in("id",ids)
+          .in("source_type", ["registry","rera"]).ilike("ingestion_source","%maharera%")
+          .abortSignal(controller.signal);
+        const records = approved.error?.code==="PGRST205" ? await supabase.from("properties")
           .select("id,slug,title,city,rera_id,status").in("id", ids)
           .in("source_type", ["registry", "rera"]).ilike("ingestion_source", "%maharera%")
-          .abortSignal(controller.signal);
+          .abortSignal(controller.signal) : approved;
         if (records.error || !records.data || controller.signal.aborted) return;
         const seen = new Set<number>();
         const cards: Project[] = [];
@@ -37,7 +41,7 @@ export function useRegistryPhotoProjects() {
           const project = records.data.find(row => Number(row.id) === Number(photo.project_id));
           if (!project || project.status === "archived" || seen.has(Number(project.id)) || !validPropertySlug(project.slug) ||
               typeof project.title !== "string" || project.title.trim().length < 3 ||
-              !/^P[0-9]{11}$/.test(project.rera_id || "") || !publishedMediaUrl(photo.id)) continue;
+              !/^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(project.rera_id || "") || !publishedMediaUrl(photo.id)) continue;
           seen.add(Number(project.id));
           cards.push({...project, id: Number(project.id), mediaId: photo.id, attribution: photo.attribution});
           if (cards.length === 12) break;
@@ -66,7 +70,9 @@ export function RegistryPhotoProjectsView({projects,mediaUrls}:{projects:readonl
           <div className="p-4"><p className="text-xs text-[var(--text-soft)]">Registry project · Availability unconfirmed</p><h3 className="mt-2 font-semibold">{project.title}</h3><p className="mt-2 text-sm">{project.city} · {project.rera_id}</p><p className="mt-3 text-sm underline">View recorded project details</p></div>
         </Link>
         {image && !failed.includes(image) && project.attribution && <p className="px-4 pb-4 text-xs text-[var(--text-soft)]">Photo: {project.attribution}</p>}
-        <div className="px-4"><PropertyLeadActions compact property={project}/></div>
+        <div className="px-4"><PropertyLeadActions compact property={project}/>
+          {project.project_verified ? <span className="gth-badge">Verified</span> : <Link className="inline-flex min-h-11 items-center text-sm underline" href={"/real-estate/claim-project?rera="+encodeURIComponent(project.rera_id)}>Manage this project? Claim &amp; verify</Link>}
+        </div>
       </article>})}
     </div>
     <Link href="/real-estate/registry" className="gth-btn mt-5 inline-flex">Search all registry records</Link>
