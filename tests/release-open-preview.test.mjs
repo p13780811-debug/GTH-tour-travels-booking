@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-import {assertOwnerPreview} from "../scripts/release-open-preview-evidence.mjs";
+import {assertOwnerPreview,isRegistryReceiptPair} from "../scripts/release-open-preview-evidence.mjs";
 const a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),t="d".repeat(40);
 const version="12345678-1234-1234-1234-123456789abc";
 const repo="p13780811-debug/GTH-tour-travels-booking";
@@ -267,4 +267,22 @@ test("protected preview runs the same bounded 10021 diagnostic without exposing 
  report({...result,status:0},"Wrangler dry run");
  assert.equal(lines.length,1);
  assert.match(stage,/if \(deploy\.status !== 0 \|\| !exists\) stop\(/);
+});
+
+test("only the exact #392 permission receipt and its immediate removal cancel in release history",()=>{
+ const parent="d21620da8b7ce992755ba903b1cd65ef188ea059",merge="a001445f2fd47fa51f022126106b5b2357f46467",next="e".repeat(40);
+ const file="supabase/migrations/20261220184625_restrict_registry_contact_columns.sql";
+ const entry="100644 blob 91ac0b103288a65ca81311f63e8c63d624943b33\t"+file;
+ const git=([cmd,ref,separator,path])=>{
+  assert.deepEqual([cmd,separator,path],["ls-tree","--",file]);
+  return ref===merge?entry:"";
+ };
+ const args={chain:[merge,next],index:0,parent,paths:[file],git};
+ assert.ok(isRegistryReceiptPair(args));
+ assert.ok(isRegistryReceiptPair({...args,index:1,parent:merge}));
+ for(const bad of [{chain:[merge]},{chain:[next,merge]},{index:2},{parent:next},
+   {paths:[file,"supabase/migrations/other.sql"]},{paths:["migrations/other.sql"]},
+   {git:()=>""},{git:()=>entry},{git:parts=>git(parts).replace("100644","100755")},
+   {git:parts=>parts[1]===next?entry:git(parts)}])
+  assert.equal(isRegistryReceiptPair({...args,...bad}),false);
 });

@@ -83,6 +83,22 @@ const owner=repo.split("/")[0],releasePath=".github/workflows/gth-reusable-cloud
 const id=/^[1-9][0-9]{0,15}$/;
 const required=["GTH Production Check","Deep-link sentinel","Cloudflare OpenNext compatibility build"];
 const schemaPath=p=>/(^|\/)(?:supabase|migrations)(\/|$)/i.test(p);
+// PR #392 recorded an already-applied access restriction. Only its immediate
+// removal can cancel that historical path. The net schema diff must still be empty.
+const registryMerge="a001445f2fd47fa51f022126106b5b2357f46467";
+const registryParent="d21620da8b7ce992755ba903b1cd65ef188ea059";
+const registryFile="supabase/migrations/20261220184625_restrict_registry_contact_columns.sql";
+export function isRegistryReceiptPair({chain,index,parent,paths,git}){
+ const first=chain.indexOf(registryMerge);
+ if(first<0||!chain[first+1]||(index!==first&&index!==first+1))return false;
+ if(parent!==(index===first?registryParent:registryMerge))return false;
+ const schema=paths.filter(schemaPath);
+ if(schema.length!==1||schema[0]!==registryFile)return false;
+ const entry=ref=>git(["ls-tree",ref,"--",registryFile]).trim();
+ return entry(registryParent)===""&&
+  entry(registryMerge)==="100644 blob 91ac0b103288a65ca81311f63e8c63d624943b33\t"+registryFile&&
+  entry(chain[first+1])==="";
+}
 const skipped=new Set(["repair","maharera-authorized-daily-ingestion","Supabase Preview"]);
 function complete(data,key){if(!Array.isArray(data?.[key])||data.total_count!==data[key].length)throw Error("Incomplete "+key+" inventory");return data[key]}
 function latest(runs){const m=new Map();for(const r of runs){if(!m.has(r.workflow_id)||m.get(r.workflow_id).id<r.id)m.set(r.workflow_id,r)}return [...m.values()]}
@@ -215,7 +231,9 @@ export function evaluate({env,mode,get,git,readReceipt,qaRecovery=reviewedQaReco
    if(recoveredQa&&commitSha===qaRecovery.reviewedMerge&&
       (commit.parents[0].sha!==recoveredQa||pr.base.sha!==recoveredQa||headTree!==commit.tree.sha||!changed.includes(recoverableQaFile)))
      throw Error("Historical QA recovery requires the exact reviewed replacement");
-   if(changed.some(schemaPath))throw Error("Migration changes in release history");
+   if(changed.some(schemaPath)&&!isRegistryReceiptPair({
+     chain:runtimeChain,index,parent:commit.parents[0].sha,paths:changed,git
+   }))throw Error("Migration changes in release history");
    if(controlChain.includes(commitSha)&&classifyRelease(changed)!=="none")throw Error("Runtime change in control history");
    const runs=latest(complete(get("actions/runs?head_sha="+pr.head.sha+"&event=pull_request&per_page=100"),"workflow_runs"));
    const checks=complete(get("commits/"+pr.head.sha+"/check-runs?per_page=100&filter=latest"),"check_runs");
