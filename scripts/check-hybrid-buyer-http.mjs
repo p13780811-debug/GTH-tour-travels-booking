@@ -30,7 +30,8 @@ try{
   ['/real-estate/worldwide','MahaRERA Project Status & Timeline Explorer'],
   ['/real-estate/saved','MahaRERA Project Status & Timeline Explorer'],
  ]){const r=await fetch(root+path,{signal:AbortSignal.timeout(10000)});const body=await r.text();assert.equal(r.status,200);assert.ok(body.replaceAll("&amp;","&").includes(expected),path);
-  assert.equal(new URL(r.url).pathname,"/real-estate/registry");
+  assert.equal(new URL(r.url).pathname,path==="/real-estate"?path:"/real-estate/registry");
+  if(path==="/real-estate")assert.equal(r.redirected,false);
   assert.ok(body.includes("AskRera analysis of MahaRERA filings"));
   assert.ok(body.includes("https://creativecommons.org/licenses/by/4.0/"));
   assert.doesNotMatch(body,/Request Brochure|Book Site Visit|Request price breakup|Quick phone enquiry|Claim your project/i);

@@ -12,7 +12,13 @@ new Function("exports","require",out.outputText)(exports,()=>deps);
 const run=(path,method="GET")=>exports.middleware(new NextRequest("https://example.invalid"+path,{method}));
 
 test("estate entry points forward only search filters to the registry",async()=>{
- for(const path of ["/real-estate","/real-estate/claim-project","/real-estate/worldwide","/real-estate/tools","/real-estate/project-slug","/app/property","/app/property/list"]){
+ for(const method of ["GET","HEAD"]){
+  const home=await run("/real-estate?city=Thane&plan=paid",method);
+  assert.equal(home.status,200);
+  assert.equal(home.headers.get("x-middleware-rewrite"),"https://example.invalid/real-estate/registry?q=Thane");
+  assert.equal(home.headers.get("location"),null);
+ }
+ for(const path of ["/real-estate/claim-project","/real-estate/worldwide","/real-estate/tools","/real-estate/project-slug","/app/property","/app/property/list"]){
   const response=await run(path+"?district=Thane&plan=paid");
   assert.equal(response.status,303);
   assert.equal(response.headers.get("location"),"https://example.invalid/real-estate/registry?district=Thane");
