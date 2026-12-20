@@ -18,7 +18,7 @@ export async function middleware(_request: NextRequest) {
       && !(route === "/api/real-estate/registry-preview" && ["GET","HEAD"].includes(_request.method))) {
     return new NextResponse(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
   }
-  if (/^\/real-estate(?:\/|$)/.test(route) && route !== "/real-estate/registry") {
+  if (/^\/(?:real-estate|app\/property)(?:\/|$)/.test(route) && route !== "/real-estate/registry") {
     const lookup = new URL("/real-estate/registry",_request.url);
     const params = _request.nextUrl.searchParams;
     for (const field of ["q","district","developer","year","sort","page"]) {

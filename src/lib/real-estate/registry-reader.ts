@@ -3,7 +3,7 @@ import {createPublicReadShield,PublicReadShieldError} from "@/lib/supabase/publi
 import {unstable_cache} from "next/cache";
 import {validPropertySlug} from "./property-seo";
 import {parseRegistryFilters,registryCompareSlugs,registryDistrictAliases,registryProjectSearch,validMahaReraId,REGISTRY_PAGE_SIZE,type RegistryFilters} from "./registry-search";
-export type RegistryRecord={project_verified?:boolean;featured_until?:string|null;id?:number;slug:string;title:string;rera_id:string;developer:string|null;builder_name:string|null;city:string|null;district:string|null;completion_date:string|null;registration_date:string|null;official_source_url:string|null;ingestion_source:string|null;last_verified_at:string|null;status:string|null};
+export type RegistryRecord={id?:number;slug:string;title:string;rera_id:string;developer:string|null;builder_name:string|null;city:string|null;district:string|null;completion_date:string|null;registration_date:string|null;official_source_url:string|null;ingestion_source:string|null;last_verified_at:string|null;status:string|null};
 type RegistryFailureCategory="timeout"|"upstream_timeout"|"http_error"|"malformed_response"|"configuration"|"network_or_runtime"|"cache_or_runtime"|"invalid_filters"|"circuit_open";
 type RegistryFailureDiag={category:RegistryFailureCategory;status:number|null};
 class RegistryReadFailure extends Error {
@@ -13,9 +13,8 @@ const safeStatus=(status:unknown):number|null=>typeof status==="number"&&Number.
 function registryQuery(){
  const db=createAnonymousPublicClient();
  if(!db)throw new RegistryReadFailure({category:"configuration",status:null});
- const fields="slug,title,rera_id,developer,builder_name,city,district,completion_date,registration_date,official_source_url,status,source_type,ingestion_source,last_verified_at,id" as const;
- const query=db.from("properties").select(fields);
- return query
+ return db.from("properties")
+  .select("slug,title,rera_id,developer,builder_name,city,district,completion_date,registration_date,official_source_url,status,source_type,ingestion_source,last_verified_at,id")
   .in("source_type",["registry","rera"]).ilike("ingestion_source","%maharera%").not("rera_id","is",null);
 }
 const valid=(row:RegistryRecord)=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived";
@@ -27,7 +26,6 @@ async function publicRead(build:()=>ReturnType<typeof registryQuery>,deadline=50
  let diagnostic:RegistryFailureDiag|undefined;
  try{return await guard.run(async signal=>{
  try{
-
  let last:RegistryFailureDiag={category:"network_or_runtime",status:null};
  for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
   try{
@@ -35,7 +33,6 @@ async function publicRead(build:()=>ReturnType<typeof registryQuery>,deadline=50
    const upstream=safeStatus(status);
    if(signal.aborted)throw new RegistryReadFailure({category:"timeout",status:upstream});
    if(error||!Array.isArray(data)||data.some(row=>!row||typeof row!=="object"||Array.isArray(row))){
-
     const timeout=!!error&&(["57014","PGRST000","PGRST001","PGRST002","PGRST003"].includes(error.code||"")||/timeout|aborted/i.test(error.message||""));
     const network=!!error&&/fetch failed|network/i.test(error.message||"");
     last={category:timeout?"upstream_timeout":upstream!==null&&(upstream<200||upstream>=300)?"http_error":error?"network_or_runtime":"malformed_response",status:upstream};
@@ -72,7 +69,7 @@ async function readRegistryUncached(f:RegistryFilters){
  });
  return {rows:data.filter(valid),hasNext:data.length===REGISTRY_PAGE_SIZE};
 }
-const cachedRegistry=unstable_cache(readRegistryUncached,["gth-public-maharera-registry-v6"],{revalidate:300,tags:["gth-public-maharera-registry"]});
+const cachedRegistry=unstable_cache(readRegistryUncached,["gth-public-maharera-registry-v4"],{revalidate:300,tags:["gth-public-maharera-registry"]});
 export async function readRegistryRecords(f:RegistryFilters):Promise<{rows:RegistryRecord[];hasNext:boolean;error:boolean;diagnostic?:RegistryFailureDiag}>{
  const parsed=parseRegistryFilters({...f,page:String(f.page)});
  if(!parsed.ok)return {rows:[],error:true,hasNext:false,diagnostic:{category:"invalid_filters",status:null}};

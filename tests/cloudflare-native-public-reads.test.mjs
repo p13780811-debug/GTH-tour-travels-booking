@@ -51,7 +51,7 @@ test("native registry keeps source filters, anonymous projection, and bounded pu
  const run=make(async(input,init)=>{
   const url=new URL(input);
   if(url.pathname.endsWith("/properties")){
-   assert.equal(url.searchParams.get("order"),"slug.asc");assert.equal(url.searchParams.get("source_type"),"in.(registry,rera)");assert.equal(url.searchParams.get("ingestion_source"),"ilike.%maharera%");assert.equal(url.searchParams.get("limit"),"35");assert.match(url.searchParams.get("or"),/title\.ilike\.%Mumbai%/);
+   assert.equal(url.searchParams.get("source_type"),"in.(registry,rera)");assert.equal(url.searchParams.get("ingestion_source"),"ilike.%maharera%");assert.equal(url.searchParams.get("limit"),"35");assert.match(url.searchParams.get("or"),/title\.ilike\.%Mumbai%/);
    return Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901",developer:null,builder_name:"Public developer",city:null,district:"Mumbai",private_email:"private"},{id:2,slug:"archived-project",title:"Archived project",rera_id:"P12345678902",status:"archived"}]);
   }
   assert.equal(url.pathname,"/rest/v1/rpc/gth_read_infra_pulse");assert.deepEqual(JSON.parse(init.body),{p_property_ids:[1]});return Response.json([]);

@@ -1,0 +1,13 @@
+/* Preserve the shared estate shell and legal links during the registry-only period. */
+body:has(.registry) header:has(nav[aria-label="Primary real estate navigation"]) :is(
+  nav[aria-label="Primary real estate navigation"],
+  a[href="/real-estate/post-property"],
+  a[href="/real-estate/profile"],
+  a[href="/real-estate/workspace"],
+  a[href="/real-estate/worldwide"],
+  button[aria-controls="estate-menu"]
+),
+body:has(.registry) footer nav[aria-label="Real estate footer"],
+body:has(.registry) footer div:has(> a[href="/real-estate"]) > p {
+  display: none;
+}

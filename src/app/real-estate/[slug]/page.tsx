@@ -17,14 +17,13 @@ import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 const readProperty = cache(async (slug: string) => {
     const property = validPropertySlug(slug) ? await readPublicProjectForPage(slug) : null
     if (!property) return null
-    const [units, publishedMedia, placement] = await Promise.all([
+    const [units, publishedMedia] = await Promise.all([
         supabase.from("property_inventory").select("id,project_id,listing_type,property_type,bedrooms,bathrooms,area_sqft,price_amount,currency,description,submitter_role,verified,published_at,media_urls,possession_status,area_basis")
             .eq("project_id",property.id).eq("status","published").order("published_at",{ascending:false}).limit(50).abortSignal(AbortSignal.timeout(5000)),
         getPublishedProjectMedia([Number(property.id)]),
-        supabase.from("gth_registry_projects").select("project_verified,featured_until").eq("id",property.id).abortSignal(AbortSignal.timeout(2500)).maybeSingle(),
     ])
     const inventory = units.error ? [] : units.data || []
-    return {...property,project_verified:placement.data?.project_verified===true,featured_until:placement.data?.featured_until,active_inventory_count:inventory.length,registry_only:inventory.length===0 && Boolean(property.rera_id),inventory,publishedMedia}
+    return {...property,active_inventory_count:inventory.length,registry_only:inventory.length===0 && Boolean(property.rera_id),inventory,publishedMedia}
 })
 type PageProps = { params: Promise<{ slug: string }> }
 

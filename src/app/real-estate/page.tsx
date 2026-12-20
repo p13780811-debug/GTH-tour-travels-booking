@@ -2,7 +2,6 @@
 
 import {MarketBar,ProjectTools} from "@/components/property/MarketTools"
 import PublicWebVitals from "@/components/partners/PublicWebVitals";
-import LeadModal from "@/components/property/LeadModal"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -229,10 +228,8 @@ export default function RealEstatePage() {
         window.dispatchEvent(new Event("gth-discovery-filters")); load(1)
     }
     const registryLocality = resultsLocalities.find(city => city.toLowerCase() === registryQuery.toLowerCase())
-    const [requirementOpen,setRequirementOpen]=useState(false)
-    const buyerRequirement = <Link href="#buyer-requirement" onClick={event=>{event.preventDefault();setRequirementOpen(true)}} className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link>
+    const buyerRequirement = <Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link>
     return <main className={`gth-container ${styles.page}`}>
-        {requirementOpen && <LeadModal property={null} initialIntent="pricing_enquiry" onClose={()=>setRequirementOpen(false)}/>}
       <PublicWebVitals/>
         <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
         <section aria-label="Property search workspace" className="gth-glass mt-3 rounded-2xl border border-[var(--border)] px-3 py-2.5 sm:px-4">

@@ -7,7 +7,7 @@ import { readApiJson } from "@/lib/api-response";
 import LoginModal from "@/components/real-estate/auth/LoginModal";
 
 type Claim = {
- id:string; plan_tier:string; claimant_id:string; project_id:number; rera_reference:string; claimant_role:string;
+ id:string; claimant_id:string; project_id:number; rera_reference:string; claimant_role:string;
  legal_name:string; organization_name:string|null; authority_reference:string; created_at:string; status:string;
 };
 type Media = {
@@ -94,7 +94,7 @@ export default function ProjectClaimReviewPage() {
     <button type="button" className="gth-btn mt-5" disabled={busy} onClick={()=>void load()}>Refresh private queue</button>
     <h2 className="text-xl font-bold mt-10">Project authorization — {queue.claims.length} pending</h2>
     <div className="grid gap-4 mt-4">{queue.claims.map(item=><article key={item.id} className="gth-glass rounded-2xl p-5">
-     <h3 className="font-bold">{item.rera_reference} · {item.plan_tier} · Project #{item.project_id}</h3>
+     <h3 className="font-bold">{item.rera_reference} · Project #{item.project_id}</h3>
      <p className="mt-2 text-sm">Name: {item.legal_name} · Role: {item.claimant_role} · Organization: {item.organization_name||"Not provided"}</p>
      <p className="text-sm mt-2 break-words">Authority evidence: {item.authority_reference}</p>
      <p className="text-xs mt-2 opacity-60">Submitted {new Date(item.created_at).toLocaleString()}</p>

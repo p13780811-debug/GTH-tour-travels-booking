@@ -22,8 +22,8 @@ export async function GET(req: Request) {
     return Response.json({error:"Registry data service is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-GTH-Upstream-Diag":diag}})
   }
   const pulses=await readInfraPulse(result.rows.slice(0,6).map(row=>Number(row.id)))
-  const items = result.rows.slice(0,6).map(({project_verified,featured_until,id,slug,title,rera_id,developer,builder_name,city,district,completion_date,last_verified_at,official_source_url}) => ({project_verified,featured_until,id,completion_date,last_verified_at,official_source_url:officialMahaReraUrl(official_source_url) || undefined,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer || builder_name,city:city || district}))
+  const items = result.rows.slice(0,6).map(({id,slug,title,rera_id,developer,builder_name,city,district,completion_date,last_verified_at,official_source_url}) => ({id,completion_date,last_verified_at,official_source_url:officialMahaReraUrl(official_source_url) || undefined,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer || builder_name,city:city || district}))
   const response=Response.json({items},{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})
-  const expiresAt=Math.min(Infinity,...items.flatMap(item=>item.featured_until?[Date.parse(item.featured_until)]:[]),...Object.values(pulses).flatMap(pulse=>pulse.notices.map(notice=>Date.parse(notice.deadline))))
+  const expiresAt=Math.min(Infinity,...Object.values(pulses).flatMap(pulse=>pulse.notices.map(notice=>Date.parse(notice.deadline))))
   return storePublicEdgeCache(req,response,expiresAt)
 }

@@ -1,5 +1,4 @@
 "use client";
-import PropertyPartners from "@/components/property/PropertyPartners"
 import {useState} from "react";
 import {affordabilityEstimate,ownershipEstimate,rentalYieldEstimate,yearlyAmortization,type OwnershipInputs} from "@/lib/real-estate/buyer-planning";
 import {downloadResearchText} from "@/lib/real-estate/browser-download";
@@ -23,9 +22,8 @@ export default function BuyerPlanningStudio(){
  const money=(n:number)=>new Intl.NumberFormat("en",{style:"currency",currency,maximumFractionDigits:0}).format(n);
  const fieldClass="mt-2 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)]";
  return <section id="buyer-planning-studio" aria-labelledby="buyer-planning-title" className="gth-glass mt-8 scroll-mt-24 rounded-3xl border border-[var(--border)] p-5 sm:p-8">
-  <p className="gold-text text-xs uppercase tracking-widest">Buyer decision tools</p><h2 id="buyer-planning-title" className="mt-3 text-2xl font-bold">Home Loan &amp; Affordability Options</h2>
+  <p className="gold-text text-xs uppercase tracking-widest">Buyer decision tools</p><h2 id="buyer-planning-title" className="mt-3 text-2xl font-bold">Plan the complete cost of your next property</h2>
   <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">Use your own figures in any supported currency. Currency changes the label only; amounts are never converted. Inputs stay in this page and are not sent to a lender.</p>
-  {currency==="INR" && <PropertyPartners surface="planning" />}
   <div role="group" aria-label="Buyer planning tools" className="mt-5 flex flex-wrap gap-2">{[["ownership","Total ownership cost"],["affordability","Affordability"],["yield","Rental scenario"]].map(([key,label])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>setView(key)} className={(view===key?"gth-btn-gold":"gth-btn")+" min-h-11 rounded-xl px-4 text-sm"}>{label}</button>)}</div>
   <div className="mt-6 grid gap-6 lg:grid-cols-2">
    <form aria-label="Your ownership assumptions" onSubmit={event=>event.preventDefault()} className="grid content-start gap-4 sm:grid-cols-2">

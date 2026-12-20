@@ -48,11 +48,6 @@ const required = [
   "AVIASALES_PARTNER_ID", "GEMINI_API_KEY", "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
 ];
-const propertyAffiliateNames = [
-  "NEXT_PUBLIC_HOME_LOAN_AFFILIATE_URL",
-  "NEXT_PUBLIC_PROPERTY_LEGAL_AFFILIATE_URL",
-  "NEXT_PUBLIC_HOME_INTERIORS_AFFILIATE_URL",
-];
 const optional = [
   "OPENAI_API_KEY", "NEXT_PUBLIC_SUPPORT_EMAIL", "NEXT_PUBLIC_TICKETNETWORK_AFFILIATE_URL",
   "TRAVELPAYOUTS_TOKEN", "GTH_HOPEGOO_AFFILIATE_URL",
@@ -60,7 +55,7 @@ const optional = [
   "GTH_APPROVED_PARTNER_OFFERS_JSON", "GTH_GETYOURGUIDE_AFFILIATE_URL", "GTH_WEGOTRIP_AFFILIATE_URL",
   "GTH_KKDAY_AFFILIATE_URL", "GTH_GOCITY_AFFILIATE_URL",
   "GTH_WELCOME_PICKUPS_AFFILIATE_URL", "GTH_GETTRANSFER_AFFILIATE_URL",
-  "GTH_BUSINESS_WHATSAPP_NUMBER", ...propertyAffiliateNames,
+  "GTH_BUSINESS_WHATSAPP_NUMBER", "NEXT_PUBLIC_HOME_LOAN_AFFILIATE_URL",
   "GOOGLE_PLACES_API_KEY", "GTH_GOOGLE_PLACES_ON_DEMAND_ENABLED",
   "GTH_GOOGLE_PLACES_DAILY_BUDGET", "GTH_RATE_LIMIT_NAMESPACE",
   "GTH_INGESTION_ENABLED", "SUPABASE_INGESTION_KEY", "GTH_INTERNAL_KEY",
@@ -150,9 +145,6 @@ async function main() {
   for (const name of recoveredNames) {
     if (!valid(process.env[name])) stop("Missing recovered GitHub secret: " + name);
     values[name] = process.env[name];
-  }
-  for (const name of propertyAffiliateNames) {
-    if (valid(process.env[name])) values[name] = process.env[name];
   }
   const unknown = Object.keys(values).filter(k => !allowed.has(k));
   const missing = required.filter(k => !valid(values[k]));

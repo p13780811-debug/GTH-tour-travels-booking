@@ -83,10 +83,8 @@ export async function nativePublicRead(request,env){
    operation="registry_native_query";
    const parsed=parseRegistryFilters({q:url.searchParams.get("q")||""});if(!parsed.ok)return null;
    const search=registryProjectSearch(parsed.filters.q);
-   const fields="id,slug,title,rera_id,developer,builder_name,city,district,status";
-   const filters={source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
-    rera_id:search.exactId?"eq."+search.exactId:"not.is.null",...(search.or?{or:"("+search.or+")"}:{}),limit:String(REGISTRY_PAGE_SIZE)};
-   const rows=await db("properties",{...filters,select:fields,order:"slug.asc"},undefined,{signal,onStatus});
+   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
+    rera_id:search.exactId?"eq."+search.exactId:"not.is.null",...(search.or?{or:"("+search.or+")"}:{}),order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal,onStatus});
    if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("registry_malformed_response");
    const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived").slice(0,6);
    const ids=[...new Set(selected.map(row=>Number(row.id)))].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b);
@@ -107,9 +105,9 @@ export async function nativePublicRead(request,env){
     if(snapshot)return diagnostic(snapshot,outcome);
     cacheable=false;
    }
-   const items=selected.map(({id,slug,title,rera_id,developer,builder_name,city,district,project_verified,featured_until})=>({id,project_verified,featured_until,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer||builder_name,city:city||district}));
+   const items=selected.map(({id,slug,title,rera_id,developer,builder_name,city,district})=>({id,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer||builder_name,city:city||district}));
    const response=reply({items},"no-store");
-   const result=cacheable?await store(response,Math.min(Infinity,...items.flatMap(item=>item.featured_until?[Date.parse(item.featured_until)]:[]),...Object.values(pulses).flatMap(p=>p.notices.map(n=>Date.parse(n.deadline))))):response;
+   const result=cacheable?await store(response,Math.min(Infinity,...Object.values(pulses).flatMap(p=>p.notices.map(n=>Date.parse(n.deadline))))):response;
    return diagnostic(result,outcome);
   }
   if(url.pathname==="/api/stadiums/concierge"){
