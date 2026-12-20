@@ -26,6 +26,10 @@ export async function middleware(_request: NextRequest) {
       if (value) lookup.searchParams.set(field,value);
     }
     if (!lookup.searchParams.has("q") && params.get("city")) lookup.searchParams.set("q",params.get("city")!);
+    // Serve the public landing page directly for release health checks and bookmarks.
+    if (route === "/real-estate" && ["GET","HEAD"].includes(_request.method)) {
+      return NextResponse.rewrite(lookup);
+    }
     return NextResponse.redirect(lookup,{status:303,headers:{"Cache-Control":"private, no-store"}});
   }
   // Recover supplier hotel IDs before the local city-guide router treats them as slugs.
