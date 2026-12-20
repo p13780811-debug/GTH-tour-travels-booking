@@ -13,7 +13,7 @@ test("core metadata has unique user-facing descriptions and matching OpenGraph c
   assert.ok(!seen.has(description),route); seen.add(description);
   if(route==="real-estate/layout"){
    // The protected estate layout has independent social metadata.
-   assert.match(block,/openGraph:[\s\S]*?description: "Global property discovery with transparent project records, reviewed inventory and verification status\."/);
+   assert.match(block,/openGraph:[\s\S]*?description: "Search Maharashtra project records and check current filings with MahaRERA\."/);
    continue;
   }
   assert.equal(block.match(/openGraph\s*:\s*\{[\s\S]*?description\s*:\s*"([^"]+)"/)?.[1],description,route);

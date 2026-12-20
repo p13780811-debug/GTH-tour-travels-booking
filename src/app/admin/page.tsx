@@ -1,4 +1,3 @@
-import PropertyRevenue from "@/components/admin/PropertyRevenue";
 export const dynamic="force-dynamic";
 import Link from "next/link";
 
@@ -13,7 +12,6 @@ export default function AdminPage() {
       <section className="gth-glass-ultra gth-stack mx-auto max-w-3xl rounded-[32px] p-6 md:p-8">
         <div className="gth-badge gth-badge-gold">Restricted Area</div>
         <h1 className="gth-title">Admin Portal</h1>
-        <PropertyRevenue />
         <p className="gth-sub">
           Administrative booking controls are disabled on the public build until
           authenticated admin authorization and database RLS policies are verified.

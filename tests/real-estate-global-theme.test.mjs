@@ -111,10 +111,13 @@ test('scoped Real Estate control styling uses existing global theme tokens and p
 });
 
 test('real estate header and footer provide direct routes to the three-pillar ecosystem',()=>{
- const {default:Header}=load('src/components/real-estate/EstateHeader.tsx',{'next/link':link,'next/navigation':{usePathname:()=>'/real-estate'},'@/components/brand/BrandVideo':{default:()=>null},'@/components/ThemeToggle':{default:()=>null}});
+ const {default:RegistryHeader,MarketplaceHeader:Header}=load('src/components/real-estate/EstateHeader.tsx',{'next/link':link,'next/navigation':{usePathname:()=>'/real-estate'},'@/components/brand/BrandVideo':{default:()=>null},'@/components/ThemeToggle':{default:()=>null}});
  const official=load('src/lib/social-links.ts');
  const socials=load('src/components/sections/OfficialSocialLinks.tsx',{'@/lib/social-links':official});
  const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'@/components/sections/OfficialSocialLinks':socials,'next/link':link});
+ const lookup=renderToStaticMarkup(React.createElement(RegistryHeader));
+ assert.match(lookup,/href="\/"/);
+ assert.doesNotMatch(lookup,/post-property|listing=|claim-project|workspace|tools/);
  for(const Component of [Header,Footer]){const html=renderToStaticMarkup(React.createElement(Component));for(const href of ['/','/travel','/tender'])assert.ok(html.includes(`href="${href}"`),`Missing platform route ${href}`);}
  const header=renderToStaticMarkup(React.createElement(Header));assert.match(header,/aria-label="GTH PRO platforms"/);assert.match(header,/aria-current="location"/);
  for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);

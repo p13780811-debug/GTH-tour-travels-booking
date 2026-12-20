@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import RealEstateFooter from "@/components/real-estate/RealEstateFooter"
 import styles from "@/components/real-estate/Listing.module.css"
 import { siteOrigin } from "@/lib/seo/site"
 
@@ -8,35 +7,28 @@ const isProduction = process.env.VERCEL_ENV === "production" &&
 
 export const metadata: Metadata = {
  metadataBase: new URL(siteOrigin()),
- title: { default: "Global property discovery | GTH PRO Real Estate", template: "%s" },
- description: "Explore global property markets, official project records and reviewed real-estate inventory with transparent source and verification status on GTH PRO.",
- keywords: [
-  "global real estate",
-  "international property",
-  "property investment",
-  "luxury real estate",
-  "verified property listings",
-  "MahaRERA projects",
-  "Dubai property",
-  "London property",
-  "Mumbai property",
- ],
+ title: {default:"MahaRERA Registry Search | GTH PRO",template:"%s"},
+ description: "Look up Maharashtra project registrations by name, developer or district and check the latest information directly with MahaRERA on its official portal.",
  robots: isProduction ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
- alternates: { canonical: "/real-estate" },
+ alternates: { canonical: "/real-estate/registry" },
  openGraph: {
-  title: "GTH PRO Global Real Estate",
-  description: "Global property discovery with transparent project records, reviewed inventory and verification status.",
-  url: "/real-estate",
+  title: "MahaRERA Registry Search | GTH PRO",
+  description: "Search Maharashtra project records and check current filings with MahaRERA.",
+  url: "/real-estate/registry",
   siteName: "GTH PRO",
   type: "website",
  },
  twitter: {
   card: "summary_large_image",
-  title: "GTH PRO Global Real Estate",
-  description: "Explore property markets, project records and reviewed inventory with source transparency.",
+  title: "MahaRERA Registry Search | GTH PRO",
+  description: "Search Maharashtra project records and check current filings with MahaRERA.",
  },
 }
 
 export default function RealEstateLayout({ children }: { children: React.ReactNode }) {
- return <div className={styles.estateScope}>{children}<RealEstateFooter /></div>
+ return <div className={styles.estateScope}>{children}<footer className="gth-container flex flex-wrap gap-5 border-t border-[var(--border)] py-6 text-sm">
+  <a href="/terms-and-conditions#property-information">Registry limitations</a>
+  <a href="/privacy-policy">Privacy policy</a>
+  <a href="/contact">Report a correction</a>
+ </footer></div>
 }

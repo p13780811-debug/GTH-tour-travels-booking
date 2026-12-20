@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 const divisions=[
  {title:"Travel discovery",Icon:Plane,href:"/travel",text:"Explore destinations, compare flights and stays, and find tours and transport for your trip."},
- {title:"Real estate",Icon:Building2,href:"/real-estate",text:"Browse property information, markets and project listings with clearly distinguished verification statuses."},
+ {title:"Real estate",Icon:Building2,href:"/real-estate",text:"Search recorded Maharashtra project registrations by district, developer or RERA number."},
  {title:"Tender intelligence",Icon:SearchCheck,href:"/tender",text:"Find public tender notices, review the original documents and prepare your bid."},
  {title:"Worldwide tickets and events",Icon:Ticket,href:"/tickets",text:"Explore stadiums, concerts, theatre and attractions, with venue guides and links to ticket sources."}
 ];
@@ -32,9 +32,9 @@ export default function AboutPage(){return <main className="min-h-screen bg-[var
 <section className="border-y border-[var(--border)] bg-[var(--card)]/50">
 <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
 <h2 className="text-2xl font-semibold">Research and planning tools</h2>
-<p className="mt-4 max-w-4xl text-sm leading-8 text-[var(--text-soft)]">Use property research and buyer calculators, review public tenders and plan bid documents, or find stadium and event guides before choosing where to book.</p>
+<p className="mt-4 max-w-4xl text-sm leading-8 text-[var(--text-soft)]">Search MahaRERA project records, review public tenders and plan bid documents, or find stadium and event guides before choosing where to book.</p>
 <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-<Link href="/real-estate/tools" className="text-[var(--gold)] underline">Buyer planning tools <ArrowRight size={15} className="inline"/></Link>
+<Link href="/real-estate/registry" className="text-[var(--gold)] underline">MahaRERA search <ArrowRight size={15} className="inline"/></Link>
 <Link href="/tender/services" className="text-[var(--gold)] underline">Tender services <ArrowRight size={15} className="inline"/></Link>
 <Link href="/tickets" className="text-[var(--gold)] underline">Ticket research <ArrowRight size={15} className="inline"/></Link>
 <Link href="/system" className="text-[var(--gold)] underline">How GTH PRO works <ArrowRight size={15} className="inline"/></Link>

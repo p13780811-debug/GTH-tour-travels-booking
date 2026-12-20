@@ -50,8 +50,8 @@ test("native mobility uses bounded anonymous catalog reads and filters expired c
 test("native registry keeps source filters, anonymous projection, and bounded pulse lookup",async()=>{
  const run=make(async(input,init)=>{
   const url=new URL(input);
-  if(url.pathname.endsWith("/gth_registry_projects")){
-   assert.equal(url.searchParams.get("order"),"featured_until.desc.nullslast,slug.asc");assert.equal(url.searchParams.get("source_type"),"in.(registry,rera)");assert.equal(url.searchParams.get("ingestion_source"),"ilike.%maharera%");assert.equal(url.searchParams.get("limit"),"35");assert.match(url.searchParams.get("or"),/title\.ilike\.%Mumbai%/);
+  if(url.pathname.endsWith("/properties")){
+   assert.equal(url.searchParams.get("order"),"slug.asc");assert.equal(url.searchParams.get("source_type"),"in.(registry,rera)");assert.equal(url.searchParams.get("ingestion_source"),"ilike.%maharera%");assert.equal(url.searchParams.get("limit"),"35");assert.match(url.searchParams.get("or"),/title\.ilike\.%Mumbai%/);
    return Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901",developer:null,builder_name:"Public developer",city:null,district:"Mumbai",private_email:"private"},{id:2,slug:"archived-project",title:"Archived project",rera_id:"P12345678902",status:"archived"}]);
   }
   assert.equal(url.pathname,"/rest/v1/rpc/gth_read_infra_pulse");assert.deepEqual(JSON.parse(init.body),{p_property_ids:[1]});return Response.json([]);
@@ -130,7 +130,7 @@ test("registry native malformed JSON/shape and HTTP errors are distinguishable w
  }
 });
 test("registry native pulse failure preserves verified projects without caching degraded results",async()=>{
- const fetcher=async(input)=>new URL(input).pathname.endsWith("/gth_registry_projects")?Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901"}]):new Response("private",{status:503});
+ const fetcher=async(input)=>new URL(input).pathname.endsWith("/properties")?Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901"}]):new Response("private",{status:503});
  let stored=0;
  const run=load("scripts/cloudflare-native-public-reads.mjs",{...deps,"../src/lib/security/public-edge-cache.ts":{...deps["../src/lib/security/public-edge-cache.ts"],storePublicEdgeCache:async(_r,v)=>{stored++;return v}}},{fetch:fetcher,atob,Headers,crypto:webcrypto}).nativePublicRead;
  const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),env);
@@ -157,7 +157,7 @@ test("native registry exact IDs and district alias match before the limited read
  for(const q of ["pm1234567890123","Raigad"]){
   const native=make(async input=>{
    const url=new URL(input);
-   if(url.pathname.endsWith("/gth_registry_projects")){
+   if(url.pathname.endsWith("/properties")){
     if(q==="Raigad")assert.match(url.searchParams.get("or"),/district\.ilike\.Raigad,district\.ilike\.Raigarh/);
     else{
      assert.equal(url.searchParams.get("rera_id"),"eq.PM1234567890123");
@@ -179,7 +179,7 @@ test("native locality chips put the same geography in the database query as Next
  for(const q of ["Thane","Dombivli","Palava","Panvel","Navi Mumbai"]){
   const native=make(async input=>{
    const url=new URL(input);
-   assert.equal(url.pathname,"/rest/v1/gth_registry_projects");
+   assert.equal(url.pathname,"/rest/v1/properties");
    assert.equal(url.searchParams.get("or"),"("+search.registryProjectSearch(q).or+")");
    assert.equal(url.searchParams.get("limit"),String(search.REGISTRY_PAGE_SIZE));
    return Response.json([]);

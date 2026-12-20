@@ -21,6 +21,13 @@ const platformLinks = [
 const desktopLink = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--text)] aria-[current=page]:bg-[var(--bg-soft)] aria-[current=page]:text-[var(--text)]"
 const platformLink = "flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--text)] aria-[current=location]:border-[var(--gold)] aria-[current=location]:bg-[var(--bg-soft)] aria-[current=location]:text-[var(--text)] min-[1280px]:justify-center"
 export default function EstateHeader() {
+ return <header className="gth-container flex items-center justify-between gap-3 border-b border-[var(--border)] py-4">
+  <Link href="/" className="font-bold">GTH PRO Global</Link>
+  <ThemeToggle />
+ </header>
+}
+
+export function MarketplaceHeader() {
  const pathname = usePathname()
  const [open,setOpen] = useState(false)
  const toggle = useRef<HTMLButtonElement>(null)

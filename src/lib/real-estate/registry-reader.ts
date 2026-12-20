@@ -10,12 +10,11 @@ class RegistryReadFailure extends Error {
  constructor(readonly diagnostic:RegistryFailureDiag){super("registry_public_query_failed");this.name="RegistryReadFailure";}
 }
 const safeStatus=(status:unknown):number|null=>typeof status==="number"&&Number.isInteger(status)&&status>=100&&status<=599?status:null;
-function registryQuery(legacy=false){
+function registryQuery(){
  const db=createAnonymousPublicClient();
  if(!db)throw new RegistryReadFailure({category:"configuration",status:null});
  const fields="slug,title,rera_id,developer,builder_name,city,district,completion_date,registration_date,official_source_url,status,source_type,ingestion_source,last_verified_at,id" as const;
- const query=legacy ? db.from("properties").select(fields)
-  : db.from("gth_registry_projects").select(`${fields},project_verified,featured_until` as const);
+ const query=db.from("properties").select(fields);
  return query
   .in("source_type",["registry","rera"]).ilike("ingestion_source","%maharera%").not("rera_id","is",null);
 }
@@ -23,13 +22,12 @@ const valid=(row:RegistryRecord)=>validPropertySlug(row.slug)&&typeof row.title=
 /** Short retries share one deadline. An expired request never starts a second database read. */
 const registryShield=createPublicReadShield({deadlineMs:5000});
 const comparisonShield=createPublicReadShield({deadlineMs:3000});
-async function publicRead(query:(legacy:boolean)=>ReturnType<typeof registryQuery>,deadline=5000){
+async function publicRead(build:()=>ReturnType<typeof registryQuery>,deadline=5000){
  const guard=deadline===3000?comparisonShield:registryShield;
  let diagnostic:RegistryFailureDiag|undefined;
  try{return await guard.run(async signal=>{
  try{
- let legacy=false;
- const build=()=>query(legacy);
+
  let last:RegistryFailureDiag={category:"network_or_runtime",status:null};
  for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
   try{
@@ -37,7 +35,7 @@ async function publicRead(query:(legacy:boolean)=>ReturnType<typeof registryQuer
    const upstream=safeStatus(status);
    if(signal.aborted)throw new RegistryReadFailure({category:"timeout",status:upstream});
    if(error||!Array.isArray(data)||data.some(row=>!row||typeof row!=="object"||Array.isArray(row))){
-    if(attempt===0 && error?.code==="PGRST205"){legacy=true;continue;}
+
     const timeout=!!error&&(["57014","PGRST000","PGRST001","PGRST002","PGRST003"].includes(error.code||"")||/timeout|aborted/i.test(error.message||""));
     const network=!!error&&/fetch failed|network/i.test(error.message||"");
     last={category:timeout?"upstream_timeout":upstream!==null&&(upstream<200||upstream>=300)?"http_error":error?"network_or_runtime":"malformed_response",status:upstream};
@@ -58,8 +56,8 @@ async function publicRead(query:(legacy:boolean)=>ReturnType<typeof registryQuer
  });}catch(cause){throw new RegistryReadFailure(diagnostic??{category:cause instanceof PublicReadShieldError&&cause.category==="circuit_open"?"circuit_open":cause instanceof PublicReadShieldError&&cause.category==="deadline"?"timeout":"network_or_runtime",status:null});}
 }
 async function readRegistryUncached(f:RegistryFilters){
- const data=await publicRead(legacy=>{
-  let request=registryQuery(legacy);
+ const data=await publicRead(()=>{
+  let request=registryQuery();
   const project=registryProjectSearch(f.q);
   if(project.exactId)request=request.eq("rera_id",project.exactId);
   const developer=f.developer?`developer.ilike.%${f.developer}%,builder_name.ilike.%${f.developer}%`:"";
@@ -68,21 +66,20 @@ async function readRegistryUncached(f:RegistryFilters){
   if(groups.length)request=request.or(groups.length===1?groups[0]:`and(${groups.map(g=>`or(${g})`).join(",")})`);
   if(f.district&&!district.length)request=request.ilike("district",`%${f.district}%`);
   if(f.year)request=request.gte("completion_date",`${f.year}-01-01`).lt("completion_date",`${Number(f.year)+1}-01-01`);
-  if(!legacy)request=request.order("featured_until",{ascending:false,nullsFirst:false});
   if(f.sort!=="name")request=request.order(f.sort==="registered_newest"?"registration_date":"completion_date",{ascending:f.sort==="completion_earliest",nullsFirst:false});
   // Keep the original slug order for the default directory and a stable tiebreaker.
   return request.order("slug",{ascending:true}).range((f.page-1)*REGISTRY_PAGE_SIZE,f.page*REGISTRY_PAGE_SIZE-1);
  });
  return {rows:data.filter(valid),hasNext:data.length===REGISTRY_PAGE_SIZE};
 }
-const cachedRegistry=unstable_cache(readRegistryUncached,["gth-public-maharera-registry-v5"],{revalidate:300,tags:["gth-public-maharera-registry"]});
+const cachedRegistry=unstable_cache(readRegistryUncached,["gth-public-maharera-registry-v6"],{revalidate:300,tags:["gth-public-maharera-registry"]});
 export async function readRegistryRecords(f:RegistryFilters):Promise<{rows:RegistryRecord[];hasNext:boolean;error:boolean;diagnostic?:RegistryFailureDiag}>{
  const parsed=parseRegistryFilters({...f,page:String(f.page)});
  if(!parsed.ok)return {rows:[],error:true,hasNext:false,diagnostic:{category:"invalid_filters",status:null}};
  try{return {...await cachedRegistry(parsed.filters),error:false};}catch(cause){return {rows:[],error:true,hasNext:false,diagnostic:cause instanceof RegistryReadFailure?cause.diagnostic:{category:"cache_or_runtime",status:null}};}
 }
 const cachedComparison=unstable_cache(async(slugs:string[])=>{
- const rows=(await publicRead(legacy=>registryQuery(legacy).in("slug",slugs).limit(3),3000)).filter(valid);
+ const rows=(await publicRead(()=>registryQuery().in("slug",slugs).limit(3),3000)).filter(valid);
  return slugs.flatMap(slug=>rows.find(row=>row.slug===slug)||[]);
 },["gth-public-registry-comparison-v2"],{revalidate:300,tags:["gth-public-maharera-registry"]});
 export async function readRegistryComparison(slugs:readonly string[]):Promise<{rows:RegistryRecord[];error:boolean}>{

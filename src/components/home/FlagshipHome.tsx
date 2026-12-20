@@ -16,7 +16,7 @@ import HomeCapabilityProof from "./HomeCapabilityProof";
 import ThemeToggle from "@/components/ThemeToggle";
 import OfficialSocialLinks from "@/components/sections/OfficialSocialLinks";
 import Link from "next/link";
-import { ArrowUpRight, Building2, ChartNoAxesCombined, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
+import { ArrowUpRight, Building2, Database, FileSearch, Globe2, Hotel, MapPinned, Plane, Ticket, Search, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
 import styles from "./FlagshipHome.module.css";
 
 const pillars = [
@@ -27,13 +27,10 @@ const pillars = [
     alt: "Luxury property architecture at sunset",
     href: "/real-estate",
     eyebrow: "Buy · Sell · Discover",
-    description: "Global property intelligence",
+    description: "MahaRERA project records",
     Icon: Building2,
     links: [
-      { label: "Explore Properties", href: "/real-estate", Icon: Building2 },
-      { label: "Global Markets", href: "/real-estate", Icon: Globe2 },
-      { label: "Property Tools", href: "/real-estate/tools", Icon: ChartNoAxesCombined },
-      { label: "List a Property", href: "/real-estate/post-property", Icon: ShieldCheck },
+      { label: "Search MahaRERA", href: "/real-estate/registry", Icon: Building2 },
     ],
   },
   {

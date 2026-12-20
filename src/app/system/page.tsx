@@ -19,11 +19,9 @@ const platforms = [
   {
     name: "Real Estate",
     Icon: Building2,
-    description: "Explore property markets, distinguish public project registry records from reviewed marketplace listings, and use buyer planning tools. Listing, ownership and title status require separate verification.",
+    description: "Look up Maharashtra project registrations and check the latest filings directly with MahaRERA.",
     links: [
-      { name: "Explore properties", href: "/real-estate" },
       { name: "Project registry", href: "/real-estate/registry" },
-      { name: "Buyer tools", href: "/real-estate/tools" }
     ]
   },
   {

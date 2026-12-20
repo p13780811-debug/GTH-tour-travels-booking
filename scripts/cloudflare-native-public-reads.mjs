@@ -86,10 +86,7 @@ export async function nativePublicRead(request,env){
    const fields="id,slug,title,rera_id,developer,builder_name,city,district,status";
    const filters={source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
     rera_id:search.exactId?"eq."+search.exactId:"not.is.null",...(search.or?{or:"("+search.or+")"}:{}),limit:String(REGISTRY_PAGE_SIZE)};
-   const rows=await db("gth_registry_projects",{...filters,select:fields+",project_verified,featured_until",order:"featured_until.desc.nullslast,slug.asc"},undefined,{signal,onStatus}).catch(error=>{
-    if(upstreamStatus!==404)throw error;
-    return db("properties",{...filters,select:fields,order:"slug.asc"},undefined,{signal,onStatus});
-   });
+   const rows=await db("properties",{...filters,select:fields,order:"slug.asc"},undefined,{signal,onStatus});
    if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("registry_malformed_response");
    const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived").slice(0,6);
    const ids=[...new Set(selected.map(row=>Number(row.id)))].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b);

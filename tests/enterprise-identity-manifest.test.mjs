@@ -68,12 +68,12 @@ test("one factual Organization and WebSite graph accurately describes four audit
   assert.doesNotMatch(org.description,/million|inventory|handoff|supplier-operated/i);
   assert.doesNotMatch(JSON.stringify(data),/21,700|21k hotels/i);
   assert.match(JSON.stringify(data),/eligibility self-assessment/i);
-  assert.match(JSON.stringify(data),/mortgage|affordability/i);
+  assert.match(JSON.stringify(data),/MahaRERA/i);
   assert.equal(site.publisher["@id"],org["@id"]);
   assert.equal(org.email,"official@gthproglobal.com");
   assert.equal(org.hasOfferCatalog.itemListElement.length,4);
   const items=org.hasOfferCatalog.itemListElement;
-  for(const route of ["/travel","/real-estate","/tender","/tickets"]){
+  for(const route of ["/travel","/real-estate/registry","/tender","/tickets"]){
     assert.ok(items.some(s=>s.url==="https://www.gthproglobal.com"+route),route);
   }
   assert.ok(site.hasPart.some(s=>s.url==="https://www.gthproglobal.com/gth-ecosystem-manifest"));

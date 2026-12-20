@@ -48,7 +48,7 @@ export default async function BlogPage({params}:Props){
   const seenImages=new Set([blog.image,pexelsPhoto?.src||blog.image]);
   const relatedCards=more.map(item=>{const showImage=!seenImages.has(item.image);seenImages.add(item.image);return {item,showImage};});
   const pillar=ecosystemGuide?.pillar||"Travel";
-  const hubHref=pillar==="Tenders"?"/knowledge/tenders":pillar==="Real Estate"?"/real-estate/guides":"/blog";
+  const hubHref=pillar==="Tenders"?"/knowledge/tenders":pillar==="Real Estate"?"/real-estate/registry":"/blog";
   const minutes=Math.max(2,Math.ceil(blog.content.trim().split(/\s+/).length/190));
   const articleData={
     "@context":"https://schema.org","@type": "BlogPosting",
@@ -68,7 +68,7 @@ export default async function BlogPage({params}:Props){
     ],
   };
   const researchLinks=pillar==="Real Estate"?
-    [{href:"/real-estate",label:"Property explorer"},{href:"/real-estate/registry",label:"Project registry"},{href:"/real-estate/tools",label:"Property tools"},{href:hubHref,label:"Property guides"}]:
+    [{href:"/real-estate/registry",label:"MahaRERA project registry"}]:
     pillar==="Tenders"?
     [{href:"/tender",label:"Tender discovery"},{href:"/tender/coverage",label:"Source coverage"},{href:hubHref,label:"Tender guides"},{href:"/tender/services",label:"Tender assistance"}]:
     [{href:"/flights",label:"Flights"},{href:"/hotels",label:"Hotels"},{href:"/activities",label:"Activities"},{href:"/tickets",label:"Tickets"},{href:"/destinations",label:"Destinations"}];
