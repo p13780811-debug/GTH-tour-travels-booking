@@ -29,7 +29,9 @@ test("external outage is never a rollback trigger; genuine version-specific regr
 });
 
 test("exact operational scripts do not force a Worker rebuild, unknown executable files stay protected",()=>{
- const paths=["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"];
+ const paths=["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py",
+ "scripts/run-maharera-manual-pilot.py",
+ "data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv"];
  assert.equal(classifyRelease(paths),"none");
  assert.doesNotThrow(()=>assertReleaseBaseline({source:a,version:"12345678-1234-1234-1234-123456789abc"},paths));
  assert.equal(classifyRelease([...paths,"public/images/city.webp"]),"protected");
@@ -85,4 +87,11 @@ test("PR309 recovery allows exact release-control files only",()=>{
  assert.doesNotThrow(()=>assertPr309Recovery({current,candidate,paths}));
  assert.throws(()=>assertPr309Recovery({current,candidate,paths:[...paths,"src/app/page.tsx"]}));
  assert.throws(()=>assertPr309Recovery({current:{...current,parents:[{sha:b}]},candidate,paths}));
+});
+
+test("the manual registry pilot cannot exempt other data or Worker changes",()=>{
+ const pilot=["scripts/run-maharera-manual-pilot.py","data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv"];
+ assert.equal(classifyRelease([...pilot,"tests/test_maharera_manual_pilot.py",".github/workflows/gth-maharera-import.yml"]),"none");
+ for(const path of ["data/maharera/pilots/other.csv","scripts/run-maharera.py","src/middleware.ts","supabase/migrations/next.sql"])
+  assert.equal(classifyRelease([...pilot,path]),"protected");
 });
