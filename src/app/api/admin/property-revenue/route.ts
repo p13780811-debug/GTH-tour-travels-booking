@@ -2,7 +2,7 @@ import { authenticatedStorage } from "@/lib/security/auth";
 import { readJson, RequestError, requestError } from "@/lib/security/request";
 import { propertyLeadWriter } from "@/lib/real-estate/lead-server";
 import { BUDGET_CHOICES } from "@/lib/real-estate/buyer-leads";
-import { csvFields, stages, validatePlan } from "@/lib/real-estate/revenue";
+import { csvFields, stages, validatePlan } from "@/lib/admin/property-revenue";
 const headers = { "Cache-Control": "private, no-store" };
 async function admin(req: Request) {
   const { user } = await authenticatedStorage(req);

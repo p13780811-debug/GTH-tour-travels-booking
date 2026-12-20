@@ -1,5 +1,5 @@
 "use client";
-import ProjectCallbacks from "@/components/real-estate/ProjectCallbacks";
+import ProjectCallbacks from "./ProjectCallbacks";
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";

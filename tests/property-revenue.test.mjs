@@ -18,14 +18,14 @@ function load(file, deps = {}) {
   return exports;
 }
 const buyer = load("lib/real-estate/buyer-leads");
-const revenue = load("lib/real-estate/revenue");
+const revenue = load("lib/admin/property-revenue");
 const validators = load("lib/security/validators");
 const request = load("lib/security/request", { "./validators": validators });
 const shared = {
   "@/lib/security/validators": validators,
   "@/lib/security/request": request,
   "@/lib/real-estate/buyer-leads": buyer,
-  "@/lib/real-estate/revenue": revenue,
+  "@/lib/admin/property-revenue": revenue,
   "@/lib/security/rate-limit": { enforceRateLimit: async () => {} },
 };
 const post = (body, method = "POST") =>

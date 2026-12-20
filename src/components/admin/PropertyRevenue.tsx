@@ -9,7 +9,7 @@ import {
   billing,
   type Lead,
   type Plan,
-} from "@/lib/real-estate/revenue";
+} from "@/lib/admin/property-revenue";
 import ClaimReview from "@/app/real-estate/claims-review/page";
 import LoginModal from "@/components/real-estate/auth/LoginModal";
 const field =
