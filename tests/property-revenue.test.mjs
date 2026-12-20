@@ -169,3 +169,41 @@ test("featured plan needs an invoice, verification, active billing and valid IST
     assert.equal(check({}, tier), null);
   assert.equal(revenue.csvCell(' =2+"a"'), '"\' =2+""a"""');
 });
+
+test("buyer tools and project pages keep useful destinations without campaigns", () => {
+  const emi = load("lib/real-estate/emi");
+  const { propertyPartners } = load("lib/partners/property", {
+    "../real-estate/emi": emi,
+  });
+  const keys = [
+    "NEXT_PUBLIC_HOME_LOAN_AFFILIATE_URL",
+    "NEXT_PUBLIC_PROPERTY_LEGAL_AFFILIATE_URL",
+    "NEXT_PUBLIC_HOME_INTERIORS_AFFILIATE_URL",
+  ];
+  const previous = keys.map(key => process.env[key]);
+  try {
+    for (const key of keys) delete process.env[key];
+    for (const surface of ["project", "planning"]) {
+      const [loan, stamp, interiors] = propertyPartners(surface);
+      assert.equal(loan.href, "https://homeloans.hdfc.bank.in/home-loan-eligibility-calculator");
+      assert.equal(stamp.href, "https://www.kotak.bank.in/en/personal-banking/loans/home-loan/stamp-duty-calculator.html");
+      assert.equal(loan.sponsored || stamp.sponsored, false);
+      assert.equal(interiors.sponsored, true);
+      assert.equal(interiors.href, "https://linksredirect.com/?cid=338705&source=linkkit&url=https%3A%2F%2Fwww.pepperfry.com%2F");
+    }
+    process.env[keys[0]] = "javascript:alert(1)";
+    process.env[keys[1]] = "https://clnk.in/example?ref=keep";
+    process.env[keys[2]] = "https://example.org/interiors?subId1=existing";
+    const [loan, stamp, interiors] = propertyPartners("planning");
+    assert.equal(loan.sponsored, false);
+    assert.equal(new URL(stamp.href).searchParams.get("ref"), "keep");
+    assert.equal(new URL(stamp.href).searchParams.get("subid"), "gth_planning_legal");
+    assert.equal(new URL(interiors.href).searchParams.get("subId1"), "existing");
+    assert.equal(new URL(interiors.href).searchParams.get("utm_content"), "planning");
+  } finally {
+    keys.forEach((key, index) => {
+      if (previous[index] === undefined) delete process.env[key];
+      else process.env[key] = previous[index];
+    });
+  }
+});

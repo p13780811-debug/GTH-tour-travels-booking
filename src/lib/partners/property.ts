@@ -1,5 +1,24 @@
 import { homeLoanReferral } from "../real-estate/emi";
 
+// Direct calculators are independent resources, not paid placements.
+const defaults = {
+  loan: {
+    label: "Home Loan Eligibility · HDFC Bank",
+    href: "https://homeloans.hdfc.bank.in/home-loan-eligibility-calculator",
+    sponsored: false,
+  },
+  legal: {
+    label: "Stamp Duty Calculator · Kotak",
+    href: "https://www.kotak.bank.in/en/personal-banking/loans/home-loan/stamp-duty-calculator.html",
+    sponsored: false,
+  },
+  interiors: {
+    label: "Home Interiors · Pepperfry",
+    href: "https://linksredirect.com/?cid=338705&source=linkkit&url=https%3A%2F%2Fwww.pepperfry.com%2F",
+    sponsored: true,
+  },
+};
+
 // Public campaign URLs only. Keep original network attribution and never send buyer input.
 export function propertyPartners(surface: "project" | "planning") {
   const campaigns = [
@@ -19,10 +38,13 @@ export function propertyPartners(surface: "project" | "planning") {
       "interiors",
     ],
   ] as const;
-  return campaigns.flatMap(([label, configured, id]) => {
+  return campaigns.map(([label, configured, id]) => {
     const safe = homeLoanReferral(configured);
-    if (!safe) return [];
+    if (!safe) return defaults[id];
     const link = new URL(safe);
+    // LinkKit already encodes the destination and publisher attribution.
+    if (link.hostname === "linksredirect.com")
+      return { label, href: safe, sponsored: true };
     const tracking = /(^|\.)(cuelinks\.com|clnk\.in)$/i.test(link.hostname)
       ? "subid"
       : "subId1";
@@ -35,6 +57,6 @@ export function propertyPartners(surface: "project" | "planning") {
     };
     for (const [key, value] of Object.entries(tags))
       if (!link.searchParams.has(key)) link.searchParams.set(key, value);
-    return [{ label, href: link.toString() }];
+    return { label, href: link.toString(), sponsored: true };
   });
 }
