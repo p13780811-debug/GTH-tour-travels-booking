@@ -1,5 +1,31 @@
 begin;
 set local lock_timeout='4s';
+do $$
+declare
+ missing_columns text;
+begin
+ select string_agg(format('public.%I.%I', required.table_name, required.column_name), ', ' order by required.table_name, required.column_name)
+ into missing_columns
+ from (
+   select baseline.table_name, needed.column_name
+   from (values
+     ('properties', array['id','slug','title','rera_id','developer','builder_name','city','district','completion_date',
+       'registration_date','official_source_url','status','source_type','ingestion_source','last_verified_at','location','taluka','pin_code','locality']),
+     ('leads', array['id','property_id','phone','source','status','consent_at']),
+     ('property_leads', array['id','property_id','project_name','full_name','phone','email','preferred_unit',
+       'budget_range','intent_type','request_id','legacy_lead_id','status','created_at']),
+     ('property_project_claims', array['id','project_id','status','rera_reference'])
+   ) as baseline(table_name, column_names)
+   cross join lateral unnest(baseline.column_names) as needed(column_name)
+ ) as required
+ where not exists (
+   select 1 from information_schema.columns c
+   where c.table_schema='public' and c.table_name=required.table_name and c.column_name=required.column_name
+ );
+ if missing_columns is not null then
+   raise exception 'Property revenue migration: missing baseline columns: %', missing_columns;
+ end if;
+end $$;
 alter table public.property_leads enable row level security;
 alter table public.property_project_claims enable row level security;
 revoke all on public.property_leads, public.property_project_claims from public, anon;
@@ -106,7 +132,12 @@ do $$ begin
  if exists(select 1 from pg_class where oid in ('public.property_leads'::regclass,'public.property_project_claims'::regclass) and not relrowsecurity)
  or has_any_column_privilege('anon','public.property_leads','SELECT,INSERT')
  or has_any_column_privilege('authenticated','public.property_leads','INSERT')
- or has_column_privilege('authenticated','public.property_project_claims','billing_status','INSERT,UPDATE')
+ or has_table_privilege('authenticated','public.property_leads','DELETE')
+ or exists (
+   select 1 from unnest(array['billing_status','project_verified','featured_until','invoice_reference','status']) as sensitive(column_name)
+   where has_column_privilege('authenticated','public.property_project_claims',sensitive.column_name,'INSERT,UPDATE')
+ )
+ or has_column_privilege('authenticated','public.property_project_claims','plan_tier','UPDATE')
  then raise exception 'Unexpected revenue privileges'; end if;
 end $$;
 commit;
