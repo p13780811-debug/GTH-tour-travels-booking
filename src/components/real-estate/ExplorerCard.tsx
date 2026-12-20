@@ -49,7 +49,7 @@ export default function ExplorerCard({ property: p, selected, compareFull, onCom
       <InfraPulsePanel propertyId={Number(p.id)} pulse={p.infraPulse} currency={currency} compact/>
       <ViralCardGenerator kind="property" title={p.title} subtitle={[p.city,p.country].filter(Boolean).join(" · ")} price={converted||undefined} path={url}/>
       <HidePropertyButton slug={p.slug} title={p.title} />
-      <PropertyLeadActions property={{ id: Number(p.id), title: p.title, slug: p.slug, rera_id: p.rera_id }} compact />
+      {(!(registry || p.rera_id) || Number(p.active_inventory_count) > 0) && <PropertyLeadActions inventoryKnown property={{ id: Number(p.id), title: p.title, slug: p.slug, rera_id: p.rera_id }} compact />}
     </div>
   </article>
 }
