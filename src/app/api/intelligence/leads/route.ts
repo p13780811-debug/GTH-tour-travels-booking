@@ -10,6 +10,7 @@ export async function POST(req:Request){
  try{
   const origin=req.headers.get("origin");if((origin&&origin!==new URL(req.url).origin)||req.headers.get("sec-fetch-site")==="cross-site")throw new RequestError("Use this site's enquiry form.",403);
   let input;try{input=validateIntelligenceLead(await readJson(req,6000));}catch(error){if(error instanceof RequestError)throw error;throw new RequestError("Review contact details and consent.",400);}
+  if(input.services.includes("investor_dossier") || input.services.includes("property_research"))throw new RequestError("Property enquiries are paused.",404);
   await enforceRateLimit(req,"enquiries");
   const db=propertyLeadWriter(),fingerprint=createHash("sha256").update(JSON.stringify(input)).digest("hex");
   const lookup=()=>db.from("gth_intelligence_leads").select("payload_hash,whatsapp_message").eq("request_id",input.requestId).abortSignal(AbortSignal.timeout(5000)).maybeSingle();

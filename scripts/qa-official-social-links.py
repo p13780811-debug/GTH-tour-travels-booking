@@ -125,7 +125,9 @@ with sync_playwright() as p:
                         "shadow":"none", "backdrop":"none", "webkitBackdrop":"none",
                         "borders":["0px"] * 4}, (path, width, mode, style)
                     assert nav.locator("h2").count() == 5
-                    assert nav.locator("a").count() == 35
+                    assert nav.locator("a").count() == 32
+                    estate = nav.locator('a[href^="/real-estate"]')
+                    assert estate.count() == 1 and estate.get_attribute("href") == "/real-estate/registry"
                     for link in nav.locator("a").all():
                         assert link.is_visible() and link.get_attribute("href")
                         box = link.bounding_box()

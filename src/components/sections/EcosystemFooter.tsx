@@ -10,8 +10,7 @@ const columns = [
     ["Airport Transfers","/transfers"], ["Car Rentals","/cars"], ["Bus","/bus"], ["Rail","/train"], ["Ferries","/ferry"], ["Cruises","/cruises"]
   ] },
   { heading: "Real Estate", links: [
-    ["Property Marketplace","/real-estate"], ["Explore Properties","/real-estate#property-search"],
-    ["Submit Listing","/real-estate/post-property"], ["Property Tools","/real-estate/tools"],
+    ["MahaRERA project search","/real-estate/registry"],
   ] },
   { heading: "Tenders & Intelligence", links: [
     ["Tender Gateway","/tender"], ["Tender Readiness","/tender#readiness"],
@@ -27,7 +26,7 @@ const columns = [
     ["Privacy Policy","/privacy-policy"], ["Terms & Conditions","/terms-and-conditions"],
     ["Refund Policy","/refund-policy"], ["Affiliate Disclosure","/affiliate-disclosure"],
     ["Business Partners","/partners"],
-    ["Partner & Developer Applications","/partners/apply"],
+    ["Partner Applications","/partners/apply"],
   ] },
 ] as const;
 

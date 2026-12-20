@@ -22,9 +22,9 @@ export default function SiteIdentitySchema() {
     },
     {
       name: "Global Real Estate Research, Buyer Intelligence and B2B Leads",
-      type: "Global property registry references, market intelligence, buyer financial planning, ownership workflows and property enquiries",
-      description: "Explore property records, compare markets and localities, and use mortgage, affordability and rental planning tools. Registry records are separate from verified sale listings.",
-      path: "/real-estate",
+      type: "Maharashtra project registration search",
+      description: "Search MahaRERA records by project, registration number, developer or district.",
+      path: "/real-estate/registry",
     },
     {
       name: "Public Tender Intelligence, Eligibility and Bid Preparation",
@@ -54,9 +54,6 @@ export default function SiteIdentitySchema() {
     { name: "Worldwide destinations", path: "/destinations" },
     { name: "Real estate discovery", path: "/real-estate" },
     { name: "Public project registry", path: "/real-estate/registry" },
-    { name: "Property buyer planning tools", path: "/real-estate/tools" },
-    { name: "Source-backed property market intelligence", path: "/real-estate/market-intelligence" },
-    { name: "Property submissions for review", path: "/real-estate/post-property" },
     { name: "Public tender discovery", path: "/tender" },
     { name: "Tender preparation services", path: "/tender/services" },
     { name: "Tender eligibility and application assistant", path: "/tender/assistant" },
@@ -85,7 +82,7 @@ export default function SiteIdentitySchema() {
         knowsAbout: [
           "Flight and hotel comparison, destination guides and trip planning",
           "Cruises, tours, activities, trains, buses, ferries and airport transfers",
-          "Property registry discovery, developer/broker onboarding, comparative market evidence, affordability and mortgage calculations, buyer CRM and direct B2B enquiries",
+          "Independent MahaRERA project registration search and official portal lookup",
           "Source-backed public tenders, deadline awareness, eligibility self-assessment, bid preparation, document and pre-bid planning",
           "GTH Event Concierge: worldwide sports, concert, theatre and stadium ticket-source research",
         ],

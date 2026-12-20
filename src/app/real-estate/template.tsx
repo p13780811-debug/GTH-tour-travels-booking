@@ -1,4 +1,5 @@
-import VisualMarketplace from "@/components/marketplace/VisualMarketplace";
+import styles from "./RegistryOnly.module.css";
+
 export default function PropertyTemplate({children}:{children:React.ReactNode}){
-  return <>{children}<VisualMarketplace page="real-estate"/></>;
+  return <div className={styles.registry}>{children}</div>;
 }

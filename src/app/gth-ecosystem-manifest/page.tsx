@@ -26,7 +26,7 @@ const pillars = [
   {
     name: "Global Real Estate",
     href: "/real-estate",
-    description: "The Global Real Estate platform maintains 12,500+ recorded property references and connects source-backed registry discovery, regional market and locality evidence, property comparisons, shortlist and research workspaces, mortgage EMI, affordability and rental-return scenarios, price-evidence tracking, property enquiries, project-claim review, broker onboarding, listings and private customer relationship management. Buyer, owner and administrator access are separate. The count refers to records; official regulator approval, GTH verification, lawful title and available units are different checks and are never implied for every record.",
+    description: "The public MahaRERA directory supports search by project, district, developer or RERA number. Recorded dates are historical. Check current registration details on the official portal.",
   },
   {
     name: "Public Tender Intelligence",
@@ -106,18 +106,11 @@ export default function EcosystemManifestPage() {
         <h2 id="manifest-intelligence" className="text-2xl font-semibold">First-party intelligence and business workflow capabilities</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <article className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
-            <h3 className="text-lg font-semibold">Real Estate research, ROI and direct leads</h3>
+            <h3 className="text-lg font-semibold">MahaRERA registration search</h3>
             <p className="mt-3 text-sm leading-7 text-[var(--text-soft)]">
-              Beyond registry directories, buyers can use monthly EMI and affordability scenarios,
-              ownership-cost stress tests, rental income calculations, locality market evidence,
-              shortlist comparisons and private enquiry workflows. Brokers and owners have listing
-              submission, project-claim review and account workspace options, while administrator
-              access to buyer CRM and lead follow-ups is controlled separately. These tools provide
-              decision support; they do not promise a property's valuation or verify legal title.
+              Search by district, developer, registration number or project name. Multiple phases may have separate registrations. Match the exact registration number before checking the current filing on MahaRERA. The directory does not accept property sales enquiries or arrange broker introductions.
             </p>
             <nav aria-label="Property intelligence links" className="mt-4 flex flex-wrap gap-4 text-sm">
-              <Link href="/real-estate/tools" className="font-semibold text-[var(--gold)] underline">Buyer planning</Link>
-              <Link href="/real-estate/market-intelligence" className="font-semibold text-[var(--gold)] underline">Market evidence</Link>
               <Link href="/real-estate/registry" className="font-semibold text-[var(--gold)] underline">Registry research</Link>
             </nav>
           </article>

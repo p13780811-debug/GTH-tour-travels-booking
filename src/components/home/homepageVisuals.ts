@@ -28,7 +28,7 @@ export const heroSlides = [
     "estate",
     "Real Estate",
     "Discover your next investment",
-    "Explore property markets and research tools.",
+    "Search Maharashtra project registrations.",
     "/images/cities/dubai.jpg",
     "/real-estate"
   ],
@@ -66,8 +66,8 @@ export const campaigns = [
   ],
   [
     "business",
-    "Explore property opportunities",
-    "Research markets and project records",
+    "Search MahaRERA records",
+    "Search Maharashtra registrations",
     "/brand/property-story.jpg",
     "/real-estate/registry"
   ]
@@ -133,9 +133,9 @@ export const promos = [
   ],
   [
     "Property decisions, made clearer",
-    "Explore buyer planning and market research tools.",
+    "Look up a project by name or registration number.",
     "/images/app/property.webp",
-    "/real-estate/tools"
+    "/real-estate/registry?district=Thane"
   ]
 ] as const;
 export const homepageVisualAssets = [

@@ -13,7 +13,8 @@ for(const page of Object.keys(placements)){
     if(page==="transport"){
       assert.match(source,/resolveBanners\("transport"\)\.map\(\(\{photo\}\)=>photo\.url\)/);
       assert.match(source,/<VisualMarketplace page="transport" reservedPhotos=\{reservedPhotos\}\/>/);
-    } else assert.ok(source.includes('<VisualMarketplace page="'+page+'"/>'));
+    } else if(page==="real-estate")assert.doesNotMatch(source,/VisualMarketplace/);
+    else assert.ok(source.includes('<VisualMarketplace page="'+page+'"/>'));
     const rows=marketplaceRows(page,reserved);
     assert.equal(rows.length,placements[page].length);
     const hashes=new Set(reserved.map(url=>createHash("sha256").update(readFileSync("public"+url)).digest("hex"))),links=new Set();

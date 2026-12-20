@@ -39,10 +39,10 @@ test("One directory provides all service routes without three duplicate menus",(
  assert.doesNotMatch(search,/<nav aria-label="Open a service directly"/);
  assert.doesNotMatch(page,/id="travel-services"|aria-label="Additional travel services"/);
 });
-test("Main directory covers 35 implemented routes including real estate, tenders and Tickets",()=>{
+test("Main directory covers 31 implemented routes including real estate, tenders and Tickets",()=>{
  const source=hub.split("const services = [")[1]?.split("] as const;")[0]||"";
  const paths=[...source.matchAll(/href: "(\/[^"]+)"/g)].map(x=>x[1]);
- assert.equal(paths.length,35);
+ assert.equal(paths.length,31);
  assert.equal(new Set(paths).size,paths.length);
  for(const route of paths){
   const direct=existsSync(resolve(root,"src/app"+route+"/page.tsx"));
