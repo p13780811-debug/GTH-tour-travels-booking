@@ -9,7 +9,7 @@ export default function GuidesScroll({ city }: { city?: string }) {
           Travel planning guides{city ? ` for your ${city} trip` : ""}
         </h2>
         <p className="mt-2 text-sm text-[var(--text-soft)]">Practical advice to verify before booking, not invented destination-specific reviews.</p>
-        <div className="mt-6 flex gap-4 overflow-x-auto pb-4">
+        <div className="mt-6 flex gap-4 overflow-x-auto scrollbar-hide pb-4">
           {blogs.slice(0, 5).map((blog) => (
             <Link key={blog.slug} href={`/blog/${blog.slug}`}
               className="gth-glass min-w-[220px] max-w-[280px] flex-shrink-0 rounded-2xl border border-[var(--border)] p-5">

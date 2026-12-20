@@ -88,7 +88,7 @@ export function TransportPromos({mode,exclude}:DiscoveryProps){
   const [heading]=campaigns[mode];
   const {items}=selectTransportDiscovery(mode,exclude);
   return <div className={styles.content}>
-    <nav aria-label="Plan the next leg" className="flex max-w-full gap-2 overflow-x-auto py-2">
+    <nav aria-label="Plan the next leg" className="flex max-w-full gap-2 overflow-x-auto scrollbar-hide py-2">
       {connections.filter(([id])=>id!==mode).map(([id,label,path])=>
         <Link key={id} href={path} prefetch={false} className="gth-glass inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm font-semibold">
           {label} <ArrowUpRight size={15} aria-hidden="true"/>

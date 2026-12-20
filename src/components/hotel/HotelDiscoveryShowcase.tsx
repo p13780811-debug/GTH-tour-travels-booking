@@ -123,7 +123,7 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
         </div>
         <HotelRail label="hotel destinations">
         <nav aria-label="Featured hotel destination booking searches"
-          className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:mx-0 sm:gap-4 sm:px-0">
+          className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4 sm:mx-0 sm:gap-4 sm:px-0">
           {visible.map(place => <div key={place.city} className={sights.tile}>
             <Link
             href={destinationHotelHref(place.city)||route("booking",place.city)} prefetch={false}
@@ -157,7 +157,7 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
           </div>
           {currentMode === "directory" && <a href="#hotel-results" className="text-sm font-semibold underline underline-offset-4">Results</a>}
         </div>
-        <nav aria-label="Choose hotel type" className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+        <nav aria-label="Choose hotel type" className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto scrollbar-hide px-4 pb-3 sm:mx-0 sm:px-0">
           {types.map(type => <Link key={type.value || "all"} prefetch={false}
             href={route("directory", validateCity(initialCity) ?? undefined, type.value)}
             aria-current={currentMode === "directory" && active === type.value ? "page" : undefined}

@@ -191,7 +191,7 @@ export default function HeroUltra() {
                 {/* TABS */}
                 <div className="absolute left-4 right-4 top-[78px] z-40 md:left-6 md:right-6">
 
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                    <div className="flex gap-2 overflow-x-auto scrollbar-hide no-scrollbar">
 
                         {tabs.map((tab) => (
 

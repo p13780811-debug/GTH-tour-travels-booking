@@ -37,7 +37,7 @@ export default function MarketplaceDeals({ wall = false }: { wall?: boolean }) {
       {!wall && <Link href="/travel/deals" className="inline-flex min-h-11 items-center text-sm font-semibold underline">See all deals</Link>}
     </div>
     <div tabIndex={0} role="region" aria-label="Browse partner offers"
-      className={wall ? "mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2"}>
+      className={wall ? "mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-2"}>
       {offers.filter(offer=>offer.kind==="promo_code"&&offer.code&&offer.expiresAt&&Date.parse(offer.expiresAt)>Date.now()).map(offer => <article key={offer.id} className={"gth-glass rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 " + (wall ? "" : "w-[76vw] max-w-80 shrink-0 snap-start")}>
         <p className="text-sm font-semibold text-[var(--gold)]">{offer.partner} · Promo code</p>
         <h3 className="font-bold">{offer.title}</h3>

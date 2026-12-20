@@ -95,7 +95,7 @@ export default function NetflixCarousel({
 
             <div
                 ref={sliderRef}
-                className="flex overflow-x-auto gap-4 pb-6 no-scrollbar snap-x snap-mandatory scroll-smooth"
+                className="flex overflow-x-auto scrollbar-hide gap-4 pb-6 no-scrollbar snap-x snap-mandatory scroll-smooth"
             >
 
                 {items?.map((item: any, i: number) => (

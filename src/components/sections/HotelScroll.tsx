@@ -45,7 +45,7 @@ export default function HotelScroll({city="Goa"}:{city?:string}){
   {loading&&<p role="status" className="mt-6 text-sm text-[var(--text-soft)]">Loading recorded hotel descriptions…</p>}
   {error&&<p role="alert" className="mt-6 text-sm text-[var(--text-soft)]">Directory records are unavailable. Use the booking search to check real supplier rooms.</p>}
   {!loading&&!error&&stays.length===0&&<p role="status" className="mt-6 text-sm text-[var(--text-soft)]">No source-backed directory entries for this city yet. This does not mean the supplier has no hotels.</p>}
-  {stays.length>0&&<div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
+  {stays.length>0&&<div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide pb-4">
    {stays.map(stay=><article key={String(stay.id)} className="flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
     <div className="h-36 bg-[var(--bg-soft)]"><HotelPropertyImage src={stay.image} name={stay.name}
      className="h-full w-full object-cover" placeholderClassName="flex h-full items-center justify-center text-[var(--text-soft)]"/></div>

@@ -23,7 +23,7 @@ export default async function OpenAttractionsRail({region,mediaSession=createMed
     <p className="mt-2 text-xs text-[var(--text-soft)]">Public source records, not sold tours or verified tickets · photos individually attributed</p></div>
    <Link href="/tours" className="inline-flex items-center gap-2 text-sm font-semibold underline">Explore tours <ArrowRight size={16}/></Link>
   </div>
-  <div role="region" tabIndex={0} aria-label="Attractions horizontal cards" className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+  <div role="region" tabIndex={0} aria-label="Attractions horizontal cards" className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
   {places.map(place=>{
    const reviewed=place.commons_page&&place.image_author&&place.image_license&&place.image_license_url?safeCommonsMedia(place.image_url):null;
    const picture=mediaSession.claimExisting("attractions:"+region+":"+place.wikidata_qid,[reviewed]);

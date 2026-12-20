@@ -46,7 +46,7 @@ export default function DiscoveryRail({ children, credits }: { children: ReactNo
             <button className={arrow} type="button" aria-label="Next picks" aria-controls="home-picks" disabled={edges.end} onClick={() => move(1)}><ChevronRight aria-hidden /></button>
           </div>}
         </div>
-        <ul id="home-picks" ref={rail} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2">
+        <ul id="home-picks" ref={rail} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overflow-y-hidden overscroll-x-contain pb-2">
           {children}
         </ul>
         <div className="[&_details]:text-[var(--text-soft)] [&_details]:mt-0">{credits}</div>

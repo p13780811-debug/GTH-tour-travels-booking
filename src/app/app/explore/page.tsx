@@ -91,7 +91,7 @@ export default async function GlobalAppExplore({searchParams}:Props){
       Searches use existing GTH PRO service engines; prices and availability require source confirmation.
      </p>
     </div>
-    <nav aria-label="Choose a discovery ecosystem" className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
+    <nav aria-label="Choose a discovery ecosystem" className="-mx-4 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto scrollbar-hide px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
      {choices.map(({id,title,Icon,description})=><Link key={id} href={exploreHref(q,id)}
        aria-current={pillar===id?"page":undefined}
        className={"flex min-h-14 min-w-[118px] shrink-0 snap-start items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--gold)] sm:min-w-0 "+

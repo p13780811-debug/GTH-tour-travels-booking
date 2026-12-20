@@ -43,7 +43,7 @@ export default function HotelCatalogPulse({country,category,onCategory}:{
    verified hotel star rating, live price, guest review or confirmed booking.
   </p>
   <h2 className="mt-8 text-xl font-semibold">Explore by property type</h2>
-  <div className="mt-4 flex gap-2 overflow-x-auto pb-2" aria-label="Accommodation category filter">
+  <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-hide pb-2" aria-label="Accommodation category filter">
    {HOTEL_TYPES.map(t=><button key={t.id} type="button" onClick={()=>onCategory(t.id)}
      aria-pressed={category===t.id}
      className={"shrink-0 rounded-xl border px-4 py-3 text-sm font-semibold "+(category===t.id?

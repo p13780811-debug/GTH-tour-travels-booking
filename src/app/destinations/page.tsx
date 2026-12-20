@@ -288,7 +288,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
       <span role="status" className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs text-[var(--text-soft)]">{total === null ? `${visible.length} on this page · Page ${page}` : `${total.toLocaleString("en-IN")} matches · Page ${page} of ${pages}`}</span>
      </div>
      {fallback && <p role="status" className="mb-3 text-sm text-[var(--text-soft)]">The worldwide directory is temporarily unavailable. Showing editorial guides.</p>}
-     <nav aria-label="Explore destination regions" className="mb-5 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-2">
+     <nav aria-label="Explore destination regions" className="mb-5 flex min-w-0 gap-2 overflow-x-auto scrollbar-hide overscroll-x-contain pb-2">
       {[{label:"All regions",value:""},...regions.map(value=>({label:value,value}))].map(item=>
        <Link key={item.label} href={pageLink(search,1,country,item.value,sort,view)} aria-current={region===item.value?"page":undefined}
         className={"inline-flex min-h-10 shrink-0 items-center rounded-xl border px-3 text-xs font-semibold "+(region===item.value?"border-[var(--gold)] bg-[var(--card)]":"border-[var(--border)] text-[var(--text-soft)] hover:bg-[var(--card)]")}>{item.label}</Link>
@@ -333,7 +333,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
 
     {featuredDestinations.length>0&&<section aria-labelledby="featured-destinations-heading" className="mx-auto max-w-7xl min-w-0 border-t border-[var(--border)] px-4 pb-4 pt-8 sm:px-6">
      <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 id="featured-destinations-heading" className="text-lg font-bold">Featured destination guides</h2><span className="text-xs text-[var(--text-soft)]">Scroll horizontally <ArrowRight size={14} className="inline"/></span></div>
-     <div role="region" aria-label="Featured destinations horizontal rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+     <div role="region" aria-label="Featured destinations horizontal rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
       {mediaFeatured.map(destination=><DestinationCard key={destination.slug} destination={destination}/>)}
      </div>
     </section>}
@@ -342,7 +342,7 @@ export default async function DestinationsPage({ searchParams }: Props) {
      <h2 className="mb-4 text-xl font-bold">Browse by region</h2>
      {mediaRails.map(rail=><section key={rail.name} aria-label={rail.name+" destinations"} className="mb-7">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-semibold">{rail.name}</h3><span className="text-xs text-[var(--text-soft)]">{rail.items.length} on this page · Scroll horizontally</span></div>
-      <div role="region" tabIndex={0} aria-label={rail.name+" destination cards"} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+      <div role="region" tabIndex={0} aria-label={rail.name+" destination cards"} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
        {rail.items.map((destination)=><DestinationCard key={destination.slug} destination={destination}/>)}
       </div>
      </section>)}

@@ -44,7 +44,7 @@ export default function DealsDiscovery({promos}:{promos:readonly ApprovedKlookPr
   <section aria-labelledby="deal-regions" className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
    <h2 id="deal-regions" className="text-xl font-bold sm:text-2xl">Explore by destination</h2>
    <p className="mt-2 text-sm leading-6 text-[var(--text-soft)]">Destination cards are search shortcuts, not confirmed discounts or available tickets.</p>
-   <div role="group" aria-label="Choose country" className="mt-5 flex gap-2 overflow-x-auto overscroll-x-contain pb-3">
+   <div role="group" aria-label="Choose country" className="mt-5 flex gap-2 overflow-x-auto scrollbar-hide overscroll-x-contain pb-3">
     {regions.map(item=><button type="button" key={item.code} onClick={()=>setRegion(item.code)} aria-pressed={region===item.code}
       className={"min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--gold)] "+(region===item.code?"border-[var(--gold)] bg-[var(--card)] text-[var(--text)]":"border-[var(--border)] text-[var(--text-soft)]")}>{item.title}</button>)}
    </div>

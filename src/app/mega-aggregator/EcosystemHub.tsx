@@ -131,7 +131,7 @@ export default function EcosystemHub({appHome=false,gateway=false}:{appHome?:boo
               <button type="button" onClick={() => {setServiceQuery("");setActive("all");}}
                 className="gth-btn min-h-11 rounded-xl px-4 text-xs font-semibold">Clear filters</button>}
           </div>
-          <div aria-label="Filter ecosystem services" className="mt-4 flex max-w-full gap-2 overflow-x-auto pb-2">
+          <div aria-label="Filter ecosystem services" className="mt-4 flex max-w-full gap-2 overflow-x-auto scrollbar-hide pb-2">
             {filters.map(filter => (
               <button key={filter.key} type="button" aria-pressed={active === filter.key}
                 onClick={() => setActive(filter.key)}

@@ -24,7 +24,7 @@ export default function AppJourneyCards(){
     Explore all <ArrowUpRight size={15} aria-hidden="true"/>
    </Link>
   </div>
-  <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+  <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
    {journeys.map(({id,eyebrow,title,description,href,Icon,links})=>
     <article key={id} className="w-[78vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow)] sm:w-auto sm:max-w-none sm:shrink">
      <Link href={href} aria-label={title} className="group block focus-visible:outline-2 focus-visible:outline-[var(--gold)]">

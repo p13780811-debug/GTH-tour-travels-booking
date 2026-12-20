@@ -32,7 +32,7 @@ export default async function OSMAttractionsRail({region,countryName,city}:Props
     </div>
     <Link href={browseHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline">Browse full directory <ArrowRight size={15}/></Link>
    </div>
-   {places.length>0?<div role="region" aria-label="Community mapped attractions horizontal rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+   {places.length>0?<div role="region" aria-label="Community mapped attractions horizontal rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
     {places.map(place=><article key={place.source_id} className="flex h-64 w-60 shrink-0 snap-start flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
      <span className="self-start rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3"><Compass size={23}/></span>
      <p className="mt-3 text-xs capitalize text-[var(--text-soft)]">{place.category.replaceAll("-"," ")}</p>

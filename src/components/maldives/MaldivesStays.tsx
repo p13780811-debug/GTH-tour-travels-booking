@@ -32,7 +32,7 @@ export default function MaldivesStays({stay}:{stay:MaldivesStaySelection}){
       <p className="text-xs text-[var(--text-soft)] lg:hidden">Swipe to see all {VERIFIED_MALDIVES_HOTELS.length} resorts.</p>
     </div>
     <div role="region" id="maldives-hotels-grid" aria-label="Verified Maldives resort booking cards — swipe to explore"
-      tabIndex={0} className="mt-6 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-5 scroll-mt-24 sm:gap-4 lg:grid lg:grid-cols-3 lg:overflow-visible xl:grid-cols-4">
+      tabIndex={0} className="mt-6 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-5 scroll-mt-24 sm:gap-4 lg:grid lg:grid-cols-3 lg:overflow-visible xl:grid-cols-4">
       {VERIFIED_MALDIVES_HOTELS.map(hotel=>{
         const href=hotelWhiteLabelUrl({
           hotelId:hotel.id,checkin:stay.checkin,checkout:stay.checkout,

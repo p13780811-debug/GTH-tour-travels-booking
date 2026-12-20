@@ -25,7 +25,7 @@ function HotelStays({area}:{area:AppArea}){
 }
 function TourCardRail({items}:{items:SupplierProduct[]}){
  const media=createMediaResolverSession();
- return <div role="region" aria-label="Original supplier tours and activities — swipe horizontally" tabIndex={0} className="mt-3 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain touch-auto px-4 pb-4 sm:px-6">{items.map(item=><div key={item.provider+":"+item.id} className="w-[77vw] max-w-[285px] shrink-0 snap-start sm:w-[270px]"><AppSupplierExperienceCard product={item} displayImage={media.claimExisting("supplier:"+item.provider+":"+item.id,[item.image])}/></div>)}</div>;
+ return <div role="region" aria-label="Original supplier tours and activities — swipe horizontally" tabIndex={0} className="mt-3 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain touch-auto px-4 pb-4 sm:px-6">{items.map(item=><div key={item.provider+":"+item.id} className="w-[77vw] max-w-[285px] shrink-0 snap-start sm:w-[270px]"><AppSupplierExperienceCard product={item} displayImage={media.claimExisting("supplier:"+item.provider+":"+item.id,[item.image])}/></div>)}</div>;
 }
 /** Use the existing bounded catalogue reader. The selected town is not relabelled. */
 async function SupplierExperiences({area,filters}:{area:AppArea;filters:Record<string,unknown>}){

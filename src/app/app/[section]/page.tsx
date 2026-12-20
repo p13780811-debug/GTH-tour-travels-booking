@@ -63,7 +63,7 @@ export default async function MobileAppSection({params,searchParams}:Props){
    <Link href="/app"><ArrowLeft size={15} aria-hidden="true"/> App home</Link>
    <h1 className="sr-only">{current.name}</h1><span><Icon size={16} aria-hidden="true"/> {current.name}</span>
   </nav>
-  {isBusiness&&<nav aria-label={section==="property"?"Property workspace tools":"Tender workspace tools"} className="gth-app-section-links mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-2">
+  {isBusiness&&<nav aria-label={section==="property"?"Property workspace tools":"Tender workspace tools"} className="gth-app-section-links mx-auto flex max-w-6xl gap-2 overflow-x-auto scrollbar-hide px-4 py-2">
     {businessLinks.map(([href,label],i)=><Link key={href} href={href} className={`inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-semibold ${i===0?"gth-btn-gold":"gth-btn"}`}>{label}</Link>)}
     <Link href="/app/board" className="gth-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-semibold">Research Desk</Link>
   </nav>}

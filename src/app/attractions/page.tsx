@@ -141,7 +141,7 @@ export default async function AttractionsDirectory({searchParams}:Props){
       <h2 className="text-xl font-semibold">Real community-mapped places</h2>
       <span className="text-xs text-[var(--text-soft)]">{result.items.length} shown · Scroll horizontally · No stock photos</span>
      </div>
-     <div role="region" aria-label="Worldwide mapped places horizontal card rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+     <div role="region" aria-label="Worldwide mapped places horizontal card rail" tabIndex={0} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
       {result.items.map(place=><article key={place.source_id} className="flex h-64 w-60 shrink-0 snap-start flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
        <span className="self-start rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3"><Compass size={22}/></span>
        <p className="mt-3 text-xs capitalize text-[var(--text-soft)]">{place.category.replaceAll("-"," ")}</p>

@@ -85,7 +85,7 @@ export default function TenderSavedWorkspace({ initialView }: { initialView: "sa
       {!loading && view === "compare" && ids.length === 1 ? <p role="status" className="mt-6 text-sm text-[var(--text-soft)]">Select at least one more tender from discovery for a side-by-side comparison.</p> : null}
       {!loading && view === "compare" && current.length >= 2 ? <section id="tender-comparison" aria-label="Tender comparison" className="mt-7 min-w-0">
         <p className="mb-3 text-xs leading-6 text-[var(--text-soft)]">Estimated values retain their original currencies. No exchange-rate conversion or eligibility ranking is applied.</p>
-        <div className="max-w-full overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--card)]" tabIndex={0} role="region" aria-label="Comparison table; scroll horizontally on small screens">
+        <div className="max-w-full overflow-x-auto scrollbar-hide rounded-2xl border border-[var(--border)] bg-[var(--card)]" tabIndex={0} role="region" aria-label="Comparison table; scroll horizontally on small screens">
           <table className="w-full min-w-[44rem] border-collapse text-start text-sm">
             <caption className="sr-only">Current official-source tender comparison</caption>
             <thead><tr><th scope="col" className="p-4 text-start">Notice details</th>{current.map(tender => <th scope="col" className="max-w-sm p-4 text-start align-top" key={tender.id}><Link prefetch={false} href={`/tender/${tender.id}`} className="break-words font-semibold underline underline-offset-4">{tender.title}</Link></th>)}</tr></thead>

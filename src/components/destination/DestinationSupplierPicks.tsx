@@ -148,7 +148,7 @@ export default async function DestinationSupplierPicks({city,country,countryCode
         </div>
         {section.items.length?
           <div role="region" tabIndex={0} aria-label={section.title+" horizontal cards"}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+            className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
             {section.items.map(item=>{
               const photo=item.image&&!isIllustrativeVisual(item.image)?distinctPickImage(item.image,seenPhotos):null;
               return <article key={item.id}

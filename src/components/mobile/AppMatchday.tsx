@@ -51,7 +51,7 @@ export default function AppMatchday({initialQuery="",initialVenue="",initialArea
   <div className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6">
    <header>
     <h1 className="font-heading text-lg! font-semibold! leading-tight!">Matchday & Events</h1>
-    <nav aria-label="Matchday travel" className="mt-3 flex gap-2 overflow-x-auto pb-2">
+    <nav aria-label="Matchday travel" className="mt-3 flex gap-2 overflow-x-auto scrollbar-hide pb-2">
      {tripLinks.map(({label,href})=><Link key={label} href={href} prefetch={false} aria-current={label==="Match Tickets"?"page":undefined} className={(label==="Match Tickets"?"gth-btn":"gth-glass")+" inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold"}>{label}</Link>)}
     </nav>
     <section aria-labelledby="matchday-search-heading" className="gth-glass mt-2 rounded-2xl p-3">
@@ -61,7 +61,7 @@ export default function AppMatchday({initialQuery="",initialVenue="",initialArea
    </header>
    <section aria-labelledby="matchday-hubs-heading" className="mt-4">
     <div className="mb-2 flex min-h-11 items-center justify-between gap-2"><h2 id="matchday-hubs-heading" className="text-base! font-semibold!">Stadium hubs</h2>{query?<span role="status" className="text-xs text-[var(--text-soft)]">{matches.length} matches</span>:<button type="button" aria-label={showAll?"Show featured hubs":"Browse all "+stadiums.length+" venues"} onClick={()=>setShowAll(!showAll)} className="gth-glass min-h-11 shrink-0 rounded-full px-3 text-[10px]">{showAll?"Featured hubs":stadiums.length+" venue guides"}</button>}</div>
-    <div data-matchday-hubs className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3">
+    <div data-matchday-hubs className="flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide pb-3">
      {visible.map((hub,index)=><Link key={hub.slug} href={venueHref(hub.slug)} prefetch={false} aria-current={hub.slug===initialVenue?"true":undefined} className="gth-glass w-[64%] min-w-44 max-w-64 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--border)] sm:w-64">
       <div className="relative flex h-36 items-center justify-center bg-[var(--bg-soft)]">{pictures[hub.slug].image?<Image unoptimized src={pictures[hub.slug].image!} alt={pictures[hub.slug].exact?.alt||hub.name} fill sizes="256px" priority={index===0} className="object-cover"/>:<MapPin size={28} className="text-[var(--text-soft)]" aria-hidden="true"/>}</div>
       <div className="p-3"><p className="text-xs text-[var(--text-soft)]">{hub.city}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm! font-semibold!">{hub.name}</h3><span className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--gold)]">Explore hub <ArrowRight size={14} aria-hidden="true"/></span></div>

@@ -330,7 +330,7 @@ export default async function DestinationPage({ params, searchParams }: Props) {
           <Link href="/destinations" className="inline-flex items-center gap-2 text-sm font-semibold underline">All destinations <ArrowRight size={16}/></Link>
         </div>
         <div role="region" aria-label="More destinations horizontal cards" tabIndex={0}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
           {relatedPlaces.map(({place,geography,countryCode,photo})=><DestinationCard key={place.slug} destination={{
             slug:place.slug,title:place.name,image:"",description:place.description,
             location:"Editorial destination guide",...geography,countryCode,resolvedVisual:photo?.url??null

@@ -42,7 +42,7 @@ function RelatedServices({city,country,currency}:{city:string;country:string;cur
  return <section aria-labelledby="hotel-related-services-title" className="space-y-3 border-t border-[var(--border)] pt-5">
   <h3 id="hotel-related-services-title" className="text-xl font-semibold">Complete your trip in {city}</h3>
   <HotelRail label="trip services">
-  <div className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3">{visualItems.map(item=><article key={item.title} className="gth-glass flex w-[82%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[45%] lg:w-[calc((100%-3rem)/4)] border border-[var(--border)] bg-[var(--card)]">
+  <div className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-3">{visualItems.map(item=><article key={item.title} className="gth-glass flex w-[82%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[45%] lg:w-[calc((100%-3rem)/4)] border border-[var(--border)] bg-[var(--card)]">
    {item.photo&&<Image src={item.photo} alt={item.title+" — category illustration"} width={320} height={200} unoptimized className="aspect-[4/3] w-full object-cover"/>}
    <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-sm font-semibold">{item.title}</h4>
     <a href={item.href} className={action}>Explore options</a>
@@ -107,7 +107,7 @@ export default function HotelProfileResults({query}:{query:string}){
    {data.items.length>0&&<p role="status" className="text-sm text-[var(--text-soft)]">Showing {Math.min(limit,filtered.length)} of {filtered.length} stays</p>}
    {data.items.length>0&&filtered.length===0&&<p role="status" className="rounded-xl border border-[var(--border)] p-3 text-sm">No loaded properties match these filters. Change the filters or browse all stays on the booking site.</p>}
    <HotelRail label="hotel stays" key={JSON.stringify([name,stars,sort,propertyType])}>
-   <div data-hotel-profile-grid="true" className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3">{filtered.slice(0,limit).map(item=><article key={item.id} className="gth-glass flex w-[86%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] hover:border-[var(--gold)] border border-[var(--border)] bg-[var(--card)]">
+   <div data-hotel-profile-grid="true" className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-3">{filtered.slice(0,limit).map(item=><article key={item.id} className="gth-glass flex w-[86%] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] hover:border-[var(--gold)] border border-[var(--border)] bg-[var(--card)]">
     <HotelPropertyImage src={item.image} name={item.name} className="aspect-[4/3] w-full object-cover" placeholderClassName="aspect-[4/3] flex items-center justify-center"/>
     <div className="flex flex-1 flex-col gap-2 p-3"><h4 className="text-base font-bold [overflow-wrap:anywhere]">{item.name}</h4><p className="text-xs text-[var(--text-soft)]">{item.address||item.city}</p>
     {hotelPropertyTypeLabel(item.hotelTypeId)&&<p className="text-xs text-[var(--text-soft)]">{hotelPropertyTypeLabel(item.hotelTypeId)}</p>}

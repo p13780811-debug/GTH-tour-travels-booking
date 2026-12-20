@@ -98,7 +98,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
   </section>}
   
   {compactRail&&<div role="region" aria-label={"Hotels in "+city+" horizontal cards"} tabIndex={0}
-    className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
+    className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4">
     {items.map((hotel)=><article key={String(hotel.id)} className="w-60 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-1"><Link href={hotel.booking_ready?"/hotels/partner/"+encodeURIComponent(String(hotel.id)):"/hotels/stay/"+encodeURIComponent(String(hotel.id))+staySuffix} rel={hotel.booking_ready?"sponsored":undefined}
       className="group flex h-64 w-full snap-start flex-col overflow-hidden rounded-2xl text-[var(--text)] transition hover:-translate-y-1">
       <div className="relative h-32 shrink-0 overflow-hidden bg-[var(--bg-soft)]">
@@ -115,7 +115,7 @@ export default function HotelResults({city="",destination="",compactRail=false,s
     </Link><div className="px-2 pb-2"><Link href={hotelBookingHref(hotel)} className="gth-btn gth-btn-gold mb-2 flex min-h-11 items-center justify-center text-xs">{hotel.booking_ready?"Book exact hotel":"Find rooms for this hotel"}</Link><ShareFeedbackActions title={hotel.name} path={hotelPath(hotel)}/></div></article>)}
   </div>}
 
-  {!compactRail&&<nav aria-label="Mobile accommodation categories" className="flex gap-2 overflow-x-auto pb-2 lg:hidden">
+  {!compactRail&&<nav aria-label="Mobile accommodation categories" className="flex gap-2 overflow-x-auto scrollbar-hide pb-2 lg:hidden">
     {HOTEL_TYPES.map(type=><Link key={type.id} href={filterHref({category:type.id})}
       aria-current={effectiveCategory===type.id?"page":undefined}
       className={"shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold "+(effectiveCategory===type.id?"border-[var(--gold)] bg-[var(--card)]":"border-[var(--border)] bg-[var(--bg)]")}>

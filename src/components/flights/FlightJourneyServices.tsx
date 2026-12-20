@@ -27,7 +27,7 @@ export default function FlightJourneyServices({mediaUrls}:{mediaUrls?:Readonly<R
         </Link>
       </div>
 
-      <nav aria-label="Travel services and extras" className="mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto bg-transparent pb-3 shadow-none">
+      <nav aria-label="Travel services and extras" className="mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide bg-transparent pb-3 shadow-none">
         {categories.map((category) => {const image=mediaUrls?mediaUrls[category.group]??null:category.image;return (
           <button type="button" key={category.group} aria-pressed={selected === category.group}
             onClick={() => setSelected(category.group)}

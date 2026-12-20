@@ -41,7 +41,7 @@ export default function DestinationEcosystem({slug,name,country,countryCode,comp
       {!compactLinks&&<span className="text-xs text-[var(--text-soft)]">Swipe or scroll <ArrowRight size={14} className="inline"/></span>}
      </div>
      <div role="region" aria-label={group.title+(compactLinks?" links":" horizontal cards")} tabIndex={compactLinks?undefined:0}
-       className={compactLinks?"grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3":"flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4"}>
+       className={compactLinks?"grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3":"flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4"}>
       {items.map((service:DestinationService)=>{
        const Icon=serviceIcons[service.key]||Compass;
        if(compactLinks)return <Link prefetch={false} key={service.key} href={service.href} data-destination-service-link

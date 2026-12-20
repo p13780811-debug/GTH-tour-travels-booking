@@ -30,7 +30,7 @@ export default function MarketplaceSearch({ surface }: { surface: "app" | "web" 
         <h2 id="marketplace-search-title" className={heading.className + " text-2xl font-bold"}>Find your next trip</h2>
         {surface === "web" && <ThemeToggle/>}
       </div>
-      <div role="group" aria-label="Booking categories" className="mt-3 flex gap-2 overflow-x-auto pb-2">
+      <div role="group" aria-label="Booking categories" className="mt-3 flex gap-2 overflow-x-auto scrollbar-hide pb-2">
         {modes.map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={id === mode} disabled={!hydrated} onClick={() => setMode(id)}
           className={bookingTabStyle(mode===id)}>
           <Icon size={17} aria-hidden="true" />{label}

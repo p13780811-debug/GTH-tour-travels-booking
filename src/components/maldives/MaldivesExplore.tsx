@@ -59,7 +59,7 @@ export default function MaldivesExplore(){
         </Link>
       </div>
       <div role="region" aria-label="Explore countries by destination cards — swipe horizontally" tabIndex={0}
-        className="mt-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 lg:grid lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5">
+        className="mt-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4 lg:grid lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5">
         {countries.map(item=><Link key={item.name} prefetch={false} href={"/destinations?country="+encodeURIComponent(item.name)+"#discover"}
           className="group flex w-[67vw] max-w-[235px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-sm transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] lg:w-full lg:max-w-none">
           <span className="relative block aspect-[5/4] overflow-hidden bg-[var(--bg-soft)]">
@@ -89,7 +89,7 @@ export default function MaldivesExplore(){
         </Link>
       </div>
       <div role="region" aria-label="Country travel guides — swipe horizontally" tabIndex={0}
-        className="mt-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 md:grid md:grid-cols-3 md:overflow-visible">
+        className="mt-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-4 md:grid md:grid-cols-3 md:overflow-visible">
         {countryGuides.map(guide=>{
           const picture=countryGuidePhotos[guide.slug];
           return <Link key={guide.slug} prefetch={false} href={"/guides/"+encodeURIComponent(guide.slug)}

@@ -148,7 +148,7 @@ export default async function BlogList({searchParams}:Props){
         </label>
         <button type="submit" className="gth-btn gth-btn-gold min-h-12 rounded-xl px-6 text-sm font-semibold">Search guides</button>
       </form>
-      <nav aria-label="Filter articles by category" className="mt-5 flex min-w-0 gap-2 overflow-x-auto pb-3">
+      <nav aria-label="Filter articles by category" className="mt-5 flex min-w-0 gap-2 overflow-x-auto scrollbar-hide pb-3">
         {categories.map(category=><Link key={category} href={filterLink(category, search)} aria-current={selected===category?"page":undefined}
           className={"gth-btn inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-xs font-semibold "+(selected===category?"gth-btn-gold":"")}>
           {category}

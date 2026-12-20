@@ -66,7 +66,7 @@ export default function KiwiFlightResults({ returnPath, transportReturnHref }: {
         <p role="alert" className="text-sm text-[var(--text-soft)]">The additional search could not display. Retry or return to the main flight search.</p>
         <button type="button" className="gth-btn-gold mt-3" onClick={() => { setState("loading"); setAttempt(value => value + 1); }}>Retry search</button>
       </div>}
-      <div key={attempt} ref={host} aria-label="Additional supplier flight search" className="mt-4 min-h-24 min-w-0 max-w-full md:overflow-x-auto max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full" />
+      <div key={attempt} ref={host} aria-label="Additional supplier flight search" className="mt-4 min-h-24 min-w-0 max-w-full md:overflow-x-auto scrollbar-hide max-md:mx-[calc(50%_-_50vw)] max-md:w-screen max-md:max-w-none max-md:overflow-visible max-md:[&>*]:max-w-full max-md:[&_iframe]:block max-md:[&_iframe]:w-full max-md:[&_iframe]:border-0 [&_iframe]:max-w-full" />
     </section>
   );
 }

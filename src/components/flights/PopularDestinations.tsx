@@ -11,7 +11,7 @@ export default function PopularDestinations({surface,origin,exclude,session}:{se
    <h2 className="text-xl font-bold">Get inspired for your next trip</h2>
    <Link href="/destinations" className="text-sm font-semibold underline">All destinations</Link>
   </div>
-  <div className="flex snap-x gap-3 overflow-x-auto overscroll-x-contain pb-2">
+  <div className="flex snap-x gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-2">
    {flightDestinations.map(({destination,name,image})=>{
     if(destination===from||destination===exclude)return null;
     const photo=session.claimExisting("flight:city:"+destination,[image]);

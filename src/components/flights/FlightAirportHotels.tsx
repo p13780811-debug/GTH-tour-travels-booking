@@ -100,7 +100,7 @@ export default function FlightAirportHotels({airport,departure,returnDate,people
  const openStayDates=()=>{
   if(stayDetails.current){stayDetails.current.open=true;stayDetails.current.scrollIntoView({block:"nearest"});stayDetails.current.querySelector("input")?.focus({preventScroll:true});}
  };
- const cards=(items:ArrivalHotel[])=> <ul ref={list} id="flight-stays-list" aria-label="Hotel photo cards" data-flight-hotel-rail="true" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:gap-4">{items.map(hotel=>{
+ const cards=(items:ArrivalHotel[])=> <ul ref={list} id="flight-stays-list" aria-label="Hotel photo cards" data-flight-hotel-rail="true" className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-hide overscroll-x-contain pb-2 sm:gap-4">{items.map(hotel=>{
   const link=propertyLink(hotel);
   return <li key={hotel.id} className="flex w-[min(76vw,252px)] min-w-0 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] sm:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]">
    {hotel.image&&<div className="aspect-[16/10] overflow-hidden bg-[var(--bg-soft)]"><img src={hotel.image} alt={hotel.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailedPhotos(old=>old.includes(hotel.image!)?old:[...old,hotel.image!])}/></div>}

@@ -21,7 +21,7 @@ export default function DestinationScroll({ city }: { city?: string }) {
                     Featured Destinations {city ? `in ${city}` : ""}
                 </h2>
 
-                <div className="flex gap-6 overflow-x-auto pb-4">
+                <div className="flex gap-6 overflow-x-auto scrollbar-hide pb-4">
 
                     {destinations.map((destination, i) => (
 

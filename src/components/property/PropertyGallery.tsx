@@ -23,7 +23,7 @@ export default function PropertyGallery(props:Props) {
     district={props.district} locality={props.locality}
     propertyType={props.propertyType} reraId={props.reraId}
     className="h-[280px] w-full md:h-[440px]" />
-  {sources.length>1&&<div className="flex gap-2 overflow-x-auto p-3" aria-label="Approved media thumbnails">
+  {sources.length>1&&<div className="flex gap-2 overflow-x-auto scrollbar-hide p-3" aria-label="Approved media thumbnails">
    {sources.map((media,i)=><button type="button" key={media.key}
      aria-pressed={item?.key===media.key} aria-label={`View ${media.description.toLowerCase()} ${i+1}`}
      onClick={()=>setSelected(i)}
