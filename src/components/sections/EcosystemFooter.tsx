@@ -26,7 +26,7 @@ const columns = [
     ["Privacy Policy","/privacy-policy"], ["Terms & Conditions","/terms-and-conditions"],
     ["Refund Policy","/refund-policy"], ["Affiliate Disclosure","/affiliate-disclosure"],
     ["Business Partners","/partners"],
-    ["Partner & Developer Applications","/partners/apply"],
+    ["Partner Applications","/partners/apply"],
   ] },
 ] as const;
 
