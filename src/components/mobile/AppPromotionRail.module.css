@@ -19,11 +19,12 @@
  overscroll-behavior-inline: contain;
  scroll-snap-type: x mandatory;
  scroll-padding-inline: var(--promo-gutter);
- scrollbar-width: thin;
+ scrollbar-width: none; -ms-overflow-style: none;
  margin: 0;
  padding: .15rem var(--promo-gutter) .45rem;
  list-style: none;
 }
+.rail::-webkit-scrollbar { display: none; }
 .rail[data-single-card="true"] .slide { flex-basis: min(100%, 44rem); scroll-snap-align: none; }
 .rail[data-single-card="true"]::after { display: none; }
 .rail::after {

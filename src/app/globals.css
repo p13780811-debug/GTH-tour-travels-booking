@@ -703,12 +703,17 @@ p {
 /* 🧼 SCROLL */
 /* ========================= */
 
-.scrollbar-hide::-webkit-scrollbar {
+.scrollbar-hide::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }
 
-.scrollbar-hide {
+.scrollbar-hide,
+.overflow-x-auto {
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 /* ========================= */

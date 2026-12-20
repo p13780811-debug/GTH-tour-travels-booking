@@ -33,7 +33,7 @@ export default function TourCarousel({ label, children }: Props) {
         ><ChevronRight size={17} aria-hidden="true" /></button>
       </div>
       <div ref={viewportRef} role="region" aria-label={label} tabIndex={0}
-        className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 scroll-smooth [scrollbar-width:thin]">
+        className="flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 scroll-smooth scrollbar-hide">
         {children}
       </div>
     </div>

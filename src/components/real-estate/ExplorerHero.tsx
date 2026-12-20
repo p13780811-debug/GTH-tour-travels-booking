@@ -42,7 +42,7 @@ export default function ExplorerHero({ query, onQuery, onSearch, loading, intent
           List property for free<ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>
-      <div ref={purposeRow} className="mt-3 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-t border-[var(--border)] pt-2 pb-1 [scrollbar-width:thin]" role="group" aria-label="Property search purpose">
+      <div ref={purposeRow} className="mt-3 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-t border-[var(--border)] pt-2 pb-1 scrollbar-hide" role="group" aria-label="Property search purpose">
         {[{label:"Buy",value:"buy"},{label:"Rent",value:"rent"},{label:"New Launches",value:"new_launch"},{label:"Commercial",value:"commercial"},{label:"Plots",value:"plots"},{label:"Registry Lookup",value:"registry"}].map(item =>
           <button type="button" key={item.value} aria-pressed={intent === item.value}
             className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-transparent px-2.5 text-center text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--card)] hover:text-[var(--text)] aria-pressed:border-[var(--gold)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--text)] sm:px-3"
