@@ -3,7 +3,9 @@ const repo="p13780811-debug/GTH-tour-travels-booking";
 const sha=/^[a-f0-9]{40}$/;
 const control=/^(?:docs\/|tests\/|README\.md$|\.github\/workflows\/|scripts\/release-[^/]+\.(?:mjs|py)$|scripts\/reuse-main-ci\.mjs$)/;
 // Exact independently scheduled scripts, not Worker runtime modules.
-export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py"]);
+export const operationOnlyPaths=Object.freeze(["scripts/monitor-seo.mjs","scripts/public_read_keepalive.py","scripts/seo-audit-checkpoint.mjs","scripts/tenders/global_ingestion.py",
+ "scripts/run-maharera-manual-pilot.py",
+ "data/maharera/pilots/askrera-thane-raigad-2026-12-17-pilot-25.csv"]);
 // Exact staging operator is release control, not an application runtime module.
 const stageControl="scripts/cloudflare-stage.mjs";
 const isControl=path=>control.test(path)||path===stageControl||path==="scripts/cloudflare-release-pr273.mjs"||operationOnlyPaths.includes(path);
