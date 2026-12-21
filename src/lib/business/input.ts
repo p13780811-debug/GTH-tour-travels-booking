@@ -1,6 +1,6 @@
 import {RequestError} from "@/lib/security/request";
 import {cleanString} from "@/lib/security/validators";
-import {desks, keys, type Desk} from "./model";
+import {type Entry, keys, type Desk} from "./model";
 
 type Body=Record<string,unknown>;
 export function invalid(): never { throw new RequestError("Check the supplied fields.",400); }
@@ -20,25 +20,12 @@ export function deskKey(v:unknown):Desk {
   if(!keys.includes(v as Desk)) invalid();
   return v as Desk;
 }
-export function parse(b:Body,admin:boolean) {
+export function parse(b:Body) {
   function only(names:string) {
     if(Object.keys(b).some(k=>k!=="action"&&!names.split(" ").includes(k))) invalid();
   }
-  if(b.action==="order"){
-    only("desk"); const desk=deskKey(b.desk);
-    return {action:"order" as const,desk,price_inr:desks[desk].price};
-  }
   if(b.action==="remove"){
     only("id version"); return {action:"remove" as const,id:uuid(b.id),version:integer(b.version,1,2147483646)};
-  }
-  if(b.action==="billing"){
-    if(!admin) throw new RequestError("Administrator permission required",403);
-    only("id status reference");
-    const status=b.status;
-    if(status!=="invoiced"&&status!=="paid"&&status!=="revoked"&&status!=="cancelled") invalid();
-    const reference=cleanString(b.reference,{max:64,pattern:/^[A-Za-z0-9][A-Za-z0-9_.-]{2,63}$/});
-    if(!reference) invalid();
-    return {action:"billing" as const,id:uuid(b.id),status,reference};
   }
   if(b.action!=="save") invalid();
   only("id version desk title place due currency amount units step notes");
@@ -52,4 +39,39 @@ export function parse(b:Body,admin:boolean) {
   return {action:"save" as const, previous:b.id===undefined?null:{id:uuid(b.id),version:integer(b.version,1,2147483646)},
     row:{desk,title:field(b.title,100),place:field(b.place,80),due,currency,amount,
       units:integer(b.units,1,desk==="travel"?500:1),step:integer(b.step,0,3),notes:b.notes===""?"":field(b.notes,500)}};
+}
+
+export const limit=200;
+export function archive(entries:Entry[]){
+  return JSON.stringify({format:"gth-desk-1",entries});
+}
+export function restore(text:string):Entry[]{
+  if(text.length>4000000)invalid();
+  const data=JSON.parse(text);
+  if(data?.format!=="gth-desk-1"||!Array.isArray(data.entries)||data.entries.length>limit*keys.length)invalid();
+  const ids=new Set<string>();
+  const counts={estate:0,travel:0,tender:0};
+  return data.entries.map((item:unknown)=>{
+    if(!item||typeof item!=="object"||Array.isArray(item)||Object.hasOwn(item,"action"))invalid();
+    const result=parse({...item,action:"save"});
+    if(result.action!=="save"||!result.previous)invalid();
+    const id=result.previous.id.toLowerCase();
+    if(ids.has(id)||++counts[result.row.desk]>limit)invalid();
+    ids.add(id);
+    return {...result.row,id,version:result.previous.version};
+  }).sort((a:Entry,b:Entry)=>a.due.localeCompare(b.due));
+}
+export function calendar(entry:Entry){
+  const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,"")+"Z";
+  const label=entry.desk==="tender"?"Bid deadline":entry.desk==="estate"?"Property follow-up":"Quote follow-up";
+  const summary="SUMMARY:"+label+" - "+entry.title.replace(/[\\;,]/g,"\\$&");
+  let folded="",bytes=0;
+  for(const ch of summary){
+    const size=new TextEncoder().encode(ch).length;
+    if(bytes+size>74){folded+="\r\n ";bytes=1}
+    folded+=ch;bytes+=size;
+  }
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//GTH PRO//Business//EN","BEGIN:VEVENT",
+    "UID:"+entry.id+"@gthproglobal.com","SEQUENCE:"+entry.version,"DTSTAMP:"+stamp,
+    "DTSTART;VALUE=DATE:"+entry.due.replaceAll("-",""),folded,"END:VEVENT","END:VCALENDAR",""].join("\r\n");
 }
