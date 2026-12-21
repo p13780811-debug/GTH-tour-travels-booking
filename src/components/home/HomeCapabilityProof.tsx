@@ -14,9 +14,11 @@ const capabilityGroups = [
     eyebrow: "Property discovery and research",
     Icon: Building2,
     description:
-      "Search Maharashtra project registrations by district, developer or registration number.",
+      "Browse property markets, review recorded project-registry information and use buyer planning tools. Registry records and marketplace listings are identified separately.",
     actions: [
+      {label: "Explore property markets", href: "/real-estate"},
       {label: "Browse project registry", href: "/real-estate/registry"},
+      {label: "Open buyer planning tools", href: "/real-estate/tools"},
     ],
   },
   {

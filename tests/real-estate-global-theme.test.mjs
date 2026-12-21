@@ -68,8 +68,8 @@ test('the compact property workspace retains neutral controls and both source di
  assert.match(work,/showInfo\("verification"\)/);
  assert.match(work,/<details className="min-w-0">\s*<summary[^>]*>[\s\S]*?Micro-markets<\/summary>/);
  assert.doesNotMatch(work,/Share buyer requirement|aria-label="Quick property filters".*overflow-x-auto/);
- assert.match(page,/Share buyer requirement<\/Link>/);
- assert.match(page,/primaryAction=\{buyerRequirement\}/);
+ assert.doesNotMatch(page,/Share buyer requirement/);
+ assert.match(page,/primaryAction=\{projectLookup\}/);
  assert.match(page,/href="\/real-estate\/post-property" aria-label="List your property \/ Developer partner"/);
 });
 

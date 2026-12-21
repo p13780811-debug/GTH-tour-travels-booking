@@ -60,8 +60,8 @@ test("Gold sorting keeps independently reviewed inventory and image-source gate"
   assert.match(sql,/status='published'/);
   assert.match(sql,/properties_featured_gold_idx/);
   const cards=fs.readFileSync("src/components/real-estate/ExplorerCard.tsx","utf8");
-  assert.match(cards,/p\.is_featured_gold === true && p\.verified === true/);
-  assert.match(cards,/₹999\/mo \| \$29\/mo/);
+  assert.doesNotMatch(cards,/p\.is_featured_gold === true && p\.verified === true/);
+  assert.doesNotMatch(cards,/₹999\/mo \| \$29\/mo/);
   assert.match(cards,/claim-project/);
 });
 

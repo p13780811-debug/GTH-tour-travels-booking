@@ -1,7 +1,6 @@
 import {askingAreaRates} from "@/lib/real-estate/discovery-quality"
 import Link from "next/link"
 import ListingViewEvent from "./ListingViewEvent"
-import EnquiryForm from "./EnquiryForm"
 
 export default function ProjectInventory({ items = [] }: { items?: any[] }) {
   if (!Array.isArray(items) || items.length === 0) return null
@@ -38,7 +37,7 @@ export default function ProjectInventory({ items = [] }: { items?: any[] }) {
           </dl>
           {rates&&<p className="mt-4 text-sm">Asking price / {rates.basis.replaceAll('_',' ')} area: {new Intl.NumberFormat('en',{style:'currency',currency:item.currency,maximumFractionDigits:0}).format(rates.perSqft)}/ft² · {new Intl.NumberFormat('en',{style:'currency',currency:item.currency,maximumFractionDigits:0}).format(rates.perSqm)}/m². No currency conversion or valuation is implied.</p>}
           {item.description && <p className="text-sm opacity-70 leading-7 mt-4">{item.description}</p>}
-          <div className="mt-5 flex flex-wrap gap-3"><Link className="gth-btn" href={`/real-estate/workspace?tab=offers&inventory=${item.id}`}>Make a non-binding offer</Link><Link className="gth-btn" href={`/real-estate/workspace?tab=alerts&inventory=${item.id}`}>Watch price changes</Link></div><div className="mt-5"><EnquiryForm propertyId={item.project_id || item.property_id} inventoryId={item.id} mode="inventory" /></div>
+          <div className="mt-5 flex flex-wrap gap-3"><Link className="gth-btn" href={`/real-estate/workspace?tab=alerts&inventory=${item.id}`}>Watch price changes</Link></div>
         </article>
       })}
     </div>

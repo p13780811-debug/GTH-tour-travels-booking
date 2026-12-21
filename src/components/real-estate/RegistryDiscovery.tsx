@@ -1,7 +1,6 @@
 "use client"
 
 import {Skyline} from "@/components/property/MarketTools"
-import PropertyLeadActions from "@/components/property/PropertyLeadActions"
 import Image from "next/image"
 import InfraPulsePanel from "@/components/intelligence/InfraPulsePanel"
 import type {InvestorCurrency} from "@/lib/real-estate/investor-currency"
@@ -16,7 +15,7 @@ type Record = {completion_date?:string;last_verified_at?:string;official_source_
 function hasCheck(project:Record){
   const source=project.official_source_url
   const date=Date.parse(project.last_verified_at||"")
-  return /^P[0-9]{11}$/.test(project.rera_id) && source && new URL(source).pathname.length>1 && date>0 && date<=Date.now()
+  return /^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(project.rera_id) && source && /^https:\/\/(?:www\.)?maharera\.maharashtra\.gov\.in\//i.test(source) && source.toUpperCase().split(/[/?&=#]/).includes(project.rera_id) && date>0 && date<=Date.now()
 }
 
 function RecordCover({photo,title}:{photo?:{url?:string|null;attribution:string|null};title:string}){
@@ -68,7 +67,7 @@ export default function RegistryDiscovery({query:applied = "", photos=[],attempt
       {checkedOnly && state==="ready" && <p role="status" className="my-3 text-sm">{results.length} of {items.length} preview records have an official source and dated check. Open the directory for more projects.</p>}
       {state==="ready" && items.length===0 && <div className="gth-glass mt-3 rounded-xl p-5 text-sm">No registered projects matched this search. Try another locality or use the directory filters. <Link href="/real-estate/post-property#global-registry-onboarding" className="mt-3 inline-flex min-h-11 items-center underline">Add a missing project anywhere in India or worldwide</Link></div>}
       {state==="ready" && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{results.map(project=><article key={project.slug} className="gth-glass min-w-0 rounded-xl p-4"><div className="flex items-start justify-between gap-2"><span className="gth-badge inline-flex items-center gap-1 text-xs"><Building2 size={13}/>Registry record</span><SavePropertyButton slug={project.slug} title={project.title} className="inline-flex min-h-11 min-w-11 items-center justify-center"/></div><RecordCover title={project.title} photo={photos.find(row=>row.id===Number(project.id))}/>
-      {hasCheck(project) && <a href={project.official_source_url} target="_blank" rel="noopener noreferrer" className="text-xs underline">MahaRERA · Checked {project.last_verified_at?.slice(0,10)}</a>}
+      {hasCheck(project) ? <a href={project.official_source_url} target="_blank" rel="noopener noreferrer" className="text-xs underline">MahaRERA · Checked {project.last_verified_at?.slice(0,10)}</a> : <a href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer" className="text-xs underline">Open official MahaRERA search</a>}
       <h3 className="mt-2 break-words font-semibold"><Link href={`/real-estate/${encodeURIComponent(project.slug)}`}>{project.title}</Link></h3><dl className="mt-3 space-y-2 text-sm"><div><dt className="text-xs opacity-70">Location</dt><dd>{project.city || "Not recorded"}</dd></div><div><dt className="text-xs opacity-70">Promoter</dt><dd className="break-words">{project.developer || "Not recorded"}</dd></div><div><dt className="text-xs opacity-70">RERA reference</dt><dd>{project.rera_id}</dd></div>{project.completion_date && <div><dt className="text-xs opacity-70">Recorded completion date</dt><dd>{project.completion_date.slice(0,10)}</dd></div>}</dl>
       <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={selected.some(row=>row.slug===project.slug)}
@@ -76,8 +75,8 @@ export default function RegistryDiscovery({query:applied = "", photos=[],attempt
           onChange={()=>setSelected(rows=>rows.some(row=>row.slug===project.slug)?rows.filter(row=>row.slug!==project.slug):[...rows,project].slice(0,3))}/>
         Compare project
       </label>
-      {project.id && <PropertyLeadActions compact property={{...project,id:Number(project.id)}}/>}
-      <InfraPulsePanel propertyId={Number(project.id)} pulse={project.infraPulse} currency={currency} compact/><Link href={`/real-estate/${encodeURIComponent(project.slug)}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm underline">Research project<ArrowUpRight size={14}/></Link>{/^P[0-9]{11}$/.test(project.rera_id) && <Link href={`/real-estate/claim-project?rera=${encodeURIComponent(project.rera_id)}`} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--text-soft)] underline underline-offset-2">Owner or developer? Claim and submit original photos</Link>}</article>)}</div>}
+
+      <InfraPulsePanel propertyId={Number(project.id)} pulse={project.infraPulse} currency={currency} compact/><Link href={`/real-estate/${encodeURIComponent(project.slug)}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm underline">Research project<ArrowUpRight size={14}/></Link>{/^P[0-9]{11}$/.test(project.rera_id) ? <Link href={`/real-estate/claim-project?rera=${encodeURIComponent(project.rera_id)}`} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--text-soft)] underline underline-offset-2">Owner or developer? Claim and submit original photos</Link> : <Link className="mt-2 inline-flex min-h-11 items-center text-xs underline" href="/real-estate/post-property">Submit a listing and photos for review</Link>}</article>)}</div>}
     </div>
     {selected.length>0 && <aside aria-label="Registry shortlist" className="sticky bottom-20 z-10 my-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
       <div className="flex items-center justify-between gap-2 text-sm">

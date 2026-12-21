@@ -46,5 +46,10 @@ export default function BuyerPlanningStudio(){
     </>}
    </div>
   </div>{message&&<p role="status" className="mt-4 text-sm">{message}</p>}
+ <nav aria-label="Home planning resources" className="mt-5 flex flex-wrap gap-3">
+  <a className="gth-btn" target="_blank" rel="noopener noreferrer" href="https://homeloans.hdfc.bank.in/home-loan-emi-calculator">HDFC home loan calculator</a>
+  <a className="gth-btn" target="_blank" rel="noopener noreferrer" href="https://www.kotak.bank.in/en/personal-banking/loans/home-loan/stamp-duty-calculator.html">Kotak stamp duty calculator</a>
+  <a className="gth-btn" target="_blank" rel="sponsored noopener noreferrer" href="https://linksredirect.com/?cid=338705&amp;source=linkkit&amp;url=https%3A%2F%2Fwww.pepperfry.com%2F">Pepperfry interiors · Affiliate link</a>
+ </nav>
  </section>;
 }

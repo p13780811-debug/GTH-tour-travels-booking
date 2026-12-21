@@ -81,7 +81,7 @@ test("SEO hierarchy: all articles, main pillar guide hubs, sitemap and related l
  assert.ok(article.includes("EcosystemGuideResources slug={ecosystemGuide.slug}"));
  assert.ok(article.includes("datePublished:datedGuide.publishedAt"));
  assert.ok(article.includes("BreadcrumbList"));
- assert.ok(sitemap.includes('"/real-estate/registry"')&&sitemap.includes('"/knowledge/tenders"'));
+ assert.ok(sitemap.includes('"/real-estate/guides"')&&sitemap.includes('"/knowledge/tenders"'));
  assert.ok(sitemap.includes('...blogs.map(article => ({ url: base + "/blog/" + article.slug'));
  assert.ok(property.includes('href="/real-estate/guides"')&&index.includes('href:"/knowledge/tenders"'));
  for(const path of ["src/app/real-estate/guides/page.tsx","src/app/knowledge/tenders/page.tsx"]) {

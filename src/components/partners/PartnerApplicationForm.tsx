@@ -3,16 +3,16 @@ import {useState} from "react";
 import Link from "next/link";
 import {ArrowRight, CheckCircle2, Send} from "lucide-react";
 const choices=[
+  ["developer","Property developer / builder"],["agent","Real-estate agent / broker"],
   ["travel_supplier","Travel supplier / hotel / tour operator"],
   ["affiliate","Affiliate or commercial partnership"],
   ["general","General enquiry"],
 ] as const;
-export default function PartnerApplicationForm({defaultType="general",realEstateOnly=false}:{defaultType?:string;realEstateOnly?:boolean}){
-  const [type,setType]=useState(choices.some(([value])=>value===defaultType)?defaultType:"general");
+export default function PartnerApplicationForm({defaultType="developer",realEstateOnly=false}:{defaultType?:string;realEstateOnly?:boolean}){
+  const [type,setType]=useState(defaultType);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState(false);
-  if(realEstateOnly)return null;
   const input="mt-2 min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-sm text-[var(--text)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--gold)]";
   const label="block text-xs font-semibold tracking-wide text-[var(--text-soft)]";
   return <section aria-label="Apply to work with GTH PRO" className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm sm:p-7">
@@ -45,7 +45,7 @@ export default function PartnerApplicationForm({defaultType="general",realEstate
       }}>
         <label className={label+" sm:col-span-2"}>What describes your enquiry?
           <select name="application_type" value={type} onChange={e=>setType(e.target.value)} className={input}>
-            {choices.map(([value,title])=><option key={value} value={value}>{title}</option>)}
+            {choices.filter(([value])=>!realEstateOnly||value==="developer"||value==="agent").map(([value,title])=><option key={value} value={value}>{title}</option>)}
           </select>
         </label>
         <label className={label}>Contact name *

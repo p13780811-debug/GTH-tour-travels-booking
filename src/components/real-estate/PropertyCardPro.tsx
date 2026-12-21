@@ -29,7 +29,7 @@ export default function PropertyCardPro({ p }: any) {
     <p className="gold-text text-2xl font-bold mt-5">{p.formatted_price || "Price on request"}</p>
     <dl className={styles.cardFacts}>{[{label:"Beds",value:p.beds || "—",Icon:BedDouble},{label:"Baths",value:p.baths || "—",Icon:Bath},{label:"Reported area",value:p.sqft ? `${p.sqft} ft² · ${Math.round(Number(p.sqft) * 0.092903)} m²` : "—",Icon:Maximize}].map(({label,value,Icon}) => <div key={label}><Icon size={16} className="gold-text" aria-hidden="true" /><dt className="sr-only">{label}</dt><dd>{value} {label === "Beds" ? "beds" : label === "Baths" ? "baths" : ""}</dd></div>)}</dl>
    </>}
-   <div className={styles.cardFooter}><Link href={detailUrl} className="text-sm underline">{registryOnly ? "View project record" : "View details"}</Link>{registryOnly ? <Link href={`${detailUrl}#enquiry`} className={`gth-btn gth-btn-gold inline-flex items-center justify-center gap-2`}>Request details</Link> : <Link href={`${detailUrl}#enquiry`} className={`gth-btn gth-btn-gold inline-flex items-center justify-center gap-2`}>Enquire</Link>}</div>
+   <div className={styles.cardFooter}><Link href={detailUrl} className="text-sm underline">{registryOnly ? "View project record" : "View details"}</Link></div>
    <ShareFeedbackActions title={typeof p.title==="string"?p.title:"Property listing"} path={detailUrl}/>
    {!registryOnly&&<LocalWatchButton kind="property" id={p.slug} title={typeof p.title==="string"?p.title:"Property listing"} path={detailUrl} snapshot={typeof p.formatted_price==="string"?p.formatted_price:""}/>}
    {registryOnly && officialSource && <a href={officialSource} target="_blank" rel="noopener noreferrer" className="text-xs underline opacity-70 mt-3 self-start">Official MahaRERA source</a>}

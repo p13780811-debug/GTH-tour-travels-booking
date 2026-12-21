@@ -11,8 +11,9 @@ test("AI Hub Send never compresses into a one-letter vertical column on narrow p
  assert.ok(chat.includes("flex w-full min-w-0 items-center gap-2"),"composer must remain within chat width");
  assert.ok(chat.includes("onClick={sendMessage}"),"original Send behavior must remain");
 });
-test("existing property detail sticky Request details action is preserved",()=>{
+test("mobile property action opens the factual record without initiating a sales enquiry",()=>{
  assert.ok(listing.includes('aria-label="Mobile listing actions"'));
- assert.ok(listing.includes('href="#enquiry"'));
- assert.ok(listing.includes('"Request details"'));
+ assert.ok(listing.includes('href="#recorded-details"'));
+ assert.ok(listing.includes('>View records</a>'));
+ assert.ok(!listing.includes('href="#enquiry"'));
 });

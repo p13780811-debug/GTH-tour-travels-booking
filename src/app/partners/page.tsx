@@ -1,13 +1,16 @@
 import { SITE_CONFIG } from "@/lib/site-config";
 import type {Metadata} from "next";
 import Link from "next/link";
-import {ArrowRight, Globe2, Plane, ShieldCheck, BriefcaseBusiness, Handshake, Ticket} from "lucide-react";
+import {ArrowRight, Building2, Globe2, Plane, ShieldCheck, BriefcaseBusiness, BadgeCheck, Handshake, Ticket} from "lucide-react";
 export const metadata:Metadata={
-  title:"Travel & Business Partners | GTH PRO",
-  description:"Explore how travel suppliers can introduce verified inventory or request a commercial partnership review with GTH PRO.",
+  title:"Developers, Agents & Travel Partners | GTH PRO",
+  description:"Explore how property developers, agents and travel suppliers can introduce verified inventory or request a commercial partnership review with GTH PRO.",
   alternates:{canonical:"/partners"}
 };
 const pillars=[
+ {Icon:Building2,title:"Real Estate Developers",desc:"Introduce properties, developments and approved inventory with evidence for marketplace review.",href:"/real-estate/post-property",action:"Submit a property"},
+ {Icon:BadgeCheck,title:"Real Estate Agents",desc:"Request agency onboarding and share your verifiable property listing portfolio.",href:"/partners/apply?type=agent",action:"Agency application"},
+ {Icon:BadgeCheck,title:"Registered Project Claims",desc:"Builders, owners and authorized agents can request a review of exact MahaRERA project identity and privately upload rights-cleared photo evidence.",href:"/real-estate/claim-project",action:"Claim an existing project"},
  {Icon:Plane,title:"Hotel Owners & Managers",desc:"Submit real hotel inventory and original property photos for an administrator-reviewed public listing. No Google billing required.",href:"/hotels/list-your-property",action:"List your hotel"},
  {Icon:Plane,title:"Travel Suppliers",desc:"Tours, transfers and transportation providers can propose source-backed integrations.",href:"/partners/apply?type=travel_supplier",action:"Supplier application"},
  {Icon:BriefcaseBusiness,title:"Affiliate & B2B Partners",desc:"Introduce a travel affiliate or distribution programme; commercial participation is subject to approval.",href:"/partners/apply?type=affiliate",action:"Partnership enquiry"},
@@ -20,11 +23,12 @@ export default function PartnersPage(){
         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold)]"><Globe2 size={16}/> Global Technical Hub · Business ecosystem</p>
         <h1 className="mt-5 max-w-4xl text-4xl font-semibold tracking-tight md:text-5xl">Grow with the GTH PRO ecosystem.</h1>
         <p className="mt-5 max-w-3xl text-sm leading-8 text-[var(--text-soft)] md:text-base">
-          A direct entry point for travel suppliers, event source partners and prospective affiliate programmes.
+          A direct entry point for property developers, real-estate agents, travel suppliers, event source partners and prospective affiliate programmes.
           Introduce genuine services and projects for review—no fabricated partners or automatic publication.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link href="/partners/apply" className="gth-btn-gold inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold">Request partnership review <ArrowRight size={17}/></Link>
+          <Link href="/real-estate/post-property" className="inline-flex min-h-12 items-center rounded-xl border border-[var(--border)] px-6 text-sm font-semibold">Submit property inventory</Link>
         </div>
       </div>
     </section>
