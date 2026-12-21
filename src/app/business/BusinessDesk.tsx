@@ -21,7 +21,9 @@ export default function BusinessDesk({support}:{support:string}){
   const [entries,setEntries]=useState<Entry[]>([]);
   const [started,start]=useState(false);
   const [dirty,changed]=useState(false);
-  const [busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(true);
+  // Keep controls inert until their click handlers are attached.
+  useEffect(()=>{setBusy(false)},[]);
   const [message,say]=useState("");
   const [error,fail]=useState("");
   const [editing,edit]=useState<Entry|null>(null);
