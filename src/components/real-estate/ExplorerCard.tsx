@@ -39,7 +39,7 @@ export default function ExplorerCard({ property: p, selected, compareFull, onCom
       {converted && inventoryCurrency!==currency && <p className="text-xs text-[var(--text-soft)]">Illustrative static FX conversion from {inventoryCurrency}; not a live rate or offer.</p>}
       {registry && <div className="mt-2 text-xs">
         <Link className="font-semibold text-[var(--gold)] underline underline-offset-2"
-          href={p.rera_id&&/^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(p.rera_id)?"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id):"/real-estate/post-property"}>
+          href={p.rera_id&&/^P[0-9]{11}$/.test(p.rera_id)?"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id):"/real-estate/post-property"}>
           Owner or developer? Submit project details
         </Link>
         <p className="mt-1 text-[var(--text-soft)]">Project details and photos are reviewed before publication.</p>

@@ -52,7 +52,7 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
     const isRegistryProject = Boolean(property.registry_only || property.source_type === "registry" || property.source_type === "rera" || property.rera_id || property.data_quality_limited)
     const hasInventory = Array.isArray(inventory) && inventory.length > 0
 
-    const claimable = /^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(property.rera_id || "")
+    const claimable = /^P[0-9]{11}$/.test(property.rera_id || "")
     const facts = isRegistryProject ? [
         ["Project status", hasInventory ? "Active inventory available" : property.data_quality_limited ? "Project record · details pending review" : "Registry only"],
         ["Published inventory", hasInventory ? String(inventory.length) : "Not yet supplied to GTH PRO"],
@@ -107,15 +107,16 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
                 {isRegistryProject && <section className="gth-glass rounded-3xl p-6">
                     <Building2 size={24} aria-hidden="true" />
                     <h2 className="mt-3 text-xl font-semibold">MahaRERA registration</h2>
-                    <p className="my-3 text-sm leading-6">Search the official portal using the registration number{claimable ? " " + property.rera_id : ""} to check the latest filings.</p>
+                    <p className="my-3 text-sm leading-6">Search the official portal using the registration number{property.rera_id ? " " + property.rera_id : ""} to check the latest filings.</p>
                     <a href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer" className="gth-btn inline-flex">Open official MahaRERA search</a>
-                    {claimable && <Link className="mt-4 block text-sm underline" href={"/real-estate/claim-project?rera="+encodeURIComponent(property.rera_id)}>Owner or developer? Claim this project</Link>}
+                    {claimable && <Link className="mt-4 block text-sm underline" href={"/real-estate/claim-project?rera="+encodeURIComponent(property.rera_id)}>Owner or developer? Claim this project and upload photos</Link>}
+                    <Link className="mt-4 block text-sm underline" href="/real-estate/post-property">Submit a listing and photos for review</Link>
   <p className="mt-3 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">Snapshot credit · <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera analysis of MahaRERA filings</a>, 17 Dec 2026 · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. GTH PRO selected fields, standardised locations and combined records by registration number. Earlier imports have separate sources and dates.</p>
                 </section>}
                 <section className="gth-glass rounded-3xl p-6 mt-5"><p className="gold-text text-xs uppercase tracking-widest">{isRegistryProject ? "Project assistant" : "Listing assistant"}</p><p className="opacity-70 text-sm leading-7 my-4">Ask about recorded details. The assistant cannot confirm availability or investment outcomes.</p><button className={`gth-btn inline-flex items-center justify-center gap-2`} aria-expanded={showAI} onClick={() => setShowAI(value => !value)}><MessageSquare size={16} aria-hidden="true" />{showAI ? "Close assistant" : isRegistryProject ? "Ask about this project" : "Ask about this listing"}</button>{showAI && <div className="h-[450px] mt-4 overflow-hidden rounded-2xl"><AIChat context={isRegistryProject ? `Public registry project: ${property.title}; Location: ${property.location}; Registration reference: ${property.rera_id || "not provided"}; Published inventory count: ${inventory.length}. Discuss only recorded project fields and explicitly published inventory. Do not invent missing details or verification.` : `Property: ${property.title}; Location: ${property.location}; Listed price: ${property.formatted_price}; Type: ${property.property_type}. Do not invent missing details.`} /></div>}</section>
                 <InfraPulsePanel propertyId={Number(property.id)} pulse={property.infraPulse}/>
                 <HomeLoanCalculator />
-                <OwnerProjectAds />
+                {!isRegistryProject && <OwnerProjectAds />}
             </aside>
         </div>
         <nav aria-label="Mobile listing actions" className={styles.mobileEnquiry}>{isRegistryProject ? <><div><span className="text-xs opacity-70">Project status</span><p className="gold-text font-bold text-sm">{hasInventory ? `${inventory.length} active` : "Registry only"}</p></div><a href="#recorded-details" className="gth-btn gth-btn-gold">View records</a></> : <><div><span className="text-xs opacity-70">Listed price</span><p className="gold-text font-bold text-sm">{property.formatted_price || "Price on request"}</p></div><a href="#recorded-details" className="gth-btn gth-btn-gold">View records</a></>}</nav>
