@@ -28,7 +28,7 @@ test('autoplay pauses for pointer, focus, explicit pause, hidden pages, reduced 
  for(const condition of ['pointer','focus','pause','hidden','motion','offscreen']){const f=carousel();let tree=f.render();if(condition==='pointer')tree.props.onPointerEnter({pointerType:'mouse'});if(condition==='focus')tree.props.onFocusCapture();if(condition==='pause')find(tree,n=>n.props['aria-label']==='Pause Gallery')[0].props.onClick();if(condition==='hidden'){f.doc.hidden=true;f.listeners.get('visibilitychange')()}if(condition==='motion'){f.media.matches=true;f.listeners.get('motion')()}if(condition==='offscreen')f.offscreen();tree=f.render();assert.equal(f.timers.size,0,condition);find(tree,n=>n.props['aria-label']==='Next Gallery slide')[0].props.onClick();f.render();assert.equal(f.element.scrollLeft,320,'manual navigation remains available');f.unmount();}
 });
 test('existing buyer actions retain their destinations in distinct research sections',()=>{
- const page=fs.readFileSync('src/app/real-estate/page.tsx','utf8');
+ const page=fs.readFileSync('src/app/real-estate/RealEstateExplorer.tsx','utf8');
  for(const [text,href] of [['Private buyer workspace','/real-estate/saved#research-workspace'],['Ownership cost & affordability','/real-estate/tools#buyer-planning-studio'],['Search & compare registry projects','/real-estate/registry']])assert.ok(page.includes(`href="${href}" className="gth-btn`)&&page.includes(text));
  const preview=fs.readFileSync('src/components/real-estate/RegistryDiscovery.tsx','utf8');assert.match(preview,/Search, filter & compare registry projects/);assert.doesNotMatch(page,/aria-label="Buyer research tools"/);
 });

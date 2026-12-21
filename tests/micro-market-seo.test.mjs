@@ -101,6 +101,6 @@ test("SEO route is noindex when local evidence is inadequate, uses only factual 
   assert.match(page,/OSM hotels within 5 km/);
   assert.match(page,/5-km radius is not asserted/i);
   assert.match(page,/official source not linked/i);
-  const home=fs.readFileSync("src/app/real-estate/page.tsx","utf8");
+  const home=fs.readFileSync("src/app/real-estate/RealEstateExplorer.tsx","utf8");
   assert.match(home,/href="\/real-estate\/markets"/);
 });

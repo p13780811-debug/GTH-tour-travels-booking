@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const hero=read("src/components/real-estate/ExplorerHero.tsx");
-const page=read("src/app/real-estate/page.tsx");
+const page=read("src/app/real-estate/RealEstateExplorer.tsx");
 const campaign=read("src/components/real-estate/CampaignPromotions.tsx");
 const carousel=read("src/components/real-estate/PortalCarousel.tsx");
 const ecosystem=read("src/components/real-estate/EcosystemPromotions.tsx");

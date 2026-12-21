@@ -1,6 +1,6 @@
 import { authenticatedStorage } from "@/lib/security/auth";
 import { readJson, RequestError, requestError } from "@/lib/security/request";
-import { cleanPositiveInteger, cleanString, cleanStringArray } from "@/lib/security/validators";
+import { cleanPositiveInteger, cleanString } from "@/lib/security/validators";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { displayCountry } from "@/lib/real-estate/global-registry";
 
@@ -40,24 +40,6 @@ function optionalAreaSqft(body: Record<string, unknown>) {
   const sqft = unit === "sqm" ? Math.round(value * 10.7639104167) : unit === "sqft" ? Math.round(value) : NaN;
   if (!Number.isFinite(sqft) || sqft < 1 || sqft > 1000000) throw new RequestError("Invalid property area", 400);
   return sqft;
-}
-
-function cleanMediaUrls(value: unknown, userId: string) {
-  const projectHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://invalid.local").hostname;
-  const prefix = `/storage/v1/object/public/property-images/properties/${userId}/`;
-  if (value !== undefined && (!Array.isArray(value) || value.length > 8 || value.some(item => typeof item !== "string" || item.length > 800)))
-    throw new RequestError("Invalid property photos", 400);
-  return cleanStringArray(value, { maxItems: 8, maxLength: 800 }).map(raw => {
-    try {
-      const url = new URL(raw);
-      if (url.protocol !== "https:" || url.hostname !== projectHost || url.username || url.password || url.port || url.search || url.hash || !url.pathname.startsWith(prefix) || !/^[0-9a-f-]{36}\.webp$/i.test(url.pathname.slice(prefix.length))) {
-        throw new Error("invalid");
-      }
-      return url.toString();
-    } catch {
-      throw new RequestError("Invalid property media reference", 400);
-    }
-  });
 }
 
 export async function GET(req: Request) {
@@ -184,8 +166,7 @@ export async function POST(req: Request) {
         throw new RequestError("Maharashtra agents must provide A followed by 11 digits", 400);
       }
     }
-    const photos = cleanMediaUrls(body.media_urls, user.id);
-    if (photos.length && body.media_rights_confirmed !== true) throw new RequestError("Confirm permission to publish these property photographs",400);
+    if (body.media_urls !== undefined && (!Array.isArray(body.media_urls) || body.media_urls.length !== 0)) throw new RequestError("Listing photos are not accepted in this form. Use the private project claim.",400);
     if (body.is_new_launch !== undefined && typeof body.is_new_launch !== "boolean") throw new RequestError("Invalid launch selection",400);
     if (body.is_new_launch === true && body.listing_type !== "buy") throw new RequestError("New launch inventory must be offered for sale",400);
     const payload = {
@@ -201,9 +182,9 @@ export async function POST(req: Request) {
       bedrooms: optionalInteger(body.bedrooms, { min: 0, max: 20 }),
       bathrooms: optionalInteger(body.bathrooms, { min: 0, max: 20 }),
       area_sqft: optionalAreaSqft(body as Record<string, unknown>),
-      media_urls: photos,
+      media_urls: [],
       possession_status: possession, area_basis: basis, agent_registration: agentRegistration,
-      is_new_launch: body.is_new_launch === true, media_rights_confirmed: body.media_rights_confirmed === true,
+      is_new_launch: body.is_new_launch === true, media_rights_confirmed: false,
     };
 
     const { error } = await client.from("listing_submissions").insert(payload).abortSignal(AbortSignal.timeout(8000));

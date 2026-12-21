@@ -50,11 +50,12 @@ test("PWA stays scoped to app and its internal shortcuts, website routes unaffec
 });
 test("Native-feel sections have real marketplace queries, search and compact cards",()=>{
  const helper=read("src/lib/mobile/catalog.ts");
- for(const table of ["hotel_catalog","properties","tenders"])
+ for(const table of ["hotel_catalog","tenders"])
   assert.ok(helper.includes('from("'+table+'")'));
  assert.match(helper,/\.eq\("source_verified",true\)/);
  assert.match(helper,/\.eq\("is_public",true\)/);
  assert.match(helper,/country_code\.eq\./);
+ assert.doesNotMatch(helper,/from\("properties"\)/);
  assert.match(helper,/const PAGE_SIZE=24/);
  assert.match(helper,/\.range\(offset,offset\+PAGE_SIZE-1\)/);
  assert.match(helper,/image:null/);

@@ -26,7 +26,7 @@ function compile(path,deps,env={}){
 }
 const site={isPublicLaunch:()=>true,siteOrigin:()=>origin};
 
-test("one failed public SEO view does not suppress healthy property sitemap shards",async()=>{
+test("one failed SEO view does not suppress the root sitemap or re-enable retired property shards",async()=>{
  const queried=[];
  const client={
   from(view){
@@ -65,8 +65,8 @@ test("one failed public SEO view does not suppress healthy property sitemap shar
  assert.equal(response.status,200);
  const xml=await response.text();
  assert.ok(xml.includes(origin+"/sitemap.xml"));
- assert.ok(xml.includes(origin+"/seo-sitemaps/properties/0.xml"));
- assert.ok(xml.includes(origin+"/seo-sitemaps/properties/1.xml"));
+ assert.ok(!xml.includes("/seo-sitemaps/properties/0.xml"));
+ assert.ok(!xml.includes("/seo-sitemaps/properties/1.xml"));
  assert.ok(!xml.includes("/seo-sitemaps/hotels/0.xml"));
  assert.ok(!xml.includes("/attractions/sitemap.xml"),"Do not nest OSM sitemap index inside another sitemap index");
 });

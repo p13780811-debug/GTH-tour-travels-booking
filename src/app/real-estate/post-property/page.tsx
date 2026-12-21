@@ -32,8 +32,6 @@ export default function PostPropertyPage() {
     const [error, setError] = useState("")
     const [login, setLogin] = useState(false)
     const [description, setDescription] = useState("")
-    const [files, setFiles] = useState<File[]>([])
-    const [uploading, setUploading] = useState(false)
     const [globalRegistry, setGlobalRegistry] = useState<GlobalOnboardingResult | null>(null)
     const formRef = useRef<HTMLFormElement>(null)
     const manuallySelected = useRef(new Set<string>())
@@ -60,7 +58,7 @@ export default function PostPropertyPage() {
         <JourneyNav />
         <div className="max-w-3xl mx-auto mt-8"><header><p className="gold-text text-xs uppercase tracking-widest">GTH PRO / Listing submission</p><h1 className="text-3xl md:text-4xl font-bold mt-3">Introduce your property</h1><p className="opacity-70 leading-7 mt-4">Provide accurate details for administrator review. Submitting this form does not publish or verify the listing.</p></header>
         <section className="gth-glass rounded-3xl p-6 mt-6"><h2 className="font-bold">Before you start</h2><p className="opacity-70 leading-7 mt-3">Use details you can substantiate. If you know the MahaRERA number, add it so this submission can be linked to the existing registry project instead of creating a duplicate project. Pricing and unit facts remain subject to administrator review.</p><button className={`gth-btn ${styles.action} mt-4`} onClick={() => setLogin(true)}>Sign in with email</button></section>
-        <BulkListingUpload onNeedLogin={() => setLogin(true)} />
+        <div id="bulk-intake" className="scroll-mt-24"><BulkListingUpload onNeedLogin={() => setLogin(true)} /></div>
         <GlobalRegistryOnboarding onNeedLogin={() => setLogin(true)} onCreated={record => {
             setGlobalRegistry(record)
             const form = formRef.current
@@ -76,7 +74,7 @@ export default function PostPropertyPage() {
             const legacy = form.elements.namedItem("registry_reference")
             if (legacy instanceof HTMLInputElement) legacy.value = ""
         }} />
-        <form ref={formRef} className="gth-glass rounded-3xl p-6 md:p-8 mt-6" onChange={event => { if (event.target instanceof HTMLSelectElement) manuallySelected.current.add(event.target.name) }} onSubmit={async event => {
+        <form id="property-details" ref={formRef} className="gth-glass scroll-mt-24 rounded-3xl p-6 md:p-8 mt-6" onChange={event => { if (event.target instanceof HTMLSelectElement) manuallySelected.current.add(event.target.name) }} onSubmit={async event => {
             event.preventDefault(); if (busy) return
             const form = event.currentTarget
             const payload: Record<string, unknown> = Object.fromEntries(new FormData(form))
@@ -84,26 +82,11 @@ export default function PostPropertyPage() {
             try {
                 const {data} = await supabase.auth.getSession()
                 if (!data.session) { setLogin(true); setError("Sign in, then submit your listing. Your current form remains open."); return }
-                if (files.length > 8) throw new Error("Upload up to 8 property photos.")
-                const mediaUrls: string[] = []
-                if (files.length) {
-                    setUploading(true)
-                    for (const file of files) {
-                        const body = new FormData()
-                        body.append("file", file)
-                        const upload = await readApiJson<{ url: string }>(await fetch("/api/upload", { method:"POST", headers:{Authorization:`Bearer ${data.session.access_token}`}, body }))
-                        if (!upload || typeof upload.url !== "string") throw new Error("Image upload failed.")
-                        mediaUrls.push(upload.url)
-                    }
-                    setUploading(false)
-                }
                 payload.is_new_launch = payload.is_new_launch === "yes"
-                payload.media_rights_confirmed = payload.media_rights_confirmed === "yes"
-                payload.media_urls = mediaUrls
                 await readApiJson(await fetch("/api/real-estate/submissions", { method:"POST", headers:{"Content-Type":"application/json",Authorization:`Bearer ${data.session.access_token}`}, body:JSON.stringify(payload) }))
-                setMessage("Submission received for review. It is not published yet. You can follow its status in Your account."); form.reset(); setGlobalRegistry(null); setDescription(""); setFiles([]); manuallySelected.current.clear()
+                setMessage("Submission received for review. It is not published yet. You can follow its status in Your account."); form.reset(); setGlobalRegistry(null); setDescription(""); manuallySelected.current.clear()
             } catch (failure) { setError(failure instanceof Error ? failure.message : "Submission failed. Your entries have been kept.") }
-            finally { setUploading(false); setBusy(false) }
+            finally { setBusy(false) }
         }}>
             <input type="hidden" name="global_registry_id" value={globalRegistry?.id || ""} />
             {globalRegistry && <p role="status" className="gth-badge mb-4">Global project #{globalRegistry.id} attached · independent registry and inventory review pending</p>}
@@ -134,19 +117,9 @@ export default function PostPropertyPage() {
                     <label>Area<input name="area_value" type="number" min="1" max="1000000" step="0.01" inputMode="decimal" className="gth-glass rounded-xl p-3 w-full mt-2" /></label>
                     <label>Area unit<select name="area_unit" defaultValue="sqft" className="gth-glass bg-[var(--card)] rounded-xl p-3 w-full mt-2"><option value="sqft">ft²</option><option value="sqm">m²</option></select></label>
                 </div>
-                <div>
-                    <label htmlFor="listing-media" className="block font-medium mb-2">Property photos <span className="opacity-60">(optional, max 8)</span></label>
-                    <input id="listing-media" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => {
-                        const selected = Array.from(event.target.files || []).slice(0, 8)
-                        if (selected.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size <= 0 || file.size > 8 * 1024 * 1024)) { setFiles([]); event.target.value = ""; setError("Choose JPEG, PNG or WebP photos up to 8 MB each."); return }
-                        setFiles(selected)
-                        if ((event.target.files?.length || 0) > 8) setError("Only the first 8 photos will be used.")
-                    }} className="gth-glass rounded-xl p-3 w-full" />
-                    <p className="text-sm opacity-70 mt-2">{files.length ? `${files.length} photo${files.length === 1 ? "" : "s"} selected. Photos remain subject to administrator review.` : "Uploaded photos are stored under your account path and are not treated as approved listing media until review."}</p>
-                </div>
-                <label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" name="media_rights_confirmed" value="yes" required={files.length > 0} /><span>I own these photographs or have written permission to publish them for this exact property. I can provide the rights evidence for independent review.</span></label>
+                <p className="text-sm opacity-70">Listing submissions accept unit details and bulk documents. Owners and authorized agents can submit original project photos through the <Link href="/real-estate/claim-project" className="underline">private project claim</Link> process.</p>
                 <p className="text-sm opacity-70">Submitting these fields does not make them verified. GTH PRO publishes inventory only after administrator review.</p>
-                <button className={`gth-btn-gold ${styles.action} justify-self-start`} type="submit">{uploading ? "Uploading photos…" : busy ? "Submitting…" : "Submit for review"}</button>
+                <button className={`gth-btn-gold ${styles.action} justify-self-start`} type="submit">{busy ? "Submitting…" : "Submit for review"}</button>
             </fieldset>
             {message && <div className="mt-6" role="status"><p>{message}</p><Link href="/real-estate/profile" className="underline inline-block mt-3">View submission status</Link></div>}
             {error && <p className="mt-6" role="alert">{error}</p>}

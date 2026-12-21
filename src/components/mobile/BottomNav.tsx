@@ -2,13 +2,13 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, Search, Plus, Bookmark, User } from "lucide-react"
+import { Home, Search, Plus, Calculator, User } from "lucide-react"
 
 const items = [
     { href:"/real-estate", label:"Explore", Icon:Home },
-    { href:"/real-estate#property-search", label:"Search", Icon:Search },
+    { href:"/real-estate#buyer-heading", label:"Research", Icon:Search },
     { href:"/real-estate/post-property", label:"List", Icon:Plus },
-    { href:"/real-estate/saved", label:"Saved", Icon:Bookmark },
+    { href:"/real-estate/tools", label:"Tools", Icon:Calculator },
     { href:"/real-estate/profile", label:"Account", Icon:User },
 ]
 

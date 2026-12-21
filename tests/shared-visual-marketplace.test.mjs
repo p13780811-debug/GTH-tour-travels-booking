@@ -18,7 +18,8 @@ for(const page of Object.keys(placements)){
     assert.equal(rows.length,placements[page].length);
     const hashes=new Set(reserved.map(url=>createHash("sha256").update(readFileSync("public"+url)).digest("hex"))),links=new Set();
     for(const row of rows){
-      assert.ok(row.cards.length>=6,row.id);
+      assert.ok(row.cards.length>=(page==="real-estate"?3:6),row.id);
+      if(page==="real-estate")assert.ok(row.cards.every(card=>!card.href.includes("/registry")));
       for(const {photo,href} of row.cards){
         assert.match(photo.url,/^\/(images|brand|media)\//);
         const hash=createHash("sha256").update(readFileSync("public"+photo.url)).digest("hex");
