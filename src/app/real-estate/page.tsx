@@ -210,7 +210,7 @@ export default function RealEstatePage() {
         load(1)
     }
     const changePage = (next:number) => { load(next); document.getElementById("listing-results")?.scrollIntoView({block:"start"}) }
-    const visibleProperties = properties.filter(p=>!hiddenHomes.some(hidden=>hidden.slug===p.slug)).sort((a,b)=>Number(b.is_featured_gold===true && b.verified===true)-Number(a.is_featured_gold===true && a.verified===true))
+    const visibleProperties = properties.filter(p=>!hiddenHomes.some(hidden=>hidden.slug===p.slug))
     // All inputs are immutable for this render; never retain mutable claims across client renders.
     const mediaSession=createMediaResolverSession()
     const heroMedia=Object.fromEntries(PROPERTY_HERO_SCENES.map(scene=>[scene.id,mediaSession.claimExisting("estate:hero:"+scene.id,[scene.src])]))
@@ -228,7 +228,7 @@ export default function RealEstatePage() {
         window.dispatchEvent(new Event("gth-discovery-filters")); load(1)
     }
     const registryLocality = resultsLocalities.find(city => city.toLowerCase() === registryQuery.toLowerCase())
-    const buyerRequirement = <Link href="/enquire?topic=property_research" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Share buyer requirement</Link>
+    const projectLookup = <Link href="/real-estate/registry" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">Search MahaRERA records</Link>
     return <main className={`gth-container ${styles.page}`}>
       <PublicWebVitals/>
         <div id="property-search" className="scroll-mt-24"><ExplorerHero heroMediaUrls={heroMedia} query={discovery === "registry" ? registryDraft : query} onQuery={discovery === "registry" ? setRegistryDraft : setQuery} onSearch={updateSearch} loading={discovery === "offers" && loading} intent={discovery === "registry" ? "registry" : activeFilters.find(([key]) => key === "listing")?.[1] || "buy"} onIntent={applyIntent} filters={Object.fromEntries(activeFilters)} onRefine={refine} onFilters={openFilters} /></div>
@@ -273,11 +273,11 @@ export default function RealEstatePage() {
         {discovery === "registry" && <>
           {registryValidation && <p role="alert" className="mt-3 text-sm">{registryValidation}</p>}
           <RegistryDiscovery query={registryQuery} locality={registryLocality} checkedOnly={checkedOnly}
-            primaryAction={buyerRequirement}
+            primaryAction={projectLookup}
             featured={!registryQuery && !checkedOnly && <RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>}
             photos={registryQuery || checkedOnly ? registryProjects.map(row=>({id:row.id,url:registryMedia[String(row.id)],attribution:row.attribution})):[]}
             attempt={registryAttempt} currency={investorCurrency}/>
-          <p className="mt-2 text-xs text-[var(--text-soft)]">District snapshot records: <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered to Thane and Raigad; snapshot data is not live official verification.</p>
+  <p className="mt-3 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">Snapshot credit · <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera analysis of MahaRERA filings</a>, 17 Dec 2026 · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. GTH PRO selected fields, standardised locations and combined records by registration number. Earlier imports have separate sources and dates.</p>
         </>}
         <div hidden={discovery !== "offers"}>
         <button ref={filterToggle} className={styles.filterToggle} onClick={openFilters} aria-controls="explorer-filter-panel" aria-expanded={filtersOpen}><SlidersHorizontal size={14} />{filtersOpen ? "Hide filters" : "Filters"}</button>
@@ -293,7 +293,7 @@ export default function RealEstatePage() {
             </aside>
             <section id="listing-results" className={styles.results} aria-busy={loading}>
                 <header className={styles.resultsHeader}><div><p className={styles.eyebrow}>PROPERTY DISCOVERY</p><h2>Properties with approved photographs</h2><p role="status">{loading ? "Finding reviewed property listings…" : error ? "Inventory temporarily unavailable" : `${properties.length} results on page ${page}`}</p></div>
-                    <div className={styles.resultActions}>{buyerRequirement}<label><span className="sr-only">Sort properties</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Recently added</option><option value="ai">Smart Ranked</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label><button className={styles.iconButton} aria-pressed={view === "list"} aria-label="Property grid" onClick={() => setView("list")}><LayoutGrid size={16} />{view === "list" && <Check size={12} aria-hidden="true" />}</button><button className={styles.iconButton} aria-pressed={view === "map"} aria-label="Map view" onClick={() => setView("map")}><Map size={16} />{view === "map" && <Check size={12} aria-hidden="true" />}</button></div>
+                    <div className={styles.resultActions}>{projectLookup}<label><span className="sr-only">Sort properties</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="latest">Recently added</option><option value="ai">Smart Ranked</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label><button className={styles.iconButton} aria-pressed={view === "list"} aria-label="Property grid" onClick={() => setView("list")}><LayoutGrid size={16} />{view === "list" && <Check size={12} aria-hidden="true" />}</button><button className={styles.iconButton} aria-pressed={view === "map"} aria-label="Map view" onClick={() => setView("map")}><Map size={16} />{view === "map" && <Check size={12} aria-hidden="true" />}</button></div>
                 </header>
                 <RegionSearch />
                 <HiddenProperties items={hiddenHomes} onChanged={syncHidden} />

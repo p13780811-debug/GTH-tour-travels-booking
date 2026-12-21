@@ -1,7 +1,6 @@
 "use client"
 
 import {Skyline} from "@/components/property/MarketTools"
-import PropertyLeadActions from "@/components/property/PropertyLeadActions"
 import Image from "next/image"
 import InfraPulsePanel from "@/components/intelligence/InfraPulsePanel"
 import type {InvestorCurrency} from "@/lib/real-estate/investor-currency"
@@ -16,7 +15,7 @@ type Record = {completion_date?:string;last_verified_at?:string;official_source_
 function hasCheck(project:Record){
   const source=project.official_source_url
   const date=Date.parse(project.last_verified_at||"")
-  return /^P[0-9]{11}$/.test(project.rera_id) && source && new URL(source).pathname.length>1 && date>0 && date<=Date.now()
+  return /^P[0-9]{11}$/.test(project.rera_id) && source && /^https:\/\/(?:www\.)?maharera\.maharashtra\.gov\.in\//i.test(source) && source.toUpperCase().split(/[/?&=#]/).includes(project.rera_id) && date>0 && date<=Date.now()
 }
 
 function RecordCover({photo,title}:{photo?:{url?:string|null;attribution:string|null};title:string}){
@@ -76,8 +75,8 @@ export default function RegistryDiscovery({query:applied = "", photos=[],attempt
           onChange={()=>setSelected(rows=>rows.some(row=>row.slug===project.slug)?rows.filter(row=>row.slug!==project.slug):[...rows,project].slice(0,3))}/>
         Compare project
       </label>
-      {project.id && <PropertyLeadActions compact property={{...project,id:Number(project.id)}}/>}
-      <InfraPulsePanel propertyId={Number(project.id)} pulse={project.infraPulse} currency={currency} compact/><Link href={`/real-estate/${encodeURIComponent(project.slug)}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm underline">Research project<ArrowUpRight size={14}/></Link>{/^P[0-9]{11}$/.test(project.rera_id) && <Link href={`/real-estate/claim-project?rera=${encodeURIComponent(project.rera_id)}`} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--text-soft)] underline underline-offset-2">Owner or developer? Claim and submit original photos</Link>}</article>)}</div>}
+
+      <InfraPulsePanel propertyId={Number(project.id)} pulse={project.infraPulse} currency={currency} compact/><Link href={`/real-estate/${encodeURIComponent(project.slug)}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm underline">Research project<ArrowUpRight size={14}/></Link>{(/^P[0-9]{11}$/.test(project.rera_id) || /^P[RMCP][0-9]{13}$/.test(project.rera_id)) && <Link href={`/real-estate/claim-project?rera=${encodeURIComponent(project.rera_id)}`} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--text-soft)] underline underline-offset-2">Owner or developer? Claim and submit original photos</Link>}</article>)}</div>}
     </div>
     {selected.length>0 && <aside aria-label="Registry shortlist" className="sticky bottom-20 z-10 my-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
       <div className="flex items-center justify-between gap-2 text-sm">

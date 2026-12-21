@@ -10,27 +10,12 @@ import {isVulnerabilityProbe,probeNotFound} from "@/lib/security/probe-path";
 export async function middleware(_request: NextRequest) {
   const pathname = _request.nextUrl.pathname;
   if(isVulnerabilityProbe(pathname))return probeNotFound(_request.method);
-  // Public real estate stays read-only until a separate commercial release.
+  // Keep sales intake paused independently of claims and seller inventory.
   let route: string;
   try { route = decodeURIComponent(pathname).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(); }
   catch { return new NextResponse(null, {status:400}); }
-  if (/^\/api\/(?:property(?:-claims|-media)?|admin\/property-revenue|real-estate)(?:\/|$)/.test(route)
-      && !(route === "/api/real-estate/registry-preview" && ["GET","HEAD"].includes(_request.method))) {
+  if (["/api/property/lead","/api/real-estate/enquiries","/api/real-estate/nri-inquiry","/api/admin/property-revenue"].includes(route)) {
     return new NextResponse(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
-  }
-  if (/^\/(?:real-estate|app\/property)(?:\/|$)/.test(route) && route !== "/real-estate/registry") {
-    const lookup = new URL("/real-estate/registry",_request.url);
-    const params = _request.nextUrl.searchParams;
-    for (const field of ["q","district","developer","year","sort","page"]) {
-      const value = params.get(field);
-      if (value) lookup.searchParams.set(field,value);
-    }
-    if (!lookup.searchParams.has("q") && params.get("city")) lookup.searchParams.set("q",params.get("city")!);
-    // Serve the public landing page directly for release health checks and bookmarks.
-    if (route === "/real-estate" && ["GET","HEAD"].includes(_request.method)) {
-      return NextResponse.rewrite(lookup);
-    }
-    return NextResponse.redirect(lookup,{status:303,headers:{"Cache-Control":"private, no-store"}});
   }
   // Recover supplier hotel IDs before the local city-guide router treats them as slugs.
   const hotelDestination = pathname.startsWith("/hotels/") ? hotelSupplierPathRedirect(pathname, _request.nextUrl.searchParams) : null;

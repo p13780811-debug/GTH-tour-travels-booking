@@ -3,7 +3,7 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { readJson, RequestError, requestError } from "@/lib/security/request";
 import { cleanString } from "@/lib/security/validators";
 
-const types = ["travel_supplier","affiliate","general"] as const;
+const types = ["developer","agent","travel_supplier","affiliate","general"] as const;
 const safeHeaders = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 function optional(raw: unknown, max: number): string|null {
   if (raw === undefined || raw === null || raw === "") return null;

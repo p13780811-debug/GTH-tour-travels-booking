@@ -14,12 +14,12 @@ import { PropertyService } from "@/lib/real-estate/propertyService"
 import PropertyGallery from "@/components/property/PropertyGallery"
 import type { PublishedMedia } from "@/lib/property-media/published-media"
 import InfraPulsePanel from "@/components/intelligence/InfraPulsePanel"
-import PropertyLeadActions from "@/components/property/PropertyLeadActions"
+
 import HomeLoanCalculator from "@/components/property/HomeLoanCalculator"
 import PartnerHandshake from "@/components/property/PartnerHandshake"
 import SavePropertyButton from "./SavePropertyButton"
 import RegistryDetails from "./RegistryDetails"
-import EnquiryForm from "./EnquiryForm"
+
 import OwnerProjectAds from "./OwnerProjectAds"
 import PropertyCardPro from "./PropertyCardPro"
 import HidePropertyButton from "./HidePropertyButton"
@@ -49,10 +49,10 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
     if (!property) return <main className="gth-container py-24"><h1 className="gth-title">Property unavailable</h1><p className="my-6 opacity-70">This listing could not be loaded. Please retry or browse available listings.</p><Link className={`gth-btn inline-flex items-center justify-center gap-2`} href="/real-estate">Browse properties</Link></main>
 
     const hasCoordinates = typeof property.lat === "number" && typeof property.lng === "number" && Number.isFinite(property.lat) && Number.isFinite(property.lng) && Math.abs(property.lat) <= 90 && Math.abs(property.lng) <= 180
-    const isRegistryProject = Boolean(property.registry_only || property.source_type === "registry" || property.data_quality_limited)
+    const isRegistryProject = Boolean(property.registry_only || property.source_type === "registry" || property.source_type === "rera" || property.rera_id || property.data_quality_limited)
     const hasInventory = Array.isArray(inventory) && inventory.length > 0
-    const registryOnly = isRegistryProject && !hasInventory
-    const officialSource = typeof property.official_source_url === "string" ? property.official_source_url : ""
+
+    const claimable = /^P(?:[0-9]{11}|[RMCP][0-9]{13})$/.test(property.rera_id || "")
     const facts = isRegistryProject ? [
         ["Project status", hasInventory ? "Active inventory available" : property.data_quality_limited ? "Project record · details pending review" : "Registry only"],
         ["Published inventory", hasInventory ? String(inventory.length) : "Not yet supplied to GTH PRO"],
@@ -76,7 +76,7 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
         <JourneyNav />
         <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
             <Link href="/real-estate" className="inline-flex items-center gap-2 opacity-70 hover:opacity-100"><ArrowLeft size={16} aria-hidden="true" />All properties</Link>
-            <div className="flex min-w-0 flex-wrap gap-2 items-center"><a href="#enquiry" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center justify-center">{isRegistryProject ? "Request project details" : "Enquire about property"}</a><SavePropertyButton slug={slug} className="gth-btn inline-flex items-center justify-center" /><button onClick={share} className={`gth-btn inline-flex items-center justify-center gap-2`}><Share2 size={16} aria-hidden="true" />Share</button><Link className="gth-btn inline-flex items-center justify-center" href={`/real-estate/${encodeURIComponent(slug)}/dossier`}>Export dossier</Link></div>
+            <div className="flex min-w-0 flex-wrap gap-2 items-center"><a href="#recorded-details" className="gth-btn gth-btn-gold inline-flex min-h-11 items-center">View records</a><SavePropertyButton slug={slug} className="gth-btn inline-flex items-center justify-center" /><button onClick={share} className={`gth-btn inline-flex items-center justify-center gap-2`}><Share2 size={16} aria-hidden="true" />Share</button><Link className="gth-btn inline-flex items-center justify-center" href={`/real-estate/${encodeURIComponent(slug)}/dossier`}>Export dossier</Link></div>
         </div>
         {shareMessage && <p role="status" className="mb-4">{shareMessage}</p>}
         {!isRegistryProject&&<LocalWatchButton kind="property" id={slug} title={property.title} path={"/real-estate/"+encodeURIComponent(slug)} snapshot={property.formatted_price||""}/>}
@@ -85,13 +85,13 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
             {isRegistryProject ? <div className="gth-glass rounded-3xl p-6"><p className="text-xs uppercase tracking-widest opacity-70">Project status</p><p className="gold-text text-2xl md:text-3xl font-bold mt-3">{hasInventory ? `${inventory.length} active ${inventory.length === 1 ? "listing" : "listings"}` : property.data_quality_limited ? "Details pending review" : "Registry only"}</p><p className="text-sm opacity-70 mt-3">{hasInventory ? "Published inventory below is separate from the official MahaRERA registry record." : "No active unit inventory, current price or listing contact has been supplied to GTH PRO."}</p></div> : <div className="gth-glass rounded-3xl p-6"><p className="text-xs uppercase tracking-widest opacity-70">Listed price</p><p className="gold-text text-2xl md:text-3xl font-bold mt-3">{property.formatted_price || "Price on request"}</p><p className="text-sm opacity-70 mt-3"><span data-nosnippet>Confirm current pricing and availability.</span></p></div>}
         </header>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <a className="gth-btn gth-btn-gold" href="#enquiry">Request details or a visit</a>
+
           <ProjectTools title={property.title} location={property.location || property.city} reference={property.rera_id}/>
         </div>
         <div className={`${styles.detailLayout} mt-8`}>
             <div className="min-w-0">
                 <PropertyGallery slug={slug} title={property.title} image={property.image} gallery={property.gallery} publishedMedia={publishedMedia} district={property.district} locality={property.location || property.city} propertyType={property.property_type} reraId={property.rera_id} />
-                <nav aria-label="Project sections" className={styles.sectionNav}><a href="#overview">Overview</a>{hasInventory && <a href="#inventory">Active inventory</a>}<a href="#recorded-details">Project records</a><a href="#location">Location</a><a href="#enquiry">{isRegistryProject ? "Request details" : "Enquire"}</a></nav>
+                <nav aria-label="Project sections" className={styles.sectionNav}><a href="#overview">Overview</a>{hasInventory && <a href="#inventory">Active inventory</a>}<a href="#recorded-details">Project records</a><a href="#location">Location</a></nav>
                 <section id="overview" className="gth-glass rounded-3xl p-6 md:p-8 mt-6 scroll-mt-24">
                     <h2 className="text-2xl md:text-3xl font-bold">{isRegistryProject ? "Project overview" : "Property overview"}</h2>
                     <p className="opacity-70 leading-8 mt-5 whitespace-pre-line">{property.description || "A detailed project description has not been provided."}</p>
@@ -104,14 +104,21 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
                 <section id="location" className="gth-glass rounded-3xl p-6 md:p-8 mt-6 scroll-mt-24"><h2 className="text-2xl font-bold">Location</h2><p className="opacity-70 mt-3">{[property.location || property.city, property.state, property.country].filter((value:any) => value && !/not provided/i.test(String(value))).join(" · ") || "Address not provided"}</p>{hasCoordinates ? <><div className="h-80 mt-6 rounded-2xl overflow-hidden"><MapWrapper data={[property]} active={{ coords: [property.lat, property.lng] }} /></div><p className="text-sm opacity-70 mt-3">Map uses stored coordinates. Confirm the precise project address.</p><LocalityIntelligence slug={slug} /><CommutePlanner key={slug} properties={[{slug,title:property.title,lat:property.lat,lng:property.lng}]} /></> : <p className="gth-glass rounded-2xl p-6 mt-6 opacity-70">Project coordinates have not been provided. No approximate pin is shown.</p>}</section>
             </div>
             <aside className={styles.enquiryPanel}>
-                {isRegistryProject ? <section id="enquiry" className="gth-glass rounded-3xl p-6 scroll-mt-24"><Building2 size={24} className="gold-text" aria-hidden="true" /><p className="gold-text text-xs uppercase tracking-widest mt-4">{hasInventory ? "Inventory interest" : "Project interest"}</p><h2 className="text-2xl font-bold mt-3">{hasInventory ? "Request current availability" : "Request current project details"}</h2><p className="opacity-70 leading-7 my-4">{hasInventory ? "Tell GTH PRO you want current availability or contact information for the published inventory on this registry project." : "This is a public registry profile, not an active seller listing. Tell GTH PRO you want current pricing, inventory or contact information and we can use that demand signal to source updated project data."}</p><PropertyLeadActions property={property} /><details className="mt-4"><summary className="cursor-pointer text-sm opacity-70">Quick phone enquiry</summary><EnquiryForm propertyId={property.id} mode="registry" /></details>{officialSource && <a href={officialSource} target="_blank" rel="noopener noreferrer" className={`gth-btn inline-flex items-center justify-center gap-2 mt-4`}>Open official MahaRERA</a>}</section> : <section id="enquiry" className="gth-glass rounded-3xl p-6 scroll-mt-24"><Building2 size={24} className="gold-text" aria-hidden="true" /><h2 className="text-2xl font-bold mt-4">Take the next step</h2><p className="opacity-70 leading-7 my-4">Request current project details, pricing or a visit. Submission sends an enquiry; it does not reserve a property.</p><PropertyLeadActions property={property} /><details className="mt-4"><summary className="cursor-pointer text-sm opacity-70">Quick phone enquiry</summary><EnquiryForm propertyId={property.id} /></details></section>}
+                {isRegistryProject && <section className="gth-glass rounded-3xl p-6">
+                    <Building2 size={24} aria-hidden="true" />
+                    <h2 className="mt-3 text-xl font-semibold">MahaRERA registration</h2>
+                    <p className="my-3 text-sm leading-6">Search the official portal using the registration number{claimable ? " " + property.rera_id : ""} to check the latest filings.</p>
+                    <a href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer" className="gth-btn inline-flex">Open official MahaRERA search</a>
+                    {claimable && <Link className="mt-4 block text-sm underline" href={"/real-estate/claim-project?rera="+encodeURIComponent(property.rera_id)}>Owner or developer? Claim this project</Link>}
+  <p className="mt-3 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">Snapshot credit · <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera analysis of MahaRERA filings</a>, 17 Dec 2026 · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. GTH PRO selected fields, standardised locations and combined records by registration number. Earlier imports have separate sources and dates.</p>
+                </section>}
                 <section className="gth-glass rounded-3xl p-6 mt-5"><p className="gold-text text-xs uppercase tracking-widest">{isRegistryProject ? "Project assistant" : "Listing assistant"}</p><p className="opacity-70 text-sm leading-7 my-4">Ask about recorded details. The assistant cannot confirm availability or investment outcomes.</p><button className={`gth-btn inline-flex items-center justify-center gap-2`} aria-expanded={showAI} onClick={() => setShowAI(value => !value)}><MessageSquare size={16} aria-hidden="true" />{showAI ? "Close assistant" : isRegistryProject ? "Ask about this project" : "Ask about this listing"}</button>{showAI && <div className="h-[450px] mt-4 overflow-hidden rounded-2xl"><AIChat context={isRegistryProject ? `Public registry project: ${property.title}; Location: ${property.location}; Registration reference: ${property.rera_id || "not provided"}; Published inventory count: ${inventory.length}. Discuss only recorded project fields and explicitly published inventory. Do not invent missing details or verification.` : `Property: ${property.title}; Location: ${property.location}; Listed price: ${property.formatted_price}; Type: ${property.property_type}. Do not invent missing details.`} /></div>}</section>
                 <InfraPulsePanel propertyId={Number(property.id)} pulse={property.infraPulse}/>
                 <HomeLoanCalculator />
                 <OwnerProjectAds />
             </aside>
         </div>
-        <nav aria-label="Mobile listing actions" className={styles.mobileEnquiry}>{isRegistryProject ? <><div><span className="text-xs opacity-70">Project status</span><p className="gold-text font-bold text-sm">{hasInventory ? `${inventory.length} active` : "Registry only"}</p></div><a href="#enquiry" className={`gth-btn gth-btn-gold inline-flex items-center justify-center gap-2`}>{hasInventory ? "Check availability" : "Request details"}</a></> : <><div><span className="text-xs opacity-70">Listed price</span><p className="gold-text font-bold text-sm">{property.formatted_price || "Price on request"}</p></div><a href="#enquiry" className={`gth-btn gth-btn-gold inline-flex items-center justify-center gap-2`}>Enquire</a></>}</nav>
+        <nav aria-label="Mobile listing actions" className={styles.mobileEnquiry}>{isRegistryProject ? <><div><span className="text-xs opacity-70">Project status</span><p className="gold-text font-bold text-sm">{hasInventory ? `${inventory.length} active` : "Registry only"}</p></div><a href="#recorded-details" className="gth-btn gth-btn-gold">View records</a></> : <><div><span className="text-xs opacity-70">Listed price</span><p className="gold-text font-bold text-sm">{property.formatted_price || "Price on request"}</p></div><a href="#recorded-details" className="gth-btn gth-btn-gold">View records</a></>}</nav>
         {related.length > 0 && <section className="mt-16"><h2 className="text-2xl md:text-3xl font-bold">More in this city</h2><p className="opacity-70 mt-3">Related inventory based on the recorded city.</p><div className="grid gap-5 mt-8 sm:grid-cols-2 xl:grid-cols-3">{related.filter(item => item.slug !== slug).slice(0, 6).map(item => <PropertyCardPro key={item.id} p={item} />)}</div></section>}
         <SmartSynergy city={property.city || property.location || ""} context="property" />
         <PartnerHandshake footer />

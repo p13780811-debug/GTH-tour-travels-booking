@@ -17,11 +17,10 @@ test("registry homepage invites only legitimate owners to submit photos through 
 
 test("registry research and sale/rent submissions stay separate", () => {
   const page = source("src/app/real-estate/registry/page.tsx");
-  assert.doesNotMatch(page, /claim-project|post-property|buyer-planning|workspace/);
-  assert.match(page, /AskRera analysis of MahaRERA filings/);
-  assert.match(page, /17 Dec 2026/);
-  assert.ok(page.includes("https://creativecommons.org/licenses/by/4.0/"));
-  assert.match(page, /official MahaRERA search/);
+  assert.match(page, /Builder or authorized agent\? Claim your project/);
+  assert.match(page, /Submit real sale \/ rental listing/);
+  assert.match(page, /askrera\.com/);
+  assert.match(page, /creativecommons\.org/);
   assert.match(page, /district=Thane/);
   assert.match(page, /district=Mumbai%20Suburban/);
   assert.match(page, /district=Mumbai%20City/);

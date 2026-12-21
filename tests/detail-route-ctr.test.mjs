@@ -40,7 +40,7 @@ test("preview and private index restrictions are preserved, malformed identities
  assert.match(property,/if \(!property\) notFound\(\)/);assert.match(property,/data-nosnippet/);assert.match(property,/"max-image-preview":"large"/);assert.match(property,/compactDetailData\(structuredData\)/);
  assert.match(blog,/validEditorialSlug\(slug\)/);assert.match(blog,/if\(!blog\)notFound\(\)/);assert.match(blog,/detailRobots\(isPublicLaunch\(\)\)/);
  assert.match(read("src/app/real-estate/[slug]/dossier/page.tsx"),/robots: \{ index: false, follow: false \}/);
- assert.match(read("src/components/real-estate/PropertyDetailClient.tsx"),/href="#enquiry" className="gth-btn gth-btn-gold/);
+ assert.match(read("src/components/real-estate/PropertyDetailClient.tsx"),/href="#recorded-details" className="gth-btn gth-btn-gold/);
  const links=read("src/app/travel/airports/[iata]/planning-links.ts");assert.match(links,/resolveRegionPartners/);assert.doesNotMatch(links,/ekta|fetch\(|API_KEY/i);
  for(const route of ["/flights","/hotels","/travel","/real-estate","/tender"])assert.ok(blog.includes('href:"'+route+'"'));
 });

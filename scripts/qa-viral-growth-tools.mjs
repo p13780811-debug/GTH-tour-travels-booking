@@ -11,13 +11,24 @@ try{
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
 
- await page.goto(base+"/real-estate/mini-catalog",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("search",{name:"Advanced registry search"}).waitFor();
- assert.equal(new URL(page.url()).pathname,"/real-estate/registry");
- assert.equal(await page.getByRole("button",{name:/poster|brochure|QR/i}).count(),0);
- assert.equal(await page.getByRole("link",{name:"CC BY 4.0"}).getAttribute("href"),"https://creativecommons.org/licenses/by/4.0/");
- assert.equal(await page.getByRole("link",{name:"official MahaRERA search",exact:true}).getAttribute("href"),"https://maharera.maharashtra.gov.in/projects-search-result");
- await page.screenshot({path:folder+"registry-credit-mobile.png",fullPage:true});
+ // Brochure is generated from a user-consented public mini-catalog, no remote image API.
+ await page.goto(base+"/real-estate/broker-catalog",{waitUntil:"domcontentloaded",timeout:60000});
+ await page.getByRole("heading",{name:"Broker & partner QR toolkit"}).waitFor();
+ await page.waitForLoadState("networkidle",{timeout:30000});
+ await page.getByLabel("Your public display name").fill("Demo Agency");
+ await page.getByLabel("Public business phone").fill("9876543210");
+ await page.getByText("Advanced: enter known project slugs manually").click();
+ await page.getByLabel(/Property slugs/).fill("sample-project-one, sample-project-two");
+ await page.getByRole("checkbox",{name:/I understand that this link publicly displays/}).check();
+ await page.getByRole("button",{name:"Generate QR on this device"}).click();
+ await page.getByRole("button",{name:"Download Ready-to-Share Poster (PNG)"}).waitFor();
+ const posterPending=page.waitForEvent("download",{timeout:20000});
+ await page.getByRole("button",{name:"Download Ready-to-Share Poster (PNG)"}).click();
+ const poster=await posterPending;
+ assert.match(poster.suggestedFilename(),/visiting-poster-status\.png$/);
+ const png=await readFile(await poster.path());
+ assert.deepEqual(Array.from(png.subarray(0,8)),[137,80,78,71,13,10,26,10],"Must be a real PNG");
+ await page.screenshot({path:folder+"broker-poster-mobile.png",fullPage:true});
 
  // Tender download uses browser canvas and a hyperlink annotation for quote requests.
  await page.goto(base+"/tender",{waitUntil:"domcontentloaded",timeout:90000});
@@ -63,5 +74,5 @@ try{
  assert.match(message,/\/flights\?destinationCity=Kolkata/);
  assert.match(message,/Nothing has been sent automatically|Verify official event dates/);
  assert.equal(errors.length,0,"Unexpected client runtime exceptions: "+errors.join(" | "));
- console.log("PASS: real 390px Chromium registry attribution, tender 1-page PDF CTA, trip group WhatsApp composition");
+ console.log("PASS: real 390px Chromium poster PNG, tender 1-page PDF CTA, trip group WhatsApp composition");
 }finally{await browser.close();}

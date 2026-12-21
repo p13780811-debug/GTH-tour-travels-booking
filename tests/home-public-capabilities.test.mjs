@@ -34,7 +34,7 @@ test("public capability proof is server-rendered semantic HTML with grounded fea
  }
  const urls=[...proof.matchAll(/href: "(\/[^"]+)"/g)].map(x=>x[1]);
  const expected=[
-   "/real-estate/registry",
+   "/real-estate","/real-estate/registry","/real-estate/tools",
    "/flights","/hotels","/tours","/destinations",
    "/tender","/tender/services","/partners",
    "/tickets","/stadiums","/blog?category=Tickets#journal"

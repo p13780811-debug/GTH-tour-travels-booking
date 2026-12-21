@@ -11,29 +11,26 @@ const deps={NextResponse,isVulnerabilityProbe:()=>false,isAppHotelDirectory:()=>
 new Function("exports","require",out.outputText)(exports,()=>deps);
 const run=(path,method="GET")=>exports.middleware(new NextRequest("https://example.invalid"+path,{method}));
 
-test("estate entry points forward only search filters to the registry",async()=>{
- for(const method of ["GET","HEAD"]){
-  const home=await run("/real-estate?city=Thane&plan=paid",method);
-  assert.equal(home.status,200);
-  assert.equal(home.headers.get("x-middleware-rewrite"),"https://example.invalid/real-estate/registry?q=Thane");
-  assert.equal(home.headers.get("location"),null);
- }
- for(const path of ["/real-estate/claim-project","/real-estate/worldwide","/real-estate/tools","/real-estate/project-slug","/app/property","/app/property/list"]){
-  const response=await run(path+"?district=Thane&plan=paid");
-  assert.equal(response.status,303);
-  assert.equal(response.headers.get("location"),"https://example.invalid/real-estate/registry?district=Thane");
- }
- for(const path of ["/real-estate/registry?q=Thane","/api/real-estate/registry-preview","/travel","/tender"]){
-  assert.equal((await run(path)).headers.get("x-middleware-next"),"1");
+test("explorer, research, claims and inventory reach their existing handlers",async()=>{
+ for(const path of ["/real-estate","/app/property","/real-estate/registry","/real-estate/post-property","/real-estate/claim-project","/real-estate/tools","/real-estate/project-slug","/api/property-claims","/api/property-media/42","/api/real-estate/submissions"]){
+  const response=await run(path,path.startsWith("/api/")?"POST":"GET");
+  assert.equal(response.headers.get("x-middleware-next"),"1",path);
  }
 });
-test("property sales, claims, exports and other registries are inaccessible",async()=>{
- for(const path of ["/api/property/lead","/api/property-claims","/api/property-claims/media","/api/property-media/42","/api/real-estate/global-registry","/api/real-estate/enquiries","/api/admin/property-revenue","/api/%70roperty/lead"]){
-  for(const method of ["GET","POST","PATCH"]){
-   const response=await run(path,method);
-   assert.equal(response.status,404);
-   assert.match(response.headers.get("cache-control"),/no-store/);
-  }
+test("paused sales endpoints remain private",async()=>{
+ for(const path of ["/api/property/lead","/api/real-estate/enquiries","/api/real-estate/nri-inquiry","/api/admin/property-revenue","/api/property/%6cead/"]){
+  const response=await run(path,"POST");
+  assert.equal(response.status,404);
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
  }
- assert.equal((await run("/api/real-estate/registry-preview","POST")).status,404);
+});
+test("registry discovery and project details retain attribution without sales prompts",()=>{
+ for(const name of ["PropertyDetailClient","RegistryDiscovery","RegistryPhotoProjects","ExplorerCard","ExplorerDialog","PropertyCardPro","ProjectInventory"]){
+  const source=readFileSync("src/components/real-estate/"+name+".tsx","utf8");
+  assert.doesNotMatch(source,/PropertyLeadActions|EnquiryForm|#enquiry|Request Brochure|Book Site Visit|Request price breakup|Request project details|Request details or a visit|Quick phone enquiry|₹999/i,name);
+ }
+ for(const name of ["src/app/real-estate/page","src/app/real-estate/registry/page","src/components/real-estate/PropertyDetailClient"]){
+  const source=readFileSync(name+".tsx","utf8");
+  assert.ok(source.includes("askrera.com")&&source.includes("creativecommons.org"),name);
+ }
 });

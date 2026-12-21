@@ -22,12 +22,12 @@ export default async function NriShortlist({searchParams}:{searchParams:Promise<
   const query = await searchParams;
   const market: Market = query.market === "thane" ? "thane" : "palava";
   const page = typeof query.page === "string" && /^[1-9]\d{0,3}$/.test(query.page) && Number(query.page) <= 1000 ? Number(query.page) : 1;
-  const enquiry = "/enquire?" + new URLSearchParams({topic:"property_research",country:"IN",city:market === "palava" ? "Palava" : "Thane"});
+
   return <main className="gth-container mx-auto max-w-7xl px-4 py-10 text-[var(--text)]">
     <Link href="/real-estate" className="min-h-11 inline-flex items-center underline">Back to Real Estate</Link>
     <h1 className="text-3xl font-bold">Thane–Palava NRI property shortlist</h1>
     <p className="mt-3 max-w-3xl text-sm leading-7">Research the source before requesting a quotation. Registry records do not establish current prices, availability, possession or investment returns. A Palava result is a recorded keyword match, not proof of its precise address. Confirm exact location and status on MahaRERA.</p>
-    <div className="mt-4 flex flex-wrap gap-3"><a className="gth-btn inline-flex min-h-11 items-center" href={official}>Official MahaRERA portal</a><Link className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href={enquiry}>Send a private buyer enquiry</Link></div>
+    <div className="mt-4 flex flex-wrap gap-3"><a className="gth-btn inline-flex min-h-11 items-center" href={official}>Official MahaRERA portal</a><Link className="gth-btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/real-estate/tools">Open buyer tools</Link></div>
     <NriTotalCost/>
     <section id="market-records" className="mt-6 scroll-mt-24" aria-labelledby="shortlist-records-title"><h2 id="shortlist-records-title" className="text-xl font-semibold">Research &amp; shortlist registered projects</h2>
       <nav className="mt-3 flex flex-wrap gap-3" aria-label="Choose property research area">{(Object.keys(labels) as Market[]).map(item => <Link key={item} href={href(item)} aria-current={item === market ? "page" : undefined} className="gth-btn inline-flex min-h-11 items-center aria-[current=page]:underline">{labels[item]}</Link>)}</nav>

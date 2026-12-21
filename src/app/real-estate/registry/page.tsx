@@ -23,7 +23,7 @@ export default async function RegistryExplorer({searchParams}:{searchParams:Prom
  const f=parsed.ok?parsed.filters:{q:"",district:"",developer:"",year:"",sort:"name" as const,page:1};
  const input="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm";
  return <main className="gth-container mx-auto max-w-7xl px-4 py-10 sm:px-6">
-  <nav className="mb-7 text-sm"><Link href="/" className="underline">GTH PRO</Link> / Project Registry</nav>
+  <nav className="mb-7 text-sm"><Link href="/real-estate" className="underline">Real Estate</Link> / Project Registry</nav>
   <p className="gold-text text-xs font-semibold uppercase tracking-wider">Independent public records search</p><h1 className="mt-3 text-3xl font-bold">MahaRERA Project Status & Timeline Explorer</h1>
   <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-soft)]">Search recorded Maharashtra project registrations. GTH PRO is independent of MahaRERA. This directory is not a sale/rent inventory. Registration alone does not confirm availability, approvals or possession.</p>
   <p className="mt-3 max-w-3xl text-sm leading-6">Use the registration number to check current status, extensions, orders and completion details on the <a className="underline" href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer">official MahaRERA search</a>.</p>
@@ -45,5 +45,6 @@ export default async function RegistryExplorer({searchParams}:{searchParams:Prom
   </form>
   {parsed.ok?<Suspense key={registryHref(f)} fallback={<p role="status" className="mt-8 rounded-xl border border-[var(--border)] p-4">Loading source-backed registry records… Search remains available while the data service responds.</p>}><RegistryResults filters={f}/></Suspense>:<p role="alert" className="mt-5">{parsed.error} <Link href="/real-estate/registry" className="underline">Reset search</Link></p>}
   <p className="mt-6 text-xs leading-6 text-[var(--text-soft)]">A recorded completion date is not proof that a project is delayed, completed, occupied or currently available. The registry is informational; official portal updates control. No property photos or asking prices are inferred from these records.</p>
+  <div className="mt-6 flex flex-wrap gap-3"><Link href="/real-estate/saved#research-workspace" className="gth-btn">Private research workspace</Link><Link href="/real-estate/tools#buyer-planning-studio" className="gth-btn">Ownership cost & affordability</Link><Link href="/real-estate/post-property" className="gth-btn">Submit real sale / rental listing</Link><Link href="/real-estate/claim-project" className="gth-btn-gold">Builder or authorized agent? Claim your project & submit original photos</Link></div>
  </main>;
 }

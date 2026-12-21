@@ -1,6 +1,5 @@
 "use client";
 
-import PropertyLeadActions from "@/components/property/PropertyLeadActions"
 import {Skyline} from "@/components/property/MarketTools"
 import {useEffect, useState} from "react";
 import Image from "next/image";
@@ -66,7 +65,7 @@ export function RegistryPhotoProjectsView({projects,mediaUrls}:{projects:readonl
           <div className="p-4"><p className="text-xs text-[var(--text-soft)]">Registry project · Availability unconfirmed</p><h3 className="mt-2 font-semibold">{project.title}</h3><p className="mt-2 text-sm">{project.city} · {project.rera_id}</p><p className="mt-3 text-sm underline">View recorded project details</p></div>
         </Link>
         {image && !failed.includes(image) && project.attribution && <p className="px-4 pb-4 text-xs text-[var(--text-soft)]">Photo: {project.attribution}</p>}
-        <div className="px-4"><PropertyLeadActions compact property={project}/></div>
+
       </article>})}
     </div>
     <Link href="/real-estate/registry" className="gth-btn mt-5 inline-flex">Search all registry records</Link>
