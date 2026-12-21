@@ -27,6 +27,7 @@ export default function PartnersPage(){
           Introduce genuine services and projects for review—no fabricated partners or automatic publication.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/business" className="gth-btn inline-flex min-h-12 items-center px-5">Explore business software</Link>
           <Link href="/partners/apply" className="gth-btn-gold inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold">Request partnership review <ArrowRight size={17}/></Link>
           <Link href="/real-estate/post-property" className="inline-flex min-h-12 items-center rounded-xl border border-[var(--border)] px-6 text-sm font-semibold">Submit property inventory</Link>
         </div>
