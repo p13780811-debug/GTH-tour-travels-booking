@@ -18,11 +18,13 @@ import {nativePublicRead} from "./cloudflare-native-public-reads.mjs";
 import {nativeTenderInput} from "./cloudflare-native-tender.mjs";
 import {readPublicEdgeCache} from "../src/lib/security/public-edge-cache.ts";
 import {isVulnerabilityProbe,probeNotFound} from "../src/lib/security/probe-path.ts";
+import {pausedEstatePath,estatePausedResponse} from "../src/lib/real-estate/intake-public-boundary.ts";
 const worker = {
  async fetch(request,env,ctx){
   if(isVulnerabilityProbe(new URL(request.url).pathname))return probeNotFound(request.method);
   const canonical=canonicalReadRedirect(request);
   if(canonical)return canonical;
+  if(pausedEstatePath(new URL(request.url).pathname))return estatePausedResponse();
   const geo=marketplaceGeoResponse(request);
   if(geo)return geo;
   const booking=nativeBookingRedirect(request);
@@ -36,7 +38,7 @@ const worker = {
   if(url.hostname!=="gthproglobal.com"){
    const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined,env);
    if(shell)return shell;
-   if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
+   if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
     // Access's sole cookie previously disabled both native/cache paths for these public APIs.
     // The sanitized request is scoped to the anonymous RLS reader and the preview-origin cache key.
     // Preserve the original request for every framework fallback, and never CDN-cache preview responses.

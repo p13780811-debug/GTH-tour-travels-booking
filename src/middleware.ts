@@ -7,16 +7,12 @@ import { readPublicEdgeCache } from "@/lib/security/public-edge-cache";
 import {isAppHotelDirectory} from "@/lib/travel/app-hotel-directory";
 import {isVulnerabilityProbe,probeNotFound} from "@/lib/security/probe-path";
 
+import {pausedEstatePath,estatePausedResponse} from "@/lib/real-estate/intake-public-boundary";
+
 export async function middleware(_request: NextRequest) {
   const pathname = _request.nextUrl.pathname;
   if(isVulnerabilityProbe(pathname))return probeNotFound(_request.method);
-  // Keep sales intake paused independently of claims and seller inventory.
-  let route: string;
-  try { route = decodeURIComponent(pathname).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(); }
-  catch { return new NextResponse(null, {status:400}); }
-  if (["/api/property/lead","/api/real-estate/enquiries","/api/real-estate/nri-inquiry","/api/admin/property-revenue"].includes(route)) {
-    return new NextResponse(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
-  }
+  if(pausedEstatePath(pathname))return estatePausedResponse();
   // Recover supplier hotel IDs before the local city-guide router treats them as slugs.
   const hotelDestination = pathname.startsWith("/hotels/") ? hotelSupplierPathRedirect(pathname, _request.nextUrl.searchParams) : null;
   if (hotelDestination) {
@@ -49,7 +45,7 @@ export async function middleware(_request: NextRequest) {
     ? NextResponse.rewrite(new URL("/app/hotels/directory"+_request.nextUrl.search,_request.url))
     : pathname === "/api/mobility/map"
     ? publicMumbaiMapResponse(_request) ?? NextResponse.next()
-    : (pathname.startsWith("/api/mobility/") || pathname === "/api/real-estate/registry-preview" || pathname === "/api/stadiums/concierge")
+    : (pathname.startsWith("/api/mobility/") || pathname === "/api/stadiums/concierge")
       ? await readPublicEdgeCache(_request) ?? NextResponse.next()
       : NextResponse.next();
 
@@ -58,7 +54,7 @@ export async function middleware(_request: NextRequest) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   const mobilityPath = /^\/mobility(?:\/[a-z0-9-]+)?$/.test(_request.nextUrl.pathname);
-  const microphone = mobilityPath ? "(self)" : "()";
+  const microphone = (mobilityPath || pathname === "/real-estate/post-property") ? "(self)" : "()";
   response.headers.set(
     "Permissions-Policy",
     `camera=(), microphone=${microphone}, geolocation=(), payment=()`,

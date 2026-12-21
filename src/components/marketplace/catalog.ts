@@ -39,12 +39,9 @@ venues.push(
   {...city("Tokyo","JP","Tokyo","/stadiums/tokyo-dome"),title:"Tokyo Dome",venue:"tokyo-dome"}
 );
 const property = [
-  {title:"Project registry",detail:"Research registrations",href:"/real-estate/registry",category:"property",file:"property-01.webp"},
-  city("Mumbai","IN","Mumbai City registrations","/real-estate/registry?district=Mumbai%20City"),
+  {title:"Submit property details",detail:"For review, not automatic publication",href:"/real-estate/post-property",category:"property",file:"property-01.webp"},
   editorial("Buyer tools","Plan your budget","/real-estate/tools","/images/app/property.webp"),
-  city("Dubai","AE","International markets","/real-estate/worldwide"),
-  {...city("Kolkata","IN","Regional property research","/real-estate/markets"),title:"Property markets"},
-  {...city("London","GB","Before you choose","/real-estate/guides"),title:"Buyer guides"},
+  {...city("London","GB","Property research checklists","/real-estate/guides"),title:"Buyer guides"},
 ];
 const tender = [
   {title:"Source coverage",detail:"Explore public sources",href:"/tender/coverage",category:"tender",file:"tender-01.webp"},
