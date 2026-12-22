@@ -237,6 +237,11 @@ test("collection and fixture metadata/JSON-LD use canonical origin and do not in
     assert.equal(m.openGraph.url,m.alternates.canonical);
     assert.equal(m.twitter.card,"summary_large_image");
     const graph=seo.collectionSchema(mode)["@graph"];
+    if(mode==="tennis") assert.equal(graph[0].relatedLink,undefined);
+    if(mode==="cricket") {
+      assert.ok(graph[0].relatedLink.some(link=>link.endsWith("/stadiums/wankhede-stadium")));
+      assert.ok(!graph[0].relatedLink.some(link=>link.endsWith("/stadiums/wembley-stadium")));
+    }
     assert.equal(graph[0]["@type"],"CollectionPage");assert.equal(graph[1]["@type"],"BreadcrumbList");
   }
   assert.equal(titles.size,5);assert.equal(seo.directories().venues.length,11);

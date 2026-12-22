@@ -42,7 +42,9 @@ function breadcrumbs(items:Crumb[]){
 export function collectionSchema(mode:CollectionMode){
   const info=collectionInfo(mode);
   const crumbs:Crumb[]=isSport(mode)?[{name:"Sports",path:"/sports"},{name:info.name,path:info.path}]:[{name:info.name,path:info.path}];
-  return {"@context":"https://schema.org","@graph":[{"@type":"CollectionPage",name:info.title,description:info.description,url:absolute(info.path)},breadcrumbs(crumbs)]};
+  const {venues}=directories(isSport(mode)?mode:undefined);
+  return {"@context":"https://schema.org","@graph":[{"@type":"CollectionPage",name:info.title,description:info.description,url:absolute(info.path),
+    ...(venues.length?{relatedLink:venues.map(v=>absolute("/stadiums/"+v.slug))}:{})},breadcrumbs(crumbs)]};
 }
 export function matchSchema(m:PublicMatch){
   const path="/predictions/"+m.predictionSlug;
