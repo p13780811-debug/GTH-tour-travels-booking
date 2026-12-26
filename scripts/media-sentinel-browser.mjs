@@ -58,6 +58,8 @@ try{
   }
   await context.close();
  }
+ const {checkBusiness}=await import("./qa-business-desks.mjs");
+ await checkBusiness(browser,origin,out);
 }finally{await browser.close();writeFileSync(out+"/browser.json",JSON.stringify({scenarios,failures},null,2));}
 console.log(JSON.stringify({scenarios:scenarios.length,failures:failures.length},null,2));
 assert.equal(failures.length,0,"Broken, duplicated or horizontally clipped rendered media detected; inspect browser.json");
