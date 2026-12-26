@@ -9,6 +9,8 @@ const paths=["/","/app","/travel","/transport","/train","/bus","/ferry","/cars",
 const browser=await chromium.launch({headless:true,...(process.env.GTH_CHROME_PATH?{executablePath:process.env.GTH_CHROME_PATH}:{}),args:["--no-sandbox"]});
 const scenarios=[],failures=[];
 try{
+ const {checkForecasts}=await import("./qa-sports-forecast.mjs");
+ await checkForecasts(browser,origin,out);
  for(const width of [390,1440])for(const theme of ["day","night"]){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme==="night"?"dark":"light"});
   await context.addInitScript(mode=>localStorage.setItem("theme-mode",mode),theme);

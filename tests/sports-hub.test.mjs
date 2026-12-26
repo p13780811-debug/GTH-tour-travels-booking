@@ -62,6 +62,7 @@ test("server-only provider, protected refresh, cache-only public UI, and reviewe
   assert.match(hub,/eventHotelBookingHref/);assert.match(hub,/destinationFlightHref/);assert.match(hub,/transportMarketplaceHref/);
 });
 
+import * as forecasts from "../src/lib/sports/forecast.ts";
 import * as core from "../src/lib/sports/core.ts";
 import ts from "typescript";
 import {runInNewContext} from "node:vm";
@@ -156,7 +157,7 @@ test("unknown provider venue uses general discovery and reviewed fallback contai
   const stadiums=load("src/lib/travel/stadiums.ts");
   let stored=[snapshot];
   const fail=()=>{throw Error("Unverified destination must not use destination-specific routing");};
-  const h=load("src/lib/sports/hub.ts",{"server-only":{},"@/lib/travel/stadiums":stadiums,
+  const h=load("src/lib/sports/hub.ts",{"./forecast":forecasts,"server-only":{},"@/lib/travel/stadiums":stadiums,
     "@/lib/travel/hotel-routing":{eventHotelBookingHref:fail},"@/lib/destinations/ecosystem":{destinationFlightHref:fail},
     "@/lib/travel/transport-marketplace-context":{transportMarketplaceHref:fail},"@/lib/travel/stadium-ticket-destinations":{ticketDestinations:[]},"./core":core,
     "./providers/odds":{oddsProvider:()=>null},"./store":{readSportsStore:async()=>({snapshots:stored,metadata:null}),productionSports:()=>false}});
@@ -168,7 +169,7 @@ test("unknown provider venue uses general discovery and reviewed fallback contai
   stored=[];
   // Reviewed fixtures can have verified destination links: use the real catalogue,
   // but replace only the routing helper side effects in this closed test context.
-  const fallback=load("src/lib/sports/hub.ts",{"server-only":{},"@/lib/travel/stadiums":stadiums,
+  const fallback=load("src/lib/sports/hub.ts",{"./forecast":forecasts,"server-only":{},"@/lib/travel/stadiums":stadiums,
     "@/lib/travel/hotel-routing":{eventHotelBookingHref:()=>"/hotels"},"@/lib/destinations/ecosystem":{destinationFlightHref:()=>"/flights"},
     "@/lib/travel/transport-marketplace-context":{transportMarketplaceHref:()=>"/transport"},"@/lib/travel/stadium-ticket-destinations":{ticketDestinations:[]},"./core":core,
     "./providers/odds":{oddsProvider:()=>null},"./store":{readSportsStore:async()=>({snapshots:[],metadata:null}),productionSports:()=>false}});
@@ -210,7 +211,7 @@ test("exact prediction lookup covers uncapped catalogue, stable reviewed canonic
   const id="b".repeat(32);
   const snapshot=core.normalizeFeed([{id,sport_key:"cricket_test_match",home_team:"Australia",away_team:"New Zealand",commence_time:"2026-12-26T00:00:00Z"}],"cricket_test_match","odds",now.getTime());
   const stadiums=load("src/lib/travel/stadiums.ts");
-  const h=load("src/lib/sports/hub.ts",{"server-only":{},"@/lib/travel/stadiums":stadiums,
+  const h=load("src/lib/sports/hub.ts",{"./forecast":forecasts,"server-only":{},"@/lib/travel/stadiums":stadiums,
     "@/lib/travel/hotel-routing":{eventHotelBookingHref:()=>"/hotels"},"@/lib/destinations/ecosystem":{destinationFlightHref:()=>"/flights"},
     "@/lib/travel/transport-marketplace-context":{transportMarketplaceHref:()=>"/transport"},"@/lib/travel/stadium-ticket-destinations":{ticketDestinations:[]},"./core":core,
     "./providers/odds":{oddsProvider:()=>{throw Error("Provider access forbidden");}},"./store":{readSportsStore:async()=>({snapshots:[snapshot],metadata:null}),productionSports:()=>false}});
@@ -237,6 +238,11 @@ test("collection and fixture metadata/JSON-LD use canonical origin and do not in
     assert.equal(m.openGraph.url,m.alternates.canonical);
     assert.equal(m.twitter.card,"summary_large_image");
     const graph=seo.collectionSchema(mode)["@graph"];
+    if(mode==="tennis") assert.equal(graph[0].relatedLink,undefined);
+    if(mode==="cricket") {
+      assert.ok(graph[0].relatedLink.some(link=>link.endsWith("/stadiums/wankhede-stadium")));
+      assert.ok(!graph[0].relatedLink.some(link=>link.endsWith("/stadiums/wembley-stadium")));
+    }
     assert.equal(graph[0]["@type"],"CollectionPage");assert.equal(graph[1]["@type"],"BreadcrumbList");
   }
   assert.equal(titles.size,5);assert.equal(seo.directories().venues.length,11);
@@ -258,4 +264,22 @@ test("new pages enforce server-only rendering, dynamic metadata, exact notFound 
   const ui=file("src/components/sports/SportsHub.tsx");
   assert.match(ui,/application\/ld\+json/);assert.match(ui,/\/predictions\/"\+m\.predictionSlug/);
   assert.doesNotMatch(ui,/text-white|bg-black|text-yellow-500|style=\{/);
+});
+
+test("reviewed forecasts work across all sports with empty provider cache",async()=>{
+  const now=new Date("2026-12-26T12:00:00Z");
+  const h=load("src/lib/sports/hub.ts",{"./forecast":forecasts,"server-only":{},"@/lib/travel/stadiums":load("src/lib/travel/stadiums.ts"),
+    "@/lib/travel/hotel-routing":{eventHotelBookingHref:()=>"/hotels"},"@/lib/destinations/ecosystem":{destinationFlightHref:()=>"/flights"},
+    "@/lib/travel/transport-marketplace-context":{transportMarketplaceHref:()=>"/transport"},"@/lib/travel/stadium-ticket-destinations":{ticketDestinations:[]},"./core":core,
+    "./providers/odds":{oddsProvider:()=>{throw Error("No refresh allowed");}},"./store":{readSportsStore:async()=>({snapshots:[],metadata:null}),productionSports:()=>false}});
+  for(const sport of core.SPORTS){
+    const list=await h.getHub({...core.DEFAULT_QUERY,sport},now);
+    const cards=list.matches.filter(m=>m.forecast);
+    assert.ok(cards.length>=2);
+    for(const m of cards){
+      const detail=await h.getMatchDetail(m.predictionSlug,now);
+      assert.deepEqual(detail.match.forecast,m.forecast);
+      assert.equal(m.insight,null);
+    }
+  }
 });

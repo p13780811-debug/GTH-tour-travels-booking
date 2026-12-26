@@ -5,6 +5,7 @@ import {destinationFlightHref} from "@/lib/destinations/ecosystem";
 import {transportMarketplaceHref} from "@/lib/travel/transport-marketplace-context";
 import {ticketDestinations} from "@/lib/travel/stadium-ticket-destinations";
 import {combine,matchingMatches,predictionSlug,validPredictionSlug,PAGE_SIZE,LEAGUES,TTL,guardedRefresh,canSpend,providerCost,type Match,type HubQuery,type League,type Feed} from "./core";
+import {forecast,forecastSchedule} from "./forecast";
 import {oddsProvider} from "./providers/odds";
 import {readSportsStore,claimRefresh,finishCircuit,writeMetadata,writeSnapshot,productionSports} from "./store";
 
@@ -12,7 +13,8 @@ function reviewed(now:Date):Match[]{
   return stadiums.flatMap(venue=>upcomingStadiumEvents(venue,now).map(event=>{
     const group=event.sport==="Cricket"?"cricket":event.sport==="Football"?"football":"other";
     const league=event.sport==="Cricket"&&event.label.includes("Test")?"cricket_test_match":null;
-    return {id:"reviewed-"+venue.slug+"-"+event.starts,league,group,label:event.sport,title:event.label,home:"",away:"",
+    const pair=group==="cricket"?/^(.+?) vs (.+?) (?:Boxing Day Test|150th Anniversary Test)$/.exec(event.label):null;
+    return {id:"reviewed-"+venue.slug+"-"+event.starts,league,group,label:event.sport,title:event.label,home:pair?.[1]??"",away:pair?.[2]??"",
       start:event.starts,dateOnly:true,status:"upcoming",source:"reviewed",updatedAt:0,scoreUpdatedAt:null,oddsUpdatedAt:null,scores:[],insight:null,venueSlug:venue.slug,sourceUrl:event.url} satisfies Match;
   }));
 }
@@ -23,6 +25,10 @@ function localDay(iso:string,tz:string){
 // Odds API does not provide venue/city in this feed. Never infer from a team,
 // league or home designation. Only exact reviewed fixture/team/local-day matches.
 function matchReviewed(match:Match,events:Match[]):Match|null{
+  if(!match.league)return null;
+  const direct=events.filter(e=>!e.venueSlug&&e.league===match.league&&e.home===match.home&&e.away===match.away&&
+    e.start.slice(0,10)===match.start.slice(0,10));
+  if(direct.length===1)return direct[0];
   if(match.league!=="cricket_test_match")return null;
   const candidates=events.filter(event=>{
     if(event.league!==match.league||!event.venueSlug)return false;
@@ -50,7 +56,7 @@ function links(match:Match){
 }
 // One bounded, cache-only catalogue for collection and detail routes.
 async function catalogue(now:Date){
-  const store=await readSportsStore(),events=reviewed(now),matched=new Set<string>();
+  const store=await readSportsStore(),events=[...reviewed(now),...forecastSchedule(now)],matched=new Set<string>();
   const canonical=new Map<string,string>(),aliases=new Map<string,string>();
   const provider=combine(store.snapshots,now.getTime()).map(m=>{
     const reference=matchReviewed(m,events);
@@ -69,7 +75,7 @@ async function catalogue(now:Date){
 function publicMatch(m:Match,now:Date,canonical:Map<string,string>){
   // No spread of raw upstream objects: Match is reconstructed by the store.
   const slug=predictionSlug(m);
-  return {...m,predictionSlug:canonical.get(slug)??slug,links:links(m),
+  return {...m,forecast:forecast(m,now),predictionSlug:canonical.get(slug)??slug,links:links(m),
     oddsStale:m.oddsUpdatedAt!==null&&now.getTime()-m.oddsUpdatedAt>TTL.odds*1000,
     scoreStale:m.scoreUpdatedAt!==null&&now.getTime()-m.scoreUpdatedAt>TTL.scores*1000};
 }
@@ -86,7 +92,7 @@ export async function getMatchDetail(slug:string,now=new Date()){
   if(!validPredictionSlug(slug))return null;
   const c=await catalogue(now);
   const wanted=c.aliases.get(slug)??slug;
-  const match=c.matches.find(m=>(c.canonical.get(predictionSlug(m))??predictionSlug(m))===wanted);
+  const match=c.matches.find(m=>(c.canonical.get(predictionSlug(m))??predictionSlug(m))===wanted)??forecastSchedule(now,true).find(m=>m.id===wanted);
   if(!match)return null;
   const related=c.matches.filter(m=>m!==match&&m.group===match.group&&m.status==="upcoming")
     .sort((a,b)=>a.start.localeCompare(b.start)).slice(0,6).map(m=>publicMatch(m,now,c.canonical));
