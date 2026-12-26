@@ -16,7 +16,7 @@ export const sportCopy:Record<Sport,{name:string;title:string;description:string
 export type CollectionMode="sports"|"predictions"|Sport;
 export function collectionInfo(mode:CollectionMode){
   if(isSport(mode))return {...sportCopy[mode],path:"/sports/"+mode};
-  if(mode==="predictions")return {name:"Match research",title:"Match intelligence & pre-match analytics",description:"Read cricket, football and tennis previews, explore venue guides and plan match-day travel with official event sources.",path:"/predictions"};
+  if(mode==="predictions")return {name:"Match research",title:"Cricket, football and tennis win predictions",description:"Compare historical results and see estimated winners, draw chances and source records for selected fixtures.",path:"/predictions"};
   return {name:"Sports",title:"Sports marketplace — fixtures, tickets & travel",description:"Discover cricket, football and tennis fixtures, recorded scores, 11 stadium guides, official ticket directories and connected hotels, flights and transfers.",path:"/sports"};
 }
 const absolute=(path:string)=>new URL(path,PRIMARY_ORIGIN).toString();

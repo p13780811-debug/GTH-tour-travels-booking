@@ -3,6 +3,7 @@ import {freeChannel,researchEdition} from "@/lib/sports/members";
 import {SITE_CONFIG} from "@/lib/site-config";
 import {PRIMARY_ORIGIN} from "@/lib/seo/site";
 import {CalendarButton,FanFinder,ShareGuide} from "./FanTools";
+import {ForecastPanel,CompareForm} from "./ForecastPanel";
 import MemberAccess from "./MemberAccess";
 import {destinationFlightHref} from "@/lib/destinations/ecosystem";
 import {eventHotelBookingHref} from "@/lib/travel/hotel-routing";
@@ -42,11 +43,13 @@ function MatchCard({match:m,detail=false}:{match:HubData["matches"][number];deta
       <h2 className="mt-2 break-words text-xl font-bold sm:text-2xl">{m.title}</h2>
       {m.links.venue?<p className="mt-2 flex items-center gap-2 text-sm text-[var(--text-soft)]"><MapPin size={16}/>{m.links.venue} · {m.links.city}</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Venue not verified · choose your destination before booking.</p>}
     </div>
+    {m.status==="unknown"&&m.source==="reviewed"&&<p>Pre-match forecast closed. Check the event source for results.</p>}
+    {m.forecast?<ForecastPanel result={m.forecast}/>:m.group!=="other"&&m.status==="upcoming"&&<p className="text-sm text-[var(--text-soft)]">No pre-match estimate available for this fixture.</p>}
     {m.scores.length===2&&<section aria-label="Cached score" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
       {m.scores.map(s=><div key={s.name} className="flex min-w-0 justify-between gap-3 py-1"><span className="min-w-0 break-words">{s.name}</span><strong className="tabular-nums">{s.score}</strong></div>)}
       <p className="mt-2 text-xs text-[var(--text-soft)]">{m.scoreUpdatedAt!==null?"Source update "+stamp(m.scoreUpdatedAt):"Source update not supplied"}{m.scoreStale?" · older snapshot":""}</p>
     </section>}
-    {!detail&&<Link prefetch={false} href={"/predictions/"+m.predictionSlug} className={gold}>Free preview & venue guide</Link>}
+    {!detail&&<Link prefetch={false} href={"/predictions/"+m.predictionSlug} className={gold}>Match analysis & venue guide</Link>}
     {m.sourceUrl&&<a href={m.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Reviewed event source <ArrowUpRight className="inline" size={14}/></a>}
     <div className="flex flex-wrap gap-2">
       <ShareGuide title={m.title} url={guide}/>
@@ -100,6 +103,7 @@ export default function SportsHub({data,query,invalid=false,mode="sports"}:{data
           <Image src={LUXURY_VISUALS.tickets} alt="Stadium atmosphere — editorial sports travel inspiration" fill unoptimized sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" priority/>
         </div>
       </section>
+      {mode==="predictions"||scope?<CompareForm key={mode} scope={scope}/>:<Link className={gold} href="/predictions#compare-form" prefetch={false}>Compare teams and players</Link>}
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <DailyBrief matches={data.matches}/>
         <section className="gth-glass space-y-3 rounded-3xl border border-[var(--border)] p-5">
@@ -147,7 +151,7 @@ export default function SportsHub({data,query,invalid=false,mode="sports"}:{data
 
 export function SportsNavigation(){
   return <nav aria-label="Sports marketplace" className="flex flex-wrap gap-2">
-    {([["/sports","All sports"],["/sports/cricket","Cricket"],["/sports/football","Football"],["/sports/tennis","Tennis"],["/predictions","Match research"]] as const).map(([path,label])=><Link key={path} prefetch={false} href={path} className={button}>{label}</Link>)}
+    {([["/sports","All sports"],["/sports/cricket","Cricket"],["/sports/football","Football"],["/sports/tennis","Tennis"],["/predictions","Win predictions"]] as const).map(([path,label])=><Link key={path} prefetch={false} href={path} className={button}>{label}</Link>)}
   </nav>;
 }
 function Methodology(){
