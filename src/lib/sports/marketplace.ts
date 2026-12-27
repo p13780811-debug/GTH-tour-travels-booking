@@ -16,7 +16,7 @@ export const sportCopy:Record<Sport,{name:string;title:string;description:string
 export type CollectionMode="sports"|"predictions"|Sport;
 export function collectionInfo(mode:CollectionMode){
   if(isSport(mode))return {...sportCopy[mode],path:"/sports/"+mode};
-  if(mode==="predictions")return {name:"Match research",title:"Match intelligence & pre-match analytics",description:"Read cricket, football and tennis previews, explore venue guides and plan match-day travel with official event sources.",path:"/predictions"};
+  if(mode==="predictions")return {name:"Match research",title:"Cricket, football and tennis win predictions",description:"Compare historical results and see estimated winners, draw chances and source records for selected fixtures.",path:"/predictions"};
   return {name:"Sports",title:"Sports marketplace — fixtures, tickets & travel",description:"Discover cricket, football and tennis fixtures, recorded scores, 11 stadium guides, official ticket directories and connected hotels, flights and transfers.",path:"/sports"};
 }
 const absolute=(path:string)=>new URL(path,PRIMARY_ORIGIN).toString();
@@ -42,7 +42,9 @@ function breadcrumbs(items:Crumb[]){
 export function collectionSchema(mode:CollectionMode){
   const info=collectionInfo(mode);
   const crumbs:Crumb[]=isSport(mode)?[{name:"Sports",path:"/sports"},{name:info.name,path:info.path}]:[{name:info.name,path:info.path}];
-  return {"@context":"https://schema.org","@graph":[{"@type":"CollectionPage",name:info.title,description:info.description,url:absolute(info.path)},breadcrumbs(crumbs)]};
+  const {venues}=directories(isSport(mode)?mode:undefined);
+  return {"@context":"https://schema.org","@graph":[{"@type":"CollectionPage",name:info.title,description:info.description,url:absolute(info.path),
+    ...(venues.length?{relatedLink:venues.map(v=>absolute("/stadiums/"+v.slug))}:{})},breadcrumbs(crumbs)]};
 }
 export function matchSchema(m:PublicMatch){
   const path="/predictions/"+m.predictionSlug;

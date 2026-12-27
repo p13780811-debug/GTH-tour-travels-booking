@@ -1,6 +1,9 @@
 import "server-only";
 import {freeChannel,researchEdition} from "@/lib/sports/members";
 import {SITE_CONFIG} from "@/lib/site-config";
+import {PRIMARY_ORIGIN} from "@/lib/seo/site";
+import {CalendarButton,FanFinder,ShareGuide} from "./FanTools";
+import {ForecastPanel,CompareForm} from "./ForecastPanel";
 import MemberAccess from "./MemberAccess";
 import {destinationFlightHref} from "@/lib/destinations/ecosystem";
 import {eventHotelBookingHref} from "@/lib/travel/hotel-routing";
@@ -29,6 +32,7 @@ function time(iso:string,dateOnly=false){
 function stamp(value:number){return time(new Date(value).toISOString());}
 function MatchCard({match:m,detail=false}:{match:HubData["matches"][number];detail?:boolean}){
 
+  const guide=PRIMARY_ORIGIN+"/predictions/"+m.predictionSlug;
   return <article className="gth-glass flex min-w-0 flex-col gap-4 rounded-3xl border border-[var(--border)] p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
       <span className="rounded-full border border-[var(--border)] px-3 py-1.5">{m.label}</span>
@@ -39,12 +43,18 @@ function MatchCard({match:m,detail=false}:{match:HubData["matches"][number];deta
       <h2 className="mt-2 break-words text-xl font-bold sm:text-2xl">{m.title}</h2>
       {m.links.venue?<p className="mt-2 flex items-center gap-2 text-sm text-[var(--text-soft)]"><MapPin size={16}/>{m.links.venue} · {m.links.city}</p>:<p className="mt-2 text-sm text-[var(--text-soft)]">Venue not verified · choose your destination before booking.</p>}
     </div>
+    {m.status==="unknown"&&m.source==="reviewed"&&<p>Pre-match forecast closed. Check the event source for results.</p>}
+    {m.forecast?<ForecastPanel result={m.forecast}/>:m.group!=="other"&&m.status==="upcoming"&&<p className="text-sm text-[var(--text-soft)]">No pre-match estimate available for this fixture.</p>}
     {m.scores.length===2&&<section aria-label="Cached score" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
       {m.scores.map(s=><div key={s.name} className="flex min-w-0 justify-between gap-3 py-1"><span className="min-w-0 break-words">{s.name}</span><strong className="tabular-nums">{s.score}</strong></div>)}
       <p className="mt-2 text-xs text-[var(--text-soft)]">{m.scoreUpdatedAt!==null?"Source update "+stamp(m.scoreUpdatedAt):"Source update not supplied"}{m.scoreStale?" · older snapshot":""}</p>
     </section>}
-    {!detail&&<Link prefetch={false} href={"/predictions/"+m.predictionSlug} className={gold}>Free preview & venue guide</Link>}
+    {!detail&&<Link prefetch={false} href={"/predictions/"+m.predictionSlug} className={gold}>Match analysis & venue guide</Link>}
     {m.sourceUrl&&<a href={m.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Reviewed event source <ArrowUpRight className="inline" size={14}/></a>}
+    <div className="flex flex-wrap gap-2">
+      <ShareGuide title={m.title} url={guide}/>
+      {m.status==="upcoming"&&<CalendarButton title={m.title} slug={m.predictionSlug} start={m.start} url={guide}/>}
+    </div>
     <div className="mt-auto border-t border-[var(--border)] pt-4">
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">Plan the match-day journey</p>
       <div className="grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2">
@@ -93,11 +103,13 @@ export default function SportsHub({data,query,invalid=false,mode="sports"}:{data
           <Image src={LUXURY_VISUALS.tickets} alt="Stadium atmosphere — editorial sports travel inspiration" fill unoptimized sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" priority/>
         </div>
       </section>
+      {mode==="predictions"||scope?<CompareForm key={mode} scope={scope}/>:<Link className={gold} href="/predictions#compare-form" prefetch={false}>Compare teams and players</Link>}
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <DailyBrief matches={data.matches}/>
         <section className="gth-glass space-y-3 rounded-3xl border border-[var(--border)] p-5">
           <h2 className="text-xl font-bold">Follow match day</h2>
           <p>Explore free previews, venue access and travel guides. Selected fixtures also offer a single-match research pass.</p>
+          {mode!=="predictions"&&scope!=="tennis"&&<FanFinder origin={PRIMARY_ORIGIN} scope={scope==="football"?"Football":scope==="cricket"?"Cricket":undefined}/>}
           <Link href="/stadiums" className={button} prefetch={false}>Browse stadium guides</Link>
           {channel&&<a href={channel} className="gth-btn gth-btn-gold" target="_blank" rel="noopener noreferrer">Free Telegram updates</a>}
         </section>
@@ -139,7 +151,7 @@ export default function SportsHub({data,query,invalid=false,mode="sports"}:{data
 
 export function SportsNavigation(){
   return <nav aria-label="Sports marketplace" className="flex flex-wrap gap-2">
-    {([["/sports","All sports"],["/sports/cricket","Cricket"],["/sports/football","Football"],["/sports/tennis","Tennis"],["/predictions","Match research"]] as const).map(([path,label])=><Link key={path} prefetch={false} href={path} className={button}>{label}</Link>)}
+    {([["/sports","All sports"],["/sports/cricket","Cricket"],["/sports/football","Football"],["/sports/tennis","Tennis"],["/predictions","Win predictions"]] as const).map(([path,label])=><Link key={path} prefetch={false} href={path} className={button}>{label}</Link>)}
   </nav>;
 }
 function Methodology(){
@@ -152,7 +164,8 @@ function Directories({scope}:{scope?:Sport}){
   const {venues,portals}=directories(scope);
   return <section aria-label="Match-day directories" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl font-bold">Featured stadium guides</h2><Link className={button} href="/stadiums" prefetch={false}>All stadiums</Link></div>
-    {venues.length?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{venues.map(v=><article key={v.slug} className="gth-glass rounded-2xl border border-[var(--border)] p-4 space-y-2"><p className="text-xs text-[var(--text-soft)]">{v.city} · {v.country}</p><h3 className="font-bold">{v.name}</h3><p className="text-sm text-[var(--text-soft)]">{v.sports.join(" · ")}</p><Link prefetch={false} className={button} href={"/stadiums/"+v.slug}>Venue & nearby stays</Link>
+    {venues.length?<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{venues.map(v=><article key={v.slug} className="gth-glass rounded-2xl border border-[var(--border)] p-4 space-y-2"><p className="text-xs text-[var(--text-soft)]">{v.city} · {v.country}</p><h3 className="font-bold">{v.name}</h3>
+      <p className="text-sm leading-6">{venueIntelligence(v.slug)?.transit??v.overview}</p><p className="text-sm text-[var(--text-soft)]">{v.sports.join(" · ")}</p><Link prefetch={false} className={button} href={"/stadiums/"+v.slug}>Venue & nearby stays</Link>
       <nav aria-label={"Plan a visit to "+v.name} className="grid grid-cols-2 gap-2">
         <Link className={button} prefetch={false} href={eventHotelBookingHref(v.city,v.countryCode)}>Hotels</Link>
         <Link className={button} prefetch={false} href={destinationFlightHref(v.flightCity??v.city,v.countryCode)}>Flights</Link>

@@ -17,7 +17,7 @@ export async function GET(req:Request){
       id:m.id,predictionSlug:m.predictionSlug,title:m.title,label:m.label,league:m.league,group:m.group,
       home:m.home,away:m.away,start:m.start,dateOnly:m.dateOnly,status:m.status,source:m.source,
       scores:m.scores,scoreUpdatedAt:m.scoreUpdatedAt,scoreStale:m.scoreStale,venueSlug:m.venueSlug,
-      sourceUrl:m.sourceUrl,links:m.links
+      sourceUrl:m.sourceUrl,links:m.links,forecast:m.forecast
     }))});
   }catch{return json({error:"Sports data unavailable"},503);}
 }
