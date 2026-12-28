@@ -3,12 +3,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
 
 ATTRACTIONS = "source_id name category region_scope city latitude longitude source_url source_region source_license wikidata_qid is_community_directory is_public updated_at country_code country_name".split()
-REGISTRY = "slug id title rera_id developer builder_name city district completion_date registration_date official_source_url status source_type ingestion_source last_verified_at state taluka village pin_code lat lng".split()
+REGISTRY = "slug title rera_id developer builder_name city district completion_date registration_date status source_type ingestion_source last_verified_at state taluka village pin_code lat lng".split()
 SOURCES = {
     "attractions": ("gth_osm_attractions", ATTRACTIONS, "is_public IS TRUE", ["country_code,city,category", "city,category", "latitude,longitude"]),
     "registry": ("properties", REGISTRY, """source_type IN ('registry','rera')
@@ -43,7 +44,8 @@ def normalize(dataset, row):
     elif (data["source_type"] not in ("registry", "rera")
           or "maharera" not in (data["ingestion_source"] or "").lower()
           or (data["state"] or "").strip().lower() != "maharashtra"
-          or data["status"] == "archived" or not data["rera_id"]):
+          or (data["status"] or "").strip().lower() == "archived"
+          or not re.fullmatch(r"P(?:[0-9]{11}|[RMCP][0-9]{13})", data["rera_id"] or "")):
         raise ValueError("Outside public registry")
     if any(isinstance(v, (list, dict, bytes)) for v in row):
         raise ValueError("Unexpected nested field")
@@ -98,6 +100,15 @@ def verify(folder, restored):
     db = sqlite3.connect(Path(restored).resolve().as_uri()+"?mode=ro", uri=True)
     try:
         db.execute("PRAGMA trusted_schema=OFF")
+        if dataset == "registry":
+            objects = db.execute(
+                "SELECT type,name FROM sqlite_schema WHERE type IN ('table','view','trigger') "
+                "AND name NOT GLOB 'sqlite_*'"
+            ).fetchall()
+            fields = [item[1] for item in db.execute("PRAGMA table_xinfo(stage_registry)")]
+            if (objects != [("table", "stage_registry")] or fields != cols
+                    or db.execute("PRAGMA foreign_key_list(stage_registry)").fetchone()):
+                raise ValueError("Registry must be isolated and research-only")
         result = fingerprint(db, "stage_" + dataset, cols)
         if manifest != {**result, "dataset": dataset, "fields": cols}:
             raise ValueError("Snapshot mismatch")

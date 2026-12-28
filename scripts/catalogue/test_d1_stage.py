@@ -40,9 +40,28 @@ class StageTest(unittest.TestCase):
             build("attractions", rows, 2, self.folder)
         self.assertFalse(self.folder.exists())
 
+    def test_research_only(self):
+        self.assertEqual(REGISTRY, (
+            "slug title rera_id developer builder_name city district completion_date "
+            "registration_date status source_type ingestion_source last_verified_at "
+            "state taluka village pin_code lat lng").split())
+        build("registry", self.rows(self.p, REGISTRY), 1, self.folder)
+        for i, statement in enumerate((
+            "CREATE TABLE seller_inventory (listing_id TEXT)",
+            "ALTER TABLE stage_registry ADD COLUMN plan_tier TEXT",
+            "CREATE VIEW lead_form AS SELECT slug FROM stage_registry",
+        )):
+            path = self.folder / f"snapshot{i}.db"
+            db = sqlite3.connect(path)
+            db.executescript((self.folder/"import.sql").read_text())
+            db.execute(statement)
+            db.close()
+            with self.assertRaises(ValueError):
+                verify(self.folder, path)
+
     def test_scope(self):
         self.assertFalse(set(REGISTRY) & {"phone","email","raw_json","registry_evidence"})
-        for change in ({"state":"Gujarat"}, {"status":"archived"}, {"source_type":"inventory"}):
+        for change in ({"state":"Gujarat"}, {"rera_id":"invalid"}, {"status":"archived"}, {"source_type":"inventory"}):
             with self.assertRaises(ValueError):
                 build("registry", self.rows(self.p | change, REGISTRY), 1, self.folder)
         with self.assertRaises(ValueError):
