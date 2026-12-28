@@ -294,6 +294,48 @@ try{
    form.onsubmit=e=>{e.preventDefault();if(!selected)return;const u=new URL("https://"+domain+"/hotels");const params=new URLSearchParams(options.deepLinkParams);params.set("placeId","qa_fixture_varanasi");params.set("checkin",checkin.value);params.set("checkout",checkout.value);params.set("occupancies",btoa(JSON.stringify(Array.from({length:Number(rooms.value)},()=>({adults:Number(adults.value),children:[Number(children.value)]})))));u.search=params.toString();location.assign(u.href);};
   }}};
  })();`;
+ // Verify the real controls and outbound navigation without requesting prices.
+ for(const [width,theme] of [[390,"day"],[768,"night"],[1440,"day"]]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route("**/*",r=>{
+   const u=new URL(r.request().url());
+   if(["propertytrust.gthproglobal.com","mobility.gthproglobal.com"].includes(u.hostname))
+    return r.fulfill({contentType:"text/html",body:"Product navigation fixture"});
+   return route(r);
+  });
+  await page.addInitScript(t=>localStorage.setItem("theme-mode",t),theme);
+  const home=()=>page.goto(origin+"/",{waitUntil:"networkidle"});
+  for(const [label,host] of [["Property Trust","propertytrust.gthproglobal.com"],["Mobility","mobility.gthproglobal.com"],["Business tools",new URL(origin).host]]){
+   await home();
+   await page.getByRole("button",{name:"Software",exact:true}).click();
+   const button=page.locator("#gth-software").getByRole("link",{name:label,exact:true});
+   await Promise.all([page.waitForURL(u=>u.host===host&&u.pathname===(label==="Business tools"?"/business":"/")),button.click()]);
+  }
+  await home();
+  const transport=page.getByRole("navigation",{name:"GTH PRO platforms",exact:true}).getByRole("link",{name:"Transport",exact:true});
+  assert.ok(await transport.evaluate(a=>a.getBoundingClientRect().right<=innerWidth+1));
+  await Promise.all([page.waitForURL(u=>u.origin===origin&&u.pathname==="/transport"),transport.click()]);
+  await home();
+  const stays=page.locator("#home-stays-panel");
+  const compare=stays.getByRole("button",{name:"Compare on Trip.com",exact:true});
+  assert.equal(await compare.evaluate(b=>getComputedStyle(b).color),await stays.getByRole("button",{name:"Search stays worldwide",exact:true}).evaluate(b=>getComputedStyle(b).color));
+  await compare.click();
+  await stays.getByRole("combobox",{name:"Destination",exact:true}).fill("Cape");
+  await stays.getByRole("option",{name:/Cape Town · ZA/}).first().click();
+  await stays.locator('input[name="checkin"]').fill(start);
+  await stays.locator('input[name="checkout"]').fill(end);
+  await Promise.all([page.waitForURL(u=>u.hostname==="www.trip.com"&&u.pathname==="/hotels/list"),compare.click()]);
+  const tripTarget=new URL(page.url());
+  assert.equal(tripTarget.searchParams.get("city"),"683");
+  assert.equal(tripTarget.searchParams.get("checkin"),start.replaceAll("-","/"));
+  await page.goto(origin+"/hotels",{waitUntil:"networkidle"});
+  const search=page.getByRole("search",{name:"Search hotel destinations without travel dates"});
+  await search.getByRole("searchbox").fill("Cape Town");
+  await Promise.all([page.waitForURL(u=>u.origin===HOTEL_BOOKING_ORIGIN&&u.pathname==="/hotels"),search.getByRole("button",{name:"Search",exact:true}).click()]);
+  assert.equal(new URL(page.url()).searchParams.get("name"),"Cape Town");
+  console.log("Navigation, software and Cape Town handoffs passed",width,theme);
+  await page.close();
+ }
  const widgetScenarios=[];
  for(const [surface,width] of [["/",390],["/hotels",390],["/app/hotels",390],["/travel?travelMode=hotels",390],["/hotels",768],["/hotels",1440]])for(const theme of ["day","night"]){
   const page=await browser.newPage({viewport:{width,height:900}});

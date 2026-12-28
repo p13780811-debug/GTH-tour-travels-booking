@@ -8,6 +8,7 @@ import WorldwideStayWidget,{WorldwideBookingLink} from "./WorldwideStayWidget";
 import {HOTEL_BOOKING_ORIGIN} from "@/lib/travel/hotel-whitelabel";
 import {HOTEL_DESTINATIONS,findHotelDestination} from "@/lib/travel/hotel-reviewed-destinations";
 const reviewedHotelPlaces=HOTEL_DESTINATIONS.map(([name,countryCode])=>({name,countryCode}));
+import {tripRegionHotelHref} from "@/lib/travel/trip-direct-affiliate";
 import {tripHotelComparisonHref} from "@/lib/travel/hotel-trip-comparison";
 import MarketplacePlaceField from "@/components/mobile/MarketplacePlaceField";
 import {localMarketplacePlaces,type MarketplacePlace} from "@/lib/travel/marketplace-places";
@@ -51,6 +52,7 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
  const countryName=place?new Intl.DisplayNames(["en"],{type:"region"}).of(place.countryCode)||place.countryCode:"";
  const occupancies=initial("occupancies");
  const savedParty=reuseGuests&&!!occupancies&&occupancies.length<=1500;
+ const region=place&&tripRegionHotelHref(place.name,place.countryCode);
  const defaultCurrency=currency||initial("currency")||"INR";
  function compare(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
@@ -121,9 +123,9 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
  return <section id="compare-hotel-options" data-gth-hotel-search-form="true" aria-labelledby={embedded?"hotel-booking-heading":"compare-hotel-heading"} className={embedded?"min-w-0 scroll-mt-24":"gth-glass my-5 scroll-mt-24 !overflow-visible rounded-2xl border border-[var(--border)] p-4 sm:p-6"}>
   {!embedded&&<h2 id="compare-hotel-heading" className="text-xl font-semibold">Find your next stay</h2>}
   <p className="sr-only">These are booking links, not live prices or room availability.</p>
-  {worldwideMode&&<WorldwideStayWidget initialMode="worldwide" initialCurrency={hotelCurrency(defaultCurrency)} onCurrencyChange={replaceHotelSearchCurrency} onUnavailable={handleSdkUnavailable} fallback={null}/>}
+  {worldwideMode&&<WorldwideStayWidget initialMode="worldwide" initialCurrency={hotelCurrency(defaultCurrency)} onCurrencyChange={replaceHotelSearchCurrency} comparison={()=>setWorldwideMode(false)} onUnavailable={handleSdkUnavailable} fallback={null}/>}
   <button type="button" aria-expanded={worldwideMode} className="mt-2 text-sm underline underline-offset-4" onClick={()=>{setSdkUnavailable(false);setWorldwideMode(v=>!v);}}>{worldwideMode?"Browse hotels and compare stays":"Return to worldwide hotel search"}</button>
-  {!worldwideMode&&<div className="mt-2 space-y-2">{sdkUnavailable&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search could not load. Open the booking site to search any supported destination, or use the saved destinations below.</p>}<WorldwideBookingLink currency={hotelCurrency(defaultCurrency)} primary={sdkUnavailable}/></div>}
+  {!worldwideMode&&sdkUnavailable&&<div className="mt-2 space-y-2">{sdkUnavailable&&<p role="status" className="text-sm text-[var(--text-soft)]">Worldwide search could not load. Open the booking site to search any supported destination, or use the saved destinations below.</p>}<WorldwideBookingLink currency={hotelCurrency(defaultCurrency)} primary={sdkUnavailable}/></div>}
   <form ref={formRef} hidden={worldwideMode} onSubmit={compare} onChangeCapture={()=>{setProfileQuery("");active.current?.abort();active.current=null;setPending(false);setSelection(null);setDirectFallback(false);setComparisonFallback(false);setError("");}} className="mt-2 space-y-3">
    <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
     <div className="col-span-2 min-w-0 sm:col-span-1"><MarketplacePlaceField name="city" label="City" field={field} initialPlace={initialPlace} initialText={cityHint} extraPlaces={reviewedHotelPlaces} onPlaceChange={changePlace}/></div>
@@ -140,16 +142,18 @@ function HotelOptionForm({currency,current,embedded,profileMode,marketplaceMode}
       :<><label className="min-w-0 text-sm">Adults<input type="number" name="adults" required min={1} max={20} step={1} className={field} defaultValue={initial("adults")||"2"}/></label><label className="min-w-0 text-sm">Rooms<input type="number" name="rooms" required min={1} max={8} step={1} className={field} defaultValue={initial("rooms")||"1"}/></label></>}
     </div>
    </fieldset>
+   <p className="text-xs text-[var(--text-soft)]">Compare hotels opens Trip.com for the selected city.</p>
    <div className="grid grid-cols-2 gap-2">
     <button type="submit" value="direct" disabled={pending} className="gth-btn-gold inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">{profileMode?"Explore hotel profiles":"Find rooms"}</button>
-    <button type="submit" value="trip" disabled={pending} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Compare hotels</button>
+    <button type="submit" title="Compare on Trip.com" value="trip" disabled={pending} className="gth-btn inline-flex min-h-12 min-w-0 items-center justify-center rounded-xl px-2 text-sm font-semibold">Compare hotels</button>
    </div>
    {!profileMode&&<button type="button" disabled={pending} onClick={browseProfiles} className={(marketplaceMode?"gth-btn-gold":"gth-btn")+" min-h-11 w-full px-3 text-sm font-semibold"}>{marketplaceMode?"Search hotels":"Explore hotel profiles"}</button>}
   </form>
   {profileQuery&&<HotelProfileResults key={profileQuery} query={profileQuery}/>}
   {error&&<p role="alert" className="mt-3 text-sm">{error}</p>}
   {pending&&<p role="status" className="mt-2 text-xs text-[var(--text-soft)]">Checking your selected stay…</p>}
-  {selection&&comparisonFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">An exact comparison is not verified for this destination or guest party. Use Find rooms without changing your dates or guests.</p>}
+  {selection&&comparisonFallback&&region&&<a href={region} className="mt-3 block underline" rel="sponsored noopener noreferrer">Browse {selection.city} on Trip.com and choose dates and guests there</a>}
+  {selection&&comparisonFallback&&!region&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">An exact comparison is not verified for this destination or guest party. Use Find rooms without changing your dates or guests.</p>}
   {selection&&directFallback&&<p role="status" className="mt-3 text-sm text-[var(--text-soft)]">Choose “Search stays worldwide” and select {selection.city} to see rooms.</p>}
  </section>;
 }

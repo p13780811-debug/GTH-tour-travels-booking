@@ -1,4 +1,5 @@
 import {Fragment} from "react";
+import ServiceShortcuts, {SoftwareMenu} from "./ServiceShortcuts";
 import ArrivalPlan from "./ArrivalPlan";
 import {TripProvider} from "./TripContext";
 import FlagshipDiscovery from "./FlagshipDiscovery";
@@ -140,12 +141,14 @@ export default function FlagshipHome() {
           </Link>
           <nav className={styles.topNav} aria-label="GTH PRO platforms">
             <Link href="/mega-aggregator" className={styles.ecosystemLink}>Global Gateway <ArrowUpRight size={15}/></Link>
+            <Link href="/transport" prefetch={false}>Transport</Link>
             <Link href="/intelligence">Decision Desk</Link>
             <Link href="/real-estate">Real Estate</Link>
             <Link href="/travel">Travel</Link>
             <Link href="/tender">Tender</Link>
             <Link href="/tickets">Tickets</Link>
           </nav>
+          <SoftwareMenu />
         </header>
       )} brand={(
           <Fragment key="home-brand"><h1 className={styles.brand} id="flagship-heading" aria-label="GTH PRO">
@@ -153,6 +156,7 @@ export default function FlagshipHome() {
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1></Fragment>
       )}/>
+      <ServiceShortcuts />
       <ArrivalPlan />
       <CampaignRail />
       <div className={styles.marketSection}><HomepagePhotoRail kind="hotel"/></div>

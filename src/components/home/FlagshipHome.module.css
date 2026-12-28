@@ -1339,6 +1339,7 @@
 }
 .site .dockSurface .dockTabs :is(button,a):is(:hover,:focus-visible),.site .dockSurface .dockTrigger:is(:hover,:focus-visible) { border-color:var(--gold); }
 .site .dockSurface :is(label,a) { color:var(--home-dock-ink); text-shadow:none; }
+.site .dockSurface :global(.gth-btn), .site .dockSurface :global(.gth-btn-gold) { color:var(--btn-text); }
 .site .dockSurface select option { background:var(--home-dock-field); color:var(--home-dock-ink); }
 
 /* The existing hosted SearchBar is a light surface even in Night Mode.
@@ -1395,7 +1396,18 @@
 
 @media(max-width:820px) {
   .site .marketHero .topNav { flex-wrap:nowrap; gap:3px; }
+  .site .marketHero .topbar > button { padding:6px 9px; }
+  .site .marketHero .topbar > :global(#gth-software) a { color:var(--btn-text); }
   .site .marketHero .topNav a:nth-child(n+3) { display:none; }
+}
+@media(max-width:1050px) {
+  .site .marketHero .topNav a:nth-child(n+4) { display:none; }
+}
+@media(max-width:480px) {
+  .site .marketHero .headerBrandSubtitle { display:none; }
+}
+@media(max-width:359px) {
+  .site .marketHero .headerBrand .headerBrandLabel { display:none; }
 }
 @media(max-width:767px) {
   .site .marketHero .topbar { padding:8px 10px; gap:4px; flex-wrap:nowrap; }

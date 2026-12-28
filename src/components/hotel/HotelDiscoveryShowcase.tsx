@@ -6,8 +6,9 @@ import sights from "../../app/hotels/HotelsLanding.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BedDouble, Heart, ChevronRight, MapPin, Search } from "lucide-react";
-import {trackedHotelCityHref,destinationHotelHref} from "@/lib/travel/klook-hotel-search";
-import {resolveHotelRoute} from "@/lib/travel/hotel-routing";
+import {destinationHotelHref as fallbackHotelHref} from "@/lib/travel/klook-hotel-search";
+import {tripDestinationHotelHref} from "@/lib/travel/trip-direct-affiliate";
+import {findHotelDestination,resolveReviewedHotelRoute} from "@/lib/travel/hotel-reviewed-destinations";
 
 /**
  * Editorial hotel discovery inspired by swipe-first travel storefronts.
@@ -51,13 +52,21 @@ type Props = {
   initialCity?: string;
   currentMode: "directory" | "booking";
   activeCategory?: string;
+  currency?: string;
 };
 
-export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, activeCategory = "" }: Props) {
+export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, activeCategory = "", currency }: Props) {
+  // Use the same reviewed catalogue as Find rooms before offering the picker.
+  function destinationHotelHref(destination:string){
+    const stay=resolveReviewedHotelRoute({destination,currency});
+    return stay.status==="ready" ? stay.url : fallbackHotelHref(destination);
+  }
   const [city, setCity] = useState(initialCity);
   const [message, setMessage] = useState("");
   useEffect(() => { setCity(initialCity); setMessage(""); }, [initialCity]);
   const selected = useMemo(() => validateCity(city), [city]);
+  const match=selected?findHotelDestination(selected):undefined;
+  const cityListing=match?tripDestinationHotelHref(match[0].toLowerCase().replaceAll(" ","-"),match[1]):null;
   const quickSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) {
@@ -85,7 +94,7 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
               Explore a destination without dates, then book verified stays when you&apos;re ready.
             </p>
           </div>
-          <Link prefetch={false} href="/hotels?view=booking#hotel-booking-experience"
+          <Link prefetch={false} href={selected?destinationHotelHref(selected)||route("booking",selected):"/hotels?view=booking#hotel-booking-experience"}
             className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">
             <BedDouble size={16} aria-hidden="true" /> Book &amp; Stay
           </Link>
@@ -105,6 +114,9 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
             Search <ArrowRight size={16} aria-hidden="true" />
           </button>
         </form>
+        {cityListing&&<a href={cityListing} rel="sponsored noopener noreferrer" className="gth-btn mt-2 inline-flex min-h-11 items-center px-4 text-sm">
+          Compare {match?.[0]} hotels on Trip.com
+        </a>}
         {message && <p role="alert" className="mt-2 text-sm text-[var(--text)]">{message}</p>}
         <p className="mt-2 text-xs text-[var(--text-soft)]">
           Choose dates and check availability on the booking site.
@@ -127,7 +139,7 @@ export default function HotelDiscoveryShowcase({ initialCity = "", currentMode, 
           {visible.map(place => <div key={place.city} className={sights.tile}>
             <Link
             href={destinationHotelHref(place.city)||route("booking",place.city)} prefetch={false}
-            rel={trackedHotelCityHref(place.city)&&resolveHotelRoute({destination:place.city}).status!=="ready"?"sponsored noopener noreferrer":undefined}
+            rel="sponsored noopener noreferrer"
             className={sights.destinationCard+" bg-[var(--card)] border border-[var(--border)]"}
             aria-label={"Search bookable stays in " + place.city}>
             <Image src={place.image} alt={place.city + " destination scenery"} fill

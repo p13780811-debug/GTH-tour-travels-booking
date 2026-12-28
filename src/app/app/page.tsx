@@ -1,3 +1,4 @@
+import ServiceShortcuts from "@/components/home/ServiceShortcuts";
 import {APP_HOME_MEDIA} from "@/lib/media/appMedia";
 import MediaCredits from "@/components/media/MediaCredits";
 import AppExperienceProvider from "@/components/mobile/AppExperienceProvider";
@@ -37,6 +38,7 @@ export default async function MobileAppHome({searchParams}:{searchParams:Promise
   <AppContinueStrip/>
   <AppHomeHero/>
   <div className="gth-app-home-sheet mx-auto w-full max-w-6xl space-y-2 rounded-t-3xl bg-[var(--bg)] pt-2">
+   <ServiceShortcuts/>
    <MarketplaceServices/>
    <AppPartnerPromotions/>
    <div className="px-4"><Suspense fallback={<section role="status" aria-label="Loading city previews" className="py-3"><span className="sr-only">Loading city previews…</span><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="mt-3 grid grid-cols-2 gap-3"><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/><div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"/></div></section>}><AppDestinationRail area={area}/></Suspense></div>
