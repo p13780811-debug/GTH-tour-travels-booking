@@ -126,6 +126,20 @@ class ManualPilotTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 registry.upsert([row])
 
+    def test_missing_url_uses_only_approved_primary_origin(self):
+        rest = fake_rest()
+        for origin in ("", "  ", PILOT.ORIGIN + "/"):
+            registry = PILOT.Registry(origin, "test-only", open_request=rest)
+            self.assertEqual(registry.existing([{"rera_id": "P51700000001"}]), {})
+        self.assertEqual(rest.call_count, 3)
+
+    def test_missing_key_still_fails_before_request(self):
+        rest = fake_rest()
+        for key in (None, "", " "):
+            with self.assertRaisesRegex(ValueError, "SUPABASE_SERVICE_ROLE_KEY is required"):
+                PILOT.Registry("", key, open_request=rest)
+        rest.assert_not_called()
+
     def test_invalid_origin_rejected_before_request(self):
         rest = fake_rest()
         with self.assertRaises(ValueError):

@@ -49,8 +49,13 @@ class NoRedirect(HTTPRedirectHandler):
 
 class Registry:
     def __init__(self, origin, key, *, open_request=None):
-        if origin.rstrip("/") != ORIGIN or not key:
-            raise ValueError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must target the primary project")
+        # The primary REST URL is public configuration, not a credential.
+        # GitHub returns an empty string for an unconfigured repository secret.
+        origin = origin.strip() or ORIGIN
+        if origin.rstrip("/") != ORIGIN:
+            raise ValueError("SUPABASE_URL must target the primary project")
+        if not key or not key.strip():
+            raise ValueError("SUPABASE_SERVICE_ROLE_KEY is required")
         self.headers = {"apikey": key, "Authorization": "Bearer " + key, "Accept-Profile": "public"}
         self.open = open_request or build_opener(NoRedirect()).open
 
