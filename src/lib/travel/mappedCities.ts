@@ -2,6 +2,7 @@ import {unstable_cache} from "next/cache";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
 import {createClient} from "@supabase/supabase-js";
+import {cachedPublicCatalogue,isObject,productionCatalogueCache} from "./public-catalogue-cache";
 
 export type MappedCity={
  country_code:string;country_name:string;city:string;records:number;last_source_write:string|null
@@ -49,8 +50,25 @@ async function readMappedCities(filters:MappedCityFilters={}):Promise<{items:Map
   total:count||0,page,pageSize};
 }
 
+type MappedResult=Awaited<ReturnType<typeof readMappedCities>>;
+function mappedResult(data:unknown):data is MappedResult{
+ return isObject(data)&&Array.isArray(data.items)&&data.items.length<=48&&
+  Number.isSafeInteger(data.total)&&Number(data.total)>=0&&Number.isSafeInteger(data.page)&&
+  Number.isSafeInteger(data.pageSize)&&data.items.every(row=>isObject(row)&&
+   typeof row.city==="string"&&typeof row.country_code==="string"&&
+   typeof row.country_name==="string"&&Number.isSafeInteger(row.records)&&Number(row.records)>=2);
+}
 const cachedMappedCities=unstable_cache(readMappedCities,["gth-mapped-city-counts-v2"],{revalidate:1800,tags:["gth-osm-place-seo"]});
 export async function listMappedCities(filters:MappedCityFilters={}){
  if(!validCityFilters(filters))throw Error("Invalid mapped-city filters");
- return cachedMappedCities({country:filters.country,search:filters.search,page:filters.page||1,pageSize:filters.pageSize||36});
+ const normalized={country:filters.country,search:filters.search,page:filters.page||1,pageSize:filters.pageSize||36};
+ const cache=productionCatalogueCache();
+ if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
+  const {url,key}=configuredTravelPublicDb();
+  if(!url||!key)throw Error("Public mapped-city data unavailable");
+  return cachedPublicCatalogue("cities",url,
+   [normalized.country,normalized.search,normalized.page,normalized.pageSize],86400,
+   ()=>readMappedCities(normalized),mappedResult,{cache});
+ }
+ return cachedMappedCities(normalized);
 }

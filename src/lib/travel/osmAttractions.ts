@@ -1,5 +1,6 @@
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import { createClient } from "@supabase/supabase-js";
+import {cachedPublicCatalogue,isObject} from "./public-catalogue-cache";
 
 export const ATTRACTION_TYPES = [
   "attraction", "museum", "viewpoint", "zoo", "theme-park", "fort", "castle",
@@ -27,7 +28,7 @@ function client(){
   const {url,key}=configuredTravelPublicDb();
   return url&&key ? createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 }
-export async function listPlaces(filters:DirectoryFilters){
+async function readPlaces(filters:DirectoryFilters){
   if(!validFilters(filters))throw new Error("Invalid source filters");
   const db=client();if(!db)throw new Error("Public source unavailable");
   const limit=filters.limit??24;
@@ -48,7 +49,25 @@ export async function listPlaces(filters:DirectoryFilters){
   const items=rows.slice(0,limit);
   return {items,nextCursor:rows.length>limit?items.at(-1)?.source_id??null:null};
 }
-export async function sourceProgress(){
+type PlacesResult=Awaited<ReturnType<typeof readPlaces>>;
+function placesResult(data:unknown):data is PlacesResult{
+ return isObject(data)&&Array.isArray(data.items)&&data.items.length<=48&&
+  (data.nextCursor===null||(typeof data.nextCursor==="string"&&ID.test(data.nextCursor)))&&
+  data.items.every(row=>isObject(row)&&typeof row.source_id==="string"&&ID.test(row.source_id)&&
+   typeof row.name==="string"&&typeof row.category==="string"&&row.source_license==="ODbL-1.0");
+}
+export async function listPlaces(filters:DirectoryFilters){
+ if(!validFilters(filters))throw new Error("Invalid source filters");
+ const normalized:DirectoryFilters={country:filters.country,region:filters.region==="all"?undefined:filters.region,
+  category:filters.category,city:filters.city,q:filters.q,
+  after:filters.after,limit:filters.limit??24,page:filters.page===1?undefined:filters.page};
+ const {url,key}=configuredTravelPublicDb();
+ if(!url||!key)throw Error("Public source unavailable");
+ return cachedPublicCatalogue("places",url,
+  [normalized.country,normalized.region,normalized.category,normalized.city,normalized.q,
+   normalized.after,normalized.limit,normalized.page],3600,()=>readPlaces(normalized),placesResult);
+}
+async function readSourceProgress(){
   const db=client();if(!db)throw new Error("Public source unavailable");
   const [countries,runs]=await Promise.all([
     db.from("gth_osm_attraction_country_counts")
@@ -63,6 +82,19 @@ export async function sourceProgress(){
   return {countries:items,runs:(runs.data??[]) as SyncRun[],
     total:items.reduce((n,row)=>n+Number(row.records||0),0),
     countriesWithRecords:items.filter(row=>Number(row.records)>0).length};
+}
+type ProgressResult=Awaited<ReturnType<typeof readSourceProgress>>;
+function progressResult(data:unknown):data is ProgressResult{
+ return isObject(data)&&Array.isArray(data.countries)&&data.countries.length<=300&&
+  Array.isArray(data.runs)&&data.runs.length<=8&&typeof data.total==="number"&&
+  typeof data.countriesWithRecords==="number"&&data.countries.every(row=>isObject(row)&&
+    typeof row.country_code==="string"&&typeof row.country_name==="string"&&Number.isFinite(Number(row.records)))&&
+  data.runs.every(row=>isObject(row)&&typeof row.run_id==="string"&&typeof row.completed_at==="string");
+}
+export async function sourceProgress(){
+ const {url,key}=configuredTravelPublicDb();
+ if(!url||!key)throw Error("Public source unavailable");
+ return cachedPublicCatalogue("progress",url,[],86400,readSourceProgress,progressResult);
 }
 export function directoryHref(f:DirectoryFilters){
   const p=new URLSearchParams();
