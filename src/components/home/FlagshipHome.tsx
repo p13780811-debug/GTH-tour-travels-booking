@@ -1,4 +1,5 @@
 import {Fragment} from "react";
+import ServiceShortcuts from "./ServiceShortcuts";
 import ArrivalPlan from "./ArrivalPlan";
 import {TripProvider} from "./TripContext";
 import FlagshipDiscovery from "./FlagshipDiscovery";
@@ -153,6 +154,7 @@ export default function FlagshipHome() {
             <span className={styles.brandPro}><span className={styles.brandGold}>PRO</span><BrandGlobe /></span>
           </h1></Fragment>
       )}/>
+      <ServiceShortcuts />
       <ArrivalPlan />
       <CampaignRail />
       <div className={styles.marketSection}><HomepagePhotoRail kind="hotel"/></div>

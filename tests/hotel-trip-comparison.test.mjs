@@ -46,7 +46,9 @@ test("saved destinations keep separate exact booking and comparison targets",()=
   assert.equal(primaryUrl.origin,white.HOTEL_BOOKING_ORIGIN);
   assert.equal(primaryUrl.searchParams.get("placeId"),placeId);
   const listing=new URL(trip.tripDestinationHotelHref(city.toLowerCase().replaceAll(" ","-"),country));
-  assert.equal(listing.origin,"https://www.trip.com");
+  assert.equal(listing.protocol,"https:");
+  assert.equal(listing.host,"www.trip.com");
+  assert.equal(listing.username+listing.password,"");
   const target=tripHotelComparisonHref(q,stay.url,now);
   if(listing.pathname.includes("/province/")){
    assert.equal(target,null);
