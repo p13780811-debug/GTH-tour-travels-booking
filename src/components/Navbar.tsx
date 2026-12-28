@@ -30,6 +30,7 @@ import {
     Orbit,
 } from "lucide-react"
 
+import ServiceShortcuts, {SoftwareMenu} from "./home/ServiceShortcuts"
 import SearchBox from "@/components/SearchBox"
 import ThemeToggle from "@/components/ThemeToggle"
 import EstateHeader from "@/components/real-estate/EstateHeader"
@@ -123,6 +124,11 @@ function EcosystemNavbar() {
             <div className="relative z-[120] border-b border-[var(--border)] bg-[var(--card-strong)]/80 backdrop-blur-[40px]">
 
                 <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 overflow-x-auto px-4 py-2 scrollbar-hide lg:px-8">
+
+                    <nav aria-label="Transport and software" className="flex shrink-0 items-center gap-2">
+                        <Link href="/transport" prefetch={false} className="gth-glass inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold text-[var(--text)]">Transport</Link>
+                        <SoftwareMenu />
+                    </nav>
 
                     {/* left */}
 
@@ -743,6 +749,8 @@ function EcosystemNavbar() {
                         <SearchBox />
 
                     </div>
+
+                    <ServiceShortcuts />
 
                     {/* nav items */}
 

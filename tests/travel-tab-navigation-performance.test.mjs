@@ -37,7 +37,7 @@ test("public OSM summaries are cached, not mocked or fetched for each page visit
 
 test("live source progress has bounded queries and each travel page has a hard navigation deadline",()=>{
  const osm=read("src/lib/travel/osmAttractions.ts");
- const sourceProgress=osm.slice(osm.indexOf("export async function sourceProgress()"));
+ const sourceProgress=osm.slice(osm.indexOf("async function readSourceProgress()"));
  assert.ok(sourceProgress.includes('.limit(300).abortSignal(AbortSignal.timeout(5_000))'));
  assert.ok(sourceProgress.includes('.limit(8).abortSignal(AbortSignal.timeout(5_000))'));
  assert.ok(cached.includes("export async function withDiscoveryDeadline"));
