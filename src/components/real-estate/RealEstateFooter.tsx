@@ -18,11 +18,9 @@ export default function RealEstateFooter() {
         <nav aria-label="Real estate footer">
           <h2 className="font-bold mb-4">Property journey</h2>
           <div className="grid gap-4 text-sm">
-            <Link href="/real-estate">Explore markets</Link>
-            <Link href="/real-estate/worldwide">Worldwide property gateway</Link>
+            <Link href="/real-estate">Real Estate home</Link>
             <Link href="/real-estate/workspace">Private property workspace</Link>
             <Link href="/real-estate/market-intelligence">Recorded market evidence</Link>
-            <Link href="/real-estate/saved">Saved & compare</Link>
             <Link href="/real-estate/post-property">Submit a property</Link>
             <Link href="/real-estate/profile">Your account</Link>
             <Link href="/real-estate/tools">Property tools</Link>

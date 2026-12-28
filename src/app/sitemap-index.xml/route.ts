@@ -7,7 +7,7 @@ export async function GET(){
  try{
   const origin=siteOrigin(),counts=await seoShardCountsSafe();
   // OSM has its own index in robots.txt; nested sitemap indexes are not supported.
-  const urls=[origin+"/sitemap.xml",...counts.flatMap(({kind,pages})=>Array.from({length:pages},(_,n)=>origin+"/seo-sitemaps/"+kind+"/"+n+".xml"))];
+  const urls=[origin+"/sitemap.xml",...counts.filter(({kind})=>kind!=="properties").flatMap(({kind,pages})=>Array.from({length:pages},(_,n)=>origin+"/seo-sitemaps/"+kind+"/"+n+".xml"))];
   const xml='<?xml version="1.0" encoding="UTF-8"?>\n'+
    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
    urls.map(url=>"<sitemap><loc>"+ESC(url)+"</loc></sitemap>").join("")+"</sitemapindex>";

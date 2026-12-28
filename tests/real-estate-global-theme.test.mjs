@@ -57,7 +57,7 @@ test('hero purpose tabs stay neutral; the floating search keeps its branded CTA'
 });
 
 test('the compact property workspace retains neutral controls and both source dialogs',()=>{
- const page=readFileSync('src/app/real-estate/page.tsx','utf8');
+ const page=readFileSync('src/app/real-estate/RealEstateExplorer.tsx','utf8');
  const work=page.split('<section aria-label="Property search workspace"')[1].split('</section>')[0];
  assert.match(work,/^ className="gth-glass /);
  assert.match(work,/<MarketBar embedded/);
@@ -117,7 +117,7 @@ test('real estate header and footer provide direct routes to the three-pillar ec
  const {default:Footer}=load('src/components/real-estate/RealEstateFooter.tsx',{'./EstateAnalyticsConsent':load('src/components/real-estate/EstateAnalyticsConsent.tsx'),'@/components/sections/OfficialSocialLinks':socials,'next/link':link});
  for(const Component of [Header,Footer]){const html=renderToStaticMarkup(React.createElement(Component));for(const href of ['/','/travel','/tender'])assert.ok(html.includes(`href="${href}"`),`Missing platform route ${href}`);}
  const header=renderToStaticMarkup(React.createElement(Header));assert.match(header,/aria-label="GTH PRO platforms"/);assert.match(header,/aria-current="location"/);
- for(const href of ['/real-estate/workspace','/real-estate/worldwide','/real-estate/tools','/real-estate/saved','/real-estate?listing=buy','/real-estate?listing=rent'])assert.ok(header.includes(`href="${href}"`),href);
+ for(const href of ['/real-estate/workspace','/real-estate/tools','/real-estate/post-property','/real-estate/claim-project','/real-estate/market-intelligence'])assert.ok(header.includes(`href="${href}"`),href);
  assert.match(header,/<div class="[^"]*hidden[^"]*min-\[1280px\]:block[^"]*"><nav aria-label="GTH PRO platforms" class="gth-glass /);
  assert.match(header,/<button[^>]+aria-controls="estate-menu"/);
  assert.doesNotMatch(header,/id="estate-menu"/);

@@ -5,7 +5,7 @@ import {ModuleHomeHero} from "@/components/mobile/LuxuryMarketplace";
 import {destinationServicePhoto} from "@/lib/destinations/visual-media";
 import type {Metadata} from "next";
 import Link from "next/link";
-import {notFound} from "next/navigation";
+import {notFound, redirect} from "next/navigation";
 import {ArrowLeft,ArrowRight,Building2,FileSearch,Globe2,Hotel,Plane,ShieldCheck,Search} from "lucide-react";
 import MobileAppHeader from "@/components/mobile/MobileAppHeader";
 import AppFiltersPanel from "@/components/mobile/AppFiltersPanel";
@@ -35,6 +35,7 @@ type Props={params:Promise<{section:string}>;searchParams:Promise<Record<string,
 export default async function MobileAppSection({params,searchParams}:Props){
  const {section}=await params;
  if(!isMobileSection(section))notFound();
+ if (String(section) === "property") redirect("/real-estate");
  const raw=await searchParams,area=await appHomeAudience();
  const q=normalizeAppQuery(raw,section);
  if(!Object.hasOwn(raw,"country")&&["destinations","tenders","hotels"].includes(section))q.country=area.country;

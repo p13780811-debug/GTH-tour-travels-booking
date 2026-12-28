@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const markets=fs.readFileSync("src/components/real-estate/GlobalMarkets.tsx","utf8");
-const explorer=fs.readFileSync("src/app/real-estate/page.tsx","utf8");
+const explorer=fs.readFileSync("src/app/real-estate/RealEstateExplorer.tsx","utf8");
 const header=fs.readFileSync("src/components/real-estate/EstateHeader.tsx","utf8");
 const presentation=fs.readFileSync("src/app/real-estate/registry/explorer-presentation.ts","utf8");
 

@@ -31,7 +31,7 @@ test("Download PDF is a real route and the existing print escape remains",()=>{
  assert.match(route,/no-store/);
 });
 test("Mobile sheet uses global theme tokens and handles keyboard and gestures",()=>{
- const page=read("src/app/real-estate/page.tsx");
+ const page=read("src/app/real-estate/RealEstateExplorer.tsx");
  const css=read("src/components/real-estate/Explorer.module.css");
  assert.match(page,/onTouchEnd/);
  assert.match(page,/event.key === "Escape"/);

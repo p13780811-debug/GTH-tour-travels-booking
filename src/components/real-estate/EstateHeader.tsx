@@ -1,18 +1,22 @@
 "use client"
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react"
+import { useEffect, useRef, useState, type MouseEvent } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Building2, BriefcaseBusiness, EllipsisVertical, Globe2, House, Plane, ScrollText, X } from "lucide-react"
+import { Building2, BriefcaseBusiness, EllipsisVertical, House, Plane, ScrollText, X } from "lucide-react"
 import BrandVideo from "@/components/brand/BrandVideo"
 import ThemeToggle from "@/components/ThemeToggle"
 import styles from "./Listing.module.css"
-const propertyTypes = [{label:"Apartments",value:"Apartment"},{label:"Villas",value:"Villa"},{label:"Penthouses",value:"Penthouse"},{label:"Commercial",value:"Commercial"},{label:"Plots / land",value:"Plot"}]
-const links = [{href:"/real-estate",label:"Explore"},{href:"/real-estate?listing=buy",label:"Buy"},{href:"/real-estate?listing=rent",label:"Rent"},{href:"/real-estate/saved",label:"Saved & compare"},{href:"/real-estate/tools",label:"Property tools"}]
+const links = [
+ {href:"/real-estate",label:"Explore"},
+ {href:"/real-estate/post-property#bulk-intake",label:"Bulk intake"},
+ {href:"/real-estate/claim-project",label:"Claim project"},
+ {href:"/real-estate/tools",label:"Property tools"},
+ {href:"/real-estate/market-intelligence",label:"Market evidence"},
+]
 const platformLinks = [
   {href:"/",label:"GTH PRO home",icon:House},
   {href:"/real-estate",label:"Real Estate",icon:Building2},
   {href:"/real-estate/workspace",label:"Property workspace",icon:BriefcaseBusiness},
-  {href:"/real-estate/worldwide",label:"Worldwide property",icon:Globe2},
   {href:"/travel",label:"Travel",icon:Plane},
   {href:"/tender",label:"Tenders",icon:ScrollText},
 ] as const
@@ -45,42 +49,15 @@ export default function EstateHeader() {
  </Link>)
  return <header className={`${styles.estateHeader} [&_:where(a,button,summary):focus-visible]:outline-2 [&_:where(a,button,summary):focus-visible]:outline-[var(--gold)] [&_:where(a,button,summary):focus-visible]:outline-offset-2`}><div className={`gth-container ${styles.headerRow} !min-h-[70px] !gap-3 max-sm:!min-h-16 max-sm:!gap-2`}>
   <Link href="/real-estate" onClick={event => navigate(event,"/real-estate")} className={`${styles.brand} min-w-0 !shrink !gap-2.5`} aria-label="GTH PRO Global Real Estate home"><BrandVideo name="logo-motion" label="GTH PRO animated logo" controls={false} className={`${styles.brandLogo} shrink-0 sm:!size-12`}/><span><strong>GTH PRO</strong><small>Global Real Estate</small></span></Link>
-  <nav aria-label="Primary real estate navigation" className="hidden items-center gap-1.5 text-[13px] min-[1280px]:flex">{links.map(link => <Link key={link.href} href={link.href} className={desktopLink} onClick={event => navigate(event,link.href)} aria-current={!link.href.includes("?") && pathname === link.href ? "page" : undefined}>{link.label}</Link>)}<PropertyCategoryMenu navigate={navigate}/></nav>
+  <nav aria-label="Primary real estate navigation" className="hidden items-center gap-1.5 text-[13px] min-[1280px]:flex">{links.map(link => <Link key={link.href} href={link.href} className={desktopLink} onClick={event => navigate(event,link.href)} aria-current={!link.href.includes("?") && pathname === link.href ? "page" : undefined}>{link.label}</Link>)}</nav>
   <div className="flex shrink-0 items-center gap-2 text-[13px] max-sm:gap-1.5"><div className="hidden lg:block"><Link href="/real-estate/post-property" className="gth-btn gth-btn-gold">List property</Link></div><div className="hidden lg:block"><Link href="/real-estate/profile" className={desktopLink}>Account</Link></div><ThemeToggle/><button ref={toggle} type="button" className="gth-btn inline-flex min-h-11 min-w-11 items-center justify-center !px-0 min-[1280px]:!hidden" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="estate-menu" onClick={() => setOpen(value => !value)}>{open ? <X size={20}/> : <EllipsisVertical size={20} aria-hidden="true"/>}</button></div>
  </div>
  <div className={`gth-container hidden pb-2 min-[1280px]:block`}>
-   <nav aria-label="GTH PRO platforms" className="gth-glass grid grid-cols-6 gap-1 rounded-[14px] border border-[var(--border)] p-1">
+   <nav aria-label="GTH PRO platforms" className="gth-glass grid grid-cols-5 gap-1 rounded-[14px] border border-[var(--border)] p-1">
     {platformItems}
    </nav>
  </div>
- {open && <nav id="estate-menu" aria-label="Mobile property menu" className={`gth-container ${styles.mobileMenu} !max-h-[calc(100dvh-70px)] !pb-4 [&>a]:bg-[var(--card)] min-[1280px]:!hidden`}>{[...links,{href:"/real-estate/post-property",label:"List property"},{href:"/real-estate/profile",label:"Your account"}].map(link => <Link key={link.href} href={link.href} onClick={event => { setOpen(false); navigate(event,link.href) }}>{link.label}</Link>)}<PropertyCategoryMenu navigate={navigate} onNavigate={() => setOpen(false)}/>
+ {open && <nav id="estate-menu" aria-label="Mobile property menu" className={`gth-container ${styles.mobileMenu} !max-h-[calc(100dvh-70px)] !pb-4 [&>a]:bg-[var(--card)] min-[1280px]:!hidden`}>{[...links,{href:"/real-estate/post-property",label:"List property"},{href:"/real-estate/profile",label:"Your account"}].map(link => <Link key={link.href} href={link.href} onClick={event => { setOpen(false); navigate(event,link.href) }}>{link.label}</Link>)}
    <div role="group" aria-label="GTH PRO platforms" className="col-span-full grid grid-cols-2 gap-1 border-t border-[var(--border)] pt-2">{platformItems}</div>
  </nav>}</header>
-}
-
-
-function PropertyCategoryMenu({ navigate, onNavigate }: { navigate: (event:MouseEvent<HTMLAnchorElement>, href:string) => void; onNavigate?: () => void }) {
- const menu = useRef<HTMLDetailsElement>(null)
- const closeOnEscape = (event:ReactKeyboardEvent<HTMLDetailsElement>) => {
-  if(event.key !== "Escape" || !menu.current?.open)return
-  event.stopPropagation()
-  menu.current.open = false
-  menu.current.querySelector("summary")?.focus()
- }
- return <details ref={menu} className={styles.categoryMenu} onKeyDown={closeOnEscape}>
-  <summary>Property types</summary>
-  <nav aria-label="Browse property types" className={styles.categoryPanel}>
-   {(["buy", "rent"] as const).map(intent => <div key={intent}>
-    <h2>{intent === "buy" ? "Buy property" : "Rent property"}</h2>
-    {propertyTypes.map(type => {
-     const href = `/real-estate?listing=${intent}&type=${encodeURIComponent(type.value)}`
-     return <Link key={type.value} href={href} onClick={event => {
-      navigate(event, href)
-      if(menu.current) menu.current.open = false
-      onNavigate?.()
-     }}>{type.label}</Link>
-    })}
-   </div>)}
-  </nav>
- </details>
 }

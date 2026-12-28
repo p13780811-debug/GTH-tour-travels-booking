@@ -59,7 +59,8 @@ test("unified search uses existing public catalogue and a hard abort deadline",(
  assert.match(data,/Promise.allSettled/);
  assert.match(catalog,/signal\?:AbortSignal/);
  assert.match(catalog,/signal \?\?= AbortSignal.timeout\(4500\)/);
- assert.equal((catalog.match(/\.abortSignal\(signal\)/g)||[]).length,3);
+ assert.equal((catalog.match(/\.abortSignal\(signal\)/g)||[]).length,2);
+ assert.match(catalog,/if\(section==="property"\)return \{items:\[\],total:0/);
  assert.match(catalog,/\.eq\("source_verified",true\)/);
  assert.match(catalog,/\.eq\("is_public",true\)/);
 });

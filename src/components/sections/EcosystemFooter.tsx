@@ -10,7 +10,7 @@ const columns = [
     ["Airport Transfers","/transfers"], ["Car Rentals","/cars"], ["Bus","/bus"], ["Rail","/train"], ["Ferries","/ferry"], ["Cruises","/cruises"]
   ] },
   { heading: "Real Estate", links: [
-    ["MahaRERA project search","/real-estate/registry"],
+    ["Real Estate & MahaRERA lookup","/real-estate"],
   ] },
   { heading: "Tenders & Intelligence", links: [
     ["Tender Gateway","/tender"], ["Tender Readiness","/tender#readiness"],

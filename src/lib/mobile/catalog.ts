@@ -10,7 +10,6 @@ import {destinationGeography} from "@/lib/destinations/geography";
 import {destinationCountryCode} from "@/lib/destinations/ecosystem";
 import type {MobileDiscoveryItem} from "./discovery";
 import {mobileAppHref,type MobileSection} from "./routes";
-import {readPublicProjectForPage} from "@/lib/real-estate/public-property-page";
 import {safeTenderSource} from "@/lib/tender/catalog";
 
 export type AppListing={
@@ -33,7 +32,7 @@ export const PROPERTY_CATEGORIES=[
  {id:"Plot",name:"Plots"}
 ] as const;
 const publicDb=createAnonymousPublicClient;
-const listShields={hotels:createPublicReadShield({deadlineMs:4500}),property:createPublicReadShield({deadlineMs:4500}),tenders:createPublicReadShield({deadlineMs:4500})};
+const listShields={hotels:createPublicReadShield({deadlineMs:4500}),tenders:createPublicReadShield({deadlineMs:4500})};
 const detailShields={hotels:createPublicReadShield({deadlineMs:4500}),tenders:createPublicReadShield({deadlineMs:4500})};
 const validRows=(value:unknown)=>Array.isArray(value)&&value.length<=PAGE_SIZE&&value.every(row=>row&&typeof row==="object"&&!Array.isArray(row));
 const small=(value:unknown,max=90):string=>typeof value==="string"?value.trim().slice(0,max):"";
@@ -74,6 +73,7 @@ function escapeLike(value:string):string{
 }
 export async function listAppRecords(section:MobileSection,query:AppQuery,signal?:AbortSignal):Promise<AppListing>{
  const {page,q,country,category,destination}=query,offset=(page-1)*PAGE_SIZE;
+ if(section==="property")return {items:[],total:0,page,size:PAGE_SIZE,error:null};
  if(section==="flights"||section==="destinations"){
   if(section==="destinations"){const world=await readMobileDestinations(query,signal);if(world)return world;}
   let all=destinations.filter(x=>!q||x.name.toLowerCase().includes(q.toLowerCase()));
@@ -115,28 +115,6 @@ export async function listAppRecords(section:MobileSection,query:AppQuery,signal
      return [{id:row.source_id,title:small(row.name,110),
        subtitle:"OSM directory · "+iconName(row.category||"hotel"),detail:small(row.city||row.region||"Location not stated"),
        href:"/app/hotels/osm:"+row.source_id.replace("/","-"),image:null}];
-   });
-   return {items,total:count??items.length,page,size:PAGE_SIZE,error:null};
-  }
-  if(section==="property"){
-   if(category&&!PROPERTY_CATEGORIES.some(c=>c.id===category))return empty(page,"Invalid property category");
-   let list=db.from("properties").select("slug,title,city,location,property_type,image",{count:"exact"})
-     .not("slug","is",null);
-   if(q)list=list.ilike("title","%"+escapeLike(q)+"%");
-   if(category)list=list.eq("property_type",category);
-   if(query.city)list=list.ilike("city","%"+escapeLike(query.city)+"%");
-   const response=await listShields.property.run(async signal=>{
-    const result=await list.order("id",{ascending:false}).range(offset,offset+PAGE_SIZE-1).abortSignal(signal);
-    if(result.error||!validRows(result.data))throw Error("Property directory temporarily unavailable");
-    return result;
-   },signal).catch(()=>null);
-   if(!response)return empty(page,"Property directory temporarily unavailable");
-   const {data,count}=response;
-   const items=(data??[]).flatMap((row):MobileDiscoveryItem[]=>{
-     if(typeof row.slug!=="string"||!/^[a-z0-9][a-z0-9-]{1,127}$/.test(row.slug))return [];
-     return [{id:row.slug,title:small(row.title,110),
-       subtitle:small(row.property_type)||"Property",detail:small(row.city||row.location)||"Location on record",
-       href:"/app/property/"+row.slug,image:localImage(row.image)}];
    });
    return {items,total:count??items.length,page,size:PAGE_SIZE,error:null};
   }
@@ -191,6 +169,7 @@ export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:
    kind:"destination",image:localImage(dest.image_url),countryCode,facts:[["Destination",dest.name]],
    source:null,website:null,fullSite:storedDestinationHref(id,country),identityHref:"/app"+storedDestinationHref(id,country),related:"/app/hotels?"+new URLSearchParams({view:"booking",city:dest.name,...(countryCode?{country:countryCode}:{})})};
  }
+ if(section==="property")return null;
  const db=publicDb();if(!db)return null;
  try{
   if(section==="hotels"){
@@ -211,20 +190,6 @@ export async function loadAppDetail(section:MobileSection,id:string,rawCountry?:
        ["Property type",iconName(data.category)],["Country",data.country_code||"Unverified in source"]],
      source:safeSite(data.source_url),website:safeSite(data.website),
      fullSite:"/hotels/stay/"+id,related:"/app/hotels"};
-  }
-  if(section==="property"){
-   if(!/^[a-z0-9][a-z0-9-]{1,127}$/.test(id))return null;
-   const data=await readPublicProjectForPage(id);
-   if(!data)return null;
-   const registry=Boolean(data.registry_only||data.source_type==="registry"||data.data_quality_limited);
-   return {title:small(data.title,160),subtitle:registry?"Public registry record":small(data.property_type)||"Property record",
-     summary:small(data.description,850)||"Review the property record and confirm details with the source.",
-     kind:"property",image:localImage(data.image),
-     facts:[["City",small(data.city)||"Not specified"],["Location",small(data.location)||"Not specified"],
-       ["Type",small(data.property_type)||"Not specified"],
-       registry?["Current price","Request current details"]:["Listed price",small(data.formatted_price)||"Price on request"]],
-     propertyEnquiry:Number.isSafeInteger(data.id)&&data.id>0?{id:data.id,mode:registry?"registry":"listing"}:undefined,
-     source:safeSite(data.official_source_url),website:null,fullSite:"/real-estate/"+id,related:"/app/property"};
   }
   if(section==="tenders"){
    if(!/^[a-f0-9-]{36}$/i.test(id))return null;

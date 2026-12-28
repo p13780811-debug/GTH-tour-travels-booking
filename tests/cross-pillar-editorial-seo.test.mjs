@@ -73,7 +73,7 @@ test("SEO hierarchy: all articles, main pillar guide hubs, sitemap and related l
  const index=read("src/app/blog/page.tsx");
  const article=read("src/app/blog/[slug]/page.tsx");
  const sitemap=read("src/app/sitemap.ts");
- const property=read("src/app/real-estate/page.tsx");
+ const property=read("src/app/real-estate/RealEstateExplorer.tsx");
   assert.ok(blog.includes("...ecosystemGuides"));
  assert.ok(blog.includes('"Real Estate" | "Tenders"'));
  assert.ok(index.includes('"Real Estate", "Tenders"'));

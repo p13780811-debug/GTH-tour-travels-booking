@@ -24,7 +24,7 @@ test("modal tabs and close cross are not styled as conversion actions", () => {
 })
 
 test("discovery state buttons and category chips avoid global CTA styling", () => {
- const page = read("src/app/real-estate/page.tsx")
+ const page = read("src/app/real-estate/RealEstateExplorer.tsx")
  const card = read("src/components/real-estate/ExplorerCard.tsx")
  const filter = read("src/components/real-estate/DiscoveryFilters.tsx")
  const save = read("src/components/real-estate/SavePropertyButton.tsx")

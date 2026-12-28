@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
+import {checkEstateIntake} from "./qa-estate-intake.mjs";
 import {readFile,mkdir} from "node:fs/promises";
 
 const base="http://127.0.0.1:3000",folder="/tmp/gth-app-journey-qa/";
@@ -11,24 +12,7 @@ try{
  const errors=[];
  page.on("pageerror",error=>errors.push(error.message));
 
- // Brochure is generated from a user-consented public mini-catalog, no remote image API.
- await page.goto(base+"/real-estate/broker-catalog",{waitUntil:"domcontentloaded",timeout:60000});
- await page.getByRole("heading",{name:"Broker & partner QR toolkit"}).waitFor();
- await page.waitForLoadState("networkidle",{timeout:30000});
- await page.getByLabel("Your public display name").fill("Demo Agency");
- await page.getByLabel("Public business phone").fill("9876543210");
- await page.getByText("Advanced: enter known project slugs manually").click();
- await page.getByLabel(/Property slugs/).fill("sample-project-one, sample-project-two");
- await page.getByRole("checkbox",{name:/I understand that this link publicly displays/}).check();
- await page.getByRole("button",{name:"Generate QR on this device"}).click();
- await page.getByRole("button",{name:"Download Ready-to-Share Poster (PNG)"}).waitFor();
- const posterPending=page.waitForEvent("download",{timeout:20000});
- await page.getByRole("button",{name:"Download Ready-to-Share Poster (PNG)"}).click();
- const poster=await posterPending;
- assert.match(poster.suggestedFilename(),/visiting-poster-status\.png$/);
- const png=await readFile(await poster.path());
- assert.deepEqual(Array.from(png.subarray(0,8)),[137,80,78,71,13,10,26,10],"Must be a real PNG");
- await page.screenshot({path:folder+"broker-poster-mobile.png",fullPage:true});
+ await checkEstateIntake(page,base);
 
  // Tender download uses browser canvas and a hyperlink annotation for quote requests.
  await page.goto(base+"/tender",{waitUntil:"domcontentloaded",timeout:90000});
@@ -74,5 +58,5 @@ try{
  assert.match(message,/\/flights\?destinationCity=Kolkata/);
  assert.match(message,/Nothing has been sent automatically|Verify official event dates/);
  assert.equal(errors.length,0,"Unexpected client runtime exceptions: "+errors.join(" | "));
- console.log("PASS: real 390px Chromium poster PNG, tender 1-page PDF CTA, trip group WhatsApp composition");
+ console.log("PASS: real 390px Chromium estate intake, tender 1-page PDF CTA, trip group WhatsApp composition");
 }finally{await browser.close();}
