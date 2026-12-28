@@ -1339,6 +1339,7 @@
 }
 .site .dockSurface .dockTabs :is(button,a):is(:hover,:focus-visible),.site .dockSurface .dockTrigger:is(:hover,:focus-visible) { border-color:var(--gold); }
 .site .dockSurface :is(label,a) { color:var(--home-dock-ink); text-shadow:none; }
+.site .dockSurface :global(.gth-btn), .site .dockSurface :global(.gth-btn-gold) { color:var(--btn-text); }
 .site .dockSurface select option { background:var(--home-dock-field); color:var(--home-dock-ink); }
 
 /* The existing hosted SearchBar is a light surface even in Night Mode.

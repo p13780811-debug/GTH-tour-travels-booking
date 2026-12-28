@@ -467,7 +467,7 @@ function HotelsContent() {
             </section>
             <TravelSectionNav />
 <section aria-label="Direct property marketplace" className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><Link href={directMarketplaceHref(new URLSearchParams(params.toString()))} className="gth-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold">Explore direct property marketplace <ChevronRight size={16} aria-hidden="true"/></Link></section>
-            <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} />
+            <HotelDiscoveryShowcase initialCity={initialCity} currentMode={hotelMode} activeCategory={category} currency={currency} />
             {hotelMode === "booking" ? <div>
               {!initialName&&!params.has("placeId")&&!params.has("hotelId")&&(!initialCity||discoveryCity&&discoveryCountry ? <HotelsDiscoveryPlacement currency={currency} showOffers={false} initialArea={discoveryCity?{city:discoveryCity,country:discoveryCountry}:undefined} /> : <p role="status" className="mx-auto max-w-7xl px-4 py-5 text-sm text-[var(--text-soft)]">Select a country to explore local stays.</p>)}
               <section className={styles.guides} aria-labelledby="hotel-inspiration-title">

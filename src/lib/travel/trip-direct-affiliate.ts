@@ -23,6 +23,7 @@ export function tripDirectHref(product:TripProduct):string|null{
 // These are hotel discovery pages, not a verified date-prefilled search or fare.
 const destinationHotelPaths:Readonly<Record<string,string>>=Object.freeze({
  "IN:gwalior":"/hotels/gwalior-hotels-list-60089/",
+ "IN:andaman-and-nicobar-islands":"/hotels/province/in-andaman-and-nicobar-islands.html",
  "IN:goa":"/hotels/province/in-goa.html",
  "IN:mumbai":"/hotels/mumbai-hotels-list-724/",
  "NL:rotterdam":"/hotels/rotterdam-hotels-list-718/",
@@ -33,6 +34,46 @@ const destinationHotelPaths:Readonly<Record<string,string>>=Object.freeze({
  "GB:london":"/hotels/london-hotels-list-338/",
  "JP:tokyo":"/hotels/tokyo-hotels-list-228/",
  "AE:dubai":"/hotels/dubai-hotels-list-220/",
+ "AE:abu-dhabi":"/hotels/abu-dhabi-hotels-list-766/",
+ "AU:melbourne":"/hotels/melbourne-hotels-list-358/",
+ "AU:sydney":"/hotels/sydney-hotels-list-501/",
+ "ES:barcelona":"/hotels/barcelona-hotels-list-40795/",
+ "FR:paris":"/hotels/paris-hotels-list-192/",
+ "GB:rotherham":"/hotels/rotherham-hotels-list-61146/",
+ "GE:tbilisi":"/hotels/tbilisi-hotels-list-7612/",
+ "GH:accra":"/hotels/accra-hotels-list-1274/",
+ "HK:hong-kong":"/hotels/hong-kong-hotels-list-58/",
+ "ID:bali":"/hotels/bali-hotels-list-723/",
+ "IN:agra":"/hotels/agra-hotels-list-3318/",
+ "IN:ahmedabad":"/hotels/ahmedabad-hotels-list-754/",
+ "IN:bengaluru":"/hotels/bangalore-hotels-list-1355/",
+ "IN:chennai":"/hotels/chennai-hotels-list-1235/",
+ "IN:darjeeling":"/hotels/darjeeling-hotels-list-9538/",
+ "IN:delhi":"/hotels/delhi-hotels-list-97962/",
+ "IN:digha":"/hotels/digha-hotels-list-60072/",
+ "IN:hyderabad":"/hotels/hyderabad-hotels-list-1364/",
+ "IN:jaipur":"/hotels/jaipur-hotels-list-3288/",
+ "IN:kochi":"/hotels/kochi-hotels-list-3616/",
+ "IN:kovalam":"/hotels/kovalam-hotels-list-9810/",
+ "IN:lakshadweep":"/hotels/lakshadweep-hotels-list-650314/",
+ "IN:manali":"/hotels/manali-hotels-list-9903/",
+ "IN:munnar":"/hotels/munnar-hotels-list-60136/",
+ "IN:ooty":"/hotels/ooty-hotels-list-10050/",
+ "IN:pune":"/hotels/pune-hotels-list-3838/",
+ "IN:shimla":"/hotels/shimla-hotels-list-10251/",
+ "IN:srinagar":"/hotels/srinagar-hotels-list-60191/",
+ "IT:rome":"/hotels/rome-hotels-list-343/",
+ "LK:colombo":"/hotels/colombo-hotels-list-810/",
+ "MV:maldives":"/hotels/maldives-hotels-list-3880/",
+ "MY:kuala-lumpur":"/hotels/kuala-lumpur-hotels-list-315/",
+ "NL:amsterdam":"/hotels/amsterdam-hotels-list-176/",
+ "QA:doha":"/hotels/doha-hotels-list-1401/",
+ "SG:singapore":"/hotels/singapore-hotels-list-73/",
+ "SK:bratislava":"/hotels/bratislava-hotels-list-4008/",
+ "TH:bangkok":"/hotels/bangkok-hotels-list-359/",
+ "TH:phuket":"/hotels/phuket-hotels-list-725/",
+ "TR:istanbul":"/hotels/istanbul-hotels-list-532/",
+ "ZA:cape-town":"/hotels/cape-town-hotels-list-683/",
 });
 export function tripDestinationHotelHref(slug:string,countryCode:string|null):string|null{
  if(typeof slug!=="string"||typeof countryCode!=="string"||! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||! /^[A-Z]{2}$/.test(countryCode)||slug.length>140)return null;
@@ -43,6 +84,11 @@ export function tripDestinationHotelHref(slug:string,countryCode:string|null):st
  const url=new URL(tracked);
  url.pathname=destinationHotelPaths[key];
  return url.href;
+}
+/** A region page has no date or guest contract. Keep it separate from exact searches. */
+export function tripRegionHotelHref(city:string,country:string){
+ const listing=tripDestinationHotelHref(city.trim().toLowerCase().replaceAll(" ","-"),country);
+ return listing&&new URL(listing).pathname.startsWith("/hotels/province/")?listing:null;
 }
 export const tripCampaigns=[
  {id:"trip-campaign-1582",title:"Trip.com campaign",category:"Travel essentials",href:"https://www.trip.com/web-contents/awake/growth/0/1582/1793677770430/?locale=en-xx&currency=USD&isHideNavBar=YES&transparentbar=1&wkp=1&Allianceid=11527727&SID=337245420&trip_sub1=&trip_sub3=P21694556"},
