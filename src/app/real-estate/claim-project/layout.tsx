@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Claim a registered project | GTH PRO",
-  description: "Private project authorization request and rights-cleared media review.",
+  title: "Project review history | GTH PRO",
+  description: "View previous review requests in your account.",
   robots: { index: false, follow: false, nocache: true },
   alternates: { canonical: "/real-estate/claim-project" },
 };

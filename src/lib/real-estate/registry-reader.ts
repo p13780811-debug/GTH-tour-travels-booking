@@ -15,7 +15,7 @@ function registryQuery(){
  if(!db)throw new RegistryReadFailure({category:"configuration",status:null});
  return db.from("properties")
   .select("slug,title,rera_id,developer,builder_name,city,district,completion_date,registration_date,official_source_url,status,source_type,ingestion_source,last_verified_at,id")
-  .in("source_type",["registry","rera"]).ilike("ingestion_source","%maharera%").not("rera_id","is",null);
+  .ilike("state","Maharashtra").in("source_type",["registry","rera"]).ilike("ingestion_source","%maharera%").not("rera_id","is",null);
 }
 const valid=(row:RegistryRecord)=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived";
 /** Short retries share one deadline. An expired request never starts a second database read. */
@@ -82,4 +82,18 @@ const cachedComparison=unstable_cache(async(slugs:string[])=>{
 export async function readRegistryComparison(slugs:readonly string[]):Promise<{rows:RegistryRecord[];error:boolean}>{
  if(!registryCompareSlugs(slugs.join(",")))return {rows:[],error:true};
  try{return {rows:await cachedComparison([...slugs]),error:false};}catch{return {rows:[],error:true};}
+}
+
+export async function readRegistryDetail(slug:string){
+ if(!validPropertySlug(slug))return null
+ const rows=await publicRead(()=>{
+  const client=createAnonymousPublicClient()
+  if(!client)throw new RegistryReadFailure({category:"configuration",status:null})
+  return client.from("properties")
+   .select("slug,title,rera_id,developer,builder_name,city,district,completion_date,registration_date,official_source_url,status,source_type,ingestion_source,last_verified_at,id")
+   .eq("slug",slug).ilike("state","Maharashtra")
+   .or("and(source_type.in.(registry,rera),ingestion_source.ilike.%maharera%),and(source_type.in.(manual,rera),ingestion_source.is.null)")
+   .limit(1)
+ })
+ return rows.find(row=>row.slug===slug && valid(row))??null
 }

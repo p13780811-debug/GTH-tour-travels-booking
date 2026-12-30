@@ -43,7 +43,7 @@ export default function ExplorerHero({ query, onQuery, onSearch, loading, intent
         </Link>
       </div>
       <div ref={purposeRow} className="mt-3 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-t border-[var(--border)] pt-2 pb-1 [scrollbar-width:thin]" role="group" aria-label="Property search purpose">
-        {[{label:"Buy",value:"buy"},{label:"Rent",value:"rent"},{label:"New Launches",value:"new_launch"},{label:"Commercial",value:"commercial"},{label:"Plots",value:"plots"},{label:"Registry Lookup",value:"registry"}].map(item =>
+        {[{label:"Buy",value:"buy"},{label:"Rent",value:"rent"},{label:"New Launches",value:"new_launch"},{label:"Commercial",value:"commercial"},{label:"Plots",value:"plots"}].map(item =>
           <button type="button" key={item.value} aria-pressed={intent === item.value}
             className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-transparent px-2.5 text-center text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--card)] hover:text-[var(--text)] aria-pressed:border-[var(--gold)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--text)] sm:px-3"
             onClick={() => onIntent(item.value)}>{item.label}</button>)}
@@ -51,7 +51,7 @@ export default function ExplorerHero({ query, onQuery, onSearch, loading, intent
     </section>
     <div className="relative mb-12"><HeroMedia mediaUrls={heroMediaUrls} />
     <form className="!absolute left-3 right-3 top-full z-20 flex min-w-0 -translate-y-1/2 items-center gap-2 rounded-xl border border-[var(--border)] !bg-[var(--bg)] p-2 text-[var(--text)] shadow-[var(--shadow)] sm:left-6 sm:right-6" role="search" onSubmit={event => { event.preventDefault(); onSearch(query.trim()) }}>
-      <Search className="ml-1 shrink-0" size={20} aria-hidden="true" /><label className="min-w-0 flex-1"><span className="sr-only">Project name, location or registration reference</span><input type="search" maxLength={intent === "registry" ? 70 : 120} autoComplete="off" value={query} onChange={event => onQuery(event.target.value)} className="min-h-11 w-full min-w-0 !border-0 !bg-transparent text-base !text-[var(--text)] !shadow-none placeholder:!text-[var(--text-muted)]" placeholder={intent === "registry" ? "Project, locality or RERA number" : "City, locality or project"} /></label>
+      <Search className="ml-1 shrink-0" size={20} aria-hidden="true" /><label className="min-w-0 flex-1"><span className="sr-only">City, locality or project</span><input type="search" maxLength={120} autoComplete="off" value={query} onChange={event => onQuery(event.target.value)} className="min-h-11 w-full min-w-0 !border-0 !bg-transparent text-base !text-[var(--text)] !shadow-none placeholder:!text-[var(--text-muted)]" placeholder={"City, locality or project"} /></label>
       <button className={`gth-btn gth-btn-gold ${styles.button}`} disabled={loading}><span className="sr-only sm:not-sr-only">{loading ? "Searching…" : "Explore properties"}</span><ArrowRight size={16} /></button>
     </form>
     </div>

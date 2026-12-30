@@ -29,7 +29,7 @@ test("registry discovery and project details retain attribution without sales pr
   const source=readFileSync("src/components/real-estate/"+name+".tsx","utf8");
   assert.doesNotMatch(source,/PropertyLeadActions|EnquiryForm|#enquiry|Request Brochure|Book Site Visit|Request price breakup|Request project details|Request details or a visit|Quick phone enquiry|₹999/i,name);
  }
- for(const name of ["src/app/real-estate/page","src/app/real-estate/registry/page","src/components/real-estate/PropertyDetailClient"]){
+ for(const name of ["src/app/real-estate/registry/[slug]/page","src/app/real-estate/registry/compare/page","src/app/real-estate/registry/page","src/components/real-estate/PropertyDetailClient"]){
   const source=readFileSync(name+".tsx","utf8");
   assert.ok(source.includes("askrera.com")&&source.includes("creativecommons.org"),name);
  }
@@ -40,6 +40,7 @@ test("owners and brokers can still submit listings and photos without paid plans
  const footer=readFileSync("src/components/real-estate/RealEstateFooter.tsx","utf8");
  assert.ok(footer.includes("Property journey")&&footer.includes("/real-estate/post-property"));
  assert.ok(intake.includes('type="file"')&&intake.includes('/api/real-estate/submissions'));
- assert.ok(claim.includes('type="file"')&&claim.includes('/api/property-claims')&&claim.includes('/api/property-claims/media'));
+ assert.ok(claim.includes('/api/property-claims')&&claim.includes('Project review history'));
+ assert.doesNotMatch(claim,/type="file"|property-claims\/media/);
  assert.doesNotMatch(claim+intake,/broker_lead_pack|micro_market_spotlight|paid spotlight/i);
 });

@@ -111,7 +111,7 @@ test('research storage failures retain session notes through later checklist edi
 });
 
 test('registry shell renders before any database read and rejects invalid filters without querying',async()=>{
- let reads=0;const {default:Page}=load('src/app/real-estate/registry/page.tsx',{'react/jsx-runtime':jsx,react:{Suspense:'suspense'},'next/link':{default:'a'},'./RegistryTable':{default:'registry-table'},'@/lib/seo/site':{isPublicLaunch:()=>false,siteUrl:p=>'https://www.gthproglobal.com'+p},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/registry-reader':{readRegistryRecords:async()=>{reads++;return {rows:[],error:true,hasNext:false};}}});
+ let reads=0;const {default:Page}=load('src/app/real-estate/registry/page.tsx',{'@/components/real-estate/GlobalMarkets':{default:'section'},'react/jsx-runtime':jsx,react:{Suspense:'suspense'},'next/link':{default:'a'},'./RegistryTable':{default:'registry-table'},'@/lib/seo/site':{isPublicLaunch:()=>false,siteUrl:p=>'https://www.gthproglobal.com'+p},'@/lib/real-estate/registry-search':search,'@/lib/real-estate/registry-reader':{readRegistryRecords:async()=>{reads++;return {rows:[],error:true,hasNext:false};}}});
  const shell=await Page({searchParams:Promise.resolve({})});assert.equal(reads,0);assert.ok(find(shell,n=>n.type==='h1').length);assert.ok(find(shell,n=>n.type==='suspense')[0].props.fallback);
  const invalid=await Page({searchParams:Promise.resolve({q:'a,or(id.gt.0)'})});assert.equal(reads,0);assert.ok(find(invalid,n=>n.props.role==='alert').length);
 });

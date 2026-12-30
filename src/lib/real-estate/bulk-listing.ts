@@ -122,7 +122,7 @@ export function validateBulkValues(values:BulkListingValues):string[] {
   if(values.area_value&&!["sqft","sqm"].includes(values.area_unit))issues.push("Area unit");
   if(values.area_basis&&!["carpet","built_up","plot"].includes(values.area_basis))issues.push("Area basis");
   if(values.possession_status&&!["ready_to_move","under_construction","off_plan"].includes(values.possession_status))issues.push("Possession status");
-  if(values.registry_reference&&!/^P\d{11}$/.test(values.registry_reference.toUpperCase()))issues.push("Valid MahaRERA project number");
+  if(values.registry_reference)issues.push("Clear the MahaRERA project number for an independent listing");
   if(values.agent_registration&&!/^[A-Za-z0-9 /-]{3,80}$/.test(values.agent_registration))issues.push("Agent registration");
   return [...new Set(issues)];
 }
@@ -220,9 +220,9 @@ export function applyBulkDuplicateWarnings(rows:BulkDraftRow[]):BulkDraftRow[] {
 export const BULK_TEMPLATE_HEADERS = [
   "Project Name","Country","City","Location","Property Type","Listing Type",
   "Description","Price INR","BHK","Bathrooms","Area Sqft","Area Basis",
-  "Possession Status","RERA Number"
+  "Possession Status"
 ];
 export function csvTemplate():string {
   return "\uFEFF"+BULK_TEMPLATE_HEADERS.join(",")+"\r\n"+
-   '"Sample Apartment, India",India,Dombivli,Palava,Apartment,buy,"Example only - replace with your actual project details before uploading.",8500000,2,2,950,carpet,ready_to_move,\r\n'.replace('"Sample Apartment, India",India','Sample Apartment,India');
+   '"Sample Apartment, India",India,Dombivli,Palava,Apartment,buy,"Example only - replace with your actual project details before uploading.",8500000,2,2,950,carpet,ready_to_move\r\n'.replace('"Sample Apartment, India",India','Sample Apartment,India');
 }

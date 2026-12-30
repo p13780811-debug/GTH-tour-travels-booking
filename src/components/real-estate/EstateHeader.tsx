@@ -43,6 +43,12 @@ export default function EstateHeader() {
    onClick={event => {setOpen(false);navigate(event,href)}}>
    <Icon size={15} aria-hidden="true" className={href === "/real-estate" ? "shrink-0 text-[var(--gold)]" : "shrink-0"}/><span>{label}</span>
  </Link>)
+ if(pathname==="/real-estate/registry" || pathname?.startsWith("/real-estate/registry/")){
+  return <header className="gth-container flex items-center justify-between py-4">
+   <Link href="/real-estate/registry" className="font-semibold text-[var(--text)]">GTH PRO · Registry research</Link>
+   <ThemeToggle/>
+  </header>
+ }
  return <header className={`${styles.estateHeader} [&_:where(a,button,summary):focus-visible]:outline-2 [&_:where(a,button,summary):focus-visible]:outline-[var(--gold)] [&_:where(a,button,summary):focus-visible]:outline-offset-2`}><div className={`gth-container ${styles.headerRow} !min-h-[70px] !gap-3 max-sm:!min-h-16 max-sm:!gap-2`}>
   <Link href="/real-estate" onClick={event => navigate(event,"/real-estate")} className={`${styles.brand} min-w-0 !shrink !gap-2.5`} aria-label="GTH PRO Global Real Estate home"><BrandVideo name="logo-motion" label="GTH PRO animated logo" controls={false} className={`${styles.brandLogo} shrink-0 sm:!size-12`}/><span><strong>GTH PRO</strong><small>Global Real Estate</small></span></Link>
   <nav aria-label="Primary real estate navigation" className="hidden items-center gap-1.5 text-[13px] min-[1280px]:flex">{links.map(link => <Link key={link.href} href={link.href} className={desktopLink} onClick={event => navigate(event,link.href)} aria-current={!link.href.includes("?") && pathname === link.href ? "page" : undefined}>{link.label}</Link>)}<PropertyCategoryMenu navigate={navigate}/></nav>

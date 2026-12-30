@@ -1,3 +1,4 @@
+import {isRegistrySource} from "@/lib/real-estate/registry-source"
 import { PropertyService } from "@/lib/real-estate/propertyService";
 import { cleanSlug } from "@/lib/security/validators";
 import { requestError } from "@/lib/security/request";
@@ -48,7 +49,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  try{
   await enforceRateLimit(req,"images");
   const p=await PropertyService.getBySlug(slug);
-  if(!p||!Number.isSafeInteger(Number(p.id))||Number(p.id)<=0)return missing();
+  if(!p||isRegistrySource(p)||!Number.isSafeInteger(Number(p.id))||Number(p.id)<=0)return missing();
   const licensed=await licensedImage(Number(p.id));
   const pdf=await createDossierPdf({
    title:String(p.title||"Property record").slice(0,160),

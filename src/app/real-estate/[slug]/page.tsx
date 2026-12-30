@@ -1,8 +1,9 @@
+import {isRegistrySource} from "@/lib/real-estate/registry-source"
 import { officialReraHref } from "@/lib/router/deepLinkFactory";
 import {readInfraPulse} from "@/lib/intelligence/infraPulse"
 import { realEstateListingSchema } from "@/lib/real-estate/listing-schema"
 import { cache } from "react"
-import { notFound } from "next/navigation"
+import { notFound,redirect } from "next/navigation"
 import { isIndexableProperty, propertySeo, validPropertySlug } from "@/lib/real-estate/property-seo"
 import type { Metadata } from "next"
 import { approvedMedia } from "@/lib/real-estate/approved-media"
@@ -17,6 +18,7 @@ import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 const readProperty = cache(async (slug: string) => {
     const property = validPropertySlug(slug) ? await readPublicProjectForPage(slug) : null
     if (!property) return null
+    if (isRegistrySource(property)) redirect("/real-estate/registry/"+encodeURIComponent(slug))
     const [units, publishedMedia] = await Promise.all([
         supabase.from("property_inventory").select("id,project_id,listing_type,property_type,bedrooms,bathrooms,area_sqft,price_amount,currency,description,submitter_role,verified,published_at,media_urls,possession_status,area_basis")
             .eq("project_id",property.id).eq("status","published").order("published_at",{ascending:false}).limit(50).abortSignal(AbortSignal.timeout(5000)),
