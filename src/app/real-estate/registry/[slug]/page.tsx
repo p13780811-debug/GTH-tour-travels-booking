@@ -5,6 +5,7 @@ import {readRegistryDetail} from "@/lib/real-estate/registry-reader"
 import {isPublicLaunch,siteUrl} from "@/lib/seo/site"
 
 type Props={params:Promise<{slug:string}>}
+const canonicalUrl=(slug:string)=>siteUrl("/real-estate/registry/"+encodeURIComponent(slug))
 const record=cache(async(slug:string)=>{
  const row=await readRegistryDetail(slug)
  if(!row)notFound()
@@ -14,14 +15,18 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const row=await record((await params).slug)
  const title=row.title.slice(0,42)+" | MahaRERA "+row.rera_id
  const description="Find recorded project dates and developer information. Check current status on the official MahaRERA portal."
- return {title,description,alternates:{canonical:siteUrl("/real-estate/registry/"+encodeURIComponent(row.slug))},
+ return {title,description,alternates:{canonical:canonicalUrl(row.slug)},
   robots:{index:isPublicLaunch(),follow:isPublicLaunch()},openGraph:{title,description},twitter:{title,description}}
 }
 export default async function RegistryDetail({params}:Props){
  const row=await record((await params).slug)
  const facts=[["Developer",row.developer||row.builder_name],["City",row.city],["District",row.district],
   ["Registration date",row.registration_date],["Recorded completion date",row.completion_date]]
+ const graph={"@context":"https://schema.org","@type":"WebPage",name:row.title,
+  url:canonicalUrl(row.slug),identifier:row.rera_id,
+  isPartOf:{"@type":"CollectionPage",url:siteUrl("/real-estate/registry")}}
  return <main className="gth-container mx-auto max-w-5xl px-4 py-10">
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(graph).replace(/</g,"\\u003c")}}/>
   <a href="/real-estate/registry" className="underline">Search MahaRERA records</a>
   <article className="gth-glass mt-6 rounded-3xl p-6 sm:p-10">
    <p className="gold-text font-semibold">Registry record · {row.rera_id}</p>

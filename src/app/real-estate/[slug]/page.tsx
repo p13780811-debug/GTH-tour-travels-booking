@@ -19,18 +19,20 @@ import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 const readProperty = cache(async (slug: string) => {
     if (!validPropertySlug(slug)) return null
     const research = "/real-estate/registry/" + encodeURIComponent(slug)
-    // Old project bookmarks should still resolve during a marketplace outage.
-    // A registry outage must not disable independent sale and rental pages.
-    const resolveLegacy = async () => {
+    // Resolve migrated bookmarks before touching the marketplace database.
+    // Never catch Next's redirect signal or cache a failed lookup as a 404.
+    let registryUnavailable = false
+    let migrated = false
+    try {
         const db = registryDatabase()
-        if (db && (await recordsBySlug(db,[slug])).length) redirect(research)
+        migrated = !!db && (await recordsBySlug(db,[slug])).some(row => row.slug === slug)
+    } catch {
+        registryUnavailable = true
     }
-    const property = await readPublicProjectForPage(slug).catch(async error => {
-        await resolveLegacy()
-        throw error
-    })
+    if (migrated) redirect(research)
+    const property = await readPublicProjectForPage(slug)
     if (!property) {
-        await resolveLegacy()
+        if (registryUnavailable) throw new Error("Public project record temporarily unavailable")
         return null
     }
     if (isRegistrySource(property)) redirect(research)
