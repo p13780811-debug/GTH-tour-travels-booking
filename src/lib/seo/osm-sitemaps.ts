@@ -1,3 +1,4 @@
+import {attractionsDatabase,attractionCountries,attractionRows} from "@/lib/travel/osm-d1";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
 import {unstable_cache} from "next/cache";
@@ -12,7 +13,8 @@ function db(){
  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 const countries=unstable_cache(async()=>{
- const {data,error}=await db().from("gth_osm_attraction_country_counts")
+ const binding=attractionsDatabase()
+ const {data,error}=binding?{data:await attractionCountries(binding),error:null}:await db().from("gth_osm_attraction_country_counts")
  .select("country_code,records").order("country_code",{ascending:true}).limit(300).abortSignal(AbortSignal.timeout(12_000));
  if(error)throw Error("Mapped-place sitemap counts unavailable");
  return (data??[]).filter(row=>/^[A-Z]{2}$/.test(row.country_code)&&Number.isSafeInteger(Number(row.records))&&Number(row.records)>0)
@@ -25,7 +27,8 @@ const shard=unstable_cache(async(country:string,page:number)=>{
  // Country + primary source ID uses the existing country_keyset index. Only
  // one shard is read, never 174k rows or a supplier API call per request.
  const start=page*OSM_SITEMAP_SIZE;
- const {data,error}=await db().from("gth_osm_attractions").select(OSM_PLACE_FIELDS)
+ const binding=attractionsDatabase()
+ const {data,error}=binding?{data:await attractionRows(binding,{country},OSM_SITEMAP_SIZE,start),error:null}:await db().from("gth_osm_attractions").select(OSM_PLACE_FIELDS)
  .eq("is_public",true).eq("is_community_directory",true).eq("country_code",country)
  .order("source_id",{ascending:true}).range(start,start+OSM_SITEMAP_SIZE-1).abortSignal(AbortSignal.timeout(5_000));
  if(error)throw Error("Mapped-place sitemap shard unavailable");

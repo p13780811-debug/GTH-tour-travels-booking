@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import EstateFooterScope from "./EstateFooterScope"
 import RealEstateFooter from "@/components/real-estate/RealEstateFooter"
 import styles from "@/components/real-estate/Listing.module.css"
 import { siteOrigin } from "@/lib/seo/site"
@@ -38,5 +39,5 @@ export const metadata: Metadata = {
 }
 
 export default function RealEstateLayout({ children }: { children: React.ReactNode }) {
- return <div className={styles.estateScope}>{children}<RealEstateFooter /></div>
+ return <div className={styles.estateScope}>{children}<EstateFooterScope><RealEstateFooter /></EstateFooterScope></div>
 }

@@ -11,9 +11,9 @@ test("NRI estimate rejects missing price, negatives and non-amount formats", () 
   assert.equal(estimateNriCost(["0","10"]),null);
   assert.equal(estimateNriCost(["10","-1"]),null);
 });
-test("NRI route stays on official reader and existing private enquiry path", () => {
+test("NRI cost planner keeps personal estimates separate from registry data", () => {
   const route = readFileSync(new URL("../src/app/real-estate/nri-shortlist/page.tsx",import.meta.url),"utf8");
-  assert.match(route,/district:"Thane"/); assert.match(route,/readRegistryRecords/);
-  assert.match(route,/RegistryTable rows=\{rows\}/); assert.doesNotMatch(route,/topic:"property_research"/);
+  assert.match(route,/<NriTotalCost\s*\/>/); assert.ok(route.includes('href="/real-estate/saved"'));
+  assert.doesNotMatch(route,/readRegistryRecords|RegistryTable|registry-preview/); assert.doesNotMatch(route,/topic:"property_research"/);
   assert.doesNotMatch(route,/\.insert\(|\.upsert\(|\/api\/real-estate\/search/);
 });

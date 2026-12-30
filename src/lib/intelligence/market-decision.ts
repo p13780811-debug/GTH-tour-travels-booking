@@ -1,3 +1,5 @@
+import {attractionsDatabase,attractionRows} from "@/lib/travel/osm-d1";
+import {isRegistrySource} from "@/lib/real-estate/registry-source"
 import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import "server-only";
 import { unstable_cache } from "next/cache";
@@ -51,7 +53,7 @@ const cachedRead = unstable_cache(async (slug: string): Promise<MarketDecision |
   const now=new Date().toISOString();
   const queries=await Promise.allSettled([
     db.from("properties")
-      .select("id,title,slug,city,source_type,official_source_reference,official_source_url,status")
+      .select("id,title,slug,city,source_type,rera_id,ingestion_source,official_source_reference,official_source_url,status")
       .eq("country",market.countryName).ilike("city",escapedCity).order("id",{ascending:true}).limit(8)
       .abortSignal(AbortSignal.timeout(4200)),
     db.from("tenders")
@@ -64,10 +66,14 @@ const cachedRead = unstable_cache(async (slug: string): Promise<MarketDecision |
       .select("name,city,category,source_url,source_license")
       .eq("country_code",market.countryCode).ilike("city",escapedCity)
       .order("name",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200)),
-    Promise.resolve().then(()=>createTravelPublicClient().from("gth_osm_attractions")
+    Promise.resolve().then(async()=>{
+      const binding=attractionsDatabase()
+      if(binding)return {data:await attractionRows(binding,{country:market.countryCode,city:market.city},6),error:null}
+      return createTravelPublicClient().from("gth_osm_attractions")
       .select("source_id,name,city,category,source_url,source_license")
       .eq("is_public",true).eq("country_code",market.countryCode).ilike("city",escapedCity)
-      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200))),
+      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200))
+    }),
   ]);
   const data=(index:number,source:string):Record<string,unknown>[]=>{
     const settled=queries[index];
@@ -76,7 +82,7 @@ const cachedRead = unstable_cache(async (slug: string): Promise<MarketDecision |
   };
   empty.properties=data(0,"Property registry").flatMap(row=>{
     const id=Number(row.id);
-    if(!propertyMatchesMarket(row,market.city)||!Number.isSafeInteger(id)||id<1 || typeof row.title!=="string" ||
+    if(isRegistrySource(row)||!propertyMatchesMarket(row,market.city)||!Number.isSafeInteger(id)||id<1 || typeof row.title!=="string" ||
       typeof row.slug!=="string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug))return [];
     return [{id,title:row.title.slice(0,180),slug:row.slug,city:market.city,
       projectReference:typeof row.official_source_reference==="string"?row.official_source_reference.slice(0,90):null,

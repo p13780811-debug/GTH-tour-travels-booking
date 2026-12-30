@@ -59,7 +59,7 @@ export default function PostPropertyPage() {
     return <main className="gth-container pt-10 pb-28 px-4">
         <JourneyNav />
         <div className="max-w-3xl mx-auto mt-8"><header><p className="gold-text text-xs uppercase tracking-widest">GTH PRO / Listing submission</p><h1 className="text-3xl md:text-4xl font-bold mt-3">Introduce your property</h1><p className="opacity-70 leading-7 mt-4">Provide accurate details for administrator review. Submitting this form does not publish or verify the listing.</p></header>
-        <section className="gth-glass rounded-3xl p-6 mt-6"><h2 className="font-bold">Before you start</h2><p className="opacity-70 leading-7 mt-3">Use details you can substantiate. If you know the MahaRERA number, add it so this submission can be linked to the existing registry project instead of creating a duplicate project. Pricing and unit facts remain subject to administrator review.</p><button className={`gth-btn ${styles.action} mt-4`} onClick={() => setLogin(true)}>Sign in with email</button></section>
+        <section className="gth-glass rounded-3xl p-6 mt-6"><h2 className="font-bold">Before you start</h2><p className="opacity-70 leading-7 mt-3">Use details you can substantiate. Submit an independent listing with original photographs. Pricing and unit facts remain subject to administrator review.</p><button className={`gth-btn ${styles.action} mt-4`} onClick={() => setLogin(true)}>Sign in with email</button></section>
         <BulkListingUpload onNeedLogin={() => setLogin(true)} />
         <GlobalRegistryOnboarding onNeedLogin={() => setLogin(true)} onCreated={record => {
             setGlobalRegistry(record)
@@ -73,8 +73,6 @@ export default function PostPropertyPage() {
                 const input = form.elements.namedItem(name)
                 if (input instanceof HTMLInputElement) input.value = value
             }
-            const legacy = form.elements.namedItem("registry_reference")
-            if (legacy instanceof HTMLInputElement) legacy.value = ""
         }} />
         <form ref={formRef} className="gth-glass rounded-3xl p-6 md:p-8 mt-6" onChange={event => { if (event.target instanceof HTMLSelectElement) manuallySelected.current.add(event.target.name) }} onSubmit={async event => {
             event.preventDefault(); if (busy) return
@@ -109,11 +107,6 @@ export default function PostPropertyPage() {
             {globalRegistry && <p role="status" className="gth-badge mb-4">Global project #{globalRegistry.id} attached · independent registry and inventory review pending</p>}
             <ListingIntakeAssistant onApply={applyIntakeSuggestions} disabled={busy} />
             <fieldset disabled={busy} className="grid gap-5"><legend className="font-bold text-xl mb-5">Property details</legend>
-                <div>
-                    <label htmlFor="listing-rera" className="block font-medium mb-2">MahaRERA registration number <span className="opacity-60">(India · optional)</span></label>
-                    <input id="listing-rera" name="registry_reference" disabled={Boolean(globalRegistry)} maxLength={12} pattern="P[0-9]{11}" placeholder="P51800000000" aria-describedby="listing-rera-help" className="gth-glass rounded-xl p-3 w-full uppercase" />
-                    <p id="listing-rera-help" className="opacity-70 text-sm mt-2">When this matches a GTH PRO registry project, the reviewed inventory will attach to that project instead of creating a duplicate project.</p>
-                </div>
                 {fields.map(field => <div key={field.key}><label htmlFor={`listing-${field.key}`} className="block font-medium mb-2">{field.label}</label><input id={`listing-${field.key}`} name={field.key} required minLength={field.min} maxLength={field.max} aria-describedby={`listing-${field.key}-help`} className="gth-glass rounded-xl p-3 w-full" /><p id={`listing-${field.key}-help`} className="opacity-70 text-sm mt-2">{field.hint}</p></div>)}
                 <div><label htmlFor="listing-description" className="block font-medium mb-2">Property description</label><textarea id="listing-description" name="description" required minLength={20} maxLength={5000} rows={6} value={description} onChange={event => setDescription(event.target.value)} aria-describedby="listing-description-help" className="gth-glass rounded-xl p-3 w-full" /><p id="listing-description-help" className="opacity-70 text-sm mt-2">Describe recorded facts without unsupported guarantees. {description.length}/5000 characters; minimum 20.</p></div>
                 <div className="grid sm:grid-cols-2 gap-5"><label>Property type<select name="property_type" required defaultValue="" className="gth-glass bg-[var(--card)] rounded-xl p-3 w-full mt-2"><option value="" disabled>Select property type</option>{["Apartment","Villa","Penthouse","Commercial","Plot"].map(type => <option key={type}>{type}</option>)}</select></label><label>Listing purpose<select name="listing_type" required defaultValue="" className="gth-glass bg-[var(--card)] rounded-xl p-3 w-full mt-2"><option value="" disabled>Select sale or rent</option><option value="buy">For sale</option><option value="rent">For rent</option></select></label></div>

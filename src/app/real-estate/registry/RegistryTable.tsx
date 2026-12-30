@@ -1,10 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import SavePropertyButton from "@/components/real-estate/SavePropertyButton";
 import {normalizeRegistrySelection,REGISTRY_COMPARE_KEY} from "@/lib/real-estate/registry-search";
 import Link from "next/link";
 import {known} from "@/lib/real-estate/explorer";
-import {officialMahaReraUrl} from "./explorer-presentation";
 
 export type ReraProjectRow={
  slug:string;title:string;rera_id?:string|null;developer?:string|null;
@@ -27,17 +25,16 @@ export default function RegistryTable({rows,caption="Recorded MahaRERA projects"
    </thead>
    <tbody className="divide-y divide-[var(--border)]">
     {rows.map(p=>{
-     const source=officialMahaReraUrl(p.official_source_url);
      // Never infer on-time, delayed, completed or under-construction status from
      // an imported date. Only official source / project updates can confirm it.
      const timeline=typeof p.completion_date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(p.completion_date)
        ?p.completion_date.slice(0,10):"Not recorded";
      return <tr key={p.slug} className="align-top hover:bg-[var(--bg-soft)]">
-      <td className="p-3 font-medium"><Link href={"/real-estate/"+encodeURIComponent(p.slug)} className="underline-offset-2 hover:underline">{p.title}</Link><div className="mt-2 flex flex-wrap items-center gap-3"><SavePropertyButton slug={p.slug} className="gth-btn inline-flex min-h-11 items-center justify-center"/><label className="flex min-h-11 items-center gap-2 text-xs font-normal"><input type="checkbox" checked={selected.includes(p.slug)} disabled={!selected.includes(p.slug)&&selected.length>=3} onChange={()=>toggle(p.slug)}/>Compare<span className="sr-only"> {p.title}</span></label></div>{p.rera_id && /^P[0-9]{11}$/.test(p.rera_id) && <Link href={"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id)} className="mt-2 block text-[11px] font-normal underline underline-offset-2 text-[var(--text-soft)]">Builder or authorized agent? Request a project claim</Link>}{!/^P[0-9]{11}$/.test(p.rera_id || "") && <Link className="mt-2 block text-xs underline" href="/real-estate/post-property">Submit a listing and photos</Link>}</td>
+      <td className="p-3 font-medium"><Link href={"/real-estate/registry/"+encodeURIComponent(p.slug)} className="underline-offset-2 hover:underline">{p.title}</Link><div className="mt-2 flex flex-wrap items-center gap-3"><label className="flex min-h-11 items-center gap-2 text-xs font-normal"><input type="checkbox" checked={selected.includes(p.slug)} disabled={!selected.includes(p.slug)&&selected.length>=3} onChange={()=>toggle(p.slug)}/>Compare<span className="sr-only"> {p.title}</span></label></div></td>
       <td className="p-3 font-mono">{p.rera_id||"Not recorded"}</td>
       <td className="p-3">{known(p.developer)||known(p.builder_name)||"Developer not recorded"}<span className="mt-1 block text-[var(--text-soft)]">{[known(p.city),known(p.district)].filter(Boolean).join(" · ")||"Location not recorded"}</span></td>
       <td className="p-3"><span>{timeline}</span><span className="mt-1 block text-[11px] text-[var(--text-soft)]">Recorded date; no delay verdict</span></td>
-      <td className="p-3">{<a href={source || "https://maharera.maharashtra.gov.in/projects-search-result"} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open official MahaRERA search</a>}</td>
+      <td className="p-3">{<a href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open official MahaRERA search</a>}</td>
      </tr>
     })}
    </tbody>

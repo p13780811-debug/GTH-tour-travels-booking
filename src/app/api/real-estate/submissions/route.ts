@@ -117,43 +117,14 @@ export async function POST(req: Request) {
       throw new RequestError("Unsupported listing currency", 400);
     }
 
-    const registryReference = typeof body.registry_reference === "string"
-      ? body.registry_reference.trim().toUpperCase()
-      : "";
-
-    if (registryReference && !/^P\d{11}$/.test(registryReference)) {
-      throw new RequestError("Invalid MahaRERA registration number", 400);
-    }
-
+    if(body.registry_reference || body.target_project_id || body.project_id || body.rera_id)
+      throw new RequestError("Submit the property independently without a registry link",400);
     const rawGlobalId = body.global_registry_id;
     const globalRegistryId = rawGlobalId === undefined || rawGlobalId === null || rawGlobalId === ""
       ? null : typeof rawGlobalId === "string" && /^[1-9][0-9]{0,14}$/.test(rawGlobalId) &&
         Number.isSafeInteger(Number(rawGlobalId)) ? Number(rawGlobalId) : NaN;
     if (Number.isNaN(globalRegistryId)) throw new RequestError("Invalid global registry reference", 400);
-    if (registryReference && globalRegistryId !== null) {
-      throw new RequestError("Choose one registered project reference", 400);
-    }
-
-    let targetProjectId: number | null = null;
     let globalRegion: string | null = null;
-    if (registryReference) {
-      const { data: projects, error: registryError } = await client
-        .from("properties")
-        .select("id,title,country,city,location,rera_id,source_type")
-        .eq("rera_id", registryReference)
-        .eq("source_type", "registry")
-        .limit(1).abortSignal(AbortSignal.timeout(5000));
-
-      if (registryError) throw new RequestError("Registry lookup unavailable", 503);
-      const project = projects?.[0];
-      if (!project) throw new RequestError("This MahaRERA project is not in the GTH PRO registry yet", 400);
-
-      targetProjectId = Number(project.id);
-      base.title = String(project.title || base.title);
-      base.country = String(project.country || base.country);
-      base.city = String(project.city || base.city);
-      base.location = String(project.location || base.location);
-    }
 
     if (globalRegistryId !== null) {
       // Owner-scoped read plus DB RLS on submission INSERT prevent cross-owner linking.
@@ -180,7 +151,7 @@ export async function POST(req: Request) {
     if (body.agent_registration && !agentRegistration) throw new RequestError("Invalid partner registration",400);
     if (submitterRole === "agent" && base.country.toLowerCase() === "india") {
       if (!agentRegistration) throw new RequestError("Provide your applicable state agent registration", 400);
-      if ((Boolean(registryReference) || globalRegion === "MH") && !/^A[0-9]{11}$/.test(agentRegistration)) {
+      if (globalRegion === "MH" && !/^A[0-9]{11}$/.test(agentRegistration)) {
         throw new RequestError("Maharashtra agents must provide A followed by 11 digits", 400);
       }
     }
@@ -193,9 +164,9 @@ export async function POST(req: Request) {
       property_type: String(body.property_type),
       listing_type: String(body.listing_type),
       submitter_role: submitterRole,
-      target_project_id: targetProjectId,
+      target_project_id: null,
       global_registry_id: globalRegistryId,
-      registry_reference: registryReference || null,
+      registry_reference: null,
       price_amount: optionalMoney(body.price_amount),
       currency,
       bedrooms: optionalInteger(body.bedrooms, { min: 0, max: 20 }),
@@ -210,7 +181,7 @@ export async function POST(req: Request) {
     if (error) throw new RequestError("Submission service unavailable. No listing was published.", 503);
 
     return Response.json(
-      { success: true, status: "review", linked_registry: Boolean(targetProjectId || globalRegistryId), global_registry_status: globalRegistryId ? "pending_global_review" : null },
+      { success: true, status: "review", linked_registry: Boolean(globalRegistryId), global_registry_status: globalRegistryId ? "pending_global_review" : null },
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

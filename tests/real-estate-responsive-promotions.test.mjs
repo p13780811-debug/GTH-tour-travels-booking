@@ -37,7 +37,8 @@ test("ecosystem follows buyer tools and retains Travel and Tender controls in sp
  assert.match(ecosystem,/gap-10 md:grid-cols-2 md:gap-4/);
  assert.match(ecosystem,/href="\/travel"/);
  assert.match(ecosystem,/href="\/tender"/);
- assert.ok(page.indexOf('<RegistryPhotoProjectsView projects={registryProjects} mediaUrls={registryMedia}/>')<page.indexOf('<section id="buyer-tools"'));
+ assert.doesNotMatch(page,/RegistryPhotoProjectsView|useRegistryPhotoProjects/);
+ assert.ok(page.includes('<section id="buyer-tools"'));
  assert.ok(page.indexOf('<section id="buyer-tools"')<page.indexOf('<EcosystemPromotions textOnly />'));
  assert.match(page,/<BottomNav user=\{user\} \/>/);
 });
@@ -51,9 +52,11 @@ test("Hero CTA keeps the same listing route and communicates that it is free wit
  assert.match(hero,/row.scrollLeft \+=/);
 });
 test("Real Estate portal keeps distinct registry, offers, filtering, compare, pagination and responsive navigation",()=>{
- for(const marker of ['<RegistryDiscovery query={registryQuery}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery" textOnly/>', '<CampaignPromotions slot="planning" textOnly/>'])
+ for(const marker of ['{projectLookup}', 'aria-label="Property workspace"', 'aria-label="Property result pages"', '<DiscoveryFilters expanded', '<SavedSearches />','<ExplorerDialog state={dialog}', '<BottomNav user={user} />','<CampaignPromotions slot="discovery" textOnly/>', '<CampaignPromotions slot="planning" textOnly/>'])
    assert.ok(page.includes(marker),marker);
- assert.ok(page.includes('useState<"offers" | "registry">("registry")'));
+ assert.doesNotMatch(page,/RegistryDiscovery|registry-preview/);
+ assert.ok(page.includes('href={"/real-estate/registry"}'));
+ assert.ok(page.includes('/api/real-estate/search?'));
  assert.ok(page.includes('isPropertyVisualCard'));
  assert.ok(page.includes('const applyIntent = (value: string) =>'));
  assert.ok(page.includes('const updateSearch = (term: string) =>'));

@@ -82,6 +82,7 @@ test("real read functions preserve city filter, count, pagination, place cursor 
  }};
  const dependencies={
   "next/cache":{unstable_cache:fn=>fn},"server-only":{},
+  "./osm-d1":{attractionsDatabase:()=>null},
   "@/lib/supabase/travel-public-config":{configuredTravelPublicDb:()=>({url:source,key:"fixture-anon"})},
   "@supabase/supabase-js":{createClient:()=>client},
   "./public-catalogue-cache":{

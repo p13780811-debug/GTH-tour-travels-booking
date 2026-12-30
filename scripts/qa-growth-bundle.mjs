@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {render,samples} from "../tests/helpers/listing-catalog-fixture.mjs";
 import {chromium} from "playwright";
 import {mkdir,readFile} from "node:fs/promises";
 
@@ -54,10 +55,12 @@ try{
  assert.equal(await page.getByLabel("Find and select projects").inputValue(),"Example Heights");
  assert.equal(await page.evaluate(()=>window.__voiceTestLang),"hi-IN");
  let searches=0;
- await page.route("**/api/real-estate/registry-preview?*",async route=>{
+ await page.route("**/api/real-estate/search?*",async route=>{
+   const url=new URL(route.request().url());
+   assert.equal(url.searchParams.get("query"),"Example Heights");
    searches++;
    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({items:[
-     {slug:"sample-project-two",title:"Example Heights",city:"Mumbai",rera_id:"P12345678901"}
+     {slug:"sample-project-two",title:"Example Heights",city:"Mumbai",source_type:"manual",active_inventory_count:1}
    ]})});
  });
  assert.equal(searches,0,"Voice transcription must not run an automatic search.");
@@ -91,9 +94,23 @@ try{
  await page.getByRole("heading",{name:"Property mini-catalog"}).waitFor({timeout:30000});
  assert.ok(page.url().includes("broker=Example+Agency"),"Missing broker parameter: "+page.url());
  assert.ok(page.url().includes("phone=9876543210"),"Missing phone parameter: "+page.url());
- await page.getByText("Example Agency",{exact:true}).waitFor({state:"visible",timeout:15000});
- assert.equal(await page.getByRole("link",{name:"View source-backed details"}).count(),2);
- await page.screenshot({path:folder+"broker-catalog-390.png",fullPage:true});
+ // These browser-only fixtures have no published rows on the server.
+ // Never expose the submitted business contact through unverified links.
+ await page.getByRole("alert").first().waitFor({state:"visible",timeout:15000});
+ assert.equal(await page.getByText("Example Agency",{exact:true}).count(),0);
+ assert.equal(await page.locator('a[href^="tel:"]').filter({hasText:"9876543210"}).count(),0);
+ assert.equal(await page.getByRole("link",{name:"View source-backed details"}).count(),0);
+ await page.screenshot({path:folder+"broker-catalog-withheld-390.png",fullPage:true});
+
+ // Server reads cannot be mocked by page.route. Exercise the actual server
+ // component with two published rows, without a live database or a test bypass.
+ const catalogPreview=await context.newPage();
+ await catalogPreview.setContent(await render(samples.map(slug=>({slug,source_type:"manual"}))));
+ await catalogPreview.getByText("Example Agency",{exact:true}).waitFor({state:"visible",timeout:15000});
+ const links=catalogPreview.getByRole("link",{name:"View source-backed details"});
+ assert.equal(await links.count(),2);
+ for(const [i,slug] of samples.entries())assert.equal(await links.nth(i).getAttribute("href"),"/real-estate/"+slug);
+ await catalogPreview.close();
 
  // Read-only accommodation records are deterministic Playwright fixtures.
  // Nuitee supplier widget, Supabase DB and production APIs are never invoked.

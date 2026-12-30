@@ -85,7 +85,20 @@ async function inspectSearchPages(page,device,theme){
  if(device==="mobile")for(const [kind,path] of details){
   const label=device+"-"+theme+"-"+kind;
   await check(label,async()=>{
-   await open(page,path,theme);
+   let finalPath=path;
+   if(kind==="project"){
+    finalPath=path.replace("/real-estate/","/real-estate/registry/");
+    const hit=await resolveNavigation(sameOrigin(path));
+    assert.ok(!hit.external && hit.target.href===sameOrigin(finalPath).href,"Legacy project must resolve to its own research page");
+   }
+   await open(page,finalPath,theme);
+   if(kind==="project"){
+    await page.locator('main a[href="https://maharera.maharashtra.gov.in/projects-search-result"]').waitFor({state:"visible"});
+    const content=await page.locator("main").innerText();
+    assert.match(content,/Independent research only/i);
+    assert.doesNotMatch(content,/book site visit|request (?:brochure|price|project details|details or a visit)|quick phone enquiry|claim this project/i);
+    assert.equal(await page.locator('main a[href*="claim-project"],main a[href*="post-property"]').count(),0);
+   }
    await page.locator('meta[name="description"]').first().waitFor({state:"attached"});
    await layout(page);
    const meta=await page.evaluate(()=>({
@@ -96,7 +109,7 @@ async function inspectSearchPages(page,device,theme){
     heading:!!document.querySelector("h1")?.textContent.trim()
    }));
    assert.ok(meta.title&&meta.description&&meta.heading&&meta.graphs,"Missing public metadata");
-   assert.equal(new URL(meta.canonical).pathname,path);
+   assert.equal(new URL(meta.canonical).pathname,finalPath);
    console.log("SEO",label,meta.title,meta.description,meta.graphs);
    await page.screenshot({path:join(evidence,label+".png")});
   },page);

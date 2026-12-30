@@ -28,13 +28,11 @@ test("phone header keeps theme and menu while hiding redundant large links",()=>
   assert.match(header,/aria-label=\{open \? "Close navigation" : "Open navigation"\}/);
 });
 
-test("registry project rows offer only a protected claim-request path",()=>{
-  const table=fs.readFileSync("src/app/real-estate/registry/RegistryTable.tsx","utf8");
-  const claim=fs.readFileSync("src/app/real-estate/claim-project/page.tsx","utf8");
-  assert.match(table,/href=\{"\/real-estate\/claim-project\?rera="/);
-  assert.match(table,/Builder or authorized agent\? Request a project claim/);
-  assert.match(claim,/searchParams\.get\("rera"\)/);
-  assert.match(claim,/value=\{reraReference\}/);
-  assert.match(claim,/authority_attested: values\.authority_attested === "on"/);
-  assert.match(claim,/rights_attested: values\.rights_attested === "on"/);
+test("registry stays separate from claims and sales",()=>{
+ const pages=["page","RegistryTable","[slug]/page","compare/page"].map(name=>fs.readFileSync("src/app/real-estate/registry/"+name+".tsx","utf8"));
+ for(const page of pages)assert.doesNotMatch(page,/claim-project|post-property|broker-catalog|property-claims|broker_lead_pack|micro_market_spotlight|Request Brochure|Book Site Visit|affiliate|property-media/i);
+ assert.ok(pages[1].includes('"/real-estate/registry/"+encodeURIComponent(p.slug)'));
+ assert.ok(pages[2].includes("maharera.maharashtra.gov.in"));
+ assert.ok(explorer.includes("ExplorerHero")&&explorer.includes("MarketBar"));
+ assert.doesNotMatch(explorer,/RegistryDiscovery|registry-preview/);
 });

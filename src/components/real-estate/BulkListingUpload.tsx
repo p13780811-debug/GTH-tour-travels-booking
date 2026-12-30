@@ -27,7 +27,7 @@ const EDIT_FIELDS: {name: BulkListingField; label:string;required?:boolean;optio
   {name:"area_unit",label:"Area unit",options:["sqft","sqm"]},
   {name:"area_basis",label:"Area basis",options:["carpet","built_up","plot"]},
   {name:"possession_status",label:"Possession status",options:["ready_to_move","under_construction","off_plan"]},
-  {name:"registry_reference",label:"MahaRERA project number (optional)"},
+  {name:"registry_reference",label:"Legacy reference (clear before submitting)"},
 ];
 function joinAndRevalidate(source:BulkDraftRow[]):BulkDraftRow[] {
   const normalized=source.map(row=>({

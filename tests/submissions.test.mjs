@@ -25,13 +25,9 @@ test('account submission history is owner scoped even for administrators and nev
 });
 
 
-test('registry-linked submission resolves master project and stores inventory facts for review', async () => {
+test('independent submission keeps supplied facts without a master project', async () => {
  let inserted;
- const registryQuery = {
-  select() { return this },
-  eq() { return this },
-  limit(){return this}, async abortSignal() { return { data: [{ id: 21064, title: 'MANHAR RESIDENCY', country: 'India', city: 'Mumbai', location: 'Mumbai', rera_id: 'P51800002057', source_type: 'registry' }], error: null } },
- };
+ const registryQuery = { select(){assert.fail("independent submission queried the registry")} };
  const submissionsQuery = { insert(payload) { inserted = payload; return this }, async abortSignal(){return {error:null}} };
  const route = load('src/app/api/real-estate/submissions/route.ts', {
   '@/lib/security/auth': { authenticatedStorage: async () => ({ user: { id: 'owner-1' }, client: { from: table => table === 'properties' ? registryQuery : submissionsQuery } }) },
@@ -46,14 +42,14 @@ test('registry-linked submission resolves master project and stores inventory fa
    title: 'User typed title', country: 'India', city: 'Mumbai', location: 'Andheri',
    description: 'Current two bedroom inventory submitted for administrator review.',
    property_type: 'Apartment', listing_type: 'buy', submitter_role: 'agent', agent_registration:'A51800000001',
-   registry_reference: 'p51800002057', price_amount: '17500000',
+   price_amount: '17500000',
    bedrooms: '2', bathrooms: '2', area_sqft: '710',
   }),
  }));
  assert.equal(response.status, 201);
- assert.equal(inserted.target_project_id, 21064);
- assert.equal(inserted.registry_reference, 'P51800002057');
- assert.equal(inserted.title, 'MANHAR RESIDENCY');
+ assert.equal(inserted.target_project_id, null);
+ assert.equal(inserted.registry_reference, null);
+ assert.equal(inserted.title, 'User typed title');
  assert.equal(inserted.price_amount, 17500000);
  assert.equal(inserted.bedrooms, 2);
  assert.equal(inserted.area_sqft, 710);

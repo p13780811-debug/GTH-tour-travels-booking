@@ -37,13 +37,6 @@ export default function ExplorerCard({ property: p, selected, compareFull, onCom
       <button className={styles.rank} onClick={() => onInfo("ranking")}><Sparkles size={14} /><span>Record coverage</span><strong>{score}<small>/100</small></strong><ArrowUpRight size={13} /></button>
       <div className={styles.cardBottom}><label title="Compare up to three properties"><input type="checkbox" aria-label={`Compare ${p.title}`} checked={selected} disabled={!selected && compareFull} onChange={onCompare} /><span>{selected ? <><Check size={13} />Selected</> : "Compare"}</span></label><Link href={url}>View details<ArrowUpRight size={14} /></Link></div>
       {converted && inventoryCurrency!==currency && <p className="text-xs text-[var(--text-soft)]">Illustrative static FX conversion from {inventoryCurrency}; not a live rate or offer.</p>}
-      {registry && <div className="mt-2 text-xs">
-        <Link className="font-semibold text-[var(--gold)] underline underline-offset-2"
-          href={p.rera_id&&/^P[0-9]{11}$/.test(p.rera_id)?"/real-estate/claim-project?rera="+encodeURIComponent(p.rera_id):"/real-estate/post-property"}>
-          Owner or developer? Submit project details
-        </Link>
-        <p className="mt-1 text-[var(--text-soft)]">Project details and photos are reviewed before publication.</p>
-      </div>}
       <InfraPulsePanel propertyId={Number(p.id)} pulse={p.infraPulse} currency={currency} compact/>
       <ViralCardGenerator kind="property" title={p.title} subtitle={[p.city,p.country].filter(Boolean).join(" · ")} price={converted||undefined} path={url}/>
       <HidePropertyButton slug={p.slug} title={p.title} />

@@ -47,16 +47,16 @@ test("native mobility uses bounded anonymous catalog reads and filters expired c
  const cities=await (await run(req("/api/mobility/cities?q=Mumbai"),env)).json();assert.equal(cities.degraded,false);assert.equal(cities.cities.length,1);assert.equal(cities.cities[0].slug,"mumbai");
  const traffic=await (await run(req("/api/mobility/traffic?city=mumbai"),env)).json();assert.deepEqual(traffic.reports.map(r=>r.id),["fresh"]);
 });
-test("native registry keeps source filters, anonymous projection, and bounded pulse lookup",async()=>{
+test("native registry keeps source filters, anonymous projection, and no commercial or tender joins",async()=>{
  const run=make(async(input,init)=>{
   const url=new URL(input);
   if(url.pathname.endsWith("/properties")){
    assert.equal(url.searchParams.get("source_type"),"in.(registry,rera)");assert.equal(url.searchParams.get("ingestion_source"),"ilike.%maharera%");assert.equal(url.searchParams.get("limit"),"35");assert.match(url.searchParams.get("or"),/title\.ilike\.%Mumbai%/);
    return Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901",developer:null,builder_name:"Public developer",city:null,district:"Mumbai",private_email:"private"},{id:2,slug:"archived-project",title:"Archived project",rera_id:"P12345678902",status:"archived"}]);
   }
-  assert.equal(url.pathname,"/rest/v1/rpc/gth_read_infra_pulse");assert.deepEqual(JSON.parse(init.body),{p_property_ids:[1]});return Response.json([]);
+  assert.fail("Registry made an unrelated request");
  });
- const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),env);assert.equal(response.headers.get("cache-control"),"no-store");const body=await response.json();assert.equal(body.items.length,1);assert.equal(body.items[0].developer,"Public developer");assert.equal(body.items[0].city,"Mumbai");assert.equal(body.items[0].private_email,undefined);
+ const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),env);assert.equal(response.headers.get("cache-control"),"no-store");const body=await response.json();assert.equal(body.items.length,1);assert.equal(body.items[0].developer,"Public developer");assert.equal(body.items[0].city,"Mumbai");assert.equal(body.items[0].private_email,undefined);assert.equal(body.items[0].id,undefined);assert.equal(body.items[0].infraPulse,undefined);
 });
 test("native concierge preserves both geographic bounds and ranks actual nearby records",async()=>{
  const run=make(async(input)=>{
@@ -129,14 +129,12 @@ test("registry native malformed JSON/shape and HTTP errors are distinguishable w
   assert.deepEqual(await response.json(),{error:"Registry data service is temporarily unavailable."});
  }
 });
-test("registry native pulse failure preserves verified projects without caching degraded results",async()=>{
- const fetcher=async(input)=>new URL(input).pathname.endsWith("/properties")?Response.json([{id:1,slug:"public-project",title:"Public project",rera_id:"P12345678901"}]):new Response("private",{status:503});
- let stored=0;
- const run=load("scripts/cloudflare-native-public-reads.mjs",{...deps,"../src/lib/security/public-edge-cache.ts":{...deps["../src/lib/security/public-edge-cache.ts"],storePublicEdgeCache:async(_r,v)=>{stored++;return v}}},{fetch:fetcher,atob,Headers,crypto:webcrypto}).nativePublicRead;
- const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),env);
- assert.equal(response.status,200);assert.equal(stored,0);
- assert.equal((await response.json()).items.length,1);
- assert.match(response.headers.get("X-GTH-Upstream-Diag"),/^op=registry_native_pulse;outcome=http_error;elapsed_ms=\d+;status=503;id=/);
+test("enabled D1 registry skips native Supabase lookup entirely",async()=>{
+ let calls=0;
+ const run=make(async()=>{calls++;throw Error("No Supabase call expected")});
+ const response=await run(req("/api/real-estate/registry-preview?q=Mumbai"),{...env,GTH_MAHARERA_READS:"enabled"});
+ assert.equal(response,null);
+ assert.equal(calls,0);
 });
 
 test("dual database native mobility routes only catalogue to Travel and keeps traffic on Core",async()=>{

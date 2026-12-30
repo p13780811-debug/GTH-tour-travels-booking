@@ -85,3 +85,16 @@ export function registryProjectSearch(q: string): {exactId:string|null; or:strin
   ...(districts.length?districts.map(d=>`district.ilike.${d}`):[`district.ilike.%${q}%`])];
  return {exactId:null,or:options.join(",")};
 }
+
+// Only fields in the curated locality rules enter SQL. Values stay bound.
+export function registryLocalitySql(query:string,args:string[]):string|null{
+ const rule=localityRules.get(query.toLowerCase())
+ function visit(node:PlaceRule):string{
+  if(isAtom(node)){
+   args.push(node[2])
+   return node[0]+(node[1]==="eq"?" = ?":" LIKE ?")
+  }
+  return "(" + ("and" in node ? node.and.map(visit).join(" AND ") : node.or.map(visit).join(" OR ")) + ")"
+ }
+ return rule?visit(rule):null
+}

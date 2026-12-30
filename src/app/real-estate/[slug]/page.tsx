@@ -1,8 +1,10 @@
+import {registryDatabase,recordsBySlug} from "@/lib/real-estate/registry-d1"
+import {isRegistrySource} from "@/lib/real-estate/registry-source"
 import { officialReraHref } from "@/lib/router/deepLinkFactory";
 import {readInfraPulse} from "@/lib/intelligence/infraPulse"
 import { realEstateListingSchema } from "@/lib/real-estate/listing-schema"
 import { cache } from "react"
-import { notFound } from "next/navigation"
+import { notFound,redirect } from "next/navigation"
 import { isIndexableProperty, propertySeo, validPropertySlug } from "@/lib/real-estate/property-seo"
 import type { Metadata } from "next"
 import { approvedMedia } from "@/lib/real-estate/approved-media"
@@ -15,8 +17,25 @@ import { compactDetailData, detailText, projectSearchMeta } from "@/lib/seo/deta
 import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 
 const readProperty = cache(async (slug: string) => {
-    const property = validPropertySlug(slug) ? await readPublicProjectForPage(slug) : null
-    if (!property) return null
+    if (!validPropertySlug(slug)) return null
+    const research = "/real-estate/registry/" + encodeURIComponent(slug)
+    // Resolve migrated bookmarks before touching the marketplace database.
+    // Never catch Next's redirect signal or cache a failed lookup as a 404.
+    let registryUnavailable = false
+    let migrated = false
+    try {
+        const db = registryDatabase()
+        migrated = !!db && (await recordsBySlug(db,[slug])).some(row => row.slug === slug)
+    } catch {
+        registryUnavailable = true
+    }
+    if (migrated) redirect(research)
+    const property = await readPublicProjectForPage(slug)
+    if (!property) {
+        if (registryUnavailable) throw new Error("Public project record temporarily unavailable")
+        return null
+    }
+    if (isRegistrySource(property)) redirect(research)
     const [units, publishedMedia] = await Promise.all([
         supabase.from("property_inventory").select("id,project_id,listing_type,property_type,bedrooms,bathrooms,area_sqft,price_amount,currency,description,submitter_role,verified,published_at,media_urls,possession_status,area_basis")
             .eq("project_id",property.id).eq("status","published").order("published_at",{ascending:false}).limit(50).abortSignal(AbortSignal.timeout(5000)),

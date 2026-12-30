@@ -24,7 +24,7 @@ export function ProjectTools({title, location, reference}: {title:string; locati
 type Filters = Record<string,string>
 export function MarketBar({search, choose, refine, filters, checked, toggle, registry, embedded=false}:{
   search:string; choose:(term:string)=>void; refine:(f:Filters)=>void; filters:Filters
-  checked:boolean; toggle:()=>void; registry?:boolean; embedded?:boolean
+  checked?:boolean; toggle?:()=>void; registry?:boolean; embedded?:boolean
 }) {
   const field="min-h-11 max-w-full shrink-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--text)]"
   const budget = filters.currency==="INR" ? [filters.minPrice,filters.maxPrice].join("-") : "-"

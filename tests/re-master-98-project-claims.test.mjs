@@ -21,7 +21,7 @@ const makeRequest=(path,data)=>new Request("https://localhost"+path,{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
 });
 const claimRoute=(client,user={id:"user1",app_metadata:{}})=>load(
- "src/app/api/property-claims/route.ts",{
+ "src/lib/real-estate/paused/claim.ts",{
  "@/lib/security/auth":{authenticatedStorage:async()=>({client,user})},
  "@/lib/security/rate-limit":{enforceRateLimit:async()=>{}},
  "@/lib/security/request":request,
@@ -117,7 +117,7 @@ test("RE-06: reviewer RPC only gets validated decision, never publication flag",
  });
 });
 test("RE-06: old public upload never used for new project-claim evidence",()=>{
- const upload=fs.readFileSync("src/app/api/property-claims/media/route.ts","utf8");
+ const upload=fs.readFileSync("src/lib/real-estate/paused/media.ts","utf8");
  assert.match(upload,/gth-re-claim-media/);
  assert.doesNotMatch(upload,/\.from\(["']property-images["']\)/);
  assert.match(upload,/normalizeUploadImage/);
@@ -154,7 +154,7 @@ test("RE-06: corrupted alleged PNG rejected without touching private storage", a
   from(){return {select(){return this},eq(){return this},async single(){return {data:{id:claimId,project_id:17,status:"pending"},error:null}}}},
   storage:{from(){return {upload(){writes++;throw new Error("must not upload")}}}}
  }};
- const route=load("src/app/api/property-claims/media/route.ts",{
+ const route=load("src/lib/real-estate/paused/media.ts",{
   "node:crypto":await import("node:crypto"),"@/lib/media/image-codec":codec,
   "@/lib/security/auth":{authenticatedStorage:async()=>context},
   "@/lib/security/rate-limit":{enforceRateLimit:async()=>{}},
@@ -194,7 +194,7 @@ test("RE-06: failed metadata insert cleans only newly created private orphan",as
    };
   }},
  }};
- const route=load("src/app/api/property-claims/media/route.ts",{
+ const route=load("src/lib/real-estate/paused/media.ts",{
   "node:crypto":await import("node:crypto"),"@/lib/media/image-codec":codec,
   "@/lib/security/auth":{authenticatedStorage:async()=>context},
   "@/lib/security/rate-limit":{enforceRateLimit:async()=>{}},
@@ -229,4 +229,16 @@ test("RE-06: moderator cannot approve unverified rights with blank review notes"
  const sql=fs.readFileSync("supabase/migrations/20261020091500_re_master_98_project_media_claims.sql","utf8");
  assert.match(sql,/Documented independent claim review evidence required/);
  assert.match(sql,/Documented independent media review evidence required/);
+});
+
+test("claim and media POST stop before accessing authentication or storage",async()=>{
+ for(const suffix of ["","/media"]){
+  const route=load("src/app/api/property-claims"+suffix+"/route.ts",{
+   "@/lib/security/auth":{authenticatedStorage(){assert.fail("No session lookup on closed route")}},
+   "@/lib/security/request":request,
+  });
+  const response=await route.POST(makeRequest("/api/property-claims"+suffix,{}));
+  assert.equal(response.status,410);
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
+ }
 });

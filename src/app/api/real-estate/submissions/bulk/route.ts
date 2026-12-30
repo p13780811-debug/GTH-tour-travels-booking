@@ -59,9 +59,8 @@ function validateRow(row:Row,role:string,agentId:string|null):Parsed {
   if(!CURRENCIES.includes(currency))throw new RequestError("Unsupported currency",400);
   if(role==="agent"&&country.toLowerCase()==="india"&&!/^A\d{11}$/.test(agentId||""))
     throw new RequestError("India channel partners must provide a valid MahaRERA agent registration",400);
-  const registry_reference=optionalText(row,"registry_reference",12)?.toUpperCase()||null;
-  if(registry_reference&&!/^P\d{11}$/.test(registry_reference))
-    throw new RequestError("Invalid MahaRERA project registration",400);
+  if(row.registry_reference || row.project_id || row.target_project_id || row.rera_id)
+    throw new RequestError("Remove registry links before submitting independent listings",400);
   const area=optionalText(row,"area_value",16);
   let area_sqft:number|null=null;
   if(area){
@@ -80,7 +79,7 @@ function validateRow(row:Row,role:string,agentId:string|null):Parsed {
     throw new RequestError("Invalid area basis",400);
   return {
     title,country,city,location,description,property_type,listing_type,
-    submitter_role:role,target_project_id:null,registry_reference,
+    submitter_role:role,target_project_id:null,registry_reference:null,
     price_amount:positiveMoney(row.price_amount),currency,
     bedrooms:quantity(row.bedrooms,0,20),bathrooms:quantity(row.bathrooms,0,20),
     area_sqft,media_urls:[],possession_status,area_basis,
@@ -116,25 +115,6 @@ export async function POST(req:Request) {
       if(!raw||Array.isArray(raw)||typeof raw!=="object")throw new RequestError("Invalid row "+(i+1),400);
       try{parsed.push(validateRow(raw as Row,role,agentId));}
       catch(err){if(err instanceof RequestError)throw new RequestError("Row "+(i+1)+": "+err.message,400);throw err;}
-    }
-    // Enforce existing registry linkage; never create a duplicate registry identity.
-    const refs=[...new Set(parsed.map(x=>x.registry_reference).filter((x):x is string=>Boolean(x)))];
-    if(refs.length){
-      const {data,error}=await client.from("properties")
-        .select("id,rera_id,title,country,city,location").eq("source_type","registry")
-        .in("rera_id",refs).limit(MAX_ROWS).abortSignal(AbortSignal.timeout(6500));
-      if(error)throw new RequestError("Registry matching temporarily unavailable",503);
-      const lookup=new Map((data||[]).map(record=>[String(record.rera_id),record]));
-      for(const entry of parsed){
-        if(!entry.registry_reference)continue;
-        const record=lookup.get(entry.registry_reference);
-        if(!record)throw new RequestError("MahaRERA reference not found in registry: "+entry.registry_reference,400);
-        entry.target_project_id=Number(record.id);
-        entry.title=String(record.title||entry.title);
-        entry.country=String(record.country||entry.country);
-        entry.city=String(record.city||entry.city);
-        entry.location=String(record.location||entry.location);
-      }
     }
     // Check duplicates within the upload AND the submitter's existing queue.
     const ownTitles=[...new Set(parsed.map(row=>row.title))];
