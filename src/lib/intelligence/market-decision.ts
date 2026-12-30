@@ -1,3 +1,4 @@
+import {attractionsDatabase,attractionRows} from "@/lib/travel/osm-d1";
 import {isRegistrySource} from "@/lib/real-estate/registry-source"
 import {createTravelPublicClient} from "@/lib/supabase/travel-public-client";
 import "server-only";
@@ -65,10 +66,14 @@ const cachedRead = unstable_cache(async (slug: string): Promise<MarketDecision |
       .select("name,city,category,source_url,source_license")
       .eq("country_code",market.countryCode).ilike("city",escapedCity)
       .order("name",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200)),
-    Promise.resolve().then(()=>createTravelPublicClient().from("gth_osm_attractions")
+    Promise.resolve().then(async()=>{
+      const binding=attractionsDatabase()
+      if(binding)return {data:await attractionRows(binding,{country:market.countryCode,city:market.city},6),error:null}
+      return createTravelPublicClient().from("gth_osm_attractions")
       .select("source_id,name,city,category,source_url,source_license")
       .eq("is_public",true).eq("country_code",market.countryCode).ilike("city",escapedCity)
-      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200))),
+      .order("source_id",{ascending:true}).limit(6).abortSignal(AbortSignal.timeout(4200))
+    }),
   ]);
   const data=(index:number,source:string):Record<string,unknown>[]=>{
     const settled=queries[index];

@@ -43,6 +43,7 @@ export async function nativePublicRead(request,env){
  if(!publicReadCacheKey(request))return null;
  const url=new URL(request.url);
  const registry=url.pathname==="/api/real-estate/registry-preview";
+ if(registry && env.GTH_MAHARERA_READS==="enabled")return null;
  if(url.hostname==="gthproglobal.com")return null;
  const started=Date.now();
  let operation="registry_native_config",upstreamStatus=null,registrySignal;
@@ -83,32 +84,12 @@ export async function nativePublicRead(request,env){
    operation="registry_native_query";
    const parsed=parseRegistryFilters({q:url.searchParams.get("q")||""});if(!parsed.ok)return null;
    const search=registryProjectSearch(parsed.filters.q);
-   const rows=await db("properties",{select:"id,slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
+   const rows=await db("properties",{state:"ilike.Maharashtra",select:"slug,title,rera_id,developer,builder_name,city,district,status",source_type:"in.(registry,rera)",ingestion_source:"ilike.%maharera%",
     rera_id:search.exactId?"eq."+search.exactId:"not.is.null",...(search.or?{or:"("+search.or+")"}:{}),order:"slug.asc",limit:String(REGISTRY_PAGE_SIZE)},undefined,{signal,onStatus});
    if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("registry_malformed_response");
    const selected=rows.filter(row=>validPropertySlug(row.slug)&&typeof row.title==="string"&&row.title.trim().length>=3&&validMahaReraId(row.rera_id)&&row.status!=="archived").slice(0,6);
-   const ids=[...new Set(selected.map(row=>Number(row.id)))].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b);
-   const pulses={};let cacheable=true,outcome="ok";
-   if(ids.length)try{
-    operation="registry_native_pulse";upstreamStatus=null;
-    const data=await db("rpc/gth_read_infra_pulse",null,{p_property_ids:ids},{signal,onStatus});
-    if(!Array.isArray(data)||data.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("registry_malformed_response");
-    const checkedAt=new Date().toISOString(),now=Date.now();
-    for(const row of data){
-     if(!ids.includes(Number(row.property_id))||!Number.isSafeInteger(Number(row.total_count))||Number(row.total_count)<1||!Array.isArray(row.notices))continue;
-     const notices=row.notices.filter(n=>typeof n.id==="string"&&/^[a-f0-9-]{36}$/i.test(n.id)&&typeof n.title==="string"&&typeof n.authority==="string"&&typeof n.deadline==="string"&&Date.parse(n.deadline)>now&&["city","district","region"].includes(String(n.scope))&&typeof n.region==="string");
-     if(notices.length)pulses[Number(row.property_id)]={count:Number(row.total_count),notices,checkedAt};
-    }
-   }catch(cause){
-    outcome=classify(cause);
-    const snapshot=await readPublicEdgeCache(request,true,true);
-    if(snapshot)return diagnostic(snapshot,outcome);
-    cacheable=false;
-   }
-   const items=selected.map(({id,slug,title,rera_id,developer,builder_name,city,district})=>({id,infraPulse:pulses[Number(id)],slug,title,rera_id,developer:developer||builder_name,city:city||district}));
-   const response=reply({items},"no-store");
-   const result=cacheable?await store(response,Math.min(Infinity,...Object.values(pulses).flatMap(p=>p.notices.map(n=>Date.parse(n.deadline))))):response;
-   return diagnostic(result,outcome);
+   const items=selected.map(({slug,title,rera_id,developer,builder_name,city,district})=>({slug,title,rera_id,developer:developer||builder_name,city:city||district}));
+   return diagnostic(await store(reply({items},"no-store")),"ok");
   }
   if(url.pathname==="/api/stadiums/concierge"){
    const slug=url.searchParams.get("venue"),venue=findStadium(slug),location=venueLocations[slug];

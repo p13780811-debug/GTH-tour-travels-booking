@@ -44,7 +44,7 @@ class StageTest(unittest.TestCase):
         self.assertEqual(REGISTRY, (
             "slug title rera_id developer builder_name city district completion_date "
             "registration_date status source_type ingestion_source last_verified_at "
-            "state taluka village pin_code lat lng").split())
+            "state taluka village location pin_code lat lng").split())
         build("registry", self.rows(self.p, REGISTRY), 1, self.folder)
         for i, statement in enumerate((
             "CREATE TABLE seller_inventory (listing_id TEXT)",

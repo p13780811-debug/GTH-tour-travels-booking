@@ -1,3 +1,4 @@
+import {attractionsDatabase,attractionCountries,attractionRows} from "./osm-d1";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import { createClient } from "@supabase/supabase-js";
 import {cachedPublicCatalogue,isObject} from "./public-catalogue-cache";
@@ -61,6 +62,15 @@ export async function listPlaces(filters:DirectoryFilters){
  const normalized:DirectoryFilters={country:filters.country,region:filters.region==="all"?undefined:filters.region,
   category:filters.category,city:filters.city,q:filters.q,
   after:filters.after,limit:filters.limit??24,page:filters.page===1?undefined:filters.page};
+ const binding=attractionsDatabase()
+ if(binding){
+  const limit=normalized.limit??24
+  return cachedPublicCatalogue("places","https://www.gthproglobal.com",["d1-v1",normalized],3600,async()=>{
+   const rows=await attractionRows(binding,normalized,limit+1,((normalized.page||1)-1)*limit)
+   const items=rows.slice(0,limit)
+   return {items,nextCursor:rows.length>limit?items.at(-1)?.source_id??null:null}
+  },placesResult)
+ }
  const {url,key}=configuredTravelPublicDb();
  if(!url||!key)throw Error("Public source unavailable");
  return cachedPublicCatalogue("places",url,
@@ -92,6 +102,11 @@ function progressResult(data:unknown):data is ProgressResult{
   data.runs.every(row=>isObject(row)&&typeof row.run_id==="string"&&typeof row.completed_at==="string");
 }
 export async function sourceProgress(){
+ const binding=attractionsDatabase()
+ if(binding)return cachedPublicCatalogue("progress","https://www.gthproglobal.com",["d1-v1"],86400,async()=>{
+  const countries=await attractionCountries(binding)
+  return {countries,runs:[] as SyncRun[],total:countries.reduce((n,c)=>n+c.records,0),countriesWithRecords:countries.length}
+ },progressResult)
  const {url,key}=configuredTravelPublicDb();
  if(!url||!key)throw Error("Public source unavailable");
  return cachedPublicCatalogue("progress",url,[],86400,readSourceProgress,progressResult);

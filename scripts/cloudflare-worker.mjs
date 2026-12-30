@@ -36,7 +36,7 @@ const worker = {
   if(url.hostname!=="gthproglobal.com"){
    const shell=await serveStaticShell(request,env.ASSETS,shells,previewHotelAudit?value=>{shellOutcome=value;}:undefined,env);
    if(shell)return shell;
-   if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||url.pathname==="/api/real-estate/registry-preview"||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
+   if(request.method==="GET"&&(url.pathname.startsWith("/api/mobility/")||(url.pathname==="/api/real-estate/registry-preview"&&env.GTH_MAHARERA_READS!=="enabled")||url.pathname==="/api/stadiums/concierge"||url.pathname==="/api/tender")){
     // Access's sole cookie previously disabled both native/cache paths for these public APIs.
     // The sanitized request is scoped to the anonymous RLS reader and the preview-origin cache key.
     // Preserve the original request for every framework fallback, and never CDN-cache preview responses.

@@ -1,3 +1,4 @@
+import {attractionsDatabase,attractionRows} from "./osm-d1";
 import "server-only";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
@@ -9,6 +10,13 @@ function client(){const db=createTravelPublicClient();if(!db)throw Error("Mapped
 const placeShield=createPublicReadShield({deadlineMs:2500});
 const relatedShield=createPublicReadShield({deadlineMs:2500});
 const loadPlace=async(sourceId:string):Promise<OsmPlace|null>=>{
+ const binding=attractionsDatabase()
+ if(binding){
+  const [row]=await attractionRows(binding,{},1,0,sourceId)
+  if(!row)return null
+  if(!validOsmPlace(row)||row.source_id!==sourceId)throw Error("Malformed mapped place")
+  return row
+ }
  try{return await placeShield.run(async signal=>{
   const {data,error}=await client().from("gth_osm_attractions").select(OSM_PLACE_FIELDS)
    .eq("source_id",sourceId).eq("is_public",true).eq("is_community_directory",true)
@@ -39,6 +47,8 @@ export const getOsmPlace=cache(async(slug:string)=>{
 /** One six-row read per country/day, shared by every place there. No per-place geospatial scan. */
 export const relatedOsmPlaces=unstable_cache(async(country:string):Promise<OsmPlace[]>=>{
  if(!/^[A-Z]{2}$/.test(country))return [];
+ const binding=attractionsDatabase()
+ if(binding)return (await attractionRows(binding,{country},6)).filter(validOsmPlace)
  try{return await relatedShield.run(async signal=>{
   const {data,error}=await client().from("gth_osm_attractions").select(OSM_PLACE_FIELDS)
    .eq("is_public",true).eq("is_community_directory",true).eq("country_code",country)

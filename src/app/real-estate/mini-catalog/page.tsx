@@ -1,5 +1,4 @@
-import {createAnonymousPublicClient} from "@/lib/supabase/public-client"
-import {isRegistrySource} from "@/lib/real-estate/registry-source"
+import {publishedListings} from "@/lib/real-estate/published-listings"
 import type {Metadata} from "next";
 import Link from "next/link";
 import {catalogContact,catalogSlugs} from "@/lib/real-estate/broker-catalog";
@@ -28,17 +27,4 @@ export default async function PropertyMiniCatalog({searchParams}:Props){
     <Link href="/real-estate/broker-catalog" className="gth-btn-gold mt-7 inline-flex min-h-11 items-center rounded-xl px-4">Make your own catalog</Link>
   </div>
  </main>;
-}
-
-async function publishedListings(slugs:string[]){
- if(!slugs.length)return []
- const db=createAnonymousPublicClient()
- if(!db)return null
- try{
-  const {data,error}=await db.from("properties")
-   .select("slug,source_type,rera_id,ingestion_source,property_inventory!inner(status)")
-   .in("slug",slugs).eq("property_inventory.status","published").abortSignal(AbortSignal.timeout(4500))
-  if(error||!data)return null
-  return slugs.filter(slug=>data.some(row=>row.slug===slug && !isRegistrySource(row)))
- }catch{return null}
 }

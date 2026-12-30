@@ -52,7 +52,6 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
     const isRegistryProject = Boolean(property.registry_only || property.source_type === "registry" || property.source_type === "rera" || property.rera_id || property.data_quality_limited)
     const hasInventory = Array.isArray(inventory) && inventory.length > 0
 
-    const claimable = /^P[0-9]{11}$/.test(property.rera_id || "")
     const facts = isRegistryProject ? [
         ["Project status", hasInventory ? "Active inventory available" : property.data_quality_limited ? "Project record · details pending review" : "Registry only"],
         ["Published inventory", hasInventory ? String(inventory.length) : "Not yet supplied to GTH PRO"],
@@ -109,7 +108,6 @@ export default function PropertyDetailClient({ slug, initialData, related = [], 
                     <h2 className="mt-3 text-xl font-semibold">MahaRERA registration</h2>
                     <p className="my-3 text-sm leading-6">Search the official portal using the registration number{property.rera_id ? " " + property.rera_id : ""} to check the latest filings.</p>
                     <a href="https://maharera.maharashtra.gov.in/projects-search-result" target="_blank" rel="noopener noreferrer" className="gth-btn inline-flex">Open official MahaRERA search</a>
-                    {claimable && <Link className="mt-4 block text-sm underline" href={"/real-estate/claim-project?rera="+encodeURIComponent(property.rera_id)}>Owner or developer? Claim this project and upload photos</Link>}
                     <Link className="mt-4 block text-sm underline" href="/real-estate/post-property">Submit a listing and photos for review</Link>
   <p className="mt-3 max-w-3xl text-xs leading-6 text-[var(--text-soft)]">Snapshot credit · <a className="underline" href="https://askrera.com/data/maharera-registered-projects/">AskRera analysis of MahaRERA filings</a>, 17 Dec 2026 · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. GTH PRO selected fields, standardised locations and combined records by registration number. Earlier imports have separate sources and dates.</p>
                 </section>}

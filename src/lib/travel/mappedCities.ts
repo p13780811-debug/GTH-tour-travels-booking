@@ -1,3 +1,4 @@
+import {attractionsDatabase,attractionCities} from "./osm-d1";
 import {unstable_cache} from "next/cache";
 import {configuredTravelPublicDb} from "@/lib/supabase/travel-public-config";
 import "server-only";
@@ -62,6 +63,8 @@ const cachedMappedCities=unstable_cache(readMappedCities,["gth-mapped-city-count
 export async function listMappedCities(filters:MappedCityFilters={}){
  if(!validCityFilters(filters))throw Error("Invalid mapped-city filters");
  const normalized={country:filters.country,search:filters.search,page:filters.page||1,pageSize:filters.pageSize||36};
+ const binding=attractionsDatabase()
+ if(binding)return cachedPublicCatalogue("cities","https://www.gthproglobal.com",["d1-v1",normalized],86400,()=>attractionCities(binding,normalized),mappedResult)
  const cache=productionCatalogueCache();
  if(process.env.GTH_CLOUDFLARE_INGRESS==="1"){
   const {url,key}=configuredTravelPublicDb();

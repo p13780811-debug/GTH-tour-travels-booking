@@ -9,9 +9,9 @@ import sqlite3
 import tempfile
 
 ATTRACTIONS = "source_id name category region_scope city latitude longitude source_url source_region source_license wikidata_qid is_community_directory is_public updated_at country_code country_name".split()
-REGISTRY = "slug title rera_id developer builder_name city district completion_date registration_date status source_type ingestion_source last_verified_at state taluka village pin_code lat lng".split()
+REGISTRY = "slug title rera_id developer builder_name city district completion_date registration_date status source_type ingestion_source last_verified_at state taluka village location pin_code lat lng".split()
 SOURCES = {
-    "attractions": ("gth_osm_attractions", ATTRACTIONS, "is_public IS TRUE", ["country_code,city,category", "city,category", "latitude,longitude"]),
+    "attractions": ("gth_osm_attractions", ATTRACTIONS, "is_public IS TRUE", ["country_code,source_id","country_code,city,category", "city,category", "latitude,longitude"]),
     "registry": ("properties", REGISTRY, """source_type IN ('registry','rera')
         AND ingestion_source ILIKE '%maharera%' AND rera_id IS NOT NULL
         AND status IS DISTINCT FROM 'archived' AND lower(trim(state))='maharashtra'""",
@@ -58,7 +58,12 @@ def fingerprint(db, table, cols):
     for row in db.execute(f"SELECT {','.join(cols)} FROM {table} ORDER BY {cols[0]}"):
         digest.update((json.dumps(row, ensure_ascii=False, separators=(',', ':'))+'\n').encode())
         count += 1
-    return {"rows": count, "sha256": digest.hexdigest()}
+    result = {"rows": count, "sha256": digest.hexdigest()}
+    if table == "stage_attractions":
+        cities = db.execute("SELECT country_code,country_name,city,records,last_source_write "
+                            "FROM stage_cities ORDER BY country_code,city")
+        result["city_sha256"] = hashlib.sha256(json.dumps(list(cities)).encode()).hexdigest()
+    return result
 
 
 def build(dataset, rows, expected, out):
@@ -83,6 +88,16 @@ def build(dataset, rows, expected, out):
                 write(f"INSERT INTO {table} VALUES (" + ",".join(literals) + ")")
             for i, fields in enumerate(indexes):
                 write(f"CREATE INDEX {table}_{i} ON {table} ({fields})")
+            if dataset == "attractions":
+                write("""CREATE TABLE stage_cities AS
+                    SELECT country_code, MAX(country_name) AS country_name,
+                      MIN(trim(city)) AS city, COUNT(*) AS records, MAX(updated_at) AS last_source_write
+                    FROM stage_attractions
+                    WHERE is_public='1' AND is_community_directory='1' AND country_code IS NOT NULL
+                      AND length(trim(city)) BETWEEN 3 AND 80
+                      AND city NOT GLOB ('*['||char(1)||'-'||char(31)||char(127)||']*')
+                    GROUP BY country_code, lower(trim(city)) HAVING COUNT(*)>=2""")
+                write("CREATE INDEX stage_cities_rank ON stage_cities(records DESC,city,country_code)")
             manifest = fingerprint(db, table, cols)
             if manifest["rows"] != expected:
                 raise ValueError("Unexpected row count")

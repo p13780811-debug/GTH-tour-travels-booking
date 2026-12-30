@@ -111,7 +111,7 @@ test("broker picker searches public records only by user action and saves offlin
  assert.match(generator,/Advanced: enter known project slugs manually/);
  assert.match(picker,/onSubmit=\{event=>\{event\.preventDefault\(\);void search\(\);\}\}/);
  assert.match(picker,/Pick from Saved Properties/);
- assert.match(picker,/registry-preview\?/);
+ assert.doesNotMatch(picker,/registry-preview\?/);
  assert.match(picker,/\/api\/real-estate\/search\?/);
  assert.match(picker,/selected\.length>=MAX_CATALOG_PROJECTS/);
  assert.match(picker,/normalizeSaved\(/);

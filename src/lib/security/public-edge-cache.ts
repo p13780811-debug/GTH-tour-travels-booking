@@ -38,7 +38,7 @@ export function publicReadCacheKey(req:Request):{key:Request;policy:CachePolicy}
  }else if(!/^[a-z0-9-]{3,70}$/.test(value))return null;
  const key=new URL(url.origin);
  // A versioned, separate namespace prevents mixing with framework/CDN caches.
- key.pathname=(policy.retention?"/__gth_public_read_snapshot_v1":"/__gth_public_read_v1")+url.pathname;
+ key.pathname=(url.pathname==="/api/real-estate/registry-preview"?"/__gth_registry_research_v2":policy.retention?"/__gth_public_read_snapshot_v1":"/__gth_public_read_v1")+url.pathname;
  key.searchParams.set(field,value);
  return {key:new Request(key.toString()),policy};
 }
