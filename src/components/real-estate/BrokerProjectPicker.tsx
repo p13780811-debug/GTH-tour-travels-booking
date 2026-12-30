@@ -74,7 +74,7 @@ export default function BrokerProjectPicker({selected,onChange,onLabels}:{select
      const list=(data as {items:unknown[]}).items.slice(0,12)
        .map(item=>publicProject(item,source)).filter((item):item is Project=>item!==null);
      setResults([...new Map(list.map(item=>[item.slug,item])).values()]);
-     setNotice(list.length?"Select your project from the results below.":"No matching public records. Try a different name or choose the other search category.");
+     setNotice(list.length?"Select your project from the results below.":"No published listings found. Try another property name or city.");
    }catch{
      if(controller.current===abort)setNotice("Project search is temporarily unavailable. Try again or pick from saved properties.");
    }finally{

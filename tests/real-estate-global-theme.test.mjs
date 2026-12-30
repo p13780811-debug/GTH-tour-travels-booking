@@ -50,8 +50,8 @@ test('hero purpose tabs stay neutral; the floating search keeps its branded CTA'
  const {default:Hero}=load('src/components/real-estate/ExplorerHero.tsx',{'next/link':link,'./HeroMedia':{default:()=>null,HeroPhotoCredits:()=>null}});
  const html=renderToStaticMarkup(React.createElement(Hero,{query:'',onQuery(){},onSearch(){},loading:false,intent:'',onIntent(){}}));
  const tags=buttons(html);
- assert.equal(tags.length,8); // Six purpose tabs, the floating search CTA and the existing budget/filter control.
- for(const label of ['Buy','Rent','New Launches','Commercial','Plots','Registry Lookup','Budget &amp; all filters'])neutralControl(findButton(tags,label));
+ assert.equal(tags.length,7); // Five marketplace purpose tabs, the floating search CTA and the existing budget/filter control.
+ for(const label of ['Buy','Rent','New Launches','Commercial','Plots','Budget &amp; all filters'])neutralControl(findButton(tags,label));
  globalCta(findButton(tags,'Explore properties'));
  assert.match(html,/aria-label="Property search purpose"/);
 });
@@ -61,7 +61,7 @@ test('the compact property workspace retains neutral controls and both source di
  const work=page.split('<section aria-label="Property search workspace"')[1].split('</section>')[0];
  assert.match(work,/^ className="gth-glass /);
  assert.match(work,/<MarketBar embedded/);
- for(const label of ['Registered projects','Sale & rental offers','Ranking explained','Source &amp; review status']){
+ for(const label of ['Ranking explained','Source &amp; review status']){
   neutralControl(findButton(buttons(work),label));
  }
  assert.match(work,/showInfo\("ranking"\)/);
@@ -69,7 +69,9 @@ test('the compact property workspace retains neutral controls and both source di
  assert.match(work,/<details className="min-w-0">\s*<summary[^>]*>[\s\S]*?Micro-markets<\/summary>/);
  assert.doesNotMatch(work,/Share buyer requirement|aria-label="Quick property filters".*overflow-x-auto/);
  assert.doesNotMatch(page,/Share buyer requirement/);
- assert.match(page,/primaryAction=\{projectLookup\}/);
+ assert.match(work,/\{projectLookup\}/);
+ assert.match(page,/const projectLookup = <Link .*gth-btn gth-btn-gold .*MahaRERA registry · Research only/);
+ assert.doesNotMatch(work,/setDiscovery|registry-preview/);
  assert.match(page,/href="\/real-estate\/post-property" aria-label="List your property \/ Developer partner"/);
 });
 

@@ -29,8 +29,12 @@ test('autoplay pauses for pointer, focus, explicit pause, hidden pages, reduced 
 });
 test('existing buyer actions retain their destinations in distinct research sections',()=>{
  const page=fs.readFileSync('src/app/real-estate/page.tsx','utf8');
- for(const [text,href] of [['Private buyer workspace','/real-estate/saved#research-workspace'],['Ownership cost & affordability','/real-estate/tools#buyer-planning-studio'],['Search & compare registry projects','/real-estate/registry']])assert.ok(page.includes(`href="${href}" className="gth-btn`)&&page.includes(text));
- const preview=fs.readFileSync('src/components/real-estate/RegistryDiscovery.tsx','utf8');assert.match(preview,/Search, filter & compare registry projects/);assert.doesNotMatch(page,/aria-label="Buyer research tools"/);
+ for(const [text,href] of [['Private buyer workspace','/real-estate/saved#research-workspace'],['Ownership cost & affordability','/real-estate/tools#buyer-planning-studio']])assert.ok(page.includes(`href="${href}" className="gth-btn`)&&page.includes(text));
+ assert.equal(page.split('href={"/real-estate/registry"}').length,2);
+ assert.ok(page.includes('MahaRERA registry · Research only'));
+ const directory=fs.readFileSync('src/app/real-estate/registry/RegistryTable.tsx','utf8');
+ assert.ok(directory.includes('/real-estate/registry/compare?'));
+ assert.doesNotMatch(page,/aria-label="Buyer research tools"/);
 });
 test('affiliate promotion cards reuse validated single-click tracked routes without retired banner embeds',()=>{
  const partner=load('src/lib/travel/partner-search.ts');

@@ -36,3 +36,17 @@ Use Node 24 at the repository root to run `node scripts/catalogue/check-readers.
 Start with a protected preview, one binding at a time. Verify the active OpenNext request context receives both binding and flag. A missing binding with the flag enabled must fail. The registry preview skips the old native reader when enabled. Compare results, page boundaries, detail URLs, sources, old redirects, comparison PDF, sitemap and city counts, travel discovery and search latency against the reviewed source snapshot. Check access and mutation restrictions on direct database clients too. Never enable either flag solely on local test results.
 
 The registry importer intentionally excludes unattributed records. Their older URLs still require an anonymous, field-limited lookup until provenance is reconciled. Attraction progress shows snapshot counts only on D1. Import logs, writers, dependent jobs, storage and private review data are outside these projections. Keep source databases and recovery copies intact. Roll back by restoring the previous Worker configuration and invalidating catalogue caches while the original data is available.
+
+## Compare both attraction sources before cutover
+
+Supply CORE_ATTRACTIONS_READ_DSN for the primary database as well as ATTRACTIONS_READ_DSN for the travel database. Verify the two project identities independently. Different connection strings alone cannot establish distinct database identities. Pause catalogue writers before the final comparison.
+
+Run from this directory against a private, immutable local restore of each remote export.
+
+```sh
+python3 -m unittest test_d1_stage.py test_reconcile.py
+python3 reconcile.py attractions "$PRIVATE_DIR/attractions" "$RESTORED_ATTRACTIONS_DB"
+python3 reconcile.py registry "$PRIVATE_DIR/registry" "$RESTORED_REGISTRY_DB"
+```
+
+The comparison streams each public projection once and stops at the first mismatch. It checks exact keys and normalized field values. It never prints source records. A match covers only the allowlisted public fields. Independently verify private backups, dependencies, restoration, import jobs, access controls and live reads before any retirement. Preserve excluded and unattributed rows. Never truncate either table.

@@ -19,17 +19,17 @@ SOURCES = {
 }
 
 
-def snapshot(dataset):
+def snapshot(dataset, *, dsn_env=None):
     import psycopg
     table, cols, where, _ = SOURCES[dataset]
-    dsn = os.environ[dataset.upper() + "_READ_DSN"]
+    dsn = os.environ[dsn_env or dataset.upper() + "_READ_DSN"]
     with psycopg.connect(dsn, sslmode="verify-full", connect_timeout=10) as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         conn.execute("SET LOCAL ROLE anon")
         conn.execute("SET LOCAL TIME ZONE 'UTC'")
         with conn.cursor(name="public_catalogue") as cursor:
             cursor.itersize = 500
-            cursor.execute(f"SELECT {','.join(cols)} FROM public.{table} WHERE {where} ORDER BY {cols[0]}")
+            cursor.execute(f"SELECT {','.join(cols)} FROM public.{table} WHERE {where} ORDER BY {cols[0]} COLLATE \"C\"")
             yield from cursor
 
 
@@ -55,7 +55,7 @@ def normalize(dataset, row):
 def fingerprint(db, table, cols):
     digest = hashlib.sha256()
     count = 0
-    for row in db.execute(f"SELECT {','.join(cols)} FROM {table} ORDER BY {cols[0]}"):
+    for row in db.execute(f"SELECT {','.join(cols)} FROM {table} ORDER BY {cols[0]} COLLATE BINARY"):
         digest.update((json.dumps(row, ensure_ascii=False, separators=(',', ':'))+'\n').encode())
         count += 1
     result = {"rows": count, "sha256": digest.hexdigest()}
