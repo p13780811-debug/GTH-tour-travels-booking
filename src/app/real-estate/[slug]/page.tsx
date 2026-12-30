@@ -17,13 +17,23 @@ import { compactDetailData, detailText, projectSearchMeta } from "@/lib/seo/deta
 import { isPublicLaunch, siteUrl } from "@/lib/seo/site"
 
 const readProperty = cache(async (slug: string) => {
-    const property = validPropertySlug(slug) ? await readPublicProjectForPage(slug) : null
+    if (!validPropertySlug(slug)) return null
+    const research = "/real-estate/registry/" + encodeURIComponent(slug)
+    // Old project bookmarks should still resolve during a marketplace outage.
+    // A registry outage must not disable independent sale and rental pages.
+    const resolveLegacy = async () => {
+        const db = registryDatabase()
+        if (db && (await recordsBySlug(db,[slug])).length) redirect(research)
+    }
+    const property = await readPublicProjectForPage(slug).catch(async error => {
+        await resolveLegacy()
+        throw error
+    })
     if (!property) {
-        const db=registryDatabase()
-        if(db && (await recordsBySlug(db,[slug])).length) redirect("/real-estate/registry/"+encodeURIComponent(slug))
+        await resolveLegacy()
         return null
     }
-    if (isRegistrySource(property)) redirect("/real-estate/registry/"+encodeURIComponent(slug))
+    if (isRegistrySource(property)) redirect(research)
     const [units, publishedMedia] = await Promise.all([
         supabase.from("property_inventory").select("id,project_id,listing_type,property_type,bedrooms,bathrooms,area_sqft,price_amount,currency,description,submitter_role,verified,published_at,media_urls,possession_status,area_basis")
             .eq("project_id",property.id).eq("status","published").order("published_at",{ascending:false}).limit(50).abortSignal(AbortSignal.timeout(5000)),

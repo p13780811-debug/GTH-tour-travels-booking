@@ -1,4 +1,3 @@
-import {officialMahaReraUrl} from "@/app/real-estate/registry/explorer-presentation"
 import {storePublicEdgeCache} from "@/lib/security/public-edge-cache"
 import { readRegistryRecords } from "@/lib/real-estate/registry-reader"
 import { parseRegistryFilters } from "@/lib/real-estate/registry-search"
@@ -20,7 +19,7 @@ export async function GET(req: Request) {
     const diag=`op=registry_next_query;outcome=${category};elapsed_ms=${Math.max(0,Date.now()-started)};status=${status};id=${id}`
     return Response.json({error:"Registry data service is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-GTH-Upstream-Diag":diag}})
   }
-  const items = result.rows.slice(0,6).map(({slug,title,rera_id,developer,builder_name,city,district,completion_date,last_verified_at,official_source_url}) => ({completion_date,last_verified_at,official_source_url:officialMahaReraUrl(official_source_url) || undefined,slug,title,rera_id,developer:developer || builder_name,city:city || district}))
+  const items = result.rows.slice(0,6).map(({slug,title,rera_id,developer,builder_name,city,district,completion_date,last_verified_at}) => ({completion_date,last_verified_at,slug,title,rera_id,developer:developer || builder_name,city:city || district}))
   const response=Response.json({items},{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})
   return storePublicEdgeCache(req,response)
 }

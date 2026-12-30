@@ -4,21 +4,20 @@ import { readFileSync } from "node:fs";
 
 const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("registry homepage invites only legitimate owners to submit photos through existing private workflow", () => {
-  const registry = source("src/components/real-estate/RegistryDiscovery.tsx");
-  assert.match(registry, /\/real-estate\/claim-project\?rera=/);
-  assert.match(registry, /\/\^P\[0-9\]\{11\}\$\/\.test\(project\.rera_id\)/);
-  assert.match(registry, /permission evidence for independent review/);
-  assert.match(registry, /No photo is published automatically/);
-  assert.match(registry, /href="\/real-estate\/post-property"/);
-  assert.match(registry, /MahaRERA records/);
-  assert.doesNotMatch(registry, /fake photo|mock inventory|guaranteed availability/i);
+test("registry stays out of the inventory homepage and independent photos remain available", () => {
+  const page = source("src/app/real-estate/page.tsx");
+  assert.doesNotMatch(page,/RegistryDiscovery|useRegistryPhotoProjects/);
+  assert.match(page,/MahaRERA registry · Research only/);
+  assert.match(page,/href="\/real-estate\/post-property"/);
+  const post = source("src/app/real-estate/post-property/page.tsx");
+  assert.match(post,/type="file"/);
+  assert.doesNotMatch(post,/name="registry_reference"/);
 });
 
 test("registry research and sale/rent submissions stay separate", () => {
   const page = source("src/app/real-estate/registry/page.tsx");
-  assert.match(page, /Builder or authorized agent\? Claim your project/);
-  assert.match(page, /Submit real sale \/ rental listing/);
+  assert.doesNotMatch(page, /claim-project|broker-catalog/);
+  assert.doesNotMatch(page, /post-property|Submit real sale \/ rental listing/);
   assert.match(page, /askrera\.com/);
   assert.match(page, /creativecommons\.org/);
   assert.match(page, /district=Thane/);
